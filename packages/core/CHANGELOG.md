@@ -1,6 +1,11 @@
 # Change Log - @micacms/core
 
-This log was last generated on Tue, 10 Nov 2026 04:42:58 GMT and should not be manually modified.
+This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+
+## 0.16.3
+Sun, 06 Dec 2026 15:54:41 GMT
+
+_Version update only_
 
 ## 0.16.2
 Tue, 10 Nov 2026 04:42:58 GMT

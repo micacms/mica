@@ -1,6 +1,13 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Tue, 10 Nov 2026 04:42:58 GMT and should not be manually modified.
+This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+
+## 0.16.3
+Sun, 06 Dec 2026 15:54:41 GMT
+
+### Patches
+
+- A list of entries sends only the ID, the title, the listed fields, the fields of the page's address and the missing translations, not every value. `?q=` searches every value on the server. A list of 1,482 entries is 241 KB instead of 1.25 MB.
 
 ## 0.16.2
 Tue, 10 Nov 2026 04:42:58 GMT

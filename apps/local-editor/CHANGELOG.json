@@ -2,6 +2,21 @@
   "name": "@micacms/editor",
   "entries": [
     {
+      "version": "0.16.3",
+      "tag": "@micacms/editor_v0.16.3",
+      "date": "Sun, 06 Dec 2026 15:54:41 GMT",
+      "comments": {
+        "patch": [
+          {
+            "comment": "The preview unloads its page while it is folded away, or while its tab stays hidden for 30 seconds, and loads it again when you show it. With many forms open, a save no longer makes the website render every page again."
+          },
+          {
+            "comment": "A long list shows 50 entries on a page. The page and the search stay when you go back from an entry. A collection in manual order still shows all its entries. Search finds the text in every value, as before, and asks the server after a short pause."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.16.2",
       "tag": "@micacms/editor_v0.16.2",
       "date": "Tue, 10 Nov 2026 04:42:58 GMT",

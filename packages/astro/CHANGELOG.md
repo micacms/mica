@@ -1,6 +1,13 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Tue, 10 Nov 2026 04:42:58 GMT and should not be manually modified.
+This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+
+## 0.16.3
+Sun, 06 Dec 2026 15:54:41 GMT
+
+### Patches
+
+- In `astro dev`, a save reads and parses only the entries that it changed, not the whole collection. The other entries that move in the order get their new `_mica.position`. A new, deleted or renamed entry, a media file, or a change to the order still reads the whole collection. Reloads run one after another. `LoaderContext.store` has an optional `delete`, which Astro's store provides.
 
 ## 0.16.2
 Tue, 10 Nov 2026 04:42:58 GMT

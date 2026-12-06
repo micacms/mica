@@ -10,6 +10,31 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.16.3] — 2026-12-06
+
+This version makes Mica faster on large sites, with collections of more than
+1,000 entries and many open forms.
+
+### Changed
+
+- **A long list shows 50 entries on a page.** The page and the search stay in
+  the address, so the way back from an entry shows the same entries. A
+  collection in manual order still shows all its entries, so that each one can
+  move.
+- **Lists are lighter.** A list sends only the ID, the title, the listed
+  fields, the fields of the page's address and the missing translations. A
+  list of 1,482 entries is 241 KB instead of 1.25 MB. Search still finds the
+  text in every value: the server searches, after a short pause in typing.
+- **A save in `astro dev` reads only what it changed.** The loader reads and
+  parses only the changed entries, not the whole collection, and gives the
+  entries that move in the order their new `_mica.position`. A new, deleted or
+  renamed entry, a media file or the order file still reads the whole
+  collection. `LoaderContext.store` has an optional `delete`, which Astro's
+  store provides.
+- **The preview unloads its page** while it is folded away, or while its tab
+  stays hidden for 30 seconds, and loads it again when you show it. With many
+  forms open, a save no longer makes the website render every page again.
+
 ## [0.16.2] — 2026-11-10
 
 This version fixes the sign-in of the self-hosted editor behind a reverse proxy.

@@ -1,6 +1,14 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Tue, 10 Nov 2026 04:42:58 GMT and should not be manually modified.
+This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+
+## 0.16.3
+Sun, 06 Dec 2026 15:54:41 GMT
+
+### Patches
+
+- The preview unloads its page while it is folded away, or while its tab stays hidden for 30 seconds, and loads it again when you show it. With many forms open, a save no longer makes the website render every page again.
+- A long list shows 50 entries on a page. The page and the search stay when you go back from an entry. A collection in manual order still shows all its entries. Search finds the text in every value, as before, and asks the server after a short pause.
 
 ## 0.16.2
 Tue, 10 Nov 2026 04:42:58 GMT
