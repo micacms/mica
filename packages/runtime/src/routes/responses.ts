@@ -86,8 +86,7 @@ export interface Schema {
   revision: string | null;
 }
 
-/** One entry in a collection's list. */
-/** An entry in a list: only the values that the list shows (docs/adr/0027-scale-target.md). */
+/** An entry in a collection's list: only the values that the list shows (docs/adr/0045-lists-above-the-scale-target.md). */
 export interface EntrySummary {
   /** The entry's identity: its ID, which is also the name of its folder. */
   id: string;

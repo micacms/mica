@@ -1,5 +1,5 @@
 /**
- * The entries of a collection as its list shows them (docs/adr/0027-scale-target.md):
+ * The entries of a collection as its list shows them (docs/adr/0045-lists-above-the-scale-target.md):
  * the title, the listed fields and the fields of the page's address, not the
  * whole entry. Search looks at every value on the server.
  */

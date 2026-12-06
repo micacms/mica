@@ -9,11 +9,11 @@
  * and a filter shows the entries that miss one language.
  *
  * The server sends only what the list shows and searches all values
- * (docs/adr/0027-scale-target.md). A long list shows one page at a time; a
+ * (docs/adr/0045-lists-above-the-scale-target.md). A long list shows one page at a time; a
  * collection in manual order shows all its entries, so that each can move.
  */
 
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ChevronLeft, ChevronRight, Plus } from "@lucide/vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -60,7 +60,8 @@ const loading = ref(true);
 const loadError = ref<string | null>(null);
 /** Entries whose files Mica cannot read. The list shows the others. */
 const unreadable = ref<UnreadableEntry[]>([]);
-const search = ref("");
+/** The search, also in the address (`?q=`), so that the way back from an entry finds the same entries. */
+const search = ref(typeof route.query["q"] === "string" ? route.query["q"] : "");
 const reordering = ref(false);
 
 const definition = computed(() => schema.collection(props.collection));
@@ -111,6 +112,8 @@ async function searchNow(): Promise<void> {
   const term = search.value.trim();
   const run = ++searches;
   if (!term) return;
+  // A new search starts on the first page; the same one, after the way back, keeps its page.
+  if (route.query["q"] !== term) void router.replace({ query: { ...route.query, q: term, page: undefined } });
   try {
     const result = await api.entries.list(props.collection, term);
     if (run === searches) found.value = result.items;
@@ -124,11 +127,13 @@ async function searchNow(): Promise<void> {
 // The server searches every value of every entry: once the typing pauses.
 const searchSoon = debounce(() => void searchNow(), 250);
 watch(search, (term) => {
-  if (pageNumber.value !== 1) pageNumber.value = 1;
   if (term.trim()) return searchSoon();
   searchSoon.cancel();
   searches++;
   found.value = null;
+  if (route.query["q"] !== undefined || route.query["page"] !== undefined) {
+    void router.replace({ query: { ...route.query, q: undefined, page: undefined } });
+  }
 });
 
 /** The entries to show, or null while the first answer to a search is on its way. */
@@ -168,7 +173,15 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  if (search.value.trim()) void searchNow();
+});
+// A search that waits must not change the address of the next page, nor show its answer.
+onBeforeUnmount(() => {
+  searchSoon.cancel();
+  searches++;
+});
 
 /**
  * Manual ordering.

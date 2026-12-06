@@ -14,8 +14,8 @@ Record 27 said what to do when an adopter is above the target: measure their sha
 
 - A list item has the ID, the title, the listed fields and the fields of the page's address. On a multilingual site, it also has the count of missing translations for each locale. The server sorts all entries, as before.
 - Search is on the server (`?q=`). It finds the text in the title, the ID or any value, as the search in the browser did. The editor asks after a pause in typing.
-- A list shows 50 entries on a page, and the page is in the address. A collection in manual order shows all its entries, so that each one can move.
-- In `astro dev`, a save reads and parses only the entries that it changed. The entries that move in the order get their new `_mica.position`. A new, deleted or renamed entry, or a change to the order file, reads the whole collection.
+- A list shows 50 entries on a page. The page and the search are in the address, so that the way back from an entry comes to the same entries. A collection in manual order shows all its entries, so that each one can move.
+- In `astro dev`, a save reads and parses only the entries that it changed. The entries that move in the order get their new `_mica.position`. A new, deleted or renamed entry, a media file, which another entry can show, or a change to the order file, reads the whole collection.
 - The preview unloads its page while it is folded away, or while its tab stays hidden for 30 seconds.
 
 ## Consequences

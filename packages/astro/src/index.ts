@@ -30,6 +30,7 @@ import {
   resolveIdField,
   MANIFEST_PATH,
   isValidId,
+  MEDIA_DIR,
   readCollection,
   readCollectionEntry,
   readSingleton,
@@ -409,28 +410,43 @@ export function micaCollections<S extends Site>(
         put(context, entry.id, data, position);
       }
 
-      await checkReferences(context, check, sorted.map(documentOf));
+      // Before the check: with `strict`, it throws, and the store already has these entries.
       loaded = {
         entries: new Map(entries.map((entry) => [entry.id, entry])),
         positions: new Map(sorted.map((entry, position) => [entry.id, position])),
         parsed,
       };
+      await checkReferences(context, check, sorted.map(documentOf));
       context.logger.info(`Loaded ${entries.length} ${entries.length === 1 ? "entry" : "entries"} of "${def.label}"`);
     };
 
     /**
-     * After a change in dev. A save changes files inside one entry's folder:
-     * only that entry is read and parsed again, and the others whose place in
-     * the order moved get their new position. Anything else, such as a new,
-     * deleted or renamed entry or the order file, reads the whole collection.
+     * After a change in dev. A save changes the data and the rich text of one
+     * entry: only that entry is read and parsed again, and the others whose
+     * place in the order moved get their new position. Anything else reads the
+     * whole collection: a new, deleted or renamed entry, the order file, or a
+     * media file, which another entry can show too.
      */
     const reload = async (context: LoaderContext, paths: string[]): Promise<void> => {
       const ids = new Set<string>();
       for (const path of paths) {
+        // A save's temporary file: its rename to the real name is a change of its own.
+        if (TEMPORARY_FILE.test(path)) continue;
         const [id, ...inside] = path.split(sep);
-        if (!id || inside.length === 0 || !isValidId(id)) return readAll(context);
+        if (!id || inside.length === 0 || !isValidId(id) || inside[0] === MEDIA_DIR) return readAll(context);
         ids.add(id);
       }
+      if (ids.size === 0) return;
+      try {
+        await reloadEntries(context, ids);
+      } catch (error) {
+        // The entries of this burst may not be in the store: the next change reads them all.
+        loaded = null;
+        throw error;
+      }
+    };
+
+    const reloadEntries = async (context: LoaderContext, ids: Set<string>): Promise<void> => {
       const state = loaded;
       if (!state || !context.store.delete || [...ids].some((id) => !state.entries.has(id))) return readAll(context);
 
@@ -642,6 +658,9 @@ async function publishModel(
     logger.warn(`Could not write the content model: ${describe(error)}`);
   }
 }
+
+/** A file that Mica writes before it renames it to its real name (`index.json.mica-<pid>-<n>`). */
+const TEMPORARY_FILE = /\.mica-\d+-\d+(?:$|[\\/])/;
 
 /** CI services set `CI`, most to `true`, some to `1`. */
 const isCi = (): boolean => Boolean(process.env["CI"]) && process.env["CI"] !== "false" && process.env["CI"] !== "0";

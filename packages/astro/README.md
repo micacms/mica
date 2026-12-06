@@ -72,8 +72,9 @@ hands a loader exactly what they require:
   loader watches its own directory and coalesces the burst of writes that saving
   one entry produces (`debounceMs`, 100 ms by default). A save reads and parses
   only the entries that it changed; the others that move in the order get their
-  new `_mica.position`. A new, deleted or renamed entry, or a change to the
-  order, reads the whole collection again.
+  new `_mica.position`. A new, deleted or renamed entry, a media file, which
+  another entry can show, or a change to the order, reads the whole collection
+  again.
 
 Image fields reach Astro as Astro images: a `media({ accept: "image" })` field
 is `ImageMetadata`, optimised like Astro's own `image()`, and with `alt` it is

@@ -473,6 +473,67 @@ describe("reloading in dev", () => {
     }
   });
 
+  it("reads the whole collection again when a media file changes, which another entry can show", async () => {
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+      context.parsed.length = 0;
+
+      watcher.emit("unlink", join(dir, "content", "projects", "haus-a", "media", "cover.png"));
+      await waitFor(() => context.parsed.length === 2, "the reload");
+      assert.deepEqual([...context.parsed].sort(), ["haus-a", "haus-b"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ignores the temporary file of a save, whose rename is a change of its own", async () => {
+    const dir = await project();
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+      context.parsed.length = 0;
+
+      watcher.emit("add", join(dir, "content", "projects", "haus-a", "index.json.mica-123-4"));
+      watcher.emit("unlink", join(dir, "content", "projects", "haus-a", "index.json.mica-123-4"));
+      await new Promise((done) => setTimeout(done, 40));
+      assert.deepEqual(context.parsed, []);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("after a burst that it could not read, reads the whole collection at the next change", async () => {
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+
+      // A checkout changes both entries at once, and leaves one of them broken.
+      await writeEntry(dir, "projects/haus-a/index.json", { title: "Haus A, new", id: "haus-a" });
+      await writeFile(join(dir, "content", "projects", "haus-b", "index.json"), "{ not json", "utf8");
+      watcher.emit("change", join(dir, "content", "projects", "haus-a", "index.json"));
+      watcher.emit("change", join(dir, "content", "projects", "haus-b", "index.json"));
+      await waitFor(() => context.logs.some((line) => line.startsWith("error: Could not reload content")), "the error");
+
+      // The fix touches haus-b only, and haus-a gets its new title too.
+      await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+      watcher.emit("change", join(dir, "content", "projects", "haus-b", "index.json"));
+      await waitFor(() => context.entries.get("haus-a")?.["title"] === "Haus A, new", "the full reload");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("reads the whole collection again when an entry is deleted", async () => {
     const dir = await project();
     await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
