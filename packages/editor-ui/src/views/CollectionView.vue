@@ -7,10 +7,14 @@
  * not on the website yet; removed entries are counted above the list. On a
  * multilingual site, a row counts its missing translations in each language,
  * and a filter shows the entries that miss one language.
+ *
+ * The server sends only what the list shows and searches all values
+ * (docs/adr/0027-scale-target.md). A long list shows one page at a time; a
+ * collection in manual order shows all its entries, so that each can move.
  */
 
 import { computed, onMounted, ref, watch } from "vue";
-import { Plus } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, Plus } from "@lucide/vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, messageOf, type EntrySummary, type UnreadableEntry } from "@/api";
@@ -21,8 +25,10 @@ import ReorderHandle from "@/components/ReorderHandle.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import { chooseFormLocale } from "@/composables/useFormLocale";
 import { useReorder } from "@/composables/useReorder";
+import { debounce } from "@/lib/debounce";
 import { previewValue } from "@/lib/format";
-import { addressOf as defaultAddress, hasLocalizedFields, missingTranslations } from "@/lib/locales";
+import { addressOf as defaultAddress, hasLocalizedFields } from "@/lib/locales";
+import { pageOf } from "@/lib/paging";
 import { entryAddress } from "@/lib/pages";
 import { useSchema } from "@/stores/schema";
 import { useStaging } from "@/stores/staging";
@@ -81,41 +87,55 @@ const missingIn = computed<string>({
     const value = route.query["missing"];
     return typeof value === "string" && otherLocales.value.includes(value) ? value : "";
   },
-  set: (next) => void router.replace({ query: { ...route.query, missing: next || undefined } }),
-});
-
-/** The missing translations of each entry, by ID: the languages that miss some, and how many. */
-const missing = computed(() => {
-  const result = new Map<string, Array<{ locale: string; count: number }>>();
-  const locales = schema.site.value?.locales;
-  const def = definition.value;
-  if (!locales || !def) return result;
-  for (const entry of entries.value) {
-    const counts = otherLocales.value
-      .map((locale) => ({ locale, count: missingTranslations(def.fields, entry.data, locale, locales) }))
-      .filter((item) => item.count > 0);
-    if (counts.length > 0) result.set(entry.id, counts);
-  }
-  return result;
+  // A new filter starts on the first page.
+  set: (next) => void router.replace({ query: { ...route.query, missing: next || undefined, page: undefined } }),
 });
 
 const filtered = computed(() => Boolean(search.value || missingIn.value));
 
-const matching = computed(() => {
-  const term = search.value.trim().toLowerCase();
-  const translating = missingIn.value
-    ? entries.value.filter((entry) => missing.value.get(entry.id)?.some((item) => item.locale === missingIn.value))
-    : entries.value;
-  if (!term) return translating;
+/** The page in the address (`?page=2`), so that the way back from an entry comes to the same page. */
+const pageNumber = computed<number>({
+  get: () => Number(route.query["page"]) || 1,
+  set: (next) => {
+    void router.replace({ query: { ...route.query, page: next > 1 ? String(next) : undefined } });
+    window.scrollTo({ top: 0 });
+  },
+});
 
-  // In the browser: the whole collection is already here, and a round trip per
-  // keystroke would only add latency.
-  return translating.filter(
-    (entry) =>
-      entry.title.toLowerCase().includes(term) ||
-      entry.id.includes(term) ||
-      searchableText(entry.data).includes(term),
-  );
+/** The entries that have the search text, as the server found them; null until the first answer. */
+const found = ref<EntrySummary[] | null>(null);
+/** Counts the searches, so that only the answer to the last one is shown. */
+let searches = 0;
+
+async function searchNow(): Promise<void> {
+  const term = search.value.trim();
+  const run = ++searches;
+  if (!term) return;
+  try {
+    const result = await api.entries.list(props.collection, term);
+    if (run === searches) found.value = result.items;
+  } catch (error) {
+    if (run !== searches) return;
+    found.value = [];
+    toast.error(messageOf(error, "Could not search."));
+  }
+}
+
+// The server searches every value of every entry: once the typing pauses.
+const searchSoon = debounce(() => void searchNow(), 250);
+watch(search, (term) => {
+  if (pageNumber.value !== 1) pageNumber.value = 1;
+  if (term.trim()) return searchSoon();
+  searchSoon.cancel();
+  searches++;
+  found.value = null;
+});
+
+/** The entries to show, or null while the first answer to a search is on its way. */
+const matching = computed<EntrySummary[] | null>(() => {
+  const listed = search.value.trim() ? found.value : entries.value;
+  if (!listed || !missingIn.value) return listed;
+  return listed.filter((entry) => entry.missing?.some((item) => item.locale === missingIn.value));
 });
 
 const emptyTitle = computed(() =>
@@ -129,15 +149,6 @@ const emptyTitle = computed(() =>
 /** With the filter on, the entry opens in the language that it misses. */
 function openIn(): void {
   if (missingIn.value) chooseFormLocale(missingIn.value);
-}
-
-/** The values of an entry, without its field names: "title" must not match every entry. */
-function searchableText(value: unknown): string {
-  if (typeof value === "string") return value.toLowerCase();
-  if (typeof value === "number") return String(value);
-  if (Array.isArray(value)) return value.map(searchableText).join(" ");
-  if (value !== null && typeof value === "object") return Object.values(value).map(searchableText).join(" ");
-  return "";
 }
 
 async function load(): Promise<void> {
@@ -200,6 +211,10 @@ watch(loading, (isLoading) => {
 const sortable = computed(() => (definition.value?.sortable ?? false) && !definition.value?.readOnly);
 // A new order without the entries that cannot be read would move them to the end.
 const canReorder = computed(() => sortable.value && !filtered.value && unreadable.value.length === 0);
+
+/** The page of the list; null for a list in manual order, which shows all its entries. */
+const paged = computed(() => (sortable.value || !matching.value ? null : pageOf(matching.value, pageNumber.value)));
+const rows = computed(() => paged.value?.items ?? matching.value ?? []);
 
 const reorder = useReorder<EntrySummary>({
   scope: () => `entries-${props.collection}`,
@@ -278,7 +293,7 @@ const reorder = useReorder<EntrySummary>({
       />
 
       <div v-else class="card overflow-hidden">
-        <StatusNotice v-if="loading" kind="loading" />
+        <StatusNotice v-if="loading || !matching" kind="loading" />
 
         <StatusNotice
           v-else-if="matching.length === 0"
@@ -294,7 +309,8 @@ const reorder = useReorder<EntrySummary>({
           </RouterLink>
         </StatusNotice>
 
-        <table v-else class="w-full text-sm">
+        <template v-else>
+        <table class="w-full text-sm">
           <caption class="sr-only">{{ definition.label }}</caption>
           <thead>
             <tr class="border-b border-line text-left text-xs text-muted">
@@ -318,7 +334,7 @@ const reorder = useReorder<EntrySummary>({
 
           <tbody class="divide-y divide-line">
             <tr
-              v-for="(entry, index) in matching"
+              v-for="(entry, index) in rows"
               :key="entry.id"
               :class="['transition hover:bg-canvas', canReorder && reorder.isMoving(entry) && 'bg-accent-soft']"
               v-bind="canReorder ? reorder.row(entry) : {}"
@@ -341,7 +357,7 @@ const reorder = useReorder<EntrySummary>({
                   {{ entry.title }}
                 </RouterLink>
                 <span
-                  v-for="item in missing.get(entry.id) ?? []"
+                  v-for="item in entry.missing ?? []"
                   :key="item.locale"
                   class="count ml-2 bg-glint text-on-glint"
                 >
@@ -368,7 +384,7 @@ const reorder = useReorder<EntrySummary>({
                   :label="entry.title"
                   :target="reorder.target(entry)"
                   :first="index === 0"
-                  :last="index === matching.length - 1"
+                  :last="index === rows.length - 1"
                   :disabled="reordering"
                   @move="reorder.step(entry, $event)"
                 />
@@ -376,6 +392,25 @@ const reorder = useReorder<EntrySummary>({
             </tr>
           </tbody>
         </table>
+        <nav
+          v-if="paged && paged.pages > 1"
+          aria-label="Pages"
+          class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2 text-xs text-muted"
+        >
+          <p>{{ paged.first }}–{{ paged.last }} of {{ matching.length }}</p>
+          <div class="flex items-center gap-1">
+            <button type="button" class="btn-ghost px-2" :disabled="paged.page === 1" @click="pageNumber = paged.page - 1">
+              <ChevronLeft :size="15" aria-hidden="true" />
+              Previous
+            </button>
+            <span aria-current="page" class="px-2">Page {{ paged.page }} of {{ paged.pages }}</span>
+            <button type="button" class="btn-ghost px-2" :disabled="paged.page === paged.pages" @click="pageNumber = paged.page + 1">
+              Next
+              <ChevronRight :size="15" aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
+        </template>
       </div>
     </div>
 

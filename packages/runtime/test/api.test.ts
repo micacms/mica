@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { collection, coordinates, createManifest, defineSite, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, serializeReferenceIndex, id, singleton, text, type FieldMap } from "@micacms/core/internal";
+import { collection, coordinates, createManifest, defineSite, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, select, serializeReferenceIndex, id, singleton, text, type FieldMap } from "@micacms/core/internal";
 import { Hono } from "hono";
 
 import { clientIp, type Env } from "../src/http.js";
@@ -418,6 +418,79 @@ describe("content", () => {
         { locale: "en", collections: [{ name: "news", label: "News", entries: 1 }], singletons: [{ name: "settings", label: "Settings", missing: 1 }] },
         { locale: "fr", collections: [{ name: "news", label: "News", entries: 2 }], singletons: [{ name: "settings", label: "Settings", missing: 2 }] },
       ]);
+    } finally {
+      other.close();
+    }
+  });
+
+  it("lists an entry with the values that the list shows, and searches all its values", async () => {
+    const site = defineSite({
+      collections: {
+        ...testSite.collections,
+        tours: collection({
+          label: "Tours",
+          url: "/{activity}/{id}",
+          fields: {
+            title: text({ listed: true }),
+            id: id(),
+            activity: select({ options: [{ label: "Wandern", value: "wandern" }, { label: "Skitouren", value: "skitouren" }] }),
+            story: text(),
+            height: number({ listed: true }),
+          },
+        }),
+      },
+      singletons: testSite.singletons,
+    });
+    const other = await createHarness({}, { site });
+    const list = async (query = "") =>
+      (await (await other.request(`/api/admin/collections/tours/entries${query}`)).json()) as {
+        items: Array<{ id: string; title: string; data: Record<string, unknown>; missing?: unknown }>;
+      };
+    try {
+      for (const data of [
+        { title: "Säntis", activity: "wandern", story: "Over the Lisengrat in fog.", height: 2502 },
+        { title: "Tödi", activity: "skitouren", story: "A long day on the glacier.", height: 3614 },
+      ]) {
+        const saved = await other.request("/api/admin/collections/tours/entries", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ data }) });
+        assert.equal(saved.status, 201);
+      }
+
+      const all = await list();
+      // The story is not in the list: only the listed fields and the names of the address.
+      assert.deepEqual(all.items.find((item) => item.id === "saentis"), {
+        id: "saentis",
+        position: 0,
+        title: "Säntis",
+        data: { title: "Säntis", id: "saentis", activity: "wandern", height: 2502 },
+      });
+
+      assert.deepEqual((await list("?q=GLACIER")).items.map((item) => item.id), ["toedi"]);
+      assert.deepEqual((await list("?q=2502")).items.map((item) => item.id), ["saentis"]);
+      // A field's name is no match.
+      assert.deepEqual((await list("?q=story")).items, []);
+    } finally {
+      other.close();
+    }
+  });
+
+  it("counts the missing translations of each entry in the list", async () => {
+    const site = defineSite({
+      locales: ["de", "en", "fr"],
+      collections: { news: collection({ label: "News", fields: { id: id(), title: text({ required: true, localized: true }) } }) },
+    });
+    const other = await createHarness({}, { site });
+    try {
+      for (const data of [{ id: "a", title: { de: "A", en: "A", fr: null } }, { id: "b", title: { de: "B", en: null, fr: null } }]) {
+        await other.request("/api/admin/collections/news/entries", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ data }) });
+      }
+      const body = (await (await other.request("/api/admin/collections/news/entries")).json()) as { items: Array<{ id: string; missing?: unknown }> };
+      assert.deepEqual(
+        body.items.map((item) => [item.id, item.missing]),
+        [
+          ["a", [{ locale: "fr", count: 1 }]],
+          ["b", [{ locale: "en", count: 1 }, { locale: "fr", count: 1 }]],
+        ],
+      );
     } finally {
       other.close();
     }

@@ -288,9 +288,11 @@ export const api = {
   preview: () => request<PreviewStatus & { handover: string | null }>("/admin/preview"),
 
   entries: {
-    list: (collection: string) =>
+    /** The entries as a list shows them; with `search`, those that have the text in one of their values. */
+    list: (collection: string, search?: string) =>
       request<{ items: EntrySummary[]; total: number; unreadable: UnreadableEntry[]; orderRevision: string | null }>(
         `/admin/collections/${collection}/entries`,
+        search ? { query: { q: search } } : {},
       ),
     get: (collection: string, id: string) =>
       request<EntryDetail>(`/admin/collections/${collection}/entries/${id}`),

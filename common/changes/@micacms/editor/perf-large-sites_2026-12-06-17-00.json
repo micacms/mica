@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "A long list shows 50 entries on a page, and the page stays when you go back from an entry. A collection in manual order still shows all its entries. Search finds the text in every value, as before, and asks the server after a short pause.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

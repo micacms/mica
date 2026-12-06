@@ -1,6 +1,6 @@
 # 27. The 1.0 scale target, and views that read only what they show
 
-**Status:** Accepted
+**Status:** Accepted. Its search in the browser is replaced by [45](0045-lists-above-the-scale-target.md), which also adds what Mica does above the target.
 
 ## Context
 

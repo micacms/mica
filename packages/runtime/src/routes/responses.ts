@@ -87,12 +87,16 @@ export interface Schema {
 }
 
 /** One entry in a collection's list. */
+/** An entry in a list: only the values that the list shows (docs/adr/0027-scale-target.md). */
 export interface EntrySummary {
   /** The entry's identity: its ID, which is also the name of its folder. */
   id: string;
   position: number;
   title: string;
+  /** The listed fields and the fields of the page's address. */
   data: Record<string, unknown>;
+  /** On a multilingual site: the locales that miss translations, and how many. Absent when none does. */
+  missing?: Array<{ locale: string; count: number }>;
 }
 
 export interface EntryDetail {
