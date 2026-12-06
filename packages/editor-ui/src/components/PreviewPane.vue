@@ -15,6 +15,9 @@
  * article. A click goes to the relation field of the form's document; the
  * hover label also offers to edit the related entry, in the overlay form. The
  * focus of a relation field shows its entry on the page.
+ *
+ * While the pane is folded away or its tab stays hidden, the frame unloads, and
+ * the dev server does not render its page after each save.
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -27,6 +30,7 @@ import { usePreviewPane, type PreviewMode } from "@/composables/usePreviewPane";
 import { fieldAt, fieldLabel, fieldPaths } from "@/lib/field-labels";
 import { FIELD_BLOCK, focusField } from "@/lib/focus";
 import { withoutOverlay } from "@/lib/overlay-address";
+import { previewParking, type PreviewParking } from "@/lib/preview-parking";
 import { documentsAtPath } from "@/lib/pages";
 import { changedMarkers, isPreviewMarker, type ChangedMarker, type PreviewMarker } from "@/lib/preview-changes";
 import { linkKey, linkTarget, relationLinks, type RelationLink } from "@/lib/preview-relations";
@@ -49,6 +53,8 @@ const shown = ref<string | null>(null);
 /** The fields in the page, as its script last named them. */
 const markers = ref<PreviewMarker[]>([]);
 const changed = ref<ChangedMarker[]>([]);
+/** The frame is unloaded while nobody sees it: the dev server loads each open page again after a save. */
+const parked = ref(!pane.open.value);
 
 const MIN_WIDTH = 320;
 /** A drag that leaves less than this folds the preview away. */
@@ -369,15 +375,36 @@ watch(
   { immediate: true, flush: "post" },
 );
 
+let parking: PreviewParking | undefined;
+const onVisibility = (): void => parking?.setVisible(document.visibilityState === "visible");
+watch(
+  () => pane.open.value,
+  (open) => parking?.setOpen(open),
+);
+
 onMounted(() => {
   window.addEventListener("message", onMessage);
   document.addEventListener("focusin", onFocusIn);
   document.addEventListener(FIELD_BLOCK, onFieldBlock);
+  document.addEventListener("visibilitychange", onVisibility);
+  parking = previewParking(
+    (value) => {
+      parked.value = value;
+      // A new frame loads the form's page; what the old one showed is gone with it.
+      if (value) {
+        shown.value = null;
+        markers.value = [];
+      }
+    },
+    { open: pane.open.value, visible: document.visibilityState === "visible" },
+  );
 });
 onBeforeUnmount(() => {
   window.removeEventListener("message", onMessage);
   document.removeEventListener("focusin", onFocusIn);
   document.removeEventListener(FIELD_BLOCK, onFieldBlock);
+  document.removeEventListener("visibilitychange", onVisibility);
+  parking?.stop();
 });
 
 /** Loads the page that the frame shows again; without its script, the form's page. */
@@ -513,7 +540,7 @@ function onHandleKey(event: KeyboardEvent): void {
 
       <!-- While the handle moves, the page must not take the pointer. -->
       <iframe
-        v-if="pane.frame.value && !pane.waiting.value"
+        v-if="pane.frame.value && !pane.waiting.value && !parked"
         ref="iframe"
         title="Preview of the page"
         class="min-h-0 w-full flex-1 bg-ground"
