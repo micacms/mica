@@ -29,9 +29,13 @@ import {
   unknownFieldParts,
   resolveIdField,
   MANIFEST_PATH,
+  isValidId,
+  MEDIA_DIR,
   readCollection,
+  readCollectionEntry,
   readSingleton,
   type Collection,
+  type ContentEntry,
   type ContentSource,
   type FieldMap,
   type InferCollection,
@@ -141,6 +145,8 @@ export interface LoaderContext {
     clear(): void;
     set(entry: { id: string; data: Record<string, unknown>; digest?: string; filePath?: string }): boolean;
     keys(): string[];
+    /** Astro's store has it. Without it, a reload in dev reads the whole collection. */
+    delete?(id: string): void;
   };
   logger: {
     info(message: string): void;
@@ -294,7 +300,7 @@ export function micaCollections<S extends Site>(
     });
   };
 
-  const watch = (context: LoaderContext, name: string, reload: () => Promise<void>): void => {
+  const watch = (context: LoaderContext, name: string, reload: (changed: string[]) => Promise<void>): void => {
     const watcher = context.watcher;
     if (!watcher || options.source || watching.has(name)) return;
     watching.add(name);
@@ -310,19 +316,28 @@ export function micaCollections<S extends Site>(
     const mine = (path: string): boolean => path.startsWith(prefix + sep);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The paths of the burst, relative to the collection's folder. */
+    const changed = new Set<string>();
+    /** One reload at a time: a second one waits, so the store never gets an older read last. */
+    let running: Promise<void> = Promise.resolve();
 
     const onChange = (path: string): void => {
       // The manifest is this package's own output; reloading content because
       // the model was written is a loop waiting to happen.
       if (path.endsWith(MANIFEST_PATH) || !mine(path)) return;
+      changed.add(relative(prefix, path));
 
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
+        const paths = [...changed];
+        changed.clear();
         // Content that fails its own schema lands here. The dev server has to
         // survive it: the next save is very likely the fix.
-        void reload().catch((error: unknown) => {
-          context.logger.error(`Could not reload content: ${describe(error)}`);
-        });
+        running = running
+          .then(() => reload(paths))
+          .catch((error: unknown) => {
+            context.logger.error(`Could not reload content: ${describe(error)}`);
+          });
       }, options.debounceMs ?? 100);
       // A pending reload is never a reason to keep the process alive.
       timer.unref?.();
@@ -336,63 +351,150 @@ export function micaCollections<S extends Site>(
   const collections = {} as Record<string, AstroCollectionConfig<unknown>>;
 
   for (const [name, def] of Object.entries(site.collections) as [string, Collection][]) {
+    /**
+     * The collection as the last reload left it, in dev: the entries as read,
+     * their place in the editor's order, and what `parseData` made of them. A
+     * save then parses only the entries that it changed.
+     */
+    let loaded: { entries: Map<string, ContentEntry>; positions: Map<string, number>; parsed: Map<string, Record<string, unknown>> } | null = null;
+
+    const documentOf = (entry: ContentEntry) => ({
+      label: `${name}/${entry.id}`,
+      fields: def.fields,
+      data: entry.data,
+      folder: entryFolder(name, entry.id),
+    });
+
+    const parse = async (context: LoaderContext, check: ReferenceCheck, entry: ContentEntry, position: number) => {
+      const file = entryFile(context, name, entry.id);
+      // `images` holds paths here; the schema's `image()` makes them images.
+      const meta = { position, images: await imagesOf(check, def.fields, entry.data, file.inContent) };
+      return draftTolerant(context, `${name}/${entry.id}`, () =>
+        context.parseData({
+          id: entry.id,
+          data: { ...imagePathsFromEntry(def.fields, entry.data, file.inContent), _mica: meta },
+          ...(file.inProject ? { filePath: file.inProject } : {}),
+        }),
+      );
+    };
+
+    /** Stores a parsed entry at its place in the order. Only `_mica.position` changes when only the place does. */
+    const put = (context: LoaderContext, id: string, parsed: Record<string, unknown>, position: number): void => {
+      const file = entryFile(context, name, id);
+      const data = { ...parsed, _mica: { ...(parsed["_mica"] as MicaMeta), position } };
+      const shown = markers(context) ? markFields(def.fields, data, name, id) : data;
+      context.store.set({
+        id,
+        data: shown,
+        digest: context.generateDigest(shown),
+        ...(file.inProject ? { filePath: file.inProject } : {}),
+      });
+    };
+
+    const readAll = async (context: LoaderContext): Promise<void> => {
+      const source = sourceFor(context);
+      const check = createReferenceCheck(site, source);
+      // The website gets the editor's order, `defaultSort` included, as `_mica.position`.
+      const entries = await guard(context, source, () => readCollection(source, def, name));
+      const sorted = [...entries].sort(compareEntries(def));
+      const parsed = new Map<string, Record<string, unknown>>();
+
+      // A full replace, not a merge: an entry deleted from the repository
+      // has to disappear from the build.
+      context.store.clear();
+
+      for (const [position, entry] of sorted.entries()) {
+        const data = await parse(context, check, entry, position);
+        if (data === undefined) continue;
+        parsed.set(entry.id, data);
+        put(context, entry.id, data, position);
+      }
+
+      // Before the check: with `strict`, it throws, and the store already has these entries.
+      loaded = {
+        entries: new Map(entries.map((entry) => [entry.id, entry])),
+        positions: new Map(sorted.map((entry, position) => [entry.id, position])),
+        parsed,
+      };
+      await checkReferences(context, check, sorted.map(documentOf));
+      context.logger.info(`Loaded ${entries.length} ${entries.length === 1 ? "entry" : "entries"} of "${def.label}"`);
+    };
+
+    /**
+     * After a change in dev. A save changes the data and the rich text of one
+     * entry: only that entry is read and parsed again, and the others whose
+     * place in the order moved get their new position. Anything else reads the
+     * whole collection: a new, deleted or renamed entry, the order file, or a
+     * media file, which another entry can show too.
+     */
+    const reload = async (context: LoaderContext, paths: string[]): Promise<void> => {
+      const ids = new Set<string>();
+      for (const path of paths) {
+        // A save's temporary file: its rename to the real name is a change of its own.
+        if (TEMPORARY_FILE.test(path)) continue;
+        const [id, ...inside] = path.split(sep);
+        if (!id || inside.length === 0 || !isValidId(id) || inside[0] === MEDIA_DIR) return readAll(context);
+        ids.add(id);
+      }
+      if (ids.size === 0) return;
+      try {
+        await reloadEntries(context, ids);
+      } catch (error) {
+        // The entries of this burst may not be in the store: the next change reads them all.
+        loaded = null;
+        throw error;
+      }
+    };
+
+    const reloadEntries = async (context: LoaderContext, ids: Set<string>): Promise<void> => {
+      const state = loaded;
+      if (!state || !context.store.delete || [...ids].some((id) => !state.entries.has(id))) return readAll(context);
+
+      const source = sourceFor(context);
+      const read = new Map<string, ContentEntry>();
+      for (const id of ids) {
+        const data = await guard(context, source, () => readCollectionEntry(source, def, name, id));
+        // Gone, or only a folder left: the collection lost an entry.
+        if (data === null) return readAll(context);
+        read.set(id, { ...state.entries.get(id)!, data });
+      }
+
+      const check = createReferenceCheck(site, source);
+      for (const [id, entry] of read) state.entries.set(id, entry);
+      const sorted = [...state.entries.values()].sort(compareEntries(def));
+
+      for (const [position, entry] of sorted.entries()) {
+        const { id } = entry;
+        if (read.has(id)) {
+          const data = await parse(context, check, entry, position);
+          if (data === undefined) {
+            state.parsed.delete(id);
+            context.store.delete(id);
+          } else {
+            state.parsed.set(id, data);
+            put(context, id, data, position);
+          }
+        } else if (state.positions.get(id) !== position) {
+          const data = state.parsed.get(id);
+          if (data) put(context, id, data, position);
+        }
+        state.positions.set(id, position);
+      }
+
+      await checkReferences(context, check, [...read.values()].map(documentOf));
+      context.logger.info(`Read ${read.size} of ${sorted.length} entries of "${def.label}" again`);
+    };
+
     collections[name] = {
       type: "content_layer",
       schema: ({ image }) => fieldsSchema(def.fields, { image, rowKeys: false }).extend({ _mica: metaSchema(image) }),
       loader: {
         name: `mica:${name}`,
         load: async (context) => {
-          const read = async (): Promise<void> => {
-            const source = sourceFor(context);
-            const check = createReferenceCheck(site, source);
-            // The website gets the editor's order, `defaultSort` included, as `_mica.position`.
-            const entries = (await guard(context, source, () => readCollection(source, def, name)))
-              .sort(compareEntries(def))
-              .map((entry, position) => ({ ...entry, position }));
-
-            // A full replace, not a merge: an entry deleted from the repository
-            // has to disappear from the build.
-            context.store.clear();
-
-            for (const entry of entries) {
-              const file = entryFile(context, name, entry.id);
-              // `images` holds paths here; the schema's `image()` makes them images.
-              const meta = { position: entry.position, images: await imagesOf(check, def.fields, entry.data, file.inContent) };
-
-              const data = await draftTolerant(context, `${name}/${entry.id}`, () =>
-                context.parseData({
-                  id: entry.id,
-                  data: { ...imagePathsFromEntry(def.fields, entry.data, file.inContent), _mica: meta },
-                  ...(file.inProject ? { filePath: file.inProject } : {}),
-                }),
-              );
-              if (data === undefined) continue;
-              const shown = markers(context) ? markFields(def.fields, data, name, entry.id) : data;
-              context.store.set({
-                id: entry.id,
-                data: shown,
-                digest: context.generateDigest(shown),
-                ...(file.inProject ? { filePath: file.inProject } : {}),
-              });
-            }
-
-            await checkReferences(
-              context,
-              check,
-              entries.map((entry) => ({
-                label: `${name}/${entry.id}`,
-                fields: def.fields,
-                data: entry.data,
-                folder: entryFolder(name, entry.id),
-              })),
-            );
-            context.logger.info(`Loaded ${entries.length} ${entries.length === 1 ? "entry" : "entries"} of "${def.label}"`);
-          };
-
           await publish(context);
           announce(context);
-          await read();
-          watch(context, name, read);
+          await readAll(context);
+          watch(context, name, (paths) => reload(context, paths));
         },
       },
     };
@@ -447,7 +549,7 @@ export function micaCollections<S extends Site>(
           await publish(context);
           announce(context);
           await read();
-          watch(context, name, read);
+          watch(context, name, () => read());
         },
       },
     };
@@ -556,6 +658,9 @@ async function publishModel(
     logger.warn(`Could not write the content model: ${describe(error)}`);
   }
 }
+
+/** A file that Mica writes before it renames it to its real name (`index.json.mica-<pid>-<n>`). */
+const TEMPORARY_FILE = /\.mica-\d+-\d+(?:$|[\\/])/;
 
 /** CI services set `CI`, most to `true`, some to `1`. */
 const isCi = (): boolean => Boolean(process.env["CI"]) && process.env["CI"] !== "false" && process.env["CI"] !== "0";

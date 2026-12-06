@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "In `astro dev`, a save reads and parses only the entries that it changed, not the whole collection. The other entries that move in the order get their new `_mica.position`. A new, deleted or renamed entry, a media file, or a change to the order still reads the whole collection. Reloads run one after another. `LoaderContext.store` has an optional `delete`, which Astro's store provides.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

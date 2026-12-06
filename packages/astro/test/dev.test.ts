@@ -70,11 +70,14 @@ function createContext(projectRoot: string, watcher?: ReturnType<typeof createWa
   const entries = new Map<string, Record<string, unknown>>();
   const logs: string[] = [];
   const loads: number[] = [];
+  /** The ID of each entry that `parseData` got, in order. */
+  const parsed: string[] = [];
 
-  const context: LoaderContext & { entries: typeof entries; logs: string[]; loads: number[] } = {
+  const context: LoaderContext & { entries: typeof entries; logs: string[]; loads: number[]; parsed: string[] } = {
     entries,
     logs,
     loads,
+    parsed,
     config: { root: pathToFileURL(projectRoot + sep) },
     watcher: watcher?.watcher,
     store: {
@@ -85,6 +88,7 @@ function createContext(projectRoot: string, watcher?: ReturnType<typeof createWa
         return true;
       },
       keys: () => [...entries.keys()],
+      delete: (id) => void entries.delete(id),
     },
     logger: {
       info: (m) => logs.push(`info: ${m}`),
@@ -93,7 +97,7 @@ function createContext(projectRoot: string, watcher?: ReturnType<typeof createWa
       debug: (m) => logs.push(`debug: ${m}`),
     },
     meta: { get: () => undefined, set: () => {} },
-    parseData: async ({ data }) => data,
+    parseData: async ({ id, data }) => (parsed.push(id), data),
     generateDigest: () => "digest",
   };
 
@@ -408,6 +412,141 @@ describe("reloading in dev", () => {
       await new Promise((done) => setTimeout(done, 60));
 
       assert.equal(context.loads.length, before + 1, "one save is one reload, not one per file");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads and parses again only the entry that a save changed", async () => {
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+      context.parsed.length = 0;
+
+      await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B, new", id: "haus-b" });
+      watcher.emit("change", join(dir, "content", "projects", "haus-b", "index.json"));
+      watcher.emit("add", join(dir, "content", "projects", "haus-b", "story.mdoc"));
+      await waitFor(() => context.parsed.length > 0, "the reload");
+      await new Promise((done) => setTimeout(done, 30));
+
+      assert.deepEqual(context.parsed, ["haus-b"]);
+      assert.equal(context.entries.get("haus-b")?.["title"], "Haus B, new");
+      assert.deepEqual([...context.entries.keys()].sort(), ["haus-a", "haus-b"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("gives the entries that a save moved in the order their new position, without parsing them", async () => {
+    const sorted = defineSite({
+      root: "./content",
+      collections: {
+        projects: collection({ label: "Projects", defaultSort: { field: "title", direction: "asc" }, fields: { title: text(), id: id() } }),
+      },
+    });
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    await writeEntry(dir, "projects/haus-c/index.json", { title: "Haus C", id: "haus-c" });
+    const watcher = createWatcher();
+    const position = (context: ReturnType<typeof createContext>, id: string) =>
+      (context.entries.get(id)?.["_mica"] as { position: number }).position;
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(sorted, { debounceMs: 5 }).projects.loader.load(context);
+      assert.deepEqual(["haus-a", "haus-b", "haus-c"].map((id) => position(context, id)), [0, 1, 2]);
+      context.parsed.length = 0;
+
+      // Haus A becomes "Haus D": it goes last, and the other two move up.
+      await writeEntry(dir, "projects/haus-a/index.json", { title: "Haus D", id: "haus-a" });
+      watcher.emit("change", join(dir, "content", "projects", "haus-a", "index.json"));
+      await waitFor(() => position(context, "haus-a") === 2, "the reload");
+
+      assert.deepEqual(context.parsed, ["haus-a"]);
+      assert.deepEqual(["haus-b", "haus-c"].map((id) => position(context, id)), [0, 1]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the whole collection again when a media file changes, which another entry can show", async () => {
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+      context.parsed.length = 0;
+
+      watcher.emit("unlink", join(dir, "content", "projects", "haus-a", "media", "cover.png"));
+      await waitFor(() => context.parsed.length === 2, "the reload");
+      assert.deepEqual([...context.parsed].sort(), ["haus-a", "haus-b"]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ignores the temporary file of a save, whose rename is a change of its own", async () => {
+    const dir = await project();
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+      context.parsed.length = 0;
+
+      watcher.emit("add", join(dir, "content", "projects", "haus-a", "index.json.mica-123-4"));
+      watcher.emit("unlink", join(dir, "content", "projects", "haus-a", "index.json.mica-123-4"));
+      await new Promise((done) => setTimeout(done, 40));
+      assert.deepEqual(context.parsed, []);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("after a burst that it could not read, reads the whole collection at the next change", async () => {
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+
+      // A checkout changes both entries at once, and leaves one of them broken.
+      await writeEntry(dir, "projects/haus-a/index.json", { title: "Haus A, new", id: "haus-a" });
+      await writeFile(join(dir, "content", "projects", "haus-b", "index.json"), "{ not json", "utf8");
+      watcher.emit("change", join(dir, "content", "projects", "haus-a", "index.json"));
+      watcher.emit("change", join(dir, "content", "projects", "haus-b", "index.json"));
+      await waitFor(() => context.logs.some((line) => line.startsWith("error: Could not reload content")), "the error");
+
+      // The fix touches haus-b only, and haus-a gets its new title too.
+      await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+      watcher.emit("change", join(dir, "content", "projects", "haus-b", "index.json"));
+      await waitFor(() => context.entries.get("haus-a")?.["title"] === "Haus A, new", "the full reload");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the whole collection again when an entry is deleted", async () => {
+    const dir = await project();
+    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    const watcher = createWatcher();
+
+    try {
+      const context = createContext(dir, watcher);
+      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
+
+      await rm(join(dir, "content", "projects", "haus-b"), { recursive: true });
+      watcher.emit("unlink", join(dir, "content", "projects", "haus-b", "index.json"));
+      await waitFor(() => context.entries.size === 1, "the reload");
+      assert.deepEqual([...context.entries.keys()], ["haus-a"]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

@@ -5,6 +5,7 @@ import { useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-rou
 import AppShell from "@/components/AppShell.vue";
 import ConnectionLost from "@/components/ConnectionLost.vue";
 import ToastStack from "@/components/ToastStack.vue";
+import { withoutListState } from "@/lib/list-address";
 import { withoutOverlay } from "@/lib/overlay-address";
 import { useSession } from "@/stores/session";
 
@@ -12,9 +13,9 @@ const route = useRoute();
 const router = useRouter();
 const session = useSession();
 
-/** The view's key: its address without `overlay`, which opens and closes the overlay form over it. */
+/** The view's key: its address without `overlay`, which opens and closes the overlay form over it, and without a list's search and page, which the list follows itself. */
 function viewKey(location: RouteLocationNormalizedLoaded): string {
-  return router.resolve({ path: location.path, query: withoutOverlay(location.query), hash: location.hash }).fullPath;
+  return router.resolve({ path: location.path, query: withoutListState(withoutOverlay(location.query)), hash: location.hash }).fullPath;
 }
 
 // The sign-in view has no navigation around it.

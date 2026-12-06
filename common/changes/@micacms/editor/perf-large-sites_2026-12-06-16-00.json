@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The preview unloads its page while it is folded away, or while its tab stays hidden for 30 seconds, and loads it again when you show it. With many forms open, a save no longer makes the website render every page again.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

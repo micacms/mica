@@ -121,6 +121,7 @@ export interface LoaderContext {
             filePath?: string;
         }): boolean;
         keys(): string[];
+        delete?(id: string): void;
     };
     watcher?: {
         add(path: string): void;

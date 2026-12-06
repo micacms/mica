@@ -8,6 +8,7 @@ import { compareEntries, entryFolder, entryTitle } from "@micacms/core/internal"
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { entryMatches, entrySummaries } from "../lib/entry-list.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { editorOf, type Env } from "../http.js";
 import type { EntryDetail, EntrySummary, SingletonDetail } from "./responses.js";
@@ -49,22 +50,21 @@ async function jsonBody(c: { req: { json(): Promise<unknown> } }): Promise<unkno
 export function adminContentRoutes(): Hono<Env> {
   const app = new Hono<Env>();
 
+  // `?q=` keeps the entries that have the text in one of their values.
   app.get("/collections/:collection/entries", async (c) => {
-    const { content } = c.get("ctx").services;
+    const { services, site } = c.get("ctx");
+    const { content } = services;
     const collection = c.req.param("collection");
     const def = content.requireCollection(collection);
+    const term = c.req.query("q") ?? "";
 
     // Before the list: the revision is never newer than the order the editor sees.
     const orderRevision = await content.orderRevision(collection);
     const { entries, unreadable } = await content.listReadable(collection);
-    const items = entries
-      .map((entry): EntrySummary => ({
-        id: entry.id,
-        position: entry.position,
-        title: entryTitle(def, entry.data),
-        data: entry.data,
-      }))
-      .sort(compareEntries(def));
+    const items: EntrySummary[] = entries
+      .filter((entry) => entryMatches(def, entry, term))
+      .sort(compareEntries(def))
+      .map(entrySummaries(site.model, def));
 
     return c.json({ items, total: items.length, unreadable, orderRevision });
   });

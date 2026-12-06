@@ -70,7 +70,11 @@ hands a loader exactly what they require:
 - **Reload in dev.** Astro's watcher follows the module graph and content files
   are not in it, because no page imports `projects/haus-a/index.json`. Each
   loader watches its own directory and coalesces the burst of writes that saving
-  one entry produces (`debounceMs`, 100 ms by default).
+  one entry produces (`debounceMs`, 100 ms by default). A save reads and parses
+  only the entries that it changed; the others that move in the order get their
+  new `_mica.position`. A new, deleted or renamed entry, a media file, which
+  another entry can show, or a change to the order, reads the whole collection
+  again.
 
 Image fields reach Astro as Astro images: a `media({ accept: "image" })` field
 is `ImageMetadata`, optimised like Astro's own `image()`, and with `alt` it is
@@ -139,7 +143,7 @@ export const collections = {
 ```
 
 Mica edits what is in the model and does not know the rest exists. A save in one
-of its collections reloads that collection only — never a foreign loader.
+of its collections reloads that collection only, or less — never a foreign loader.
 
 ## Rich text
 
