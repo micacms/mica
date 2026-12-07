@@ -7,7 +7,7 @@ Import the builders from `@micacms/core`. Each builder gives plain data, so the 
 | `label` | The label in the editor. Default: the key, as words. |
 | `description` | Help text below the field. |
 | `required` | An empty value cannot be published. Editors can save it before that. |
-| `listed` | Shows the value as a column in the list of a collection. A list sends only the listed fields, so a value that is not listed is not in the list. |
+| `listed` | `true` shows the value as a default column in the list of a collection. `"optional"` offers the column, but hides it until an editor adds it with **Columns**. A list sends only the listed and optional fields, so any other value is not in the list. A listed or optional select, yes/no, relation or date field can also be a filter. `defaultSort` of the collection sets the default order of the list. |
 | `readonly` | The editor shows the value, but cannot change it. |
 | `hidden` | Mica keeps the value, but the editor does not show it. |
 | `group` | Fields with the same group show in one box. |

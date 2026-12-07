@@ -29,8 +29,8 @@ import {
   headRevision,
   headSource,
   overlaySource,
-  listIgnoredContent,
   listTreeChanges,
+  listTreeState,
   locateTree,
   publicationMessage,
   unpushedCommits,
@@ -258,11 +258,13 @@ export function createWorkingTreeStagingService(
       }
 
       const { changes, ignored, validation, head, branch } = await locks.tree.read(async () => {
-        const analysed = await analyse(tree, await listTreeChanges(tree));
+        // One `git status` for the changes and the ignored files: it is the slow part on a large tree.
+        const state = await listTreeState(tree);
+        const analysed = await analyse(tree, state.changes);
         return {
           ...analysed,
           changes: await withSavedAt(await withRevisions(analysed.changes)),
-          ignored: await listIgnoredContent(tree),
+          ignored: state.ignored,
           head: await headRevision(tree),
           branch: await currentBranch(tree),
         };
@@ -402,7 +404,7 @@ export function createWorkingTreeStagingService(
         branch: "reason" in tree ? null : await currentBranch(tree),
         head: "reason" in tree ? null : await headRevision(tree),
         url: described?.url ?? null,
-        cloneBytes: described?.cloneBytes ?? null,
+        volume: described?.volume ?? null,
         sync: policy.syncStatus?.() ?? null,
       };
     },

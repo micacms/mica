@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import {
   hasLocalizedFields,
   listedFields,
+  optionalListedFields,
   missingTranslations,
   readReferenceIndex,
   resolveIdField,
@@ -72,6 +73,7 @@ export function adminSystemRoutes(): Hono<Env> {
         titleField: resolveTitleField(def) ?? null,
         idField: resolveIdField(def) ?? null,
         listedFields: listedFields(def),
+        optionalListedFields: optionalListedFields(def),
         fields: def.fields,
         url: def.url ?? null,
         page: page(def.url),
@@ -105,15 +107,10 @@ export function adminSystemRoutes(): Hono<Env> {
       })),
     );
 
-    const files = await media.list();
-
     return c.json({
       collections,
-      media: {
-        files: files.length,
-        bytes: files.reduce((sum, file) => sum + file.size, 0),
-        readable: formatBytes(files.reduce((sum, file) => sum + file.size, 0)),
-      },
+      // A count only: the size needs a stat of each file, which the System page does.
+      media: { files: await media.count() },
       repository: ctx.site.contentRepository.origin,
       translations: await missingSummary(ctx.site.model, content),
     } satisfies Overview);

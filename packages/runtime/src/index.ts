@@ -130,6 +130,7 @@ export type {
   RepositoryDescription,
   SyncConflict,
   SyncStatus,
+  VolumeSpace,
 } from "./workspace/policy.js";
 export {
   commitPaths,

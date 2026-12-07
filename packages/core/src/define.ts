@@ -423,7 +423,14 @@ const TEXT_ORDER = new Intl.Collator("en");
 /** Field keys shown as columns in the collection overview. */
 export function listedFields(def: Collection): string[] {
   return Object.entries(def.fields)
-    .filter(([, f]) => f.listed)
+    .filter(([, f]) => f.listed === true)
+    .map(([key]) => key);
+}
+
+/** Field keys that an editor can add as columns to the collection overview: `listed: "optional"`. */
+export function optionalListedFields(def: Collection): string[] {
+  return Object.entries(def.fields)
+    .filter(([, f]) => f.listed === "optional")
     .map(([key]) => key);
 }
 

@@ -9,27 +9,11 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 
 import { previewStatus } from "@/composables/usePreview";
 import { PROMPT } from "@/composables/useUnsavedChanges";
+import { store, stored } from "@/lib/local-storage";
 
 const OPEN_KEY = "mica:preview-open";
 const WIDTH_KEY = "mica:preview-width";
 const MODE_KEY = "mica:preview-mode";
-
-function stored(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    // Storage can be off, as in some private windows.
-    return null;
-  }
-}
-
-function store(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Then the choice lasts until the page loads again.
-  }
-}
 
 /** Edit: a click on a field opens it. Browse: the page acts as the website does. */
 export type PreviewMode = "edit" | "browse";

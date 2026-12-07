@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The media library and the media picker show 60 files on a page, so the browser loads only the images of that page. The media library keeps the page in the address and orders its files by folder.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The setup reference explains `listed: \"optional\"`: a column that each editor can add to a collection's list.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

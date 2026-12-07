@@ -21,7 +21,7 @@ export interface BaseFieldOptions {
     group?: string;
     hidden?: boolean;
     label?: string;
-    listed?: boolean;
+    listed?: boolean | "optional";
     localized?: Localized;
     readonly?: boolean;
     required?: boolean;

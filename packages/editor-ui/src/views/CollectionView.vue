@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
- * Collection overview: a filterable list of entries.
- * Columns come from fields marked `listed` in the model.
+ * Collection overview: a list of entries to search, sort and filter.
+ * The columns come from fields marked `listed` in the model, the order from its
+ * `defaultSort`. Each editor can choose other columns, among those `listed:
+ * "optional"` offers, and another order: the browser keeps the choice for the
+ * collection (lib/list-view.ts). A filter by a column's value is in the address.
  *
  * A row says "New" or "Changed" while the entry has saved changes that are
  * not on the website yet; removed entries are counted above the list. On a
@@ -14,11 +17,12 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { ChevronLeft, ChevronRight, Plus } from "@lucide/vue";
+import { ArrowDown, ArrowUp, Columns3, Plus } from "@lucide/vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, messageOf, type EntrySummary, type UnreadableEntry } from "@/api";
 import PageHeader from "@/components/PageHeader.vue";
+import PagerNav from "@/components/PagerNav.vue";
 import ReadOnlyNotice from "@/components/ReadOnlyNotice.vue";
 import ReorderArrows from "@/components/ReorderArrows.vue";
 import ReorderHandle from "@/components/ReorderHandle.vue";
@@ -28,6 +32,25 @@ import { useReorder } from "@/composables/useReorder";
 import { debounce } from "@/lib/debounce";
 import { previewValue } from "@/lib/format";
 import { addressOf as defaultAddress, hasLocalizedFields } from "@/lib/locales";
+import {
+  chosenSort,
+  FILTER_PREFIX,
+  filterChoices,
+  filterEntries,
+  filterKind,
+  filtersOf,
+  nextSort,
+  offeredColumns,
+  preferencesKey,
+  readPreferences,
+  shownColumns,
+  sortEntries,
+  TITLE_COLUMN,
+  withColumn,
+  type ListPreferences,
+  type ListSort,
+} from "@/lib/list-view";
+import { store, stored } from "@/lib/local-storage";
 import { pageOf } from "@/lib/paging";
 import { entryAddress } from "@/lib/pages";
 import { useSchema } from "@/stores/schema";
@@ -68,12 +91,89 @@ const definition = computed(() => schema.collection(props.collection));
 /** Under each title: the page's URL for a collection with a `url`, else the entry's ID, which is one part without a "/". */
 // The default locale's page: a list shows one address for each entry.
 const addressOf = (entry: EntrySummary): string => entryAddress(definition.value?.url, entry.id, entry.data, defaultAddress(schema.site.value?.locales));
+
+/** This editor's columns and order for the collection, kept by the browser. */
+const preferences = ref<ListPreferences>(readPreferences(stored(preferencesKey(props.collection))));
+function choose(next: ListPreferences): void {
+  preferences.value = next;
+  const empty = next.hidden === undefined && next.added === undefined && next.sort === undefined;
+  store(preferencesKey(props.collection), empty ? null : JSON.stringify(next));
+}
+
+/** The columns the collection offers; the title has its own. */
+const offered = computed(() => {
+  const def = definition.value;
+  return def ? offeredColumns(def.listedFields, def.optionalListedFields ?? [], def.titleField) : [];
+});
 const columns = computed(() => {
   const def = definition.value;
-  if (!def) return [];
-  // The title already has its own column, so do not repeat it.
-  return def.listedFields.filter((key) => key !== def.titleField);
+  return def ? shownColumns(preferences.value, def.listedFields, def.optionalListedFields ?? [], def.titleField) : [];
 });
+function showColumn(key: string, shown: boolean): void {
+  choose(withColumn(preferences.value, definition.value?.listedFields ?? [], key, shown));
+}
+
+/** The model's order, as the server sends the list; null for the manual order. */
+const modelSort = computed<ListSort | null>(() => {
+  const def = definition.value;
+  const sort = def?.defaultSort;
+  if (!sort || sort.field === "position") return null;
+  // The title field is the title's column.
+  return sort.field === def.titleField ? { ...sort, field: TITLE_COLUMN } : sort;
+});
+/** The editor's own order, or null for the model's. */
+const sort = computed(() => chosenSort(preferences.value, columns.value));
+/** The order a column's header shows. */
+const sortOf = (field: string): "ascending" | "descending" | undefined => {
+  const now = sort.value ?? modelSort.value;
+  return now?.field === field ? (now.direction === "asc" ? "ascending" : "descending") : undefined;
+};
+function sortBy(field: string | null): void {
+  const next = field === null ? null : nextSort(sort.value, modelSort.value, field);
+  const { sort: _sort, ...rest } = preferences.value;
+  choose(next ? { ...rest, sort: next } : rest);
+  firstPage();
+}
+function resetView(): void {
+  choose({});
+  firstPage();
+}
+function firstPage(): void {
+  if (route.query["page"] !== undefined) void router.replace({ query: { ...route.query, page: undefined } });
+}
+
+/** The menu of columns closes on a click elsewhere, and on Escape. */
+const columnsMenu = ref<HTMLDetailsElement | null>(null);
+function closeColumnsMenu(event: Event): void {
+  const menu = columnsMenu.value;
+  if (!menu?.open) return;
+  if (event instanceof KeyboardEvent ? event.key === "Escape" : !menu.contains(event.target as Node)) menu.open = false;
+}
+onMounted(() => {
+  document.addEventListener("pointerdown", closeColumnsMenu);
+  document.addEventListener("keydown", closeColumnsMenu);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", closeColumnsMenu);
+  document.removeEventListener("keydown", closeColumnsMenu);
+});
+
+/** The filters in the address (`?filter.region=bern`), by the columns the list filters by. */
+const filters = computed(() => {
+  const fields = definition.value?.fields ?? {};
+  return Object.fromEntries(Object.entries(filtersOf(route.query)).filter(([key]) => offered.value.includes(key) && filterKind(fields[key])));
+});
+/** A filter for each shown column that can have one, and for each filter that is on. */
+const filterColumns = computed(() => {
+  const fields = definition.value?.fields ?? {};
+  return offered.value.filter((key) => filterKind(fields[key]) && (columns.value.includes(key) || key in filters.value));
+});
+/** The choices of each filter, from all entries: a search does not take choices away. */
+const choicesOf = (key: string) => filterChoices(entries.value, key, definition.value?.fields[key]);
+function filterBy(key: string, value: string): void {
+  // A new filter starts on the first page.
+  void router.replace({ query: { ...route.query, [`${FILTER_PREFIX}${key}`]: value || undefined, page: undefined } });
+}
 
 /** The languages that can miss translations: all but the default, in a collection with localized fields. */
 const otherLocales = computed(() => {
@@ -92,7 +192,7 @@ const missingIn = computed<string>({
   set: (next) => void router.replace({ query: { ...route.query, missing: next || undefined, page: undefined } }),
 });
 
-const filtered = computed(() => Boolean(search.value || missingIn.value));
+const filtered = computed(() => Boolean(search.value || missingIn.value || Object.keys(filters.value).length > 0));
 
 /** The page in the address (`?page=2`), so that the way back from an entry comes to the same page. */
 const pageNumber = computed<number>({
@@ -124,6 +224,14 @@ async function searchNow(): Promise<void> {
   }
 }
 
+// A link to the list without a search, such as in the menu, clears the box: the view stays.
+watch(
+  () => route.query["q"],
+  (q) => {
+    if (q === undefined && search.value) search.value = "";
+  },
+);
+
 // The server searches every value of every entry: once the typing pauses.
 const searchSoon = debounce(() => void searchNow(), 250);
 watch(search, (term) => {
@@ -136,19 +244,23 @@ watch(search, (term) => {
   }
 });
 
-/** The entries to show, or null while the first answer to a search is on its way. */
+/** The entries to show, in the editor's order, or null while the first answer to a search is on its way. */
 const matching = computed<EntrySummary[] | null>(() => {
   const listed = search.value.trim() ? found.value : entries.value;
-  if (!listed || !missingIn.value) return listed;
-  return listed.filter((entry) => entry.missing?.some((item) => item.locale === missingIn.value));
+  if (!listed) return null;
+  const fields = definition.value?.fields ?? {};
+  const missing = missingIn.value ? listed.filter((entry) => entry.missing?.some((item) => item.locale === missingIn.value)) : listed;
+  return sortEntries(filterEntries(missing, filters.value, fields), sort.value, fields);
 });
 
 const emptyTitle = computed(() =>
   search.value
     ? `Nothing matches "${search.value}".`
-    : missingIn.value
+    : missingIn.value && Object.keys(filters.value).length === 0
       ? `No ${missingIn.value.toUpperCase()} translations are missing.`
-      : `No ${definition.value?.label.toLowerCase()} yet.`,
+      : filtered.value
+        ? "Nothing matches the filters."
+        : `No ${definition.value?.label.toLowerCase()} yet.`,
 );
 
 /** With the filter on, the entry opens in the language that it misses. */
@@ -220,10 +332,11 @@ watch(loading, (isLoading) => {
   if (!isLoading) savedOrder = entries.value.map((entry) => entry.id).join("/");
 });
 
-// Reordering a filtered list would move the wrong neighbours.
+// Reordering a filtered or sorted list would move the wrong neighbours.
 const sortable = computed(() => (definition.value?.sortable ?? false) && !definition.value?.readOnly);
+const orderPaused = computed(() => sortable.value && (filtered.value || sort.value !== null));
 // A new order without the entries that cannot be read would move them to the end.
-const canReorder = computed(() => sortable.value && !filtered.value && unreadable.value.length === 0);
+const canReorder = computed(() => sortable.value && !orderPaused.value && unreadable.value.length === 0);
 
 /** The page of the list; null for a list in manual order, which shows all its entries. */
 const paged = computed(() => (sortable.value || !matching.value ? null : pageOf(matching.value, pageNumber.value)));
@@ -284,13 +397,42 @@ const reorder = useReorder<EntrySummary>({
           :placeholder="`Search ${definition.label.toLowerCase()}…`"
           class="input max-w-64"
           :aria-label="`Search ${definition.label}`"
-          :aria-describedby="sortable && filtered ? 'order-paused' : undefined"
+          :aria-describedby="orderPaused ? 'order-paused' : undefined"
         />
         <select v-if="otherLocales.length > 0" v-model="missingIn" class="input w-auto" aria-label="Translations">
           <option value="">All entries</option>
           <option v-for="locale in otherLocales" :key="locale" :value="locale">Missing {{ locale.toUpperCase() }} translations</option>
         </select>
-        <p v-if="sortable && filtered" id="order-paused" class="text-xs text-muted">Show all entries to change the order.</p>
+        <select
+          v-for="key in filterColumns"
+          :key="key"
+          :value="filters[key] ?? ''"
+          class="input w-auto max-w-48"
+          :aria-label="`Filter by ${definition.fields[key]?.label ?? key}`"
+          @change="filterBy(key, ($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">{{ definition.fields[key]?.label ?? key }}: all</option>
+          <option v-for="choice in choicesOf(key)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
+        </select>
+        <details v-if="offered.length > 0" ref="columnsMenu" class="relative ml-auto">
+          <summary class="btn-ghost cursor-pointer list-none text-sm [&::-webkit-details-marker]:hidden">
+            <Columns3 :size="16" aria-hidden="true" />
+            Columns
+          </summary>
+          <div class="card absolute right-0 z-10 mt-1 w-56 space-y-1 p-3 text-sm">
+            <label v-for="key in offered" :key="key" class="flex items-center gap-2">
+              <input type="checkbox" :checked="columns.includes(key)" @change="showColumn(key, ($event.target as HTMLInputElement).checked)" />
+              {{ definition.fields[key]?.label ?? key }}
+            </label>
+            <button type="button" class="btn-ghost mt-2 w-full justify-center text-xs" @click="resetView">Columns and order of the model</button>
+          </div>
+        </details>
+        <button v-if="sort" type="button" class="btn-ghost text-xs" :class="offered.length > 0 ? '' : 'ml-auto'" @click="sortBy(null)">
+          {{ sortable ? "Manual order" : "Default order" }}
+        </button>
+        <p v-if="orderPaused" id="order-paused" class="w-full text-xs text-muted">
+          Show all entries in the manual order to change the order.
+        </p>
       </div>
       <p id="order-help" class="sr-only">
         To move an entry with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space
@@ -330,14 +472,25 @@ const reorder = useReorder<EntrySummary>({
               <th v-if="canReorder" scope="col" class="w-0 py-2 pl-2">
                 <span class="sr-only">Move</span>
               </th>
-              <th scope="col" class="px-4 py-2 font-medium">Title</th>
+              <th scope="col" class="px-4 py-2 font-medium" :aria-sort="sortOf(TITLE_COLUMN)">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-ink" @click="sortBy(TITLE_COLUMN)">
+                  Title
+                  <ArrowUp v-if="sortOf(TITLE_COLUMN) === 'ascending'" :size="12" aria-hidden="true" />
+                  <ArrowDown v-else-if="sortOf(TITLE_COLUMN) === 'descending'" :size="12" aria-hidden="true" />
+                </button>
+              </th>
               <th
                 v-for="column in columns"
                 :key="column"
                 scope="col"
                 class="hidden px-4 py-2 font-medium md:table-cell"
+                :aria-sort="sortOf(column)"
               >
-                {{ definition.fields[column]?.label ?? column }}
+                <button type="button" class="inline-flex items-center gap-1 text-left hover:text-ink" @click="sortBy(column)">
+                  {{ definition.fields[column]?.label ?? column }}
+                  <ArrowUp v-if="sortOf(column) === 'ascending'" :size="12" aria-hidden="true" />
+                  <ArrowDown v-else-if="sortOf(column) === 'descending'" :size="12" aria-hidden="true" />
+                </button>
               </th>
               <th v-if="canReorder" scope="col" class="w-0 px-2 py-2">
                 <span class="sr-only">Move up or down</span>
@@ -405,24 +558,7 @@ const reorder = useReorder<EntrySummary>({
             </tr>
           </tbody>
         </table>
-        <nav
-          v-if="paged && paged.pages > 1"
-          aria-label="Pages"
-          class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2 text-xs text-muted"
-        >
-          <p>{{ paged.first }}–{{ paged.last }} of {{ matching.length }}</p>
-          <div class="flex items-center gap-1">
-            <button type="button" class="btn-ghost px-2" :disabled="paged.page === 1" @click="pageNumber = paged.page - 1">
-              <ChevronLeft :size="15" aria-hidden="true" />
-              Previous
-            </button>
-            <span aria-current="page" class="px-2">Page {{ paged.page }} of {{ paged.pages }}</span>
-            <button type="button" class="btn-ghost px-2" :disabled="paged.page === paged.pages" @click="pageNumber = paged.page + 1">
-              Next
-              <ChevronRight :size="15" aria-hidden="true" />
-            </button>
-          </div>
-        </nav>
+        <PagerNav v-if="paged" :paged="paged" :total="matching.length" class="border-t border-line" @go="pageNumber = $event" />
         </template>
       </div>
     </div>

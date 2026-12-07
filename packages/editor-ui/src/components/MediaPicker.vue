@@ -7,8 +7,9 @@
  * a reviewer sees in the diff.
  *
  * The search filters in the browser rather than on the server. The list is a
- * walk of the content tree — small, and already fetched whole — so a round trip
- * per keystroke would buy nothing.
+ * walk of the content tree, already fetched whole, so a round trip per
+ * keystroke would buy nothing. The picker shows one page of files at a time, so
+ * that the browser loads only the images of that page.
  *
  * Focus is trapped while open and returned to the trigger on close
  * (`useDialogFocus`), so the dialog is usable from the keyboard alone.
@@ -21,6 +22,8 @@ import { acceptedFileTypes, MEDIA_FILE_TYPES, mediaFileTypeOf, type MediaAccept 
 
 import { api, messageOf, type MediaItem } from "@/api";
 import { SHARED_MEDIA, type MediaFolder } from "@/lib/media-folder";
+import { pageOf } from "@/lib/paging";
+import PagerNav from "@/components/PagerNav.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
 import { useDialogFocus } from "@/composables/useDialogFocus";
@@ -95,6 +98,10 @@ const items = computed(() => {
 
 const emptyTitle = computed(() => (search.value ? `Nothing matches "${search.value}".` : "No files yet."));
 
+const page = ref(1);
+watch(search, () => (page.value = 1));
+const paged = computed(() => pageOf(items.value, page.value, 60));
+
 const canConfirm = computed(() => picked.value.length > 0);
 
 const isImage = (item: MediaItem): boolean => item.mimeType.startsWith("image/");
@@ -118,6 +125,7 @@ watch(
     if (!open) return;
     picked.value = [];
     search.value = "";
+    page.value = 1;
     await load();
   },
 );
@@ -275,7 +283,7 @@ const folderOf = (path: string): string => {
           <StatusNotice v-else-if="items.length === 0" kind="empty" :title="emptyTitle" />
 
           <ul v-else class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-            <li v-for="item in items" :key="item.path">
+            <li v-for="item in paged.items" :key="item.path">
               <button
                 type="button"
                 :aria-pressed="picked.includes(item.path) || selected.includes(item.path)"
@@ -318,6 +326,7 @@ const folderOf = (path: string): string => {
               </button>
             </li>
           </ul>
+          <PagerNav v-if="!loading && !loadError && items.length > 0" :paged="paged" :total="items.length" class="mt-3 px-0" @go="page = $event" />
         </div>
 
         <footer

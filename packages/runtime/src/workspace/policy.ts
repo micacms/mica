@@ -37,13 +37,19 @@ export interface SyncStatus {
   conflicts: SyncConflict[];
 }
 
+/** The space of a volume, in bytes. */
+export interface VolumeSpace {
+  freeBytes: number;
+  totalBytes: number;
+}
+
 /** What the System page says about the repository, beyond what the runtime knows. */
 export interface RepositoryDescription {
   /** The remote URL, without credentials. */
   url: string;
   branch: string;
-  /** Bytes the clone takes on the data volume. */
-  cloneBytes: number | null;
+  /** The data volume of the clone, from one `statfs`: no walk over the clone's files. */
+  volume: VolumeSpace | null;
 }
 
 export interface OwnerPolicy {

@@ -7,7 +7,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { PublishResult } from "@micacms/core/internal";
@@ -25,6 +25,7 @@ import {
   type PublishAvailability,
   type SyncConflict,
   type SyncStatus,
+  type VolumeSpace,
   type WorkspaceLocks,
 } from "@micacms/runtime";
 
@@ -675,7 +676,7 @@ export function createManagedWorkspace(options: ManagedWorkspaceOptions): Manage
     sync: async () => void (await sync()),
     resolve: async (group, choice) => void (await resolve(group, choice)),
     upstreamRef,
-    describe: async () => ({ url: options.url, branch, cloneBytes: await sizeOf(layout.repositoryDir) }),
+    describe: async () => ({ url: options.url, branch, volume: await volumeSpace(layout.repositoryDir) }),
   };
 
   return {
@@ -728,7 +729,7 @@ export function createManagedWorkspace(options: ManagedWorkspaceOptions): Manage
   };
 }
 
-/** Bytes of the files under `dir`. */
+/** Bytes of all files under `dir`. It reads each file's size, so only `compact` uses it, while Mica is stopped. */
 export async function sizeOf(dir: string): Promise<number | null> {
   try {
     let total = 0;
@@ -736,6 +737,16 @@ export async function sizeOf(dir: string): Promise<number | null> {
       if (entry.isFile()) total += (await stat(join(entry.parentPath, entry.name))).size;
     }
     return total;
+  } catch {
+    return null;
+  }
+}
+
+/** The free and the total space of the volume that holds `dir`: one call, however large the clone. */
+export async function volumeSpace(dir: string): Promise<VolumeSpace | null> {
+  try {
+    const info = await statfs(dir);
+    return { freeBytes: info.bavail * info.bsize, totalBytes: info.blocks * info.bsize };
   } catch {
     return null;
   }

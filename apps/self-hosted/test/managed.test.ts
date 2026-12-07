@@ -511,7 +511,8 @@ describe("what the editor sees", () => {
 
     const described = await s.workspace.policy.describe!();
     assert.equal(described.url, host.url(s.name));
-    assert.ok((described.cloneBytes ?? 0) > 0);
+    assert.ok((described.volume?.totalBytes ?? 0) > 0);
+    assert.ok((described.volume?.freeBytes ?? -1) >= 0);
   });
 });
 

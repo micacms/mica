@@ -23,7 +23,7 @@ import {
   validateFields,
 } from "@micacms/core/internal";
 
-import type { SyncStatus } from "../workspace/policy.js";
+import type { SyncStatus, VolumeSpace } from "../workspace/policy.js";
 import type { DetachedHead, UnpushedCommits } from "../workspace/tree.js";
 import { brokenByRemoval, folderOf, labelEntry, linkNeeds } from "./links.js";
 import { detectRenames, followRenamedLinks } from "./renames.js";
@@ -116,7 +116,8 @@ export interface RepositoryInfo {
   head: string | null;
   /** The remote, for a clone that Mica keeps. */
   url: string | null;
-  cloneBytes: number | null;
+  /** The data volume of a clone that Mica keeps. */
+  volume: VolumeSpace | null;
   sync: SyncStatus | null;
 }
 

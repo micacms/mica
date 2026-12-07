@@ -79,20 +79,25 @@ export async function listTreeChanges(tree: GitTree): Promise<TreeChange[]> {
   return parseStatus(raw, tree.prefix);
 }
 
+/** The content root's changes and the content files that `.gitignore` hides, from one `git status`. */
+export async function listTreeState(tree: GitTree): Promise<{ changes: TreeChange[]; ignored: string[] }> {
+  const raw = await tree.git.run(
+    [LITERAL, "status", "--porcelain=v1", "-z", "-uall", "--ignored=matching", "--", tree.prefix === "" ? "." : tree.prefix],
+    { env: { GIT_OPTIONAL_LOCKS: "0" } },
+  );
+  return { changes: parseStatus(raw, tree.prefix), ignored: ignoredIn(raw, tree.prefix) };
+}
+
 /**
  * The content files that `.gitignore` hides, so that no publication can take
  * them. An ignored folder is one path that ends in `/`. A name that starts with
  * a dot, such as `.DS_Store`, is never Mica's, so it is left out.
  */
-export async function listIgnoredContent(tree: GitTree): Promise<string[]> {
-  const raw = await tree.git.run(
-    [LITERAL, "status", "--porcelain=v1", "-z", "-uall", "--ignored=matching", "--", tree.prefix === "" ? "." : tree.prefix],
-    { env: { GIT_OPTIONAL_LOCKS: "0" } },
-  );
+function ignoredIn(raw: string, prefix: string): string[] {
   const ignored: string[] = [];
   for (const { x, path } of parseStatusEntries(raw)) {
     if (x !== "!") continue;
-    const inContent = relativeToContent(path, tree.prefix);
+    const inContent = relativeToContent(path, prefix);
     if (inContent === null || temporaryOf(inContent)) continue;
     if (inContent.split("/").some((segment) => segment.startsWith("."))) continue;
     // The whole content folder: Git names it, and nothing in it is ever published.
@@ -374,6 +379,8 @@ export function parseStatus(raw: string, prefix: string): TreeChange[] {
   };
 
   for (const { x, y, path, from } of parseStatusEntries(raw)) {
+    // An ignored file, from `--ignored`: never a change.
+    if (x === "!") continue;
     if (x === "?" && y === "?") {
       push(path, "create", { untracked: true });
       continue;

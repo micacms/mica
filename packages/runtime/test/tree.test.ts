@@ -24,4 +24,12 @@ describe("parseStatus", () => {
   it("ignores files outside the content root", () => {
     assert.deepEqual(parseStatus(status(" M src/pages/index.astro"), "content"), []);
   });
+
+  it("takes an ignored file from `--ignored` for no change", () => {
+    const changes = parseStatus(status(" M content/posts/a/index.json", "!! content/posts/a/.DS_Store", "!! content/drafts/"), "content");
+    assert.deepEqual(
+      changes.map((change) => [change.path, change.kind]),
+      [["posts/a/index.json", "update"]],
+    );
+  });
 });
