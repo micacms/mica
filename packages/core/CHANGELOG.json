@@ -2,6 +2,18 @@
   "name": "@micacms/core",
   "entries": [
     {
+      "version": "0.16.4",
+      "tag": "@micacms/core_v0.16.4",
+      "date": "Mon, 07 Dec 2026 09:13:34 GMT",
+      "comments": {
+        "minor": [
+          {
+            "comment": "A field option `listed: \"optional\"` offers a column in the collection's list that each editor can add; `listed: true` columns are shown by default. `listedFields` returns only the `listed: true` fields, and `optionalListedFields` the optional ones."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.16.3",
       "tag": "@micacms/core_v0.16.3",
       "date": "Sun, 06 Dec 2026 15:54:41 GMT",

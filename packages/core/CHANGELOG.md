@@ -1,6 +1,13 @@
 # Change Log - @micacms/core
 
-This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+
+## 0.16.4
+Mon, 07 Dec 2026 09:13:34 GMT
+
+### Minor changes
+
+- A field option `listed: "optional"` offers a column in the collection's list that each editor can add; `listed: true` columns are shown by default. `listedFields` returns only the `listed: true` fields, and `optionalListedFields` the optional ones.
 
 ## 0.16.3
 Sun, 06 Dec 2026 15:54:41 GMT

@@ -1,6 +1,18 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+
+## 0.16.4
+Mon, 07 Dec 2026 09:13:34 GMT
+
+### Minor changes
+
+- A collection's list sorts by a click on a column's header, lets each editor choose the shown columns among the listed and the optional ones, and filters by the value of a select, yes/no, relation or date column. The browser keeps the columns and the order for each collection; the filters are in the address.
+
+### Patches
+
+- The dashboard counts the media files and no longer shows their total size, so it reads no file sizes. The System page shows the free space of the data volume instead of the size of the clone.
+- The media library and the media picker show 60 files on a page, so the browser loads only the images of that page. The media library keeps the page in the address and orders its files by folder.
 
 ## 0.16.3
 Sun, 06 Dec 2026 15:54:41 GMT

@@ -1,6 +1,19 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Sun, 06 Dec 2026 15:54:41 GMT and should not be manually modified.
+This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+
+## 0.16.4
+Mon, 07 Dec 2026 09:13:34 GMT
+
+### Minor changes
+
+- The System page of the self-hosted editor shows the free space of the data volume, from one `statfs` call. It no longer reads the size of each file in the clone, which took seconds for a large clone.
+- The dashboard counts the media files from directory listings, and no longer reads the size of each file.
+- A list item also has the values of the optional columns (`listed: "optional"`), and the schema sends them as `optionalListedFields`.
+
+### Patches
+
+- The list of changes runs `git status` once, not twice: the ignored files come from the same call. On a large repository, this saves about a third of its time.
 
 ## 0.16.3
 Sun, 06 Dec 2026 15:54:41 GMT

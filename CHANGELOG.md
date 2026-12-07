@@ -10,6 +10,46 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.16.4] — 2026-12-07
+
+This version lets editors sort, filter and choose the columns of a list, and
+makes more views fast on large sites.
+
+### Added
+
+- **Sort, filter and choose columns in a list.** Select a column's header to
+  sort by it: a second click sorts the other way, a third goes back to the
+  model's order. **Columns** shows or hides columns, and a filter shows the
+  entries with one value of a select, yes/no, relation or date (by year)
+  column. The browser keeps each editor's columns and order for each
+  collection; the filters are in the address. A collection in manual order
+  can change its order only without a sort, search or filter.
+- **`listed: "optional"`** offers a column that is hidden until an editor adds
+  it. `listed: true` fields stay the default columns, and `defaultSort` the
+  default order. A list item also sends the values of the optional columns.
+
+### Changed
+
+- **The media library and the media picker show 60 files on a page**, so the
+  browser loads only the images of that page. The library keeps the page in
+  the address and orders its files by folder.
+- **The dashboard counts the media files** and no longer shows their total
+  size: it reads no file sizes.
+- **The System page of the self-hosted editor shows the free space of the data
+  volume** in place of the size of the clone, which took seconds to measure on
+  a large clone.
+- **The list of changes runs `git status` once**, not twice.
+
+### Breaking
+
+- `@micacms/core`: `listedFields` returns only the `listed: true` fields; the
+  new `optionalListedFields` returns the optional ones. `BaseFieldOptions.listed`
+  is `boolean | "optional"`. An older Mica shows an optional column as a
+  listed one.
+- The admin API (internal): the repository description has `volume`
+  (`{ freeBytes, totalBytes }` or `null`) in place of `cloneBytes`, and the
+  dashboard overview's `media` is `{ files }`.
+
 ## [0.16.3] — 2026-12-06
 
 This version makes Mica faster on large sites, with collections of more than

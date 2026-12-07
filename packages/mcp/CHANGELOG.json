@@ -2,6 +2,12 @@
   "name": "@micacms/mcp",
   "entries": [
     {
+      "version": "0.16.4",
+      "tag": "@micacms/mcp_v0.16.4",
+      "date": "Mon, 07 Dec 2026 09:13:34 GMT",
+      "comments": {}
+    },
+    {
       "version": "0.16.3",
       "tag": "@micacms/mcp_v0.16.3",
       "date": "Sun, 06 Dec 2026 15:54:41 GMT",

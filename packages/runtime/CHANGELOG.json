@@ -2,6 +2,29 @@
   "name": "@micacms/runtime",
   "entries": [
     {
+      "version": "0.16.4",
+      "tag": "@micacms/runtime_v0.16.4",
+      "date": "Mon, 07 Dec 2026 09:13:34 GMT",
+      "comments": {
+        "minor": [
+          {
+            "comment": "The System page of the self-hosted editor shows the free space of the data volume, from one `statfs` call. It no longer reads the size of each file in the clone, which took seconds for a large clone."
+          },
+          {
+            "comment": "The dashboard counts the media files from directory listings, and no longer reads the size of each file."
+          },
+          {
+            "comment": "A list item also has the values of the optional columns (`listed: \"optional\"`), and the schema sends them as `optionalListedFields`."
+          }
+        ],
+        "patch": [
+          {
+            "comment": "The list of changes runs `git status` once, not twice: the ignored files come from the same call. On a large repository, this saves about a third of its time."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.16.3",
       "tag": "@micacms/runtime_v0.16.3",
       "date": "Sun, 06 Dec 2026 15:54:41 GMT",
