@@ -14,11 +14,12 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { ChevronLeft, ChevronRight, Plus } from "@lucide/vue";
+import { Plus } from "@lucide/vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { api, messageOf, type EntrySummary, type UnreadableEntry } from "@/api";
 import PageHeader from "@/components/PageHeader.vue";
+import PagerNav from "@/components/PagerNav.vue";
 import ReadOnlyNotice from "@/components/ReadOnlyNotice.vue";
 import ReorderArrows from "@/components/ReorderArrows.vue";
 import ReorderHandle from "@/components/ReorderHandle.vue";
@@ -405,24 +406,7 @@ const reorder = useReorder<EntrySummary>({
             </tr>
           </tbody>
         </table>
-        <nav
-          v-if="paged && paged.pages > 1"
-          aria-label="Pages"
-          class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2 text-xs text-muted"
-        >
-          <p>{{ paged.first }}–{{ paged.last }} of {{ matching.length }}</p>
-          <div class="flex items-center gap-1">
-            <button type="button" class="btn-ghost px-2" :disabled="paged.page === 1" @click="pageNumber = paged.page - 1">
-              <ChevronLeft :size="15" aria-hidden="true" />
-              Previous
-            </button>
-            <span aria-current="page" class="px-2">Page {{ paged.page }} of {{ paged.pages }}</span>
-            <button type="button" class="btn-ghost px-2" :disabled="paged.page === paged.pages" @click="pageNumber = paged.page + 1">
-              Next
-              <ChevronRight :size="15" aria-hidden="true" />
-            </button>
-          </div>
-        </nav>
+        <PagerNav v-if="paged" :paged="paged" :total="matching.length" class="border-t border-line" @go="pageNumber = $event" />
         </template>
       </div>
     </div>

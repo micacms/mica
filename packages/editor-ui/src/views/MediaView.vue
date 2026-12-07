@@ -14,19 +14,23 @@
  *     change to every entry that points at it.
  *
  * Files are grouped by directory, which is meaningful here: an entry's images
- * sit beside the entry.
+ * sit beside the entry. A large library shows one page of files at a time, so
+ * that the browser loads only the images of that page.
  */
 
 import { computed, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import { api, messageOf, type MediaItem, type Referrer } from "@/api";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import PageHeader from "@/components/PageHeader.vue";
+import PagerNav from "@/components/PagerNav.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
 import { useUploads } from "@/composables/useUploads";
 import { useSchema } from "@/stores/schema";
 import { formatBytes } from "@/lib/format";
+import { pageOf } from "@/lib/paging";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
 
@@ -152,19 +156,38 @@ const folderOf = (path: string): string => {
   return parts.join("/") || "/";
 };
 
+/** In folder order, so that a page holds whole folders where it can. */
 const matching = computed(() => {
   const term = search.value.trim().toLowerCase();
-  return items.value.filter(
-    (item) =>
-      (show.value === "all" || (show.value === "images") === isImage(item)) &&
-      (!term || item.path.toLowerCase().includes(term)),
-  );
+  return items.value
+    .filter(
+      (item) =>
+        (show.value === "all" || (show.value === "images") === isImage(item)) &&
+        (!term || item.path.toLowerCase().includes(term)),
+    )
+    .sort((a, b) => folderOf(a.path).localeCompare(folderOf(b.path)) || a.path.localeCompare(b.path));
 });
 
-/** Grouped by directory, in path order — the order the repository has them. */
+const MEDIA_PAGE_SIZE = 60;
+const route = useRoute();
+const router = useRouter();
+/** The page in the address (`?page=2`), so that the way back comes to the same files. */
+const pageNumber = computed<number>({
+  get: () => Number(route.query["page"]) || 1,
+  set: (next) => {
+    void router.replace({ query: { ...route.query, page: next > 1 ? String(next) : undefined } });
+    window.scrollTo({ top: 0 });
+  },
+});
+watch([search, show], () => {
+  if (pageNumber.value !== 1) pageNumber.value = 1;
+});
+const paged = computed(() => pageOf(matching.value, pageNumber.value, MEDIA_PAGE_SIZE));
+
+/** The files of the page, grouped by directory, in path order — the order the repository has them. */
 const folders = computed(() => {
   const groups = new Map<string, MediaItem[]>();
-  for (const item of matching.value) {
+  for (const item of paged.value.items) {
     const folder = folderOf(item.path);
     const group = groups.get(folder);
     if (group) group.push(item);
@@ -351,6 +374,7 @@ async function copyPath(path: string): Promise<void> {
             </li>
           </ul>
         </section>
+        <PagerNav :paged="paged" :total="matching.length" class="card" @go="pageNumber = $event" />
       </div>
 
       <aside v-if="selected" class="card h-fit p-4 lg:sticky lg:top-5">
