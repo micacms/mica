@@ -125,6 +125,7 @@ watch(
     if (!open) return;
     picked.value = [];
     search.value = "";
+    page.value = 1;
     await load();
   },
 );

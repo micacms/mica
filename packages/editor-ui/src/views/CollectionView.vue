@@ -46,6 +46,7 @@ import {
   shownColumns,
   sortEntries,
   TITLE_COLUMN,
+  withColumn,
   type ListPreferences,
   type ListSort,
 } from "@/lib/list-view";
@@ -95,7 +96,7 @@ const addressOf = (entry: EntrySummary): string => entryAddress(definition.value
 const preferences = ref<ListPreferences>(readPreferences(stored(preferencesKey(props.collection))));
 function choose(next: ListPreferences): void {
   preferences.value = next;
-  const empty = next.columns === undefined && next.sort === undefined;
+  const empty = next.hidden === undefined && next.added === undefined && next.sort === undefined;
   store(preferencesKey(props.collection), empty ? null : JSON.stringify(next));
 }
 
@@ -109,10 +110,7 @@ const columns = computed(() => {
   return def ? shownColumns(preferences.value, def.listedFields, def.optionalListedFields ?? [], def.titleField) : [];
 });
 function showColumn(key: string, shown: boolean): void {
-  const chosen = new Set(columns.value);
-  if (shown) chosen.add(key);
-  else chosen.delete(key);
-  choose({ ...preferences.value, columns: offered.value.filter((column) => chosen.has(column)) });
+  choose(withColumn(preferences.value, definition.value?.listedFields ?? [], key, shown));
 }
 
 /** The model's order, as the server sends the list; null for the manual order. */
@@ -124,20 +122,24 @@ const modelSort = computed<ListSort | null>(() => {
   return sort.field === def.titleField ? { ...sort, field: TITLE_COLUMN } : sort;
 });
 /** The editor's own order, or null for the model's. */
-const sort = computed(() => chosenSort(preferences.value, offered.value));
+const sort = computed(() => chosenSort(preferences.value, columns.value));
 /** The order a column's header shows. */
 const sortOf = (field: string): "ascending" | "descending" | undefined => {
   const now = sort.value ?? modelSort.value;
   return now?.field === field ? (now.direction === "asc" ? "ascending" : "descending") : undefined;
 };
-function sortBy(field: string): void {
-  const next = nextSort(sort.value, modelSort.value, field);
+function sortBy(field: string | null): void {
+  const next = field === null ? null : nextSort(sort.value, modelSort.value, field);
   const { sort: _sort, ...rest } = preferences.value;
   choose(next ? { ...rest, sort: next } : rest);
-  if (route.query["page"] !== undefined) void router.replace({ query: { ...route.query, page: undefined } });
+  firstPage();
 }
 function resetView(): void {
   choose({});
+  firstPage();
+}
+function firstPage(): void {
+  if (route.query["page"] !== undefined) void router.replace({ query: { ...route.query, page: undefined } });
 }
 
 /** The menu of columns closes on a click elsewhere, and on Escape. */
@@ -221,6 +223,14 @@ async function searchNow(): Promise<void> {
     toast.error(messageOf(error, "Could not search."));
   }
 }
+
+// A link to the list without a search, such as in the menu, clears the box: the view stays.
+watch(
+  () => route.query["q"],
+  (q) => {
+    if (q === undefined && search.value) search.value = "";
+  },
+);
 
 // The server searches every value of every entry: once the typing pauses.
 const searchSoon = debounce(() => void searchNow(), 250);
@@ -417,8 +427,11 @@ const reorder = useReorder<EntrySummary>({
             <button type="button" class="btn-ghost mt-2 w-full justify-center text-xs" @click="resetView">Columns and order of the model</button>
           </div>
         </details>
+        <button v-if="sort" type="button" class="btn-ghost text-xs" :class="offered.length > 0 ? '' : 'ml-auto'" @click="sortBy(null)">
+          {{ sortable ? "Manual order" : "Default order" }}
+        </button>
         <p v-if="orderPaused" id="order-paused" class="w-full text-xs text-muted">
-          Show all entries in their own order to change the order.
+          Show all entries in the manual order to change the order.
         </p>
       </div>
       <p id="order-help" class="sr-only">

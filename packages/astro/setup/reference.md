@@ -73,7 +73,7 @@ set when nobody edits the data in Mica, or when it is larger than the editor's
 lists are for.
 
 Options of every field: `label`, `description`, `required`, `listed` (a column
-in the entry list), `readonly`, `hidden`, `group`, `width` (`"full"`, `"half"`,
+in the entry list; `"optional"` offers a column that each editor can add), `readonly`, `hidden`, `group`, `width` (`"full"`, `"half"`,
 `"third"`), `localized` (a value for each locale; see "Localization (i18n)").
 
 | Field | Stored as | Other options |

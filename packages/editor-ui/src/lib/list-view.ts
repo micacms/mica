@@ -19,9 +19,15 @@ export interface ListSort {
   direction: "asc" | "desc";
 }
 
-/** An editor's choice for one collection's list. Absent parts follow the model. */
+/**
+ * An editor's choice for one collection's list, as far as it differs from the
+ * model: so that a column the model lists later still shows.
+ */
 export interface ListPreferences {
-  columns?: string[];
+  /** The `listed` columns this editor hides. */
+  hidden?: string[];
+  /** The optional columns this editor shows. */
+  added?: string[];
   sort?: ListSort;
 }
 
@@ -48,11 +54,16 @@ export function readPreferences(raw: string | null): ListPreferences {
     return {};
   }
   if (!value || typeof value !== "object") return {};
-  const { columns, sort } = value as Record<string, unknown>;
+  const { hidden, added, sort } = value as Record<string, unknown>;
   const result: ListPreferences = {};
-  if (Array.isArray(columns) && columns.every((column) => typeof column === "string")) result.columns = columns;
+  if (isKeys(hidden)) result.hidden = hidden;
+  if (isKeys(added)) result.added = added;
   if (isSort(sort)) result.sort = sort;
   return result;
+}
+
+function isKeys(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((key) => typeof key === "string");
 }
 
 function isSort(value: unknown): value is ListSort {
@@ -67,36 +78,52 @@ export function offeredColumns(listed: readonly string[], optional: readonly str
 }
 
 /**
- * The columns the list shows, in the model's order. A field that the model no
- * longer offers drops out of a stored choice.
+ * The columns the list shows, in the model's order: the listed ones that the
+ * editor did not hide, and the optional ones they added. A field that the model
+ * no longer offers drops out of the choice; one that it lists later shows.
  */
 export function shownColumns(preferences: ListPreferences, listed: readonly string[], optional: readonly string[], titleField: string | null): string[] {
-  const offered = offeredColumns(listed, optional, titleField);
-  if (!preferences.columns) return listed.filter((key) => key !== titleField);
-  const chosen = new Set(preferences.columns);
-  return offered.filter((key) => chosen.has(key));
+  const hidden = new Set(preferences.hidden ?? []);
+  const added = new Set(preferences.added ?? []);
+  return offeredColumns(listed, optional, titleField).filter((key) => (listed.includes(key) ? !hidden.has(key) : added.has(key)));
+}
+
+/** The choice after the editor shows or hides a column: only what differs from the model. */
+export function withColumn(preferences: ListPreferences, listed: readonly string[], key: string, shown: boolean): ListPreferences {
+  const change = (keys: readonly string[] | undefined, add: boolean): string[] | undefined => {
+    const next = add ? [...new Set([...(keys ?? []), key])] : (keys ?? []).filter((one) => one !== key);
+    return next.length > 0 ? next : undefined;
+  };
+  const { hidden, added, ...rest } = preferences;
+  const next = listed.includes(key) ? { hidden: change(hidden, !shown), added } : { hidden, added: change(added, shown) };
+  return { ...rest, ...(next.hidden ? { hidden: next.hidden } : {}), ...(next.added ? { added: next.added } : {}) };
 }
 
 /**
  * The editor's own order, if it can still be applied: by the title or by a
- * column the collection offers. Null means the model's order, which is the
- * order the server sends.
+ * column the list shows, so that a header always says the order. Null means the
+ * model's order, which is the order the server sends.
  */
-export function chosenSort(preferences: ListPreferences, offered: readonly string[]): ListSort | null {
+export function chosenSort(preferences: ListPreferences, shown: readonly string[]): ListSort | null {
   const sort = preferences.sort;
   if (!sort) return null;
-  return sort.field === TITLE_COLUMN || offered.includes(sort.field) ? sort : null;
+  return sort.field === TITLE_COLUMN || shown.includes(sort.field) ? sort : null;
 }
 
 /**
- * The order after a click on a column's header: the column ascending, or the
- * other way when it is the order already. The model's own order is stored as
- * no choice, so that a change of the model reaches the editor.
+ * The order after a click on a column's header: ascending, descending, then
+ * back to the model's order (for a collection in manual order, that order). The
+ * model's order is stored as no choice, so that a change of the model reaches
+ * the editor.
  */
 export function nextSort(current: ListSort | null, modelSort: ListSort | null, field: string): ListSort | null {
   const now = current ?? modelSort;
-  const next: ListSort = now?.field === field ? { field, direction: now.direction === "asc" ? "desc" : "asc" } : { field, direction: "asc" };
-  return modelSort && modelSort.field === next.field && modelSort.direction === next.direction ? null : next;
+  let next: ListSort | null;
+  if (now?.field !== field) next = { field, direction: "asc" };
+  else if (now.direction === "asc") next = { field, direction: "desc" };
+  // Descending by the model's own order: the next click sorts the other way.
+  else next = current ? null : { field, direction: "asc" };
+  return next && modelSort && modelSort.field === next.field && modelSort.direction === next.direction ? null : next;
 }
 
 /** The entries in the editor's order. An empty value goes last; equal values keep the manual order. */

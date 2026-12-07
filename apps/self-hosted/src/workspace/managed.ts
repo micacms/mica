@@ -729,7 +729,6 @@ export function createManagedWorkspace(options: ManagedWorkspaceOptions): Manage
   };
 }
 
-/** Bytes of the files under `dir`. */
 /** Bytes of all files under `dir`. It reads each file's size, so only `compact` uses it, while Mica is stopped. */
 export async function sizeOf(dir: string): Promise<number | null> {
   try {

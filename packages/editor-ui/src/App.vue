@@ -13,7 +13,7 @@ const route = useRoute();
 const router = useRouter();
 const session = useSession();
 
-/** The view's key: its address without `overlay`, which opens and closes the overlay form over it, and without a list's search and page, which the list follows itself. */
+/** The view's key: its address without `overlay`, which opens and closes the overlay form over it, and without a list's search, page and filters, which the list follows itself. */
 function viewKey(location: RouteLocationNormalizedLoaded): string {
   return router.resolve({ path: location.path, query: withoutListState(withoutOverlay(location.query)), hash: location.hash }).fullPath;
 }

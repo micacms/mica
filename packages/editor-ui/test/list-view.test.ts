@@ -15,6 +15,7 @@ import {
   shownColumns,
   sortEntries,
   TITLE_COLUMN,
+  withColumn,
   type ListEntry,
 } from "../src/lib/list-view.js";
 
@@ -37,35 +38,51 @@ const entries = [
 
 describe("preferences", () => {
   it("reads a stored choice, and nothing else", () => {
-    assert.deepEqual(readPreferences('{"columns":["grade"],"sort":{"field":"date","direction":"desc"}}'), {
-      columns: ["grade"],
+    assert.deepEqual(readPreferences('{"hidden":["grade"],"added":["date"],"sort":{"field":"date","direction":"desc"}}'), {
+      hidden: ["grade"],
+      added: ["date"],
       sort: { field: "date", direction: "desc" },
     });
     assert.deepEqual(readPreferences(null), {});
     assert.deepEqual(readPreferences("{oops"), {});
-    assert.deepEqual(readPreferences('{"columns":[1],"sort":{"field":"date","direction":"up"}}'), {});
+    assert.deepEqual(readPreferences('{"hidden":[1],"sort":{"field":"date","direction":"up"}}'), {});
   });
 
-  it("shows the model's columns until the editor chooses, in the model's order", () => {
+  it("shows the model's columns, without the hidden ones and with the added ones, in the model's order", () => {
     assert.deepEqual(shownColumns({}, ["title", "grade"], ["date"], "title"), ["grade"]);
-    assert.deepEqual(shownColumns({ columns: ["date", "grade", "gone"] }, ["title", "grade"], ["date"], "title"), ["grade", "date"]);
-    assert.deepEqual(shownColumns({ columns: [] }, ["title", "grade"], ["date"], "title"), []);
+    assert.deepEqual(shownColumns({ added: ["date", "gone"] }, ["title", "grade"], ["date"], "title"), ["grade", "date"]);
+    assert.deepEqual(shownColumns({ hidden: ["grade"] }, ["title", "grade"], ["date"], "title"), []);
+    // A column that the model lists later shows.
+    assert.deepEqual(shownColumns({ hidden: ["grade"] }, ["title", "grade", "region"], [], "title"), ["region"]);
   });
 
-  it("drops an order by a column that the model no longer offers", () => {
+  it("keeps only what differs from the model", () => {
+    const listed = ["title", "grade"];
+    assert.deepEqual(withColumn({}, listed, "grade", false), { hidden: ["grade"] });
+    assert.deepEqual(withColumn({ hidden: ["grade"] }, listed, "grade", true), {});
+    assert.deepEqual(withColumn({ sort: { field: "date", direction: "asc" } }, listed, "date", true), { sort: { field: "date", direction: "asc" }, added: ["date"] });
+    assert.deepEqual(withColumn({ added: ["date"] }, listed, "date", false), {});
+  });
+
+  it("drops an order by a column that the list does not show", () => {
     assert.equal(chosenSort({ sort: { field: "gone", direction: "asc" } }, ["grade"]), null);
     assert.deepEqual(chosenSort({ sort: { field: TITLE_COLUMN, direction: "desc" } }, []), { field: TITLE_COLUMN, direction: "desc" });
   });
 });
 
 describe("sorting", () => {
-  it("sorts by a column, then the other way, and stores the model's order as no choice", () => {
+  it("sorts by a column, then the other way, then in the model's order again", () => {
     const model = { field: "date", direction: "desc" } as const;
     assert.deepEqual(nextSort(null, model, "grade"), { field: "grade", direction: "asc" });
     assert.deepEqual(nextSort({ field: "grade", direction: "asc" }, model, "grade"), { field: "grade", direction: "desc" });
+    assert.equal(nextSort({ field: "grade", direction: "desc" }, model, "grade"), null);
+    // The model's own column: the other way, then the model's order.
     assert.deepEqual(nextSort(null, model, "date"), { field: "date", direction: "asc" });
     assert.equal(nextSort({ field: "date", direction: "asc" }, model, "date"), null);
+    // A collection in manual order comes back to it on the third click.
     assert.deepEqual(nextSort(null, null, TITLE_COLUMN), { field: TITLE_COLUMN, direction: "asc" });
+    assert.deepEqual(nextSort({ field: TITLE_COLUMN, direction: "asc" }, null, TITLE_COLUMN), { field: TITLE_COLUMN, direction: "desc" });
+    assert.equal(nextSort({ field: TITLE_COLUMN, direction: "desc" }, null, TITLE_COLUMN), null);
   });
 
   it("sorts by the title, a value or a date, empty values last", () => {
