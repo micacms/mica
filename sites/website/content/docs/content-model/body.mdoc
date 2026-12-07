@@ -42,7 +42,7 @@ import { site } from "./mica";
 export const collections = micaCollections(site);
 ```
 
-You do not change `astro.config`. The loaders find the content root, write the model to `content/.mica/schema.json` for the editor, and reload in `astro dev` when an entry is saved. In CI, the build fails when the committed `schema.json` is not the current model.
+You do not change `astro.config`. The loaders find the content root, write the model to `content/.mica/schema.json` for the editor, and reload in `astro dev` when an entry is saved. A save reads and parses only the entries that it changed. A new, deleted or renamed entry, a media file or the order file reads the whole collection. In CI, the build fails when the committed `schema.json` is not the current model.
 
 ### Collections that Mica does not edit
 
