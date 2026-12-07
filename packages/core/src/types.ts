@@ -36,8 +36,11 @@ export interface BaseFieldOptions {
   description?: string;
   /** Publish refuses an empty value. A draft may still be saved without it. The value's type is then not nullable. */
   required?: boolean;
-  /** Shown as a column in the collection's list. */
-  listed?: boolean;
+  /**
+   * Shown as a column in the collection's list. `"optional"` offers the column
+   * without showing it: each editor can add it to their list.
+   */
+  listed?: boolean | "optional";
   /** Shown, but the editor cannot change it. */
   readonly?: boolean;
   /** Kept in the content, but not shown in the editor. */

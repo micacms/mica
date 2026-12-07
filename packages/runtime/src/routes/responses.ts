@@ -21,7 +21,10 @@ export interface SchemaCollection {
   /** Null when no field of the collection can be its title or its ID. */
   titleField: string | null;
   idField: string | null;
+  /** The list's columns. */
   listedFields: string[];
+  /** The columns an editor can add to the list: `listed: "optional"`. */
+  optionalListedFields: string[];
   fields: Record<string, AnyField>;
   /** The model's `url`, such as `/news/{id}`, or null. */
   url: string | null;

@@ -1,6 +1,6 @@
 # 45. Lists send what they show, a page at a time, and search on the server
 
-**Status:** Accepted. Adds to [27](0027-scale-target.md) and replaces its search in the browser.
+**Status:** Accepted. Adds to [27](0027-scale-target.md) and replaces its search in the browser. [46](0046-list-columns-sorting-and-filters.md) adds sorting, filters and optional columns.
 
 ## Context
 
@@ -22,6 +22,6 @@ Record 27 said what to do when an adopter is above the target: measure their sha
 
 - A list of 1,482 entries is 241 KB, and a save in `astro dev` parses one entry.
 - Each search reads the collection on the server. That is about 0.1 seconds at the size above.
-- The list cannot show a value that is not listed or in the address. A new column needs `listed` in the model.
+- The list cannot show a value that is not listed or in the address. A new column needs `listed` in the model, or `listed: "optional"` ([46](0046-list-columns-sorting-and-filters.md)).
 - A preview tab that comes back after 30 seconds loads its page again, at the form's page.
 - Change this decision when: a collection is so large that reading it for each list or search is slow. Then add an index of titles and links on the server.

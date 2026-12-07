@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import {
   hasLocalizedFields,
   listedFields,
+  optionalListedFields,
   missingTranslations,
   readReferenceIndex,
   resolveIdField,
@@ -72,6 +73,7 @@ export function adminSystemRoutes(): Hono<Env> {
         titleField: resolveTitleField(def) ?? null,
         idField: resolveIdField(def) ?? null,
         listedFields: listedFields(def),
+        optionalListedFields: optionalListedFields(def),
         fields: def.fields,
         url: def.url ?? null,
         page: page(def.url),

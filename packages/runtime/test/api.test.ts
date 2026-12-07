@@ -436,6 +436,7 @@ describe("content", () => {
             activity: select({ options: [{ label: "Wandern", value: "wandern" }, { label: "Skitouren", value: "skitouren" }] }),
             story: text(),
             height: number({ listed: true }),
+            grade: text({ listed: "optional" }),
           },
         }),
       },
@@ -448,7 +449,7 @@ describe("content", () => {
       };
     try {
       for (const data of [
-        { title: "Säntis", activity: "wandern", story: "Over the Lisengrat in fog.", height: 2502 },
+        { title: "Säntis", activity: "wandern", story: "Over the Lisengrat in fog.", height: 2502, grade: "T3" },
         { title: "Tödi", activity: "skitouren", story: "A long day on the glacier.", height: 3614 },
       ]) {
         const saved = await other.request("/api/admin/collections/tours/entries", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ data }) });
@@ -456,13 +457,18 @@ describe("content", () => {
       }
 
       const all = await list();
-      // The story is not in the list: only the listed fields and the names of the address.
+      // The story is not in the list: only the listed fields, the optional columns and the names of the address.
       assert.deepEqual(all.items.find((item) => item.id === "saentis"), {
         id: "saentis",
         position: 0,
         title: "Säntis",
-        data: { title: "Säntis", id: "saentis", activity: "wandern", height: 2502 },
+        data: { title: "Säntis", id: "saentis", activity: "wandern", height: 2502, grade: "T3" },
       });
+      const schema = (await (await other.request("/api/admin/schema")).json()) as {
+        collections: Array<{ name: string; listedFields: string[]; optionalListedFields: string[] }>;
+      };
+      const tours = schema.collections.find((item) => item.name === "tours");
+      assert.deepEqual([tours?.listedFields, tours?.optionalListedFields], [["title", "height"], ["grade"]]);
 
       assert.deepEqual((await list("?q=GLACIER")).items.map((item) => item.id), ["toedi"]);
       assert.deepEqual((await list("?q=2502")).items.map((item) => item.id), ["saentis"]);

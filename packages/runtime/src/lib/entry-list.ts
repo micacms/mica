@@ -1,13 +1,14 @@
 /**
  * The entries of a collection as its list shows them (docs/adr/0045-lists-above-the-scale-target.md):
- * the title, the listed fields and the fields of the page's address, not the
- * whole entry. Search looks at every value on the server.
+ * the title, the listed fields (the optional columns too) and the fields of the
+ * page's address, not the whole entry. The editor sorts and filters by them. Search looks at every value on the server.
  */
 
 import {
   entryTitle,
   listedFields,
   missingTranslations,
+  optionalListedFields,
   pagePlaceholders,
   siteLocales,
   type Collection,
@@ -19,7 +20,7 @@ import type { EntrySummary } from "../routes/responses.js";
 
 /** Builds the list items of one collection. */
 export function entrySummaries(site: Site, def: Collection): (entry: ContentEntry) => EntrySummary {
-  const shown = new Set([...listedFields(def), ...(def.url ? pagePlaceholders(def.url) : [])]);
+  const shown = new Set([...listedFields(def), ...optionalListedFields(def), ...(def.url ? pagePlaceholders(def.url) : [])]);
   const locales = siteLocales(site);
   const others = locales ? locales.locales.filter((locale) => locale !== locales.defaultLocale) : [];
 

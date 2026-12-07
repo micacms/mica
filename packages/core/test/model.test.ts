@@ -21,6 +21,8 @@ import {
   mediaFileTypeOf,
   ModelError,
   number,
+  listedFields,
+  optionalListedFields,
   pageUrl,
   object,
   readManifest,
@@ -499,6 +501,15 @@ describe("model queries", () => {
     assert.equal(entryTitle(projects, { title: "Haus A" }), "Haus A");
     assert.equal(entryTitle(projects, { title: "   ", id: "haus-a" }), "haus-a");
     assert.equal(entryTitle(projects, {}), "Untitled");
+  });
+
+  it("tells the shown columns from the optional ones", () => {
+    const tours = collection({
+      label: "Tours",
+      fields: { title: text({ listed: true }), region: text({ listed: "optional" }), notes: text() },
+    });
+    assert.deepEqual(listedFields(tours), ["title"]);
+    assert.deepEqual(optionalListedFields(tours), ["region"]);
   });
 });
 
