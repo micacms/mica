@@ -564,6 +564,7 @@
           "kind": "relation",
           "label": "Sector",
           "collection": "sectors",
+          "listed": "optional",
           "description": "The client's economic sector, from the NACE list."
         },
         "downloads": {
@@ -580,7 +581,8 @@
         },
         "featured": {
           "kind": "boolean",
-          "label": "Show on the homepage"
+          "label": "Show on the homepage",
+          "listed": "optional"
         }
       }
     },
@@ -634,7 +636,8 @@
           "kind": "relation",
           "label": "Author",
           "collection": "team",
-          "width": "half"
+          "width": "half",
+          "listed": "optional"
         },
         "relatedProject": {
           "kind": "relation",

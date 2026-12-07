@@ -197,6 +197,8 @@ The volume:
 - Run one Mica for each volume. A second Mica on the same volume waits up to 45 seconds for the first one to stop, then refuses to start. Deploy with the strategy "recreate", which stops the old container before it starts the new one, not with a rolling update. `docker compose up -d` does that.
 - Make the volume about twice the size of the content: the objects in `.git` and the files. With Git LFS, each large file is on the volume twice: in the LFS store and in the working tree. Old versions stay in the store. `.git` grows with each media change from the website. To make it smaller, publish or discard all drafts, stop Mica, and run `docker compose run --rm mica compact`. It makes a new clone with only the current files. It refuses a clone with drafts or with a publication that is not pushed yet.
 
+The System page shows the free space of the data volume. Look at it from time to time.
+
 The volume holds the clone and the unpublished drafts. If you lose it, unpublished work is gone. Nobody is signed out, and everything published is in the repository. Tell editors to publish often: the drafts are not an archive.
 
 ## Build the website

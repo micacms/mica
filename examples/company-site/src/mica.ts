@@ -327,6 +327,8 @@ export const site = defineSite({
         sector: relation({
           label: "Sector",
           collection: "sectors",
+          // Optional: the list offers the column, hidden until an editor adds it under Columns.
+          listed: "optional",
           description: "The client's economic sector, from the NACE list.",
         }),
         // Files beside images: the field takes only these types, each checked from its bytes.
@@ -340,6 +342,7 @@ export const site = defineSite({
         }),
         featured: boolean({
           label: "Show on the homepage",
+          listed: "optional",
         }),
       },
     }),
@@ -363,6 +366,7 @@ export const site = defineSite({
           label: "Author",
           collection: "team",
           width: "half",
+          listed: "optional",
         }),
         relatedProject: relation({
           label: "Related project",
