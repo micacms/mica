@@ -2,7 +2,7 @@
   "title": "Before 1.0",
   "id": "before-1-0",
   "version": "0.x",
-  "publishDate": "2026-12-06",
-  "summary": "Mica is experimental and not ready for production. This page says what Mica does today, at 0.16, now faster on large sites, with collections of more than 1,000 entries. The notes of each 0.x release are on GitHub.",
+  "publishDate": "2026-12-07",
+  "summary": "Mica is experimental and not ready for production. This page says what Mica does today, at 0.16, now with lists that each editor can sort, filter and shape, and faster on large sites. The notes of each 0.x release are on GitHub.",
   "latest": true
 }
