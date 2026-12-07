@@ -402,7 +402,7 @@ export function createWorkingTreeStagingService(
         branch: "reason" in tree ? null : await currentBranch(tree),
         head: "reason" in tree ? null : await headRevision(tree),
         url: described?.url ?? null,
-        cloneBytes: described?.cloneBytes ?? null,
+        volume: described?.volume ?? null,
         sync: policy.syncStatus?.() ?? null,
       };
     },

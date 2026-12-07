@@ -97,7 +97,9 @@ function report(): string {
       (data.repository.head ? `, at ${data.repository.head.slice(0, 7)}` : ""),
     `Repository holds ${data.repository.entries} entries and ` +
       `${data.repository.media.files} media files (${data.repository.media.readable})`,
-    ...(data.repository.cloneBytes !== null ? [`Clone ${formatBytes(data.repository.cloneBytes)} on the data volume`] : []),
+    ...(data.repository.volume
+      ? [`Data volume ${formatBytes(data.repository.volume.freeBytes)} free of ${formatBytes(data.repository.volume.totalBytes)}`]
+      : []),
     ...(data.repository.sync
       ? [
           `Last sync ${data.repository.sync.lastSyncAt ?? "never"}` +
@@ -420,9 +422,11 @@ async function copyReport(): Promise<void> {
               </span>
             </dd>
           </div>
-          <div v-if="info.repository.cloneBytes !== null">
-            <dt>Clone size</dt>
-            <dd class="tabular-nums">{{ formatBytes(info.repository.cloneBytes) }}</dd>
+          <div v-if="info.repository.volume">
+            <dt>Data volume</dt>
+            <dd class="tabular-nums">
+              {{ formatBytes(info.repository.volume.freeBytes) }} free of {{ formatBytes(info.repository.volume.totalBytes) }}
+            </dd>
           </div>
           <div>
             <dt>Entries</dt>
