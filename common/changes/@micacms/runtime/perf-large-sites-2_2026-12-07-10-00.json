@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The list of changes runs `git status` once, not twice: the ignored files come from the same call. On a large repository, this saves about a third of its time.",
+      "type": "patch",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}
