@@ -170,6 +170,8 @@ describe("read budgets at the 1.0 target", () => {
       assert.equal(log.readBinary.length, 0, path);
       assert.deepEqual(log.read.filter((file) => file !== ".mica/schema.json"), [], path);
       assert.ok(ms < 5_000, `${path}: ${ms} ms`);
+      // The dashboard counts the media files from listings; only the System page reads their sizes.
+      if (path === "/api/admin/overview") assert.deepEqual(log.stat.filter((file) => file.includes("/media/") || file.startsWith("media/")), []);
     }
   });
 

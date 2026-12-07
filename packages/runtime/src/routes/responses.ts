@@ -147,7 +147,7 @@ export interface MediaUsage {
 /** `/overview`: what the dashboard shows. */
 export interface Overview {
   collections: Array<{ name: string; label: string; total: number }>;
-  media: MediaUsage;
+  media: { files: number };
   repository: string;
   /** For each locale but the default, where translations are missing; empty for a site without locales. */
   translations: Array<{

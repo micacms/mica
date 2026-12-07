@@ -143,25 +143,18 @@ export function createMediaService(deps: MediaServiceDeps) {
      */
     async list(): Promise<MediaFile[]> {
       const found: MediaFile[] = [];
-
-      const walk = async (directory: string): Promise<void> => {
-        const items = await files.list(directory);
-        await Promise.all(
-          items.map(async (item) => {
-            const child = directory === "" ? item.name : `${directory}/${item.name}`;
-            if (item.type === "directory") return walk(child);
-            if (!isMediaName(item.name)) return;
-            const mimeType = listedType(item.name);
-            if (mimeType === SVG_TYPE) return;
-            const info = await files.stat(child);
-            if (!info) return;
-            found.push({ path: child, filename: item.name, mimeType, size: info.size, width: null, height: null });
-          }),
-        );
-      };
-
-      await walk("");
+      await walkMedia(files, "", async (path, filename, mimeType) => {
+        const info = await files.stat(path);
+        if (info) found.push({ path, filename, mimeType, size: info.size, width: null, height: null });
+      });
       return found.sort((a, b) => a.path.localeCompare(b.path));
+    },
+
+    /** How many media files the repository has, from directory listings only: no `stat`, for the dashboard. */
+    async count(): Promise<number> {
+      let total = 0;
+      await walkMedia(files, "", () => void total++);
+      return total;
     },
 
     /** One file with its dimensions, which only this reads. Cached by path, size and last change. */
@@ -317,4 +310,23 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Calls `found` for each media file under `directory` that the media library shows. */
+async function walkMedia(
+  files: ContentFiles,
+  directory: string,
+  found: (path: string, filename: string, mimeType: string) => unknown,
+): Promise<void> {
+  const items = await files.list(directory);
+  await Promise.all(
+    items.map(async (item) => {
+      const child = directory === "" ? item.name : `${directory}/${item.name}`;
+      if (item.type === "directory") return walkMedia(files, child, found);
+      if (!isMediaName(item.name)) return;
+      const mimeType = listedType(item.name);
+      if (mimeType === SVG_TYPE) return;
+      await found(child, item.name, mimeType);
+    }),
+  );
 }

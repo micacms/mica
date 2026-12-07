@@ -84,7 +84,7 @@ onMounted(load);
             <RouterLink :to="{ name: 'media' }" class="card block p-4 transition hover:border-line-strong hover:bg-raised">
               <p class="text-sm text-muted">Media</p>
               <p class="mt-1 text-[30px] font-normal leading-9 tabular-nums">{{ overview.media.files }}</p>
-              <p class="mt-1 text-xs text-muted">{{ overview.media.readable }}</p>
+              <p class="mt-1 text-xs text-muted">{{ overview.media.files === 1 ? "file" : "files" }}</p>
             </RouterLink>
           </li>
         </ul>
