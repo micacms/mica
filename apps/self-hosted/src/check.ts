@@ -10,7 +10,18 @@ import { dirname, join } from "node:path";
 
 import { discover, redirectUri } from "@micacms/auth-oidc";
 import { memorySource } from "@micacms/core/internal";
-import { ConfigError, GitError, gitRunner, lfsUnderRoot, loadSchema, SchemaError, type GitRunner } from "@micacms/runtime";
+import {
+  ConfigError,
+  createPluginLoader,
+  describePlugin,
+  GitError,
+  gitRunner,
+  lfsUnderRoot,
+  loadSchema,
+  SchemaError,
+  type GitRunner,
+  type PluginSource,
+} from "@micacms/runtime";
 
 import { currentToken, loadConfig, type RepositoryConfig, type SelfHostedConfig } from "./config.js";
 import { CloneRefusal, cloneLayout, VOLUME_VERSION, volumeVersion } from "./workspace/clone.js";
@@ -72,7 +83,7 @@ export async function runCheck(
     try {
       root = await contentRootAt(git, "FETCH_HEAD", config.repository.root);
       pass("content root", root);
-      await checkContent(git, root, pass, fail);
+      await checkContent(git, root, config.plugins, pass, fail);
     } catch (error) {
       if (!(error instanceof CloneRefusal)) throw error;
       fail("content root", error.message);
@@ -111,6 +122,7 @@ async function checkWrite(
 async function checkContent(
   git: GitRunner,
   root: string,
+  plugins: PluginSource,
   pass: (what: string, detail?: string) => void,
   fail: (what: string, detail: string) => void,
 ): Promise<void> {
@@ -128,6 +140,9 @@ async function checkContent(
         "content model",
         `${Object.keys(model.collections).length} collections, ${Object.keys(model.singletons).length} singletons`,
       );
+      for (const status of (await createPluginLoader({ source: plugins })(model.plugins ?? [])).statuses) {
+        (status.state === "loaded" ? pass : fail)(`plugin ${status.name}`, describePlugin(status));
+      }
     } catch (error) {
       if (!(error instanceof SchemaError)) throw error;
       fail("content model", error.message);

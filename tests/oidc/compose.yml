@@ -98,6 +98,9 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
+    # A package in the plugin folder, as an image of your own adds it (sites/website/content/docs/plugins).
+    volumes:
+      - ./mica-plugin-sample:/opt/mica/plugins/node_modules/mica-plugin-sample:ro
 
     environment:
       # Plain-HTTP discovery is allowed only for a provider on this machine.
@@ -121,6 +124,10 @@ services:
       MICA_REPOSITORY_USERNAME: editor
       # Forgejo accepts the account password where a token would go.
       MICA_REPOSITORY_TOKEN: Forgejo-test-password-not-for-production
+
+      # The sample plugin, mounted below; the seeded model names it.
+      MICA_PLUGINS: mica-plugin-sample
+      SAMPLE_GREETING: hello
 
       MICA_SESSION_SECRET: oidc-test-session-secret-00000000000
 
