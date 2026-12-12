@@ -1,0 +1,71 @@
+> Plugins are experimental. The contract can change in a minor version of Mica.
+
+A plugin is an npm package that adds a feature to Mica, such as a spell check. It runs inside the Mica process, with the rights of Mica: it can read the environment variables of Mica and the files of the clone, and it can call any host. Install only a plugin that you trust, and pin its version.
+
+## When Mica loads a plugin
+
+Mica loads a plugin only when the content model names it and Mica can find its package:
+
+- The model names it in `plugins` of `defineSite()`. See [Field reference](/docs/reference-fields/). A developer adds it there and installs the package in the project.
+- The self-hosted image loads it from its plugin folder, and only when `MICA_PLUGINS` permits the package.
+- The local editor loads it from the packages of the project. It does not read `MICA_PLUGINS`: you installed the packages, and `astro dev` runs them already.
+
+A package that `MICA_PLUGINS` permits, but that the model does not name, does not load.
+
+## Add a plugin to the self-hosted image
+
+The image of Mica has no package manager. Build an image of your own that adds the plugin folder, `/opt/mica/plugins`. Install the packages into its `node_modules` in a build stage with Node and npm:
+
+```dockerfile
+FROM node:24-alpine AS plugins
+WORKDIR /opt/mica/plugins
+RUN npm install --omit=dev --ignore-scripts mica-plugin-spellcheck@1.2.0
+# Mica does not load native modules.
+RUN if find node_modules -name '*.node' | grep .; then exit 1; fi
+
+FROM ghcr.io/micacms/mica:0.16.4
+COPY --from=plugins /opt/mica/plugins /opt/mica/plugins
+```
+
+- Pin the version of each plugin and of the Mica image. An upgrade is then a decision.
+- `--ignore-scripts` stops the install scripts of the packages. A plugin does not need them.
+- Mica refuses native modules. When the plugin folder has a `.node` file, Mica loads no plugin.
+- `MICA_PLUGIN_DIR` moves the plugin folder.
+
+In `compose.yml`, use your image for the `mica` service. Then permit the packages, and set the variables that each plugin needs, in `.env`:
+
+```env
+MICA_PLUGINS=mica-plugin-spellcheck
+SPELLCHECK_API_KEY=...
+```
+
+`MICA_PLUGINS` is a comma-separated list of package names, such as `mica-plugin-spellcheck,@acme/mica-media`.
+
+## The checks at the start
+
+At the start, and for each new content model, Mica checks each plugin that the model names:
+
+1. `MICA_PLUGINS` permits the package.
+2. The package is in the plugin folder.
+3. The package has a `./server` entry point, and the entry point loads.
+4. The entry point declares the same name as the model.
+5. Each environment variable that the plugin declares is set.
+
+A plugin that does not pass is off. Mica starts without it, and logs an error with the reason. `docker compose run --rm mica check` and `npx mica check` show the same checks.
+
+## What the System page shows
+
+The System page lists each plugin that the model names, with its state: **On**, **Not allowed**, **Not installed** or **Off**, and the reason. For a plugin that loads, it also shows:
+
+- the version of the package;
+- the hosts that the plugin calls;
+- the environment variables that the plugin reads, and which of them are not set;
+- what the plugin provides.
+
+The hosts and the variables are what the plugin declares. Mica shows them, and does not enforce them. **Copy report** adds the state of each plugin.
+
+The page never shows the value of a variable.
+
+## Write a plugin
+
+A plugin package has two entry points: the main entry point for the content model, which returns the plugin item, and `./server` for Mica, with the hooks and the `declaration` export. The hook types are not ready yet.

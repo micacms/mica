@@ -81,6 +81,16 @@ const PREVIEW = {
   off: { word: "None", variant: "" },
 } as const;
 
+/** The word carries the state of a plugin; the dot only repeats it. */
+const PLUGIN = {
+  loaded: { word: "On", variant: "status-success" },
+  "not-permitted": { word: "Not allowed", variant: "status-warning" },
+  "not-installed": { word: "Not installed", variant: "status-error" },
+  failed: { word: "Off", variant: "status-error" },
+} as const;
+
+const showPlugins = computed(() => !!info.value && (info.value.plugins.items.length > 0 || !!info.value.plugins.permitted?.length));
+
 /** The report a support request should carry, as plain text. */
 function report(): string {
   const data = info.value;
@@ -114,6 +124,11 @@ function report(): string {
     `Admission ${data.deployment.admission ?? "none"}`,
     `Preview ${data.preview.state}${data.preview.detail ? `: ${data.preview.detail}` : ""}`,
     ...(data.preview.lines ?? []).slice(-REPORTED_PREVIEW_LINES).map((line) => `  ${line}`),
+    ...(data.plugins.permitted ? [`Plugins allowed ${data.plugins.permitted.join(", ") || "none"}`] : []),
+    ...data.plugins.items.map(
+      (item) =>
+        `Plugin ${item.name} (${item.package}${item.version ? ` ${item.version}` : ""}) ${item.state}` + (item.problem ? `: ${item.problem}` : ""),
+    ),
     "",
     data.problems.length ? `Last warnings and errors, the newest first:` : "No warnings or errors since Mica started.",
     ...data.problems.slice(0, REPORTED_PROBLEMS).map((line) => `${line.time} ${line.level} ${line.message}${Object.keys(line.fields).length ? ` ${fieldsOf(line)}` : ""}`),
@@ -231,6 +246,53 @@ async function copyReport(): Promise<void> {
           <p class="mt-3 text-xs text-muted">Its last lines, the newest at the end:</p>
           <pre class="mt-1 max-h-72 overflow-auto rounded-sm bg-subtle p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]" tabindex="0">{{ info.preview.lines.join("\n") }}</pre>
         </template>
+      </section>
+
+      <!-- --------------------------------------------------------- plugins -->
+
+      <section v-if="showPlugins" class="card p-4" aria-labelledby="plugins-heading">
+        <h2 id="plugins-heading" class="text-sm font-semibold">Plugins</h2>
+        <p class="mt-1 text-xs text-muted">
+          The plugins that the content model names. A plugin runs inside Mica, with Mica's rights. The hosts and the variables
+          below are what it declares: Mica shows them, and does not limit the plugin to them.
+        </p>
+        <p class="mt-2 text-xs text-muted">
+          <template v-if="info.plugins.permitted">
+            Allowed by the operator (MICA_PLUGINS):
+            <span class="mono">{{ info.plugins.permitted.join(", ") || "none" }}</span>
+          </template>
+          <template v-else>Loaded from the packages of the project.</template>
+        </p>
+
+        <ul class="mt-3 divide-y divide-line">
+          <li v-for="item in info.plugins.items" :key="item.name" class="py-2.5 text-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-medium">{{ item.name }}</span>
+              <span :class="['status', PLUGIN[item.state].variant]">{{ PLUGIN[item.state].word }}</span>
+              <span class="mono text-muted">{{ item.package }}<template v-if="item.version"> {{ item.version }}</template></span>
+            </div>
+            <p v-if="item.problem" class="mt-1 text-xs">{{ item.problem }}</p>
+            <dl v-if="item.state === 'loaded' || item.env.length" class="spec mt-2">
+              <div>
+                <dt>Calls</dt>
+                <dd class="mono">{{ item.hosts.join(", ") || "no hosts" }}</dd>
+              </div>
+              <div>
+                <dt>Reads</dt>
+                <dd class="mono">
+                  <template v-if="!item.env.length">no variables</template>
+                  <template v-for="(variable, index) in item.env" :key="variable.name">
+                    {{ index > 0 ? ", " : "" }}{{ variable.name }}<span v-if="!variable.set" class="text-danger"> (not set)</span>
+                  </template>
+                </dd>
+              </div>
+              <div>
+                <dt>Provides</dt>
+                <dd>{{ item.provides.join(", ") || "nothing" }}</dd>
+              </div>
+            </dl>
+          </li>
+        </ul>
       </section>
 
       <!-- --------------------------------------------------- content model -->

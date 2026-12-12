@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Experimental: the image loads the plugins that the model names from its plugin folder, `/opt/mica/plugins` (`MICA_PLUGIN_DIR`), when `MICA_PLUGINS` permits the package. It checks each one at the start and for each new model: the `./server` entry point, its declaration and its environment variables. A plugin that does not pass is off, with the reason in the log, on the System page and in `check`. Mica does not load native modules.",
+      "type": "minor",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

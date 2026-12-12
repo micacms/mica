@@ -10,6 +10,7 @@ import {
   contentFiles,
   createApp,
   createLogger,
+  createPluginLoader,
   createRuntimeContext,
   detachedHead,
   loadSchema,
@@ -75,12 +76,16 @@ async function main(): Promise<void> {
   const removed = await removeStaleTemporaries(config.contentRoot);
   if (removed.length > 0) logger.info("Removed temporary files of an earlier Mica", { paths: removed });
 
+  // The developer installed the project's packages, and `astro dev` runs them already: no permission list.
+  const loadPlugins = createPluginLoader({ source: { kind: "project", path: config.contentRoot }, logger });
+
   const ctx = createRuntimeContext({
     config,
     model,
     files,
     schemaRevision,
     logger,
+    plugins: { loaded: await loadPlugins(model.plugins ?? []), load: loadPlugins },
     operational: () => ({
       auth: "none — the local editor has no accounts and no sign-in",
     }),

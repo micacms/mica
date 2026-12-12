@@ -39,7 +39,7 @@ import {
   validateFields,
 } from "@micacms/core/internal";
 import { within } from "@micacms/core/node";
-import { contentFiles } from "@micacms/runtime";
+import { contentFiles, createPluginLoader, describePlugin, type PluginStatus } from "@micacms/runtime";
 
 interface CheckProblem {
   level: "error" | "warning";
@@ -55,6 +55,8 @@ export interface CheckReport {
   collections: number;
   entries: number;
   singletons: number;
+  /** The plugins that the model names, loaded from the project as the local editor loads them. */
+  plugins: PluginStatus[];
   /** For each locale but the default: the entries and singletons with missing translations, such as `news/opening-hours`. Not a problem. */
   missing: Record<string, string[]>;
 }
@@ -62,7 +64,7 @@ export interface CheckReport {
 /** Checks the content under `root` against the model in `<root>/.mica/schema.json`. */
 export async function checkContent(root: string): Promise<CheckReport> {
   const files = contentFiles({ root });
-  const report: CheckReport = { problems: [], model: false, collections: 0, entries: 0, singletons: 0, missing: {} };
+  const report: CheckReport = { problems: [], model: false, collections: 0, entries: 0, singletons: 0, plugins: [], missing: {} };
   const error = (path: string, message: string) => report.problems.push({ level: "error", path, message });
   const warning = (path: string, message: string) => report.problems.push({ level: "warning", path, message });
 
@@ -82,6 +84,11 @@ export async function checkContent(root: string): Promise<CheckReport> {
     return report;
   }
   report.model = true;
+
+  report.plugins = (await createPluginLoader({ source: { kind: "project", path: root } })(site.plugins ?? [])).statuses;
+  for (const status of report.plugins) {
+    if (status.state !== "loaded") error(MANIFEST_PATH, `The plugin ${status.name} does not load, so the local editor runs without it. ${status.problem}`);
+  }
 
   // A model from a newer @micacms/astro: this check cannot judge those entries.
   for (const reason of readOnly.values()) error(MANIFEST_PATH, `Not checked. ${reason}`);
@@ -356,6 +363,12 @@ export function formatReport(report: CheckReport, root: string): string {
       : `Could not read the content model in ${relative(process.cwd(), root) || "."}, so no entry was checked.`,
     "",
   ];
+  const loaded = report.plugins.filter((status) => status.state === "loaded");
+  if (loaded.length > 0) {
+    lines.push("Plugins:");
+    for (const status of loaded) lines.push(`  ${status.name}  ${describePlugin(status)}`);
+    lines.push("");
+  }
   for (const problem of report.problems) {
     lines.push(`  ${problem.level === "error" ? "error  " : "warning"}  ${problem.path}`);
     for (const line of problem.message.split("\n")) lines.push(`           ${line.trim()}`);

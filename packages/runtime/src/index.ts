@@ -30,6 +30,18 @@ export {
 export { createAppServer, startServer, type BesideTheApp, type StartServerOptions } from "./server.js";
 export { AGENT_SCOPES, clientIp, type AgentGrant, type Env } from "./http.js";
 export {
+  createPluginLoader,
+  describePlugin,
+  pluginsOff,
+  type LoadedPlugins,
+  type PluginLoader,
+  type PluginLoaderOptions,
+  type PluginServer,
+  type PluginSource,
+  type PluginState,
+  type PluginStatus,
+} from "./plugins.js";
+export {
   loadSchema,
   SchemaError,
   schemaFingerprint,

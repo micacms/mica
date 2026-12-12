@@ -30,6 +30,9 @@ And, for an admitted session:
 - Git LFS: the seed gives `*.png` under the content root to LFS, and Forgejo
   serves LFS. An uploaded PNG is published as a pointer, with the image in
   Forgejo's LFS store. A PNG that Forgejo adds reaches Mica with a sync.
+- plugins: the compose files mount [`mica-plugin-sample`](mica-plugin-sample/)
+  into the plugin folder of the image and permit it, and the seed names it in
+  the model. The System page shows it loaded, with its declaration.
 
 With Dex, all five users have the password `password`. Dex reports every
 address as verified, as Google does. Mica asks for the `groups` scope, because
@@ -85,6 +88,8 @@ use, set `MICA_PORT` or `FORGEJO_PORT` for `docker compose` and for the tests.
   supports are checked by the weekly live workflow, not here.
 - **The passkey sign-in of Pocket ID.** The test logs in with a one-time access
   token. What Mica receives afterwards is the same ID token.
+- **The install of a plugin with npm.** The compose files mount the package
+  into the plugin folder. They do not build an image of their own.
 - **The editor UI.** No browser is involved here.
   [`tests/browser/`](../browser/README.md) drives the editor on this stack.
 
