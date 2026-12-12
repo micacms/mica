@@ -379,6 +379,30 @@ async function servedFile(path) {
   return Buffer.from(await response.arrayBuffer());
 }
 
+describe("plugins (the compose file mounts a sample plugin, and the seeded model names it)", () => {
+  it("loads the permitted plugin from the plugin folder, and shows it on the System page without values", async () => {
+    const alice = new Browser();
+    await alice.signIn("alice@gmail.com");
+
+    const system = await alice.api("/api/admin/system");
+    assert.equal(system.status, 200);
+    const { plugins } = await system.json();
+    assert.deepEqual(plugins.permitted, ["mica-plugin-sample"]);
+    assert.deepEqual(plugins.items, [
+      {
+        name: "sample",
+        package: "mica-plugin-sample",
+        state: "loaded",
+        version: "1.0.0",
+        hosts: [],
+        env: [{ name: "SAMPLE_GREETING", set: true }],
+        provides: [],
+        problem: null,
+      },
+    ]);
+  });
+});
+
 describe("Git LFS (the seed gives *.png to LFS)", () => {
   it("publishes an uploaded image as a pointer, with the image in the LFS store", async () => {
     const alice = new Browser();

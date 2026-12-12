@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Experimental: the local editor loads the plugins that the model names from the packages of the project, and `mica check` lists them. The System page shows each plugin with its state, version, hosts, variables and what it provides.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "mica-plugin-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The sample plugin of the image test: the compose files mount it into the plugin folder of the image.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./server": "./server.js"
+  }
+}

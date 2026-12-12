@@ -104,4 +104,4 @@ export const site = defineSite({
 
 An item has `name` (lower-case letters, digits and `-`, starting with a letter, unique in the model), `package` (the npm package) and `options` (JSON data, never a secret). The manifest carries the list. Mica does not run `src/mica.ts`.
 
-Plugins are experimental: the contract can change in a minor version. Mica does not load a plugin. A plugin that Mica has not loaded makes only the parts that need it read-only: a field kind of the plugin makes its collection or singleton read-only.
+Plugins are experimental: the contract can change in a minor version. The local editor loads a plugin from the packages of the project. The self-hosted image loads it only when the operator installs and permits it. See [Plugins](/docs/plugins/). A plugin that Mica has not loaded makes only the parts that need it read-only: a field kind of the plugin makes its collection or singleton read-only.

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
 
 import { ConfigError, runtimeEnv } from "@micacms/runtime";
@@ -99,6 +99,17 @@ describe("the configuration reference", () => {
     );
     const missing = [...new Set([...KNOWN, ...Object.keys(runtimeEnv)])].filter((name) => !reference.includes(`\`${name}\``));
     assert.deepEqual(missing, []);
+  });
+});
+
+describe("plugins", () => {
+  it("permits no package by default, in the plugin folder of the image", () => {
+    assert.deepEqual(loadConfig(base).plugins, { kind: "folder", path: resolve("/opt/mica/plugins"), permitted: [] });
+  });
+
+  it("reads the permitted packages as a comma-separated list, and another plugin folder", () => {
+    const config = loadConfig({ ...base, MICA_PLUGINS: " mica-plugin-spellcheck, @acme/mica-media ,", MICA_PLUGIN_DIR: "/srv/plugins" });
+    assert.deepEqual(config.plugins, { kind: "folder", path: resolve("/srv/plugins"), permitted: ["mica-plugin-spellcheck", "@acme/mica-media"] });
   });
 });
 

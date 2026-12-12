@@ -187,6 +187,10 @@ export function adminSystemRoutes(): Hono<Env> {
       },
       problems: recentProblems(),
       preview: await ctx.preview(),
+      plugins: {
+        permitted: ctx.site.plugins.permitted ? [...ctx.site.plugins.permitted] : null,
+        items: ctx.site.plugins.statuses,
+      },
     } satisfies SystemInfo);
   });
 
