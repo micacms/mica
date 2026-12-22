@@ -43,6 +43,12 @@ Each record states a decision that is still true: its context, the decision and 
 - [42. Localized fields: one entry, a value for each locale](0042-localized-fields.md)
 - [43. The locale in a page's address, and unique localized IDs](0043-locale-in-page-addresses.md)
 - [44. The locales of an entry come from its values](0044-the-locales-of-an-entry.md)
+- [48. A media value is one object, and Git is the built-in media provider](0048-media-values-and-providers.md)
+- [49. Blocks: one definition for the blocks field and for rich text](0049-blocks.md)
+
+## Plugins
+
+- [47. Plugins: packages that the model names and the operator permits](0047-plugins.md)
 
 ## Websites and setup
 

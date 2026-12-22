@@ -1,6 +1,6 @@
 # 35. What 1.0 does not do
 
-**Status:** Accepted
+**Status:** Accepted. Its item for a blocks field is replaced by [49](0049-blocks.md).
 
 ## Context
 
