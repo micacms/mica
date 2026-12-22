@@ -449,7 +449,7 @@ export interface SiteOptions {
   references?: Record<string, ReferenceSet>;
   /**
    * The plugins of the site, each from its package's model entry point.
-   * @beta Experimental: outside the semver surface (decision record 45).
+   * @beta Experimental: outside the semver surface (decision record 47).
    */
   plugins?: Plugin[];
 }
@@ -492,7 +492,7 @@ export interface Site<
 /**
  * A plugin that the model names. It is plain data: the model entry point of
  * the plugin's package returns it, and the manifest carries it.
- * @beta Experimental: outside the semver surface (decision record 45).
+ * @beta Experimental: outside the semver surface (decision record 47).
  */
 export interface Plugin {
   /** The plugin's name, such as `spellcheck`: lower-case letters, digits and `-`, starting with a letter. Unique in the model. */
@@ -512,7 +512,7 @@ export type PluginCapability = "issues" | "suggestions" | "mediaProvider" | "fie
 /**
  * What a plugin does, as static data: the `declaration` export of its server entry point.
  * Mica checks it at start and shows it to the operator.
- * @beta Experimental: outside the semver surface (decision record 45).
+ * @beta Experimental: outside the semver surface (decision record 47).
  */
 export interface PluginDeclaration {
   /** The same name as in the plugin's `Plugin` item. */
