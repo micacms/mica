@@ -1,6 +1,6 @@
 /**
  * Loads the server entry points of the plugins that the model names (decision
- * record 45). A plugin that cannot load is off: Mica starts, and the log and
+ * record 47). A plugin that cannot load is off: Mica starts, and the log and
  * the System page say why. A plugin runs in Mica's process, so Mica shows its
  * declared hosts and variables, and does not enforce them.
  */
