@@ -1,4 +1,4 @@
-# 46. A media value is one object, and Git is the built-in media provider
+# 48. A media value is one object, and Git is the built-in media provider
 
 **Status:** Accepted. Replaces the value of a media field in [21](0021-field-rules.md) and in [23](0023-astro-integration.md).
 
@@ -15,7 +15,7 @@ Some sites keep their media in a system of their own, such as a DAM. A value tha
 - A field stores an object with or without the `alt` option. The option only makes the editor ask for the text.
 - In Astro, a `media({ accept: "image" })` field is `{ src, alt }`, ready for `<Image {...value} />`, with `""` for no alternative text and without `properties`. Other files are `{ path, alt }`.
 - The alternative text is in the entry, not in the file. A provider can give a first value.
-- An external provider is a plugin ([45](0045-plugins.md)). Mica refuses a value of a provider that it does not know. It lists, adds, changes and deletes files on its own system.
+- An external provider is a plugin ([47](0047-plugins.md)). Mica refuses a value of a provider that it does not know. It lists, adds, changes and deletes files on its own system.
 - The Media view shows the files of all providers in one view, in groups, with filters. A slow provider does not delay the others.
 
 ## Consequences
