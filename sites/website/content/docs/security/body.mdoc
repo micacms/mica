@@ -18,6 +18,7 @@ Do not open a public issue. Use GitHub private vulnerability reporting: open the
 - **The identity provider.** It decides who a person is. Mica decides who may edit, from the rules in `MICA_ADMIT_*`. A provider that issues a false identity or false claims gets that person in.
 - **An admitted editor.** Every admitted editor can do everything, Publish included. There are no roles.
 - **A contributor to the content repository.** Anything in the repository reaches the editor: content, media and the content model. Give write access to the repository only to people you would also admit as editors.
+- **A plugin.** Plugins are experimental. A plugin runs inside Mica with the rights of Mica: it can read the repository token and the session secret. Mica shows the hosts and the variables that a plugin declares, and does not enforce them. The self-hosted Mica loads a plugin only when the content model names it and you permit it in `MICA_PLUGINS`. See [Plugins](/docs/plugins/).
 - **The reverse proxy.** It terminates TLS. With `MICA_TRUST_PROXY=true`, Mica believes the client address in `X-Forwarded-For`.
 - **Processes on a developer's machine.** The local editor has no sign-in. It listens only on loopback and answers only to `localhost`, `127.0.0.1` and `[::1]`.
 
@@ -55,6 +56,7 @@ When Mica is down, your website stays up: the website does not call Mica. Mica l
 
 - The image is signed without a key, with GitHub's OIDC identity, and carries an SBOM and build provenance. [Self-hosting](/docs/self-hosting/) has the command that verifies it.
 - The npm packages carry provenance from the release workflow when the repository is public.
+- A plugin in an image of your own is not part of this. You choose it, you pin its version, and you watch its security reports.
 - CI audits the dependencies that Mica ships, the libraries in the editor's bundle included, on every change and every week.
 
 ## Which claims of the identity provider Mica trusts
@@ -86,4 +88,5 @@ When Mica is down, your website stays up: the website does not call Mica. Mica l
 5. Generate `MICA_SESSION_SECRET` with at least 32 random characters, for example `openssl rand -base64 48`, and keep it out of Git.
 6. Admit as few people as you need. Prefer a group at your provider to a whole domain.
 7. Keep the image up to date. Only the latest release gets security fixes.
-8. Back up the data volume. It holds the clone and the drafts. Publish first or stop the container, then copy the volume.
+8. Permit only the plugins that you need, each with a fixed version. See [Plugins](/docs/plugins/).
+9. Back up the data volume. It holds the clone and the drafts. Publish first or stop the container, then copy the volume.

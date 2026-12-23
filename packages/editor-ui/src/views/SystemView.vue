@@ -253,8 +253,8 @@ async function copyReport(): Promise<void> {
       <section v-if="showPlugins" class="card p-4" aria-labelledby="plugins-heading">
         <h2 id="plugins-heading" class="text-sm font-semibold">Plugins</h2>
         <p class="mt-1 text-xs text-muted">
-          The plugins that the content model names. A plugin runs inside Mica, with Mica's rights. The hosts and the variables
-          below are what it declares: Mica shows them, and does not limit the plugin to them.
+          Plugins are experimental. This list has the ones that the content model names. A plugin runs inside Mica, with Mica's
+          rights. The hosts and the variables below are what it declares: Mica shows them, and does not limit the plugin to them.
         </p>
         <p class="mt-2 text-xs text-muted">
           <template v-if="info.plugins.permitted">

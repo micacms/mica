@@ -32,6 +32,29 @@ A fixed vulnerability is published as a GitHub Security Advisory and in a
 **Security** section of the release in [CHANGELOG.md](CHANGELOG.md). The
 reporter is credited unless they ask not to be.
 
+## Plugins
+
+Plugins are experimental. A plugin runs inside Mica with the rights of Mica, and
+only the person who runs Mica can permit it. What a plugin can do is on the
+website: <https://mica.build/docs/plugins/>.
+
+Report here:
+
+- Mica loads a package that `MICA_PLUGINS` does not permit, or that the content
+  model does not name.
+- Mica shows the value of an environment variable that a plugin declares.
+- The answer of a plugin runs code in the editor page, or saves or publishes
+  without an editor.
+- A vulnerability in `@micacms/plugin-spellcheck`.
+
+Do not report here:
+
+- A vulnerability in a plugin of another author. Report it to that author.
+- A permitted plugin reads a variable or calls a host that it does not declare.
+  Mica shows the declaration and does not enforce it
+  ([decision record 47](docs/adr/0047-plugins.md)). If the plugin hides this on
+  purpose, tell its author or npm.
+
 ## Scope
 
 The security model — what Mica protects, the trust boundaries, the accepted
