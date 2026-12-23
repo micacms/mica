@@ -5,11 +5,13 @@
  * the entry. The file names carry the row's key, not its position —
  * `sections.k3f9a2.body.mdoc` — so that a reorder changes only the JSON. The key
  * is stored in the row as `_key`, a name that no field can have: field keys are
- * lowerCamelCase. Rows without rich text need no key and get none.
+ * lowerCamelCase. Rows without rich text need no key and get none. An item of a
+ * `blocks()` field always has one, so that a moved block is the same block.
  */
 
 import { documentPath } from "./layout.js";
 import type { FieldMap } from "./types.js";
+import { hasRows, isRecord, rowFields } from "./walk.js";
 
 /** The row property that holds the key. */
 export const ROW_KEY = "_key";
@@ -63,16 +65,13 @@ function reads(fields: FieldMap, data: Record<string, unknown>, path: readonly s
   if (rest.length === 0) return field.kind === "richText";
   const value = data[head];
   if (field.kind === "object") return isRecord(value) && reads(field.fields, value, rest);
-  if (field.kind !== "repeater" || !Array.isArray(value)) return false;
+  if (!hasRows(field) || !Array.isArray(value)) return false;
   const [row, ...tail] = rest;
   const record = value.find((item) => isRecord(item) && item[ROW_KEY] === row);
-  return isRecord(record) && reads(field.fields, record, tail);
+  const inner = rowFields(field, record);
+  return inner !== null && isRecord(record) && reads(inner, record, tail);
 }
 
 function ownKeys(rows: readonly unknown[]): string[] {
   return rows.flatMap((row) => (isRecord(row) && isRowKey(row[ROW_KEY]) ? [row[ROW_KEY]] : []));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

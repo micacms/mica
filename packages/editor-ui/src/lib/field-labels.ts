@@ -1,6 +1,6 @@
 /** The label of a field at a dotted path, as the form shows it: `seo.title` → "Title". */
 
-import { isLocalizedObject, type AnyField, type FieldMap } from "@micacms/core/internal";
+import { innerFields, isLocalizedObject, type AnyField, type FieldMap } from "@micacms/core/internal";
 
 import { humanise } from "@/composables/useField";
 
@@ -19,24 +19,27 @@ export function placeLabel(fields: FieldMap, path: string): string {
   return fieldLabel(fields, path) ?? path;
 }
 
-/** The field at a dotted path, or null. A row's index is skipped. */
+/**
+ * The field at a dotted path, or null. A row's index is skipped. A path does not name the block of an item: with the
+ * same key in two blocks, the first one counts.
+ */
 export function fieldAt(fields: FieldMap, path: string): AnyField | null {
-  let current: FieldMap | undefined = fields;
-  let found: AnyField | null = null;
+  let maps = [fields];
+  let found: AnyField[] = [];
   for (const part of path.split(".")) {
     if (/^\d+$/.test(part)) continue;
-    const field: AnyField | undefined = current?.[part];
-    if (!field) return null;
-    found = field;
-    current = field.kind === "object" || field.kind === "repeater" ? field.fields : undefined;
+    found = maps.flatMap((map) => map[part] ?? []);
+    maps = found.flatMap(innerFields);
   }
-  return found;
+  return found[0] ?? null;
 }
 
-/** Every field path of a model, nested ones too, as a template reads them: `venue.name`, and `facts.label` for a row's field. */
+/** Every field path of a model, nested ones too, as a template reads them: `venue.name`, and `facts.label` for a row's or a block's field. */
 export function fieldPaths(fields: FieldMap, prefix = ""): string[] {
-  return Object.entries(fields).flatMap(([key, field]) => {
+  const paths = Object.entries(fields).flatMap(([key, field]) => {
     const path = prefix ? `${prefix}.${key}` : key;
-    return field.kind === "object" || field.kind === "repeater" ? [path, ...fieldPaths(field.fields, path)] : [path];
+    return [path, ...innerFields(field).flatMap((inner) => fieldPaths(inner, path))];
   });
+  // Two blocks can have the same key.
+  return [...new Set(paths)];
 }

@@ -9,12 +9,12 @@
 
 import { z } from "zod";
 
-import type { AnyField, FieldMap } from "./types.js";
+import type { AnyField, BlocksField, FieldMap } from "./types.js";
 import { textPattern } from "./pattern.js";
 import { isValidId } from "./to-id.js";
 import { needsRowKey, ROW_KEY } from "./row-key.js";
 import { contentPath } from "./source.js";
-import { isRecord } from "./walk.js";
+import { BLOCK_KEY, isRecord } from "./walk.js";
 
 /** Whether a path from the content root stays inside it. */
 function insideContentRoot(path: string): boolean {
@@ -55,7 +55,7 @@ const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Kinds whose empty state is a value, not null. */
 function neverNull(field: AnyField): boolean {
-  if (field.kind === "boolean" || field.kind === "object" || field.kind === "repeater" || field.kind === "tags") return true;
+  if (field.kind === "boolean" || field.kind === "object" || field.kind === "repeater" || field.kind === "blocks" || field.kind === "tags") return true;
   return "multiple" in field && field.multiple === true;
 }
 
@@ -172,6 +172,34 @@ function locationValue(name: string): z.ZodType {
       properties: z.looseObject({ zoom: within("zoom", 0, 22).optional() }),
     }),
   );
+}
+
+/**
+ * One item of a `blocks()` field: `_block` names the block, whose fields the item holds. An item whose block the
+ * field does not permit stays as it is in a draft, so that a save loses nothing; Publish and a build refuse it.
+ */
+function blockItem(field: BlocksField, name: string, options: SchemaOptions): z.ZodType {
+  const key = options.rowKeys === false ? {} : { [ROW_KEY]: z.string().optional().catch(undefined) };
+  const known = Object.entries(field.definitions ?? {}).map(([block, def]) =>
+    fieldsSchema(def.fields, options).extend({ ...key, [BLOCK_KEY]: z.literal(block) }),
+  );
+  const names = Object.keys(field.definitions ?? {});
+  // The name of no block, because it is empty: the item itself is then the value of `item`.
+  const other = z.object({ [BLOCK_KEY]: z.literal(""), item: z.unknown() });
+  return z
+    .preprocess(
+      (value) => (isRecord(value) && !names.includes(value[BLOCK_KEY] as string) ? { [BLOCK_KEY]: "", item: value } : value),
+      z.discriminatedUnion(BLOCK_KEY, [other, ...known], { error: `${name} must be a list of blocks.` }),
+    )
+    .transform((value: Record<string, unknown>, context) => {
+      if (value[BLOCK_KEY] !== "") return value;
+      if (options.enforceRequired !== false) {
+        const block = (value["item"] as Record<string, unknown>)[BLOCK_KEY];
+        const problem = typeof block === "string" && block !== "" ? `the block "${block}" is not permitted here` : `an item has no block name in \`${BLOCK_KEY}\``;
+        context.addIssue({ code: "custom", message: `${name}: ${problem}. Permitted: ${names.join(", ")}.` });
+      }
+      return value["item"];
+    });
 }
 
 /** The inner schema for a field, before nullability and defaults are applied. */
@@ -305,6 +333,13 @@ function innerSchema(
       return list;
     }
 
+    case "blocks": {
+      let list = z.array(blockItem(field, name, options), { error: `${name} must be a list.` });
+      if (field.min !== undefined) list = list.min(field.min, { error: countLimit(name, "least", field.min, "block") });
+      if (field.max !== undefined) list = list.max(field.max, { error: countLimit(name, "most", field.max, "block") });
+      return list;
+    }
+
     case "tags": {
       let one = z.string({ error: `${name}: a tag must be text.` }).trim().min(1, { error: `${name}: a tag cannot be empty.` });
       if (field.maxLength !== undefined) one = one.max(field.maxLength, { error: lengthLimit(`${name}: a tag`, "most", field.maxLength) });
@@ -352,7 +387,7 @@ function fieldSchema(
     const filled =
       field.required && options.enforceRequired !== false && field.kind !== "boolean"
         ? inner.refine((value) => !Array.isArray(value) || value.length > 0, {
-            message: `${name} needs at least one ${field.kind === "tags" ? "tag" : field.kind === "repeater" ? "item" : "value"}.`,
+            message: `${name} needs at least one ${field.kind === "tags" ? "tag" : field.kind === "repeater" ? "item" : field.kind === "blocks" ? "block" : "value"}.`,
           })
         : inner;
     return z.preprocess((value) => (normalise(value) === null ? fallback : value), filled);

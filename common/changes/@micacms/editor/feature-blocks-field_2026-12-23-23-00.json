@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`mica check` checks the items of a `blocks()` field, and `mica import` converts them. The editor shows the field read-only.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

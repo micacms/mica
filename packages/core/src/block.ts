@@ -1,11 +1,39 @@
 /** Blocks: the builder, and the checks of a block's name and of its card in the editor (docs/adr/0049-blocks.md). */
 
 import { isLocalizedObject } from "./locale.js";
-import type { AnyField, Block, BlockIcon, BlockOptions, FieldKind } from "./types.js";
+import type { AnyField, Block, BlockIcon, BlockOptions, BlocksField, FieldKind, FieldMap } from "./types.js";
 
 /** A named set of fields, defined one time in `blocks` of `defineSite`. See `object` for why `fields` is omitted from the left side. */
 export function block<O extends BlockOptions>(options: O): Omit<Block, "fields"> & O {
   return { type: "block", name: "", ...options } as Omit<Block, "fields"> & O;
+}
+
+/** A copy of `fields` with `change` applied to each `blocks()` field, also in an object. */
+function mapBlocksFields(fields: FieldMap, change: (field: BlocksField) => BlocksField): FieldMap {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, field]): [string, AnyField] => {
+      if (field.kind === "blocks") return [key, change(field)];
+      return [key, field.kind === "object" ? { ...field, fields: mapBlocksFields(field.fields, change) } : field];
+    }),
+  );
+}
+
+/**
+ * Puts the permitted blocks into each `blocks()` field, so that a function that has only the fields knows the fields of
+ * each item. A name that is not a block of the site has no definition: `checkFields` refuses it.
+ */
+export const withDefinitions = (fields: FieldMap, blocks: Record<string, Block>): FieldMap =>
+  mapBlocksFields(fields, (field) => ({
+    ...field,
+    definitions: Object.fromEntries((Array.isArray(field.blocks) ? field.blocks : []).filter((name) => Object.hasOwn(blocks, name)).map((name) => [name, blocks[name]!])),
+  }));
+
+/** The reverse, for the manifest: it has each block one time. */
+export const withoutDefinitions = (fields: FieldMap): FieldMap => mapBlocksFields(fields, ({ definitions: _, ...field }) => field);
+
+/** The names of the blocks that `fields` can hold. */
+export function usedBlocks(fields: FieldMap): string[] {
+  return Object.values(fields).flatMap((field) => (field.kind === "blocks" ? field.blocks : field.kind === "object" ? usedBlocks(field.fields) : []));
 }
 
 /** The tags that Markdoc has itself: in rich text, a block is a tag with the block's name. */

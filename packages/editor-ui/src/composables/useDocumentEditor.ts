@@ -16,7 +16,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
 
-import { ROW_KEY, validateFields, type FieldMap } from "@micacms/core/internal";
+import { hasRows, ROW_KEY, rowFields, validateFields, type FieldMap } from "@micacms/core/internal";
 
 import { ApiError, messageOf } from "@/api";
 import { fieldPathOf, useFormIssues } from "@/composables/useFormIssues";
@@ -105,11 +105,11 @@ export function withRowKeys(fields: FieldMap, local: Record<string, unknown>, sa
     const mine = local[key];
     const theirs = saved[key];
     if (field.kind === "object" && isRecord(mine) && isRecord(theirs)) result[key] = withRowKeys(field.fields, mine, theirs);
-    if (field.kind === "repeater" && Array.isArray(mine) && Array.isArray(theirs) && mine.length === theirs.length) {
+    if (hasRows(field) && Array.isArray(mine) && Array.isArray(theirs) && mine.length === theirs.length) {
       result[key] = mine.map((row, index) => {
         const other: unknown = theirs[index];
         if (!isRecord(row) || !isRecord(other)) return row;
-        const nested = withRowKeys(field.fields, row, other);
+        const nested = withRowKeys(rowFields(field, row) ?? {}, row, other);
         return nested[ROW_KEY] === undefined && other[ROW_KEY] !== undefined ? { ...nested, [ROW_KEY]: other[ROW_KEY] } : nested;
       });
     }

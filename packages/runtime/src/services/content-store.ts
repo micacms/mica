@@ -35,6 +35,7 @@ import {
   resolveIdField,
   resolveTitleField,
   singleValue,
+  type SerializedEntry,
   serializeEntry,
   type Singleton,
   type Site,
@@ -70,6 +71,9 @@ export class ValidationError extends ContentError {
     super(message);
   }
 }
+
+/** The `index.json` that a save writes, as data. */
+const writtenData = (serialized: SerializedEntry): Record<string, unknown> => JSON.parse(serialized.data) as Record<string, unknown>;
 
 export interface SaveEntryInput {
   data: Record<string, unknown>;
@@ -143,12 +147,13 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
    * file that the model does not declare stays (#217). Media stays: an
    * unreferenced upload is not garbage.
    */
-  const staleDocuments = async (fields: FieldMap, base: string, keep: Set<string>): Promise<FileChange[]> => {
+  const staleDocuments = async (fields: FieldMap, base: string, serialized: SerializedEntry): Promise<FileChange[]> => {
     const changes: FileChange[] = [];
+    const data = writtenData(serialized);
 
     for (const item of await workspace.list(base)) {
-      if (item.type !== "file" || !item.name.endsWith(DOCUMENT_EXTENSION) || keep.has(item.name)) continue;
-      if (!declaresDocument(fields, documentPath(item.name))) continue;
+      if (item.type !== "file" || !item.name.endsWith(DOCUMENT_EXTENSION) || Object.hasOwn(serialized.documents, item.name)) continue;
+      if (!declaresDocument(fields, documentPath(item.name), data)) continue;
       changes.push({ type: "delete", path: `${base}/${item.name}` });
     }
 
@@ -322,12 +327,12 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
 
       if (previousBase) {
         // The copies first: they read from the old folder.
-        await moveFiles(workspace, def.fields, previousBase, base, changes);
+        await moveFiles(workspace, def.fields, writtenData(serialized), previousBase, base, changes);
         changes.push({ type: "deleteTree", path: previousBase });
         const order = await renameInOrder(workspace, collectionName, input.id!, id);
         if (order) changes.push(order);
       } else {
-        changes.push(...(await staleDocuments(def.fields, base, new Set(Object.keys(serialized.documents)))));
+        changes.push(...(await staleDocuments(def.fields, base, serialized)));
       }
 
       // The other documents that link here follow too; the entry itself followed above.
@@ -390,7 +395,7 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
       const changes: FileChange[] = Object.entries(entryFiles(base, serialized)).map(
         ([path, contents]) => ({ type: "write", path, contents }),
       );
-      changes.push(...(await staleDocuments(def.fields, base, new Set(Object.keys(serialized.documents)))));
+      changes.push(...(await staleDocuments(def.fields, base, serialized)));
 
       const expect = await expectDocument(options.expectedRevision, base);
       return { revision: await workspace.apply({ changes, expect }, (files) => revisionAfterWrite(base, files)) };

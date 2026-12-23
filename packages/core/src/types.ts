@@ -19,6 +19,7 @@ export type FieldKind =
   | "select"
   | "object"
   | "repeater"
+  | "blocks"
   | "relation"
   | "media"
   | "color"
@@ -51,8 +52,8 @@ export interface BaseFieldOptions {
   width?: "full" | "half" | "third";
   /**
    * A value for each of the site's `locales`, stored as an object keyed by locale. `required` and `default` apply to
-   * the default locale. With `{ fallback: false }`, a missing value stays empty on the website. Not for `object` and
-   * `repeater`: localize the fields inside.
+   * the default locale. With `{ fallback: false }`, a missing value stays empty on the website. Not for `object`,
+   * `repeater` and `blocks`: localize the fields inside.
    */
   localized?: Localized;
 }
@@ -227,6 +228,21 @@ export interface RepeaterField extends BaseField {
   addLabel?: string;
 }
 
+/** A list of blocks with different fields, such as the parts of a page. */
+export interface BlocksField extends BaseField {
+  kind: "blocks";
+  /** The permitted blocks, by their names in the site's `blocks`. */
+  blocks: string[];
+  /** The fewest blocks. */
+  min?: number;
+  /** The most blocks. */
+  max?: number;
+  /** The text of the button that adds a block. Defaults to "Add block". */
+  addLabel?: string;
+  /** The permitted blocks themselves: `defineSite` puts them here, and the manifest has only the names. */
+  definitions?: Record<string, Block>;
+}
+
 export interface RelationField extends BaseField {
   kind: "relation";
   /** The collection the links point into. The stored value is the ID of the target entry. */
@@ -334,6 +350,7 @@ export type AnyField =
   | SelectField
   | ObjectField
   | RepeaterField
+  | BlocksField
   | RelationField
   | MediaField
   | ColorField
@@ -504,6 +521,7 @@ export interface SiteOptions {
 export interface Site<
   C extends Record<string, Collection> = Record<string, Collection>,
   S extends Record<string, Singleton> = Record<string, Singleton>,
+  B extends Record<string, Block> = Record<string, Block>,
 > {
   /** See `SiteOptions.root`. Absent in a model read back from a manifest. */
   root?: string;
@@ -526,7 +544,7 @@ export interface Site<
   /** The reference sets, when the model has any. */
   references?: Record<string, ReferenceSet>;
   /** The blocks, when the model has any. */
-  blocks?: Record<string, Block>;
+  blocks?: B;
   /**
    * See `SiteOptions.plugins`. Only when the model names a plugin.
    * @beta
@@ -665,9 +683,19 @@ type MediaOf<F, Img> =
   F extends { accept: "image" } ? { src: Img; alt: string } :
   StoredMedia<F>;
 
-/** The runtime value of a field, ignoring nullability. */
+/**
+ * One item of a `blocks()` field: `_block` is the name of its block and tells the items apart. `B` is the site's
+ * `blocks`; without it, the values have no known type.
+ */
 // prettier-ignore
-export type FieldValue<F extends AnyField, Img = never> =
+export type BlockValue<F, Img, B> =
+  string extends keyof B ? { _block: string; [key: string]: unknown } :
+  F extends { blocks: ReadonlyArray<infer N> } ? { [K in N & keyof B]: { _block: K } & (B[K] extends { fields: infer M extends FieldMap } ? InferFields<M, Img, false, B> : never) }[N & keyof B] :
+  never;
+
+/** The runtime value of a field, ignoring nullability. `B`: the site's `blocks`, for a `blocks()` field. */
+// prettier-ignore
+export type FieldValue<F extends AnyField, Img = never, B = Record<string, Block>> =
   F extends TextField ? string :
   F extends TextareaField ? string :
   F extends RichTextField ? string :
@@ -684,8 +712,9 @@ export type FieldValue<F extends AnyField, Img = never> =
   // A file in the content repository, with its alt text.
   F extends MediaField ? Multiple<F, MediaOf<F, Img>> :
   F extends RelationField ? Multiple<F, string> :
-  F extends ObjectField ? InferFields<F["fields"], Img> :
-  F extends RepeaterField ? Array<InferFields<F["fields"], Img>> :
+  F extends ObjectField ? InferFields<F["fields"], Img, false, B> :
+  F extends RepeaterField ? Array<InferFields<F["fields"], Img, false, B>> :
+  F extends BlocksField ? Array<BlockValue<F, Img, B>> :
   never;
 
 /**
@@ -699,6 +728,7 @@ export type FieldValue<F extends AnyField, Img = never> =
 type NeverNull<F extends AnyField, Own extends boolean> =
   F extends BooleanField ? true :
   F extends RepeaterField ? true :
+  F extends BlocksField ? true :
   F extends ObjectField ? true :
   F extends TagsField ? true :
   F extends { multiple: true } ? true :
@@ -723,12 +753,12 @@ type LocalizedResult<F, T> =
 
 /** `Own`: the field is among a collection's own fields, where an ID is the entry's folder name. */
 // prettier-ignore
-export type InferField<F extends AnyField, Img = never, Own extends boolean = false> =
+export type InferField<F extends AnyField, Img = never, Own extends boolean = false, B = Record<string, Block>> =
   // The stored form, an object with one field for each locale: the value of its fields.
-  F extends { kind: "object"; localized: true | { fallback: false }; fields: infer M extends FieldMap } ? LocalizedValue<FieldValue<M[keyof M], Img>> :
-  F extends { localized: true | { fallback: false } } ? LocalizedValue<FieldValue<F, Img>, LocalizedResult<F, FieldValue<F, Img>>> :
-  NeverNull<F, Own> extends true ? FieldValue<F, Img> :
-  FieldValue<F, Img> | null;
+  F extends { kind: "object"; localized: true | { fallback: false }; fields: infer M extends FieldMap } ? LocalizedValue<FieldValue<M[keyof M], Img, B>> :
+  F extends { localized: true | { fallback: false } } ? LocalizedValue<FieldValue<F, Img, B>, LocalizedResult<F, FieldValue<F, Img, B>>> :
+  NeverNull<F, Own> extends true ? FieldValue<F, Img, B> :
+  FieldValue<F, Img, B> | null;
 
 /** A value with each localized value resolved to one locale's value: what `localize()` gives. */
 // prettier-ignore
@@ -738,18 +768,22 @@ export type Localize<T> =
   T extends object ? { [K in keyof T]: Localize<T[K]> } :
   T;
 
-export type InferFields<M extends FieldMap, Img = never, Own extends boolean = false> = {
-  [K in keyof M]: InferField<M[K], Img, Own>;
+export type InferFields<M extends FieldMap, Img = never, Own extends boolean = false, B = Record<string, Block>> = {
+  [K in keyof M]: InferField<M[K], Img, Own, B>;
 };
 
-export type InferCollection<C extends Collection, Img = never> = InferFields<C["fields"], Img, true>;
-export type InferSingleton<S extends Singleton, Img = never> = InferFields<S["fields"], Img>;
+/** The blocks of a site, for the types of its `blocks()` fields. */
+export type SiteBlocks<S extends Site> = NonNullable<S["blocks"]>;
+
+/** `B`: the site's `blocks` (`SiteBlocks`), for the types of a `blocks()` field. */
+export type InferCollection<C extends Collection, Img = never, B = Record<string, Block>> = InferFields<C["fields"], Img, true, B>;
+export type InferSingleton<S extends Singleton, Img = never, B = Record<string, Block>> = InferFields<S["fields"], Img, false, B>;
 
 /** `{ projects: {...}, news: {...} }` — data shapes keyed by collection name. */
 export type InferSiteCollections<S extends Site> = {
-  [K in keyof S["collections"]]: InferCollection<S["collections"][K]>;
+  [K in keyof S["collections"]]: InferCollection<S["collections"][K], never, SiteBlocks<S>>;
 };
 
 export type InferSiteSingletons<S extends Site> = {
-  [K in keyof S["singletons"]]: InferSingleton<S["singletons"][K]>;
+  [K in keyof S["singletons"]]: InferSingleton<S["singletons"][K], never, SiteBlocks<S>>;
 };

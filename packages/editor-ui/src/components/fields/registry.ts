@@ -15,6 +15,7 @@ import { defineAsyncComponent, type Component } from "vue";
 
 import type { FieldKind } from "@micacms/core/internal";
 
+import BlocksField from "./BlocksField.vue";
 import BooleanField from "./BooleanField.vue";
 import ColorField from "./ColorField.vue";
 import LocationField from "./LocationField.vue";
@@ -40,6 +41,7 @@ export const fieldComponents: Record<FieldKind, Component> = {
   select: SelectField,
   object: defineAsyncComponent(() => import("./ObjectField.vue")),
   repeater: defineAsyncComponent(() => import("./RepeaterField.vue")),
+  blocks: BlocksField,
   relation: RelationField,
   media: MediaField,
   color: ColorField,

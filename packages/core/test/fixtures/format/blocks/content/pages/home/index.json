@@ -1,0 +1,33 @@
+{
+  "title": "Home",
+  "id": "home",
+  "parts": [
+    {
+      "_key": "kintro",
+      "_block": "imageText",
+      "heading": {
+        "de": "Über uns",
+        "en": "About us"
+      },
+      "image": {
+        "path": "/media/house.jpg",
+        "alt": "The house"
+      },
+      "layout": "left"
+    },
+    {
+      "_key": "k7f3a9",
+      "_block": "quote",
+      "name": "Anna Vogt"
+    }
+  ],
+  "footer": {
+    "parts": [
+      {
+        "_key": "k2m8x4",
+        "_block": "teaser",
+        "page": "about"
+      }
+    ]
+  }
+}

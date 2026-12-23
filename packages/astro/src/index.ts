@@ -40,6 +40,7 @@ import {
   type FieldMap,
   type InferCollection,
   type InferSingleton,
+  type SiteBlocks,
   type Singleton,
   type Site,
 } from "@micacms/core/internal";
@@ -700,13 +701,13 @@ async function guard<T>(
 export type CollectionDocument<
   S extends Site,
   K extends keyof S["collections"],
-> = AstroDocument<InferCollection<S["collections"][K], ImageMetadata>>;
+> = AstroDocument<InferCollection<S["collections"][K], ImageMetadata, SiteBlocks<S>>>;
 
 /** The document type for one singleton. */
 export type SingletonDocument<
   S extends Site,
   K extends keyof S["singletons"],
-> = InferSingleton<S["singletons"][K], ImageMetadata> & { _mica: { images: RichTextImage[] } };
+> = InferSingleton<S["singletons"][K], ImageMetadata, SiteBlocks<S>> & { _mica: { images: RichTextImage[] } };
 
 export { mediaFile } from "./files.js";
 export { DEFAULT_ZOOM, mapView, type MapView } from "./map.js";

@@ -133,8 +133,8 @@ site/
 - A rich-text field is stored as Markdoc, in a file beside `index.json`.
 - The file name is the field's path, with `.` between the segments, and
   `.mdoc` at the end: `body.mdoc`, `seo.intro.mdoc`.
-- Inside a repeater, the segment for a row is the row's key (section 5), not
-  its number: `sections.k7f3a9.text.mdoc`.
+- Inside a repeater or a list of blocks, the segment for a row or a block is
+  its key (sections 5 and 5.2), not its number: `sections.k7f3a9.text.mdoc`.
 - A writer MUST write the text without leading or trailing white space, and
   with one final newline. An empty field MUST have no file.
 - A reader MUST read a missing file as an empty field (`null`).
@@ -196,6 +196,7 @@ A path that leads above the content root MUST NOT be resolved.
 | `tags()` | list of strings | `[]` | `["news"]` |
 | `object()` | object of its fields | an object of empty values | section 5 |
 | `repeater()` | list of rows (section 5) | `[]` | section 5 |
+| `blocks()` | list of blocks (section 5.2) | `[]` | section 5.2 |
 | a field with `localized` | object with one value for each locale (section 5.1) | an object of empty values | `{ "de": "Über uns", "en": null }` |
 
 - A reader MUST read a missing value as the empty value. It MUST NOT use the
@@ -360,11 +361,89 @@ path: `body.de.mdoc`, `sections.k7f3a9.text.en.mdoc`.
 - `required` and `default` apply to the value of the default locale only.
 - A writer MUST NOT write a fallback value into a locale that has none: the
   file holds only the values that an editor gave.
-- An `object()`, a `repeater()` and the ID field of a collection MUST NOT have
-  `localized`. Their fields can. A localized `id()` MUST NOT have `from`.
+- An `object()`, a `repeater()`, a `blocks()` and the ID field of a collection
+  MUST NOT have `localized`. Their fields can. A localized `id()` MUST NOT have `from`.
 - The values of a localized `id()` at the top level of a collection MUST
   differ between the entries in each locale, with the fallback that the
   website uses. A checker reports a value that another entry has.
+
+### 5.2 Blocks
+
+A `blocks()` field is a list of blocks, whose fields can differ. The model
+defines each block one time (section 9), and the field names the blocks that
+it permits. An item of the list is a JSON object with these keys, in this
+order:
+
+1. `"_key"`: a key with the rules of section 5. Each item has one, also
+   without rich text: a moved block stays the same block.
+2. `"_block"`: the name of the block.
+3. the values of the block's fields, with the rules of section 2.1.
+
+- All languages have the same blocks in the same order. The fields of a block
+  can have `localized` (section 5.1).
+- A `blocks()` field MUST be in a collection, in a singleton, or in an object
+  of one. It MUST NOT be in a repeater or in a block.
+- A writer MUST keep an item whose block the field does not permit as it is,
+  with its `.mdoc` files, until an editor removes it. A saved draft MAY hold
+  such an item; Publish, `mica check` and the build of the website refuse it.
+- A website gets `_block`, but not the key.
+
+`pages/home/index.json`:
+
+```json
+{
+  "title": "Home",
+  "id": "home",
+  "parts": [
+    {
+      "_key": "kintro",
+      "_block": "imageText",
+      "heading": {
+        "de": "Über uns",
+        "en": "About us"
+      },
+      "image": {
+        "path": "/media/house.jpg",
+        "alt": "The house"
+      },
+      "layout": "left"
+    },
+    {
+      "_key": "k7f3a9",
+      "_block": "quote",
+      "name": "Anna Vogt"
+    }
+  ],
+  "footer": {
+    "parts": [
+      {
+        "_key": "k2m8x4",
+        "_block": "teaser",
+        "page": "about"
+      }
+    ]
+  }
+}
+```
+
+`pages/home/parts.k7f3a9.text.mdoc`:
+
+```markdoc
+They built our house in **ten months**.
+```
+
+`pages/about/index.json`, with empty values:
+
+```json
+{
+  "title": "About us",
+  "id": "about",
+  "parts": [],
+  "footer": {
+    "parts": []
+  }
+}
+```
 
 ## 6. Media
 
@@ -432,13 +511,13 @@ MUST be ignored. A file that is not a JSON array is an error.
 
 A writer MUST keep, and a reader MUST NOT give to a website:
 
-- a key of `index.json`, of an object, or of a row with a key, that the model
-  does not declare;
+- a key of `index.json`, of an object, of a block, or of a row with a key, that
+  the model does not declare;
 - a `.mdoc` file whose path does not lead to a rich-text field of the model.
 
 A writer MAY drop a key in a row without a key, because such a row has no
 identity when the order changes. A writer MUST delete a `.mdoc` file that the
-model declares when the field is empty or its row is gone. When an entry gets
+model declares when the field is empty or its row or block is gone. When an entry gets
 a new ID, a writer MUST move every file of its folder.
 
 `team/anna-vogt/index.json`, where the model has no `phone`:
@@ -481,7 +560,8 @@ JSON object with:
 - `blocks`: the blocks, by name, only when the model has any. Each has `label`
   and `fields`, and optionally `description` and the parts of its card in the
   editor: `icon`, `titleField`, `summaryFields` (a list) and `thumbnailField`.
-  The last three name fields of the block. No field kind stores a block yet.
+  The last three name fields of the block. A `blocks()` field names its
+  permitted blocks in the list `blocks` (section 5.2).
 - `plugins`: only when the model names a plugin. A list of items, each with
   `name` (lower-case letters, digits and `-`, starting with a letter, unique
   in the list), `package` (an npm package name) and optionally `options` (a
@@ -499,8 +579,8 @@ A reader MUST refuse a file without these four keys, and a `protocolVersion`
 above the one it knows. `protocolVersion` changes only when an older reader
 would misread a newer manifest. A field kind or a field option that a reader
 does not know MUST make its collection or singleton read-only for that reader:
-an option can change what is stored. In a block, it makes the values of that
-block read-only. A reader MUST leave out a part of a block's card that it cannot
+an option can change what is stored. In a block, it makes each collection and
+singleton that uses the block read-only. A reader MUST leave out a part of a block's card that it cannot
 use, such as an icon that it does not know, and still read the model.
 
 A reader MUST ignore a top-level key that it does not know. A reader MUST

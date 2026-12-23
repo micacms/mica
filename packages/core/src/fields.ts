@@ -12,6 +12,7 @@
 import type {
   AnyField,
   BaseFieldOptions,
+  BlocksField,
   BooleanField,
   ColorField,
   LocationField,
@@ -54,6 +55,7 @@ const FIELD_KINDS = [
   "select",
   "object",
   "repeater",
+  "blocks",
   "relation",
   "media",
   "color",
@@ -84,6 +86,7 @@ export const FIELD_OPTIONS = {
   select: ["options", "multiple", "default"],
   object: ["fields", "collapsible", "collapsed"],
   repeater: ["fields", "min", "max", "itemLabel", "addLabel"],
+  blocks: ["blocks", "min", "max", "addLabel", "definitions"],
   relation: ["collection", "multiple"],
   media: ["multiple", "accept", "max", "alt"],
   color: ["presets", "default"],
@@ -205,6 +208,16 @@ export type RepeaterOptions = Omit<RepeaterField, "kind">;
 /** A list of rows with the same fields. See `object` for why `fields` is omitted from the left side. */
 export function repeater<O extends RepeaterOptions>(options: O): Omit<RepeaterField, "fields"> & O {
   return make("repeater", options) as Omit<RepeaterField, "fields"> & O;
+}
+
+export type BlocksOptions = Omit<BlocksField, "kind" | "definitions">;
+
+/**
+ * A list of blocks from the site's `blocks`, in the editor's order. Never null: empty is `[]`. The type keeps the
+ * names, so that `_block` tells the items apart.
+ */
+export function blocks<const N extends string>(options: BlocksOptions & { blocks: N[] }): Omit<BlocksField, "blocks"> & { blocks: N[] } {
+  return make("blocks", options) as Omit<BlocksField, "blocks"> & { blocks: N[] };
 }
 
 export type RelationOptions = Omit<RelationField, "kind">;

@@ -20,7 +20,7 @@ import type {
   Site,
   SiteOptions,
 } from "./types.js";
-import { cardProblems, MARKDOC_TAGS } from "./block.js";
+import { cardProblems, MARKDOC_TAGS, withDefinitions } from "./block.js";
 import { MEDIA_DIR } from "./layout.js";
 import { expandLocalized, isLocalizedObject, localesProblem, singleValue, siteLocales } from "./locale.js";
 import { mapProblem } from "./map.js";
@@ -56,7 +56,8 @@ export function referenceSet<O extends ReferenceSetOptions>(options: O): Referen
 export function defineSite<
   C extends Record<string, Collection>,
   S extends Record<string, Singleton>,
->(options: Omit<SiteOptions, "collections" | "singletons"> & { collections: C; singletons?: S }): Site<C, S> {
+  B extends Record<string, Block> = Record<string, Block>,
+>(options: Omit<SiteOptions, "collections" | "singletons" | "blocks"> & { collections: C; singletons?: S; blocks?: B }): Site<C, S, B> {
   const problem = options.locales === undefined ? null : localesProblem(options.locales, options.defaultLocale, options.fallback);
   if (problem) throw new ModelError(`The site's locales are not valid: ${problem}.`);
   const locales = options.locales === undefined ? null : siteLocales(options);
@@ -67,6 +68,11 @@ export function defineSite<
   const pluginProblem = options.plugins === undefined ? null : pluginsProblem(options.plugins, Object.keys(options.collections));
   if (pluginProblem) throw new ModelError(`The site's plugins are not valid: ${pluginProblem}.`);
 
+  const blocks = Object.fromEntries(
+    Object.entries(options.blocks ?? {}).map(([name, def]): [string, Block] => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }]),
+  );
+  const siteFields = (fields: FieldMap, at: string): FieldMap => withDefinitions(localizedFields(fields, locales, at), blocks);
+
   const collections = {} as C;
   for (const [name, def] of Object.entries(options.collections)) {
     const idKey = resolveIdField(def);
@@ -74,17 +80,17 @@ export function defineSite<
     if (idField?.localized) {
       throw new ModelError(`The ID field "collections.${name}.${idKey}" cannot be localized: it is the name of the entry's folder, the same in each locale.`);
     }
-    (collections as Record<string, Collection>)[name] = { ...def, name, fields: localizedFields(def.fields, locales, `collections.${name}`) };
+    (collections as Record<string, Collection>)[name] = { ...def, name, fields: siteFields(def.fields, `collections.${name}`) };
   }
 
   const singletons = {} as S;
   for (const [name, def] of Object.entries(options.singletons ?? {})) {
-    (singletons as Record<string, Singleton>)[name] = { ...def, name, fields: localizedFields(def.fields, locales, `singletons.${name}`) };
+    (singletons as Record<string, Singleton>)[name] = { ...def, name, fields: siteFields(def.fields, `singletons.${name}`) };
   }
 
   // Only when given: a model that came back from a manifest has no root, and
   // writing a default into it would claim to know something it does not.
-  const site: Site<C, S> = options.root === undefined
+  const site: Site<C, S, B> = options.root === undefined
     ? { collections, singletons }
     : { root: options.root, collections, singletons };
   if (options.label !== undefined) site.label = options.label;
@@ -98,11 +104,7 @@ export function defineSite<
     site.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]));
   }
 
-  if (options.blocks && Object.keys(options.blocks).length > 0) {
-    site.blocks = Object.fromEntries(
-      Object.entries(options.blocks).map(([name, def]): [string, Block] => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }]),
-    );
-  }
+  if (Object.keys(blocks).length > 0) site.blocks = blocks as B;
 
   if (options.plugins && options.plugins.length > 0) site.plugins = options.plugins.map((plugin) => ({ ...plugin }));
 
@@ -156,12 +158,13 @@ function assertValidSite(site: Site): void {
     if (typeof def.file !== "string" || def.file === "") throw new ModelError(`Reference set "${name}" needs a file.`);
   }
 
+  const blockNames = Object.keys(site.blocks ?? {});
   // Blocks have names of their own: a block is not a folder, and no relation points to it.
   for (const [name, def] of Object.entries(site.blocks ?? {})) {
     if (!NAME_PATTERN.test(name)) throw new ModelError(`Block name "${name}" must be lowerCamelCase and start with a letter.`);
     if (MARKDOC_TAGS.includes(name)) throw new ModelError(`Block name "${name}" is reserved: Markdoc has a tag with this name.`);
     if (typeof def.label !== "string" || def.label === "") throw new ModelError(`Block "${name}" needs a label.`);
-    checkFields(def.fields, `blocks.${name}`, relationTargets);
+    checkFields(def.fields, `blocks.${name}`, relationTargets, null);
     const [card] = cardProblems(def);
     if (card) throw new ModelError(`Block "${name}" ${card.problem}.`);
   }
@@ -187,7 +190,7 @@ function assertValidSite(site: Site): void {
         `Collection name "${name}" is reserved. Reserved names: ${[...RESERVED_NAMES].join(", ")}.`,
       );
     }
-    checkFields(def.fields, `collections.${name}`, relationTargets);
+    checkFields(def.fields, `collections.${name}`, relationTargets, blockNames);
 
     const idKey = resolveIdField(def);
     if (!idKey) {
@@ -239,14 +242,17 @@ function assertValidSite(site: Site): void {
         `"${name}" is both a collection and a singleton. Names must be unique across both.`,
       );
     }
-    checkFields(def.fields, `singletons.${name}`, relationTargets);
+    checkFields(def.fields, `singletons.${name}`, relationTargets, blockNames);
     const pageProblem = def.url === undefined ? null : pageUrlProblem(def.url, "singleton", {}, !!site.locales);
     if (pageProblem) throw new ModelError(`Singleton "${name}" has the url "${def.url}": ${pageProblem}.`);
   }
 }
 
-/** `locales`: the fields of a localized object, whose keys are the locales that `localesProblem` checks. */
-function checkFields(fields: FieldMap, path: string, collectionNames: Set<string>, locales = false): void {
+/**
+ * `blocks`: the names of the site's blocks; null where no `blocks()` field is permitted. `locales`: the fields of a
+ * localized object, whose keys are the locales that `localesProblem` checks.
+ */
+function checkFields(fields: FieldMap, path: string, collectionNames: Set<string>, blocks: string[] | null, locales = false): void {
   for (const [key, field] of Object.entries(fields)) {
     const here = `${path}.${key}`;
 
@@ -315,6 +321,11 @@ function checkFields(fields: FieldMap, path: string, collectionNames: Set<string
       );
     }
 
+    if (field.kind === "blocks") {
+      const problem = blocksProblem(field.blocks, blocks);
+      if (problem) throw new ModelError(`Blocks field "${here}" ${problem}.`);
+    }
+
     checkRange(field, here);
 
     if ("default" in field && field.default !== undefined) {
@@ -325,21 +336,31 @@ function checkFields(fields: FieldMap, path: string, collectionNames: Set<string
     }
 
     if (field.kind === "object" || field.kind === "repeater") {
-      checkFields(field.fields, here, collectionNames, isLocalizedObject(field));
+      checkFields(field.fields, here, collectionNames, field.kind === "object" ? blocks : null, isLocalizedObject(field));
     }
   }
 }
 
-/** A lower bound above the upper bound leaves no valid value. */
+/** What is wrong with a `blocks()` field, as the end of a sentence. `names`: the site's blocks; null in a block or a repeater. */
+function blocksProblem(blocks: unknown, names: string[] | null): string | null {
+  if (!names) return "is in a block or in a repeater. Use it in a collection, a singleton or an object of one";
+  if (!Array.isArray(blocks) || blocks.length === 0) return "must name one block or more in `blocks`";
+  const unknown = blocks.find((name) => !names.includes(name as string));
+  if (unknown !== undefined) return `permits the unknown block "${String(unknown)}". Blocks of the site: ${names.join(", ") || "(none)"}`;
+  const twice = blocks.find((name, index) => blocks.indexOf(name) !== index);
+  return twice === undefined ? null : `has the block "${String(twice)}" in its list twice`;
+}
+
 /** A group, or a list of known types without repeats. */
 function isValidAccept(accept: unknown): boolean {
   if (accept === "image" || accept === "document" || accept === "any") return true;
   return Array.isArray(accept) && accept.length > 0 && accept.every(isMediaFileType) && new Set(accept).size === accept.length;
 }
 
+/** A lower bound above the upper bound leaves no valid value. */
 function checkRange(field: AnyField, here: string): void {
   const pairs: Array<[unknown, unknown, string]> = [];
-  if (field.kind === "number" || field.kind === "repeater") pairs.push([field.min, field.max, "min"]);
+  if (field.kind === "number" || field.kind === "repeater" || field.kind === "blocks") pairs.push([field.min, field.max, "min"]);
   if (field.kind === "text" || field.kind === "textarea") pairs.push([field.minLength, field.maxLength, "minLength"]);
   for (const [low, high, name] of pairs) {
     if (typeof low === "number" && typeof high === "number" && low > high) {

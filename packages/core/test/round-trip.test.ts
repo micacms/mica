@@ -14,6 +14,8 @@ import { describe, it } from "node:test";
 import fc from "fast-check";
 
 import {
+  block,
+  blocks,
   boolean,
   color,
   date,
@@ -32,6 +34,7 @@ import {
   tags,
   text,
   textarea,
+  withDefinitions,
   type AnyField,
   type FieldMap,
 } from "../src/internal.js";
@@ -78,7 +81,12 @@ const tree = fc.letrec<{ field: AnyField }>((tie) => ({
     fieldMap(tie("field")).map((fields) => repeater({ fields })),
   ),
 }));
-const model = fieldMap(tree.field);
+/** Two blocks with their own fields: only at the top, because no block and no repeater holds blocks. */
+const blocksField = fc.tuple(fieldMap(tree.field), fieldMap(tree.field)).map(([one, two]) => {
+  const defs = { one: block({ label: "One", fields: one }), two: block({ label: "Two", fields: two }) };
+  return withDefinitions({ parts: blocks({ blocks: ["one", "two"] }) }, defs)["parts"]!;
+});
+const model = fieldMap(fc.oneof({ weight: 4, arbitrary: tree.field }, { weight: 1, arbitrary: blocksField }));
 
 /* ------------------------------------------------------------------ *
  * Entries: the payload as a read gives it
@@ -125,6 +133,10 @@ function valueOf(field: AnyField): fc.Arbitrary<unknown> {
       return fc
         .uniqueArray(rowKey, { maxLength: 3 })
         .chain((keys) => fc.tuple(...keys.map((key) => row.map((data) => ({ _key: key, ...data })))));
+    }
+    case "blocks": {
+      const item = fc.oneof(...Object.entries(field.definitions!).map(([name, def]) => entryOf(def.fields).map((data) => ({ _block: name, ...data }))));
+      return fc.uniqueArray(rowKey, { maxLength: 3 }).chain((keys) => fc.tuple(...keys.map((key) => item.map((data) => ({ _key: key, ...data })))));
     }
     default:
       return maybe(plain);

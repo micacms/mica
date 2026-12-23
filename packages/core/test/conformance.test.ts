@@ -43,10 +43,10 @@ function assertRoundTrip(content: string, fields: FieldMap, folder: string, data
   const onDisk = readdirSync(join(content, folder)).filter((name) => name.endsWith(".mdoc"));
   for (const name of onDisk) {
     // A file that the model does not declare stays as it is; a save never writes it.
-    if (!declaresDocument(fields, documentPath(name))) continue;
+    if (!declaresDocument(fields, documentPath(name), stored)) continue;
     assert.equal(written.documents[name], readFileSync(join(content, folder, name), "utf8"), `${folder}/${name}`);
   }
-  assert.deepEqual(Object.keys(written.documents).sort(), onDisk.filter((name) => declaresDocument(fields, documentPath(name))).sort());
+  assert.deepEqual(Object.keys(written.documents).sort(), onDisk.filter((name) => declaresDocument(fields, documentPath(name), stored)).sort());
 }
 
 describe("the content format fixtures", () => {

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { block, collection, createManifest, defineSite, MANIFEST_PATH, media, PROTOCOL_VERSION, referenceIndexPath, referenceSet, richText, serializeReferenceIndex, singleton, id, text, type Site } from "@micacms/core/internal";
+import { block, blocks, collection, createManifest, defineSite, MANIFEST_PATH, media, PROTOCOL_VERSION, referenceIndexPath, referenceSet, richText, serializeReferenceIndex, singleton, id, text, type Site } from "@micacms/core/internal";
 import { contentFiles, createApp, createLogger, createRuntimeContext, MODEL_UNREADABLE, type Env, type OwnerPolicy, type RuntimeContext } from "@micacms/runtime";
 import type { MiddlewareHandler } from "hono";
 
@@ -161,6 +161,13 @@ describe("the MCP tools", () => {
   it("marks a block that this build cannot write", () => {
     const model = describeModel(site, new Map([["blocks.quote", "A newer version wrote it."]]));
     assert.equal((model.blocks["quote"] as { readOnly?: string }).readOnly, "A newer version wrote it.");
+  });
+
+  it("gives each block one time, also when a field uses it", () => {
+    const pages = collection({ label: "Pages", fields: { id: id(), parts: blocks({ blocks: ["quote"] }) } });
+    const model = describeModel(defineSite({ collections: { pages }, blocks: site.blocks! }), new Map());
+    assert.deepEqual(model.collections["pages"]!.fields["parts"], { kind: "blocks", blocks: ["quote"] });
+    assert.ok(model.blocks["quote"]);
   });
 
   it("creates, reads and replaces an entry with its revision", async () => {

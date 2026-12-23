@@ -14,6 +14,7 @@
  * The version is the backstop for changes that cannot be detected by looking.
  */
 
+import { withoutDefinitions } from "./block.js";
 import type { Block, Collection, Plugin, ReferenceSet, Singleton, Site } from "./types.js";
 
 /**
@@ -61,6 +62,11 @@ export interface ProtocolManifest {
   plugins?: Plugin[];
 }
 
+/** The definitions with only the names of the blocks in each `blocks()` field: `readManifest` puts the blocks back. */
+function plain<T extends Collection | Singleton>(defs: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(defs).map(([name, def]) => [name, { ...def, fields: withoutDefinitions(def.fields) }]));
+}
+
 export function createManifest(site: Site, generatedBy: string): ProtocolManifest {
   return {
     protocolVersion: PROTOCOL_VERSION,
@@ -69,8 +75,8 @@ export function createManifest(site: Site, generatedBy: string): ProtocolManifes
     ...(site.locales ? { locales: site.locales, defaultLocale: site.defaultLocale } : {}),
     ...(site.fallback ? { fallback: site.fallback } : {}),
     ...(site.prefixDefaultLocale ? { prefixDefaultLocale: true } : {}),
-    collections: site.collections,
-    singletons: site.singletons,
+    collections: plain(site.collections),
+    singletons: plain(site.singletons),
     ...(site.references ? { references: site.references } : {}),
     ...(site.blocks ? { blocks: site.blocks } : {}),
     ...(site.plugins ? { plugins: site.plugins } : {}),

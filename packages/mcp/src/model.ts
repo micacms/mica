@@ -3,7 +3,7 @@
  * data already, and one line for each field kind about the value it stores.
  */
 
-import type { FieldKind, Site } from "@micacms/core/internal";
+import { withoutDefinitions, type Collection, type FieldKind, type Singleton, type Site } from "@micacms/core/internal";
 
 /** What a value of each field kind looks like in `data`. An empty optional value is `null`. */
 export const VALUE_FORMATS: Record<FieldKind, string> = {
@@ -19,6 +19,8 @@ export const VALUE_FORMATS: Record<FieldKind, string> = {
   select: "The `value` of one of the `options`. With `multiple`, a list of values.",
   object: "An object with the group's `fields`.",
   repeater: "A list of objects with the row's `fields`. Keep the `_key` of a row that exists; a new row gets one.",
+  blocks:
+    "A list of objects, each with `_block`: the name of one of the field's `blocks`, and beside it the values of that block's `fields`, which are in the model's `blocks`. Keep the `_key` of an item that exists; a new item gets one.",
   relation:
     "The ID of an entry in `collection`, or the id of an item when `collection` names a reference set (`find_reference_items`). With `multiple`, a list.",
   media:
@@ -39,10 +41,14 @@ export function describeModel(model: Site, readOnly: ReadonlyMap<string, string>
       }),
     );
 
+  // Each block one time, in `blocks`.
+  const plain = <T extends Collection | Singleton>(parts: Record<string, T>) =>
+    Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, { ...part, fields: withoutDefinitions(part.fields) }]));
+
   return {
-    collections: mark("collections", model.collections),
-    singletons: mark("singletons", model.singletons),
-    // Sets of fields that a field can name by their key here.
+    collections: mark("collections", plain(model.collections)),
+    singletons: mark("singletons", plain(model.singletons)),
+    // Sets of fields that a `blocks` field names by their key here.
     blocks: mark("blocks", model.blocks ?? {}),
     // Data of the website that relations point to. Read only: find an item's id with `find_reference_items`.
     references: Object.fromEntries(Object.values(model.references ?? {}).map((set) => [set.name, { label: set.label }])),

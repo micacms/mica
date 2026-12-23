@@ -5,7 +5,7 @@
  * and `mica check`.
  */
 
-import { cardProblems } from "./block.js";
+import { cardProblems, usedBlocks } from "./block.js";
 import { defineSite, labelProblem } from "./define.js";
 import { COMMON_OPTIONS, FIELD_OPTIONS, isFieldKind } from "./fields.js";
 import { isMediaFileType } from "./media-types.js";
@@ -142,6 +142,13 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
     throw new ManifestError(`${origin} is not a valid content model.\n  ${(error as Error).message}`);
   }
   const readOnly = readOnlyParts(site);
+  // A block's newer file type is also in the content of each collection and singleton that uses the block.
+  for (const [kind, defs] of [["collections", site.collections], ["singletons", site.singletons]] as const) {
+    for (const [name, def] of Object.entries(defs)) {
+      const reason = usedBlocks(def.fields).map((block) => unknownTypes.get(`blocks.${block}`)).find((found) => found !== undefined);
+      if (reason && !unknownTypes.has(`${kind}.${name}`)) unknownTypes.set(`${kind}.${name}`, reason);
+    }
+  }
   for (const [key, reason] of unknownTypes) if (!readOnly.has(key)) readOnly.set(key, reason);
   return { site, readOnly, warnings };
 }
@@ -162,8 +169,8 @@ function assertFieldMap(fields: unknown, at: string, origin: string): void {
  * not write, keyed `collections.<name>`, `singletons.<name>` or
  * `blocks.<name>`, with the reason for the editor.
  * A field kind or an option from a newer @micacms/astro can change what is
- * stored, so it makes only its own collection or singleton read-only; Mica
- * still starts, and the rest stays editable.
+ * stored, so it makes only its own collection or singleton read-only, or each
+ * one that uses its block; Mica still starts, and the rest stays editable.
  */
 export function readOnlyParts(site: Site): Map<string, string> {
   const parts = new Map<string, string>();
@@ -189,6 +196,10 @@ export function unknownFieldParts(fields: FieldMap, at: string[] = []): string[]
     if (!isFieldKind(field.kind)) return [`"${here}" (${String(field.kind)})`];
     const known: readonly string[] = [...COMMON_OPTIONS, ...FIELD_OPTIONS[field.kind]];
     const options = Object.keys(field).filter((option) => !known.includes(option)).map((option) => `"${here}" (option ${option})`);
+    if (field.kind === "blocks") {
+      const inBlocks = Object.entries(field.definitions ?? {}).flatMap(([name, block]) => unknownFieldParts(block.fields, [...at, key, name]));
+      return [...options, ...inBlocks];
+    }
     const nested = field.kind === "object" || field.kind === "repeater" ? unknownFieldParts(field.fields, [...at, key]) : [];
     return [...options, ...nested];
   });

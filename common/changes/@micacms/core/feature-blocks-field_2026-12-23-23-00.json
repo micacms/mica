@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: `blocks()` is a list of blocks whose fields can differ, from `blocks` of `defineSite()`. Each item is stored as `{ \"_key\", \"_block\", …values }`. `_block` tells the items apart in the types too: `InferCollection` and `InferSingleton` take the site's blocks (`SiteBlocks`). An item with a block that the field does not permit stays in the file, and Publish, `mica check` and the build report it.",
+      "type": "minor",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

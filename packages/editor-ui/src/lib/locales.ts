@@ -4,6 +4,7 @@ import {
   addressLocale,
   fallbackChain,
   hasLocalizedFields,
+  innerFields,
   isLocalizedObject,
   missingTranslations as missingIn,
   type AnyField,
@@ -36,15 +37,15 @@ export function addressOf(locales: FormLocales | null | undefined, locale?: stri
 
 /** The locale of a dotted field path, such as `sections.0.title.en`; null for a field that is the same in each locale. */
 export function pathLocale(fields: FieldMap, path: string): string | null {
-  let current: FieldMap | undefined = fields;
+  let maps = [fields];
   let localized = false;
   for (const part of path.split(".")) {
     if (localized) return part;
-    const field: AnyField | undefined = current?.[part];
-    // A row's index or key: its fields are the repeater's.
-    if (!field) continue;
-    localized = field.kind === "object" && isLocalizedObject(field);
-    current = field.kind === "object" || field.kind === "repeater" ? field.fields : undefined;
+    const found = maps.flatMap((map) => map[part] ?? []);
+    // A row's index or key: its fields are the repeater's, or those of a permitted block.
+    if (found.length === 0) continue;
+    localized = found.some(isLocalizedObject);
+    maps = found.flatMap(innerFields);
   }
   return null;
 }

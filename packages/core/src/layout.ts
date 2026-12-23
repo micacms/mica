@@ -16,6 +16,7 @@
  */
 
 import type { FieldMap } from "./types.js";
+import { isRecord, rowFields } from "./walk.js";
 
 export class FormatError extends Error {
   override name = "FormatError";
@@ -34,7 +35,7 @@ export const DOCUMENT_EXTENSION = ".mdoc";
  * Paths
  * ------------------------------------------------------------------ */
 
-/** A path segment: a field key, a repeater row's key, or a row's index in the data. */
+/** A path segment: a field key, the key of a row or a block, or its index in the data. */
 export type PathSegment = string | number;
 
 /**
@@ -61,15 +62,26 @@ export function documentPath(name: string): string[] {
 /**
  * Whether the model declares a sidecar's path: it leads, through objects and
  * repeater rows, to a rich-text field. A save deletes such a file when the field
- * is empty or its row is gone, and keeps any other `.mdoc` file (#217).
+ * is empty or its row is gone, and keeps any other `.mdoc` file (#217). `data` is
+ * the entry's `index.json`: only there is the name of an item's block. The files
+ * of an item whose block the field does not permit stay, as the item does.
  */
-export function declaresDocument(fields: FieldMap, path: readonly string[]): boolean {
+export function declaresDocument(fields: FieldMap, path: readonly string[], data: Record<string, unknown>): boolean {
   const [head = "", ...rest] = path;
   const field = fields[head];
   if (!field) return false;
   if (rest.length === 0) return field.kind === "richText";
-  if (field.kind === "object") return declaresDocument(field.fields, rest);
-  if (field.kind === "repeater") return rest.length > 1 && declaresDocument(field.fields, rest.slice(1));
+  const value = data[head];
+  if (field.kind === "object") return declaresDocument(field.fields, rest, isRecord(value) ? value : {});
+  // A repeater holds no blocks, so its rows are not needed.
+  if (field.kind === "repeater") return rest.length > 1 && declaresDocument(field.fields, rest.slice(1), {});
+  if (field.kind === "blocks" && rest.length > 1) {
+    const item = Array.isArray(value) ? value.find((one) => isRecord(one) && one["_key"] === rest[0]) : undefined;
+    // Without its item, a file belongs to nothing any more.
+    if (!isRecord(item)) return true;
+    const inner = rowFields(field, item);
+    return inner !== null && declaresDocument(inner, rest.slice(1), item);
+  }
   return false;
 }
 

@@ -17,6 +17,7 @@ import Markdoc from '@markdoc/markdoc';
 import { ProtocolManifest } from '@micacms/core/internal';
 import { RenderableTreeNode } from '@markdoc/markdoc';
 import { Site } from '@micacms/core/internal';
+import { SiteBlocks } from '@micacms/core/internal';
 import { z } from 'zod';
 
 // @public
@@ -36,7 +37,7 @@ export type AstroDocument<T> = T & {
 };
 
 // @public
-export type CollectionDocument<S extends Site, K extends keyof S["collections"]> = AstroDocument<InferCollection<S["collections"][K], ImageMetadata>>;
+export type CollectionDocument<S extends Site, K extends keyof S["collections"]> = AstroDocument<InferCollection<S["collections"][K], ImageMetadata, SiteBlocks<S>>>;
 
 // @public
 export interface ContentLoader {
@@ -221,7 +222,7 @@ export interface RichTextSource {
 }
 
 // @public
-export type SingletonDocument<S extends Site, K extends keyof S["singletons"]> = InferSingleton<S["singletons"][K], ImageMetadata> & {
+export type SingletonDocument<S extends Site, K extends keyof S["singletons"]> = InferSingleton<S["singletons"][K], ImageMetadata, SiteBlocks<S>> & {
     _mica: {
         images: RichTextImage[];
     };

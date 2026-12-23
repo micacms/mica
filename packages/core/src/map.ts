@@ -5,6 +5,7 @@
  */
 
 import type { FieldMap, MapPreset, MapStyle, Site } from "./types.js";
+import { innerFields } from "./walk.js";
 
 /** The OpenFreeMap styles that a field can name. */
 const MAP_PRESETS = ["liberty", "bright", "positron"] as const satisfies readonly MapPreset[];
@@ -63,7 +64,7 @@ export function mapHosts(site: Site): string[] {
   const visit = (fields: FieldMap) => {
     for (const field of Object.values(fields)) {
       if (field.kind === "location" && field.map !== undefined) for (const host of resolveMap(field.map).hosts) hosts.add(host);
-      else if (field.kind === "object" || field.kind === "repeater") visit(field.fields);
+      innerFields(field).forEach(visit);
     }
   };
   for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) visit(def.fields);

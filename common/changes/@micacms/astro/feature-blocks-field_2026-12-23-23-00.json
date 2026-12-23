@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: a page gets the items of a `blocks()` field with typed values, and `_block` names the block. The live preview marks the values in a block.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

@@ -7,9 +7,10 @@
  * written the way its field type would show it — never as JSON with quotes.
  */
 
-import { singleValue, type AnyField, type FieldMap } from "@micacms/core/internal";
+import { BLOCK_KEY, ROW_KEY, rowFields, singleValue, type AnyField, type BlocksField, type FieldMap } from "@micacms/core/internal";
 
 import { humanise } from "@/composables/useField";
+import { blockLabel } from "@/lib/blocks";
 import { placeOf } from "@/lib/location";
 
 /** One changed value, named and rendered for both sides. */
@@ -83,6 +84,11 @@ function walk(
       continue;
     }
 
+    if (field.kind === "blocks") {
+      rows.push(...blockRows(field, asList(a), asList(b), at, named, { before: before !== null, after: after !== null }));
+      continue;
+    }
+
     if (canonical(a) === canonical(b)) continue;
 
     rows.push({
@@ -124,6 +130,39 @@ function repeaterRows(
     };
 
     rows.push(...walk(fields, a, b, [...path, String(index)], [...label, caption(b ?? a)]));
+  }
+
+  return rows;
+}
+
+/**
+ * Blocks compared by their key: a moved block is the same block. The list itself is a row when a block is added,
+ * removed or moved.
+ */
+function blockRows(
+  field: BlocksField,
+  before: Array<Record<string, unknown>> | null,
+  after: Array<Record<string, unknown>> | null,
+  path: string[],
+  label: string[],
+  present: { before: boolean; after: boolean },
+): CompareRow[] {
+  const keys = (list: Array<Record<string, unknown>> | null) => (list ?? []).map((item) => String(item[ROW_KEY]));
+  const names = (list: Array<Record<string, unknown>> | null) => (list ?? []).map((item) => blockLabel(field, item)).join(", ") || "Empty";
+  const rows: CompareRow[] = [];
+  if (keys(before).join() !== keys(after).join()) {
+    rows.push({ path: path.join("."), label, kind: field.kind, before: present.before ? names(before) : null, after: present.after ? names(after) : null });
+  }
+
+  for (const key of new Set([...keys(after), ...keys(before)])) {
+    const a = before?.find((item) => String(item[ROW_KEY]) === key);
+    const b = after?.find((item) => String(item[ROW_KEY]) === key);
+    const item = b ?? a!;
+    const fields = rowFields(field, item);
+    // Another block with the same key is not the same block.
+    const same = a && b && a[BLOCK_KEY] === b[BLOCK_KEY];
+    if (!fields) continue;
+    rows.push(...walk(fields, a && (same || !b) ? a : present.before ? {} : null, b ?? (present.after ? {} : null), [...path, key], [...label, blockLabel(field, item)]));
   }
 
   return rows;
