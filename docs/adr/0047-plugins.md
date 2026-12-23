@@ -8,7 +8,7 @@ Sites have different needs: a media system of their own, a spell check, a transl
 
 ## Decision
 
-- A plugin is an npm package. The model names it: `plugins` in `defineSite` in `src/mica.ts`. Each item is plain data (name, package, options), and the manifest carries it. Mica never runs `src/mica.ts`.
+- A plugin is an npm package. The model names it: `plugins` in `defineSite` in `src/mica.ts`. Each item is plain data (name, package, options, and the collections that the plugin reads), and the manifest carries it. Mica never runs `src/mica.ts`.
 - A plugin package has two entry points: one for the model, which returns that data, and one for the server, which has the hooks.
 - The operator installs the package into the plugin folder of a custom image and permits it with `MICA_PLUGINS`. Mica loads a plugin only when the model names it and the operator permits it. The local editor loads a plugin from the project, with the same contract.
 - A plugin declares, as static data, its name, the hosts that it calls, the environment variables that it reads and what it provides. Mica checks the declaration at start, and shows it on the System page and in the CLI.
@@ -23,6 +23,7 @@ Sites have different needs: a media system of their own, a spell check, a transl
 
 - The Mica image has no package manager and refuses native modules. A site with plugins builds an image of its own.
 - A plugin runs in Mica's process. Mica shows the declared hosts and variables, and does not enforce them. Install only a plugin that you trust.
+- Mica runs the server entry point to read the declaration. So the code of a permitted plugin runs before the checks end, also when the plugin is then off.
 - A plugin cannot give the editor a look of its own.
 - The contract can change in a 1.x minor.
 - Change this decision when: plugins of third parties have proved the contract (then it becomes a part of the semver surface), or operators need enforced limits (then a plugin runs in a separate process, which the plain-data hooks permit).

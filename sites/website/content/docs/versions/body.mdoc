@@ -32,6 +32,7 @@ These parts can change in any release. Do not depend on them:
 - The HTTP routes of the editor (`/api/admin/*`, `/api/auth/*`) and their answers. Agents use the MCP tools.
 - The names of the cookies.
 - The packages `@micacms/runtime` and `@micacms/mcp`, and `@micacms/core/internal`. The editor installs them; they are not for your own code.
+- Plugins, which are experimental: the plugin types of `@micacms/core`, the `plugins` key of the model and the manifest, `MICA_PLUGINS`, `MICA_PLUGIN_DIR`, and the package `@micacms/plugin-spellcheck`. A minor version can change them.
 - The files in the data volume. The volume as a whole, its mount point and its layout version are covered.
 - The words of messages and log lines.
 

@@ -217,8 +217,8 @@ nothing more. Release-level staging is a branch: point a second Mica at a
 `staging` branch and editors have a staging site, reviewed and merged like any
 other change — strictly more capable than a status column, and free.
 
-No GraphQL, no plugin architecture, no page builder, no approval workflows, no
-mandatory cloud services.
+No GraphQL, no plugin code in the editor page, no page builder, no approval
+workflows, no mandatory cloud services.
 
 ---
 

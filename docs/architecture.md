@@ -358,8 +358,9 @@ of them, as it stores no session. The reasons are in
 
 ### Plugins advise, and Mica acts
 
-A plugin ([47](adr/0047-plugins.md)) is a package that the model names. Its
-`./server` entry point has the hooks. The first hook is `issues`: after each
+A plugin ([47](adr/0047-plugins.md)) is a package that the model names. It runs
+in Mica's process with Mica's rights, and the image loads it only when the
+operator permits it in `MICA_PLUGINS`. Its `./server` entry point has the hooks. The first hook is `issues`: after each
 save, Mica gives it the texts of the saved document and the entries of the
 collections that the model gives to the plugin. In rich text, spaces replace the
 marks, the addresses and the code, so a position in the text is a position in
