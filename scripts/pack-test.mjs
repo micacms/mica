@@ -76,7 +76,7 @@ async function startAndStop() {
 
 try {
   // What it packs must be built: a tarball without `dist/` installs, but has no `mica` command.
-  run("node", ["common/scripts/install-run-rush.js", "build", "--to", "@micacms/editor", "--to", "@micacms/astro"], ROOT);
+  run("node", ["common/scripts/install-run-rush.js", "build", "--to", "@micacms/editor", "--to", "@micacms/astro", "--to", "@micacms/plugin-spellcheck"], ROOT);
   // `--pack --publish` writes the tarballs that the release publishes; it publishes nothing.
   run("node", ["common/scripts/install-run-rush.js", "publish", "--include-all", "--pack", "--publish", "--release-folder", packages], ROOT);
   const tarballs = Object.fromEntries(
@@ -96,6 +96,8 @@ try {
   for (const field of ["dependencies", "devDependencies"]) {
     for (const name of Object.keys(manifest[field] ?? {})) if (tarballs[name]) manifest[field][name] = tarballs[name];
   }
+  // The starter has no plugin, and a site installs one by itself.
+  manifest.dependencies["@micacms/plugin-spellcheck"] = tarballs["@micacms/plugin-spellcheck"];
   manifest.overrides = tarballs;
   writeFileSync(path.join(site, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
