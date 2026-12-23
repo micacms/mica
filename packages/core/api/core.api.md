@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 // @public (undocumented)
-export type AnyField = TextField | TextareaField | RichTextField | NumberField | BooleanField | DateField | EmailField | UrlField | IdField | SelectField | ObjectField | RepeaterField | RelationField | MediaField | ColorField | CoordinatesField | TagsField;
+export type AnyField = TextField | TextareaField | RichTextField | NumberField | BooleanField | DateField | EmailField | UrlField | IdField | SelectField | ObjectField | RepeaterField | RelationField | MediaField | ColorField | LocationField | TagsField;
 
 // @public (undocumented)
 export interface BaseField extends BaseFieldOptions {
@@ -140,27 +140,11 @@ export class ContentSourceError extends Error {
     name: string;
 }
 
-// @public (undocumented)
-export interface Coordinates {
-    // (undocumented)
-    lat: number;
-    // (undocumented)
-    lng: number;
-    zoom?: number;
-}
-
 // @public
-export function coordinates<O extends CoordinatesOptions>(options?: O): CoordinatesField & O;
-
-// @public (undocumented)
-export interface CoordinatesField extends BaseField {
-    // (undocumented)
-    kind: "coordinates";
-    map?: MapPreset | MapStyle;
-}
-
-// @public (undocumented)
-export type CoordinatesOptions = Omit<CoordinatesField, "kind">;
+export function coordinatesOf(location: LocationValue): {
+    latitude: number;
+    longitude: number;
+};
 
 // @public (undocumented)
 export function createManifest(site: Site, generatedBy: string): ProtocolManifest;
@@ -261,7 +245,7 @@ export interface FieldIssue {
 }
 
 // @public
-export type FieldKind = "text" | "textarea" | "richText" | "number" | "boolean" | "date" | "email" | "url" | "id" | "select" | "object" | "repeater" | "relation" | "media" | "color" | "coordinates" | "tags";
+export type FieldKind = "text" | "textarea" | "richText" | "number" | "boolean" | "date" | "email" | "url" | "id" | "select" | "object" | "repeater" | "relation" | "media" | "color" | "location" | "tags";
 
 // @public (undocumented)
 export type FieldMap = Record<string, AnyField>;
@@ -273,7 +257,7 @@ export function fieldsSchema(fields: FieldMap, options?: SchemaOptions): z.ZodOb
 // Warning: (ae-forgotten-export) The symbol "MediaOf" needs to be exported by the entry point index.d.ts
 //
 // @public
-export type FieldValue<F extends AnyField, Img = never> = F extends TextField ? string : F extends TextareaField ? string : F extends RichTextField ? string : F extends NumberField ? number : F extends BooleanField ? boolean : F extends DateField ? string : F extends EmailField ? string : F extends UrlField ? string : F extends IdField ? string : F extends SelectField ? Multiple<F, string> : F extends ColorField ? string : F extends CoordinatesField ? Coordinates : F extends TagsField ? string[] : F extends MediaField ? Multiple<F, MediaOf<F, Img>> : F extends RelationField ? Multiple<F, string> : F extends ObjectField ? InferFields<F["fields"], Img> : F extends RepeaterField ? Array<InferFields<F["fields"], Img>> : never;
+export type FieldValue<F extends AnyField, Img = never> = F extends TextField ? string : F extends TextareaField ? string : F extends RichTextField ? string : F extends NumberField ? number : F extends BooleanField ? boolean : F extends DateField ? string : F extends EmailField ? string : F extends UrlField ? string : F extends IdField ? string : F extends SelectField ? Multiple<F, string> : F extends ColorField ? string : F extends LocationField ? LocationValue : F extends TagsField ? string[] : F extends MediaField ? Multiple<F, MediaOf<F, Img>> : F extends RelationField ? Multiple<F, string> : F extends ObjectField ? InferFields<F["fields"], Img> : F extends RepeaterField ? Array<InferFields<F["fields"], Img>> : never;
 
 // @public (undocumented)
 export class FormatError extends Error {
@@ -341,7 +325,7 @@ export function isValidId(value: string): boolean;
 // @public
 export type Localize<T> = typeof LOCALIZED extends keyof T ? (T extends {
     readonly [LOCALIZED]?: infer V;
-} ? V : never) : T extends readonly (infer Item)[] ? Localize<Item>[] : T extends object ? {
+} ? V : never) : T extends object ? {
     [K in keyof T]: Localize<T[K]>;
 } : T;
 
@@ -356,6 +340,33 @@ export type LocalizedValue<T, R = T | null> = {
 } & {
     readonly [LOCALIZED]?: R;
 };
+
+// @public
+export function location<O extends LocationOptions>(options?: O): LocationField & O;
+
+// @public (undocumented)
+export interface LocationField extends BaseField {
+    // (undocumented)
+    kind: "location";
+    map?: MapPreset | MapStyle;
+}
+
+// @public (undocumented)
+export type LocationOptions = Omit<LocationField, "kind">;
+
+// @public
+export interface LocationValue {
+    geometry: {
+        type: "Point";
+        coordinates: [longitude: number, latitude: number];
+    };
+    properties: {
+        zoom?: number;
+        [key: string]: unknown;
+    };
+    // (undocumented)
+    type: "Feature";
+}
 
 // @public
 export const MANIFEST_PATH = ".mica/schema.json";

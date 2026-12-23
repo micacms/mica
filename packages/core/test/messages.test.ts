@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 
 import {
   boolean,
-  coordinates,
+  location,
   media,
   number,
   relation,
@@ -88,23 +88,16 @@ describe("validation messages", () => {
     assert.deepEqual(validateFields({ topics: tags({ required: true }) }, { topics: [] }, { enforceRequired: false }).ok, true);
   });
 
-  it("name the field for coordinates, relations and choices", () => {
+  it("name the field for places, relations and choices", () => {
     const fields = {
-      place: coordinates({ label: "Place" }),
+      place: location({ label: "Place" }),
       author: relation({ label: "Author", collection: "team" }),
       size: select({ label: "Size", options: [{ value: "s", label: "S" }] }),
     };
-    assert.deepEqual(messages(fields, { place: { lat: 91, lng: 0 }, author: 7, size: "xl" }), [
+    assert.deepEqual(messages(fields, { place: { type: "Feature", geometry: { type: "Point", coordinates: [0, 91] }, properties: {} }, author: 7, size: "xl" }), [
       "Place: the latitude must be between -90 and 90.",
       "Author must name an entry.",
       "Size must be one of: s.",
     ]);
-  });
-
-  it("take a zoom with coordinates, from 0 to 22", () => {
-    const fields = { place: coordinates({ label: "Place", map: "liberty" }) };
-    assert.deepEqual(messages(fields, { place: { lat: 47.37, lng: 8.54, zoom: 15 } }), []);
-    assert.deepEqual(messages(fields, { place: { lat: 47.37, lng: 8.54 } }), []);
-    assert.deepEqual(messages(fields, { place: { lat: 47.37, lng: 8.54, zoom: 23 } }), ["Place: the zoom must be between 0 and 22."]);
   });
 });

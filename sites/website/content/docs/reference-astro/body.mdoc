@@ -97,7 +97,7 @@ Markdoc refuses `javascript:` and `data:` links in its own nodes, but not in a t
 
 ## Maps: @micacms/astro/components
 
-`LocationMap` draws the value of a `coordinates()` field with MapLibre. It has no styles of its own: give it a size with `class` or `style`.
+`LocationMap` draws the value of a `location()` field with MapLibre. It has no styles of its own: give it a size with `class` or `style`.
 
 ```astro
 ---
@@ -108,13 +108,13 @@ import { LocationMap } from "@micacms/astro/components";
 
 | Prop | Effect |
 | --- | --- |
-| `place` | The value of the field: `{ lat, lng }`, with `zoom` when the editor saved one. |
+| `place` | The value of the field. |
 | `map` | The field's `map` option, or another style. Default: `"liberty"`. |
-| `zoom` | The zoom when the value stores none. Default: 14. |
+| `zoom` | The zoom when the value has no `properties.zoom`. Default: 14. |
 | `label` | The name of the map for a screen reader. |
 | `linkText` | The text of the link that stands in for the map. |
 
-The website needs `maplibre-gl` in its dependencies. The map loads when it comes near the screen. Until then, and without JavaScript, the element holds a link to the place on OpenStreetMap. `mapView(place, { map, zoom })` from `@micacms/astro` gives the same view as data, for a map that you draw yourself.
+The website needs `maplibre-gl` in its dependencies. The map loads when it comes near the screen. Until then, and without JavaScript, the element holds a link to the place on OpenStreetMap. `mapView(place, { map, zoom })` from `@micacms/astro` gives the same view as data, for a map that you draw yourself. For the two numbers only, use `coordinatesOf(place)` from `@micacms/core`: it gives `{ latitude, longitude }`.
 
 ## Live preview: @micacms/astro/preview
 

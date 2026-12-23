@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Geographic position.
+ * A place.
  *
- * Stores neutral coordinates, never provider-specific map data, so the
- * frontend is free to render them with MapLibre, a static image, or nothing.
+ * Stores a GeoJSON point, never provider-specific map data, so the frontend is
+ * free to render it with MapLibre, a static image, or nothing.
  *
  * A map shows only when the field has `map`: it loads a tile host, and the
  * site owner chooses that host. The inputs and paste work with or without it.
@@ -11,67 +11,61 @@
 
 import { computed, ref, watch } from "vue";
 
-import type { Coordinates, CoordinatesField } from "@micacms/core/internal";
+import type { LocationField } from "@micacms/core/internal";
 
-import CoordinatesMap from "./CoordinatesMap.vue";
 import FieldShell from "./FieldShell.vue";
+import LocationMap from "./LocationMap.vue";
 import { useField, type FieldProps } from "@/composables/useField";
-import { coordinatesFrom } from "@/lib/format";
+import { locationParts, placeOf, typedPair, withParts, type LocationDraft, type LocationParts } from "@/lib/location";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
-const emit = defineEmits<{ "update:modelValue": [Coordinates | { lat: number | null; lng: number | null } | null] }>();
+const emit = defineEmits<{ "update:modelValue": [LocationDraft | null] }>();
 
-const field = computed(() => props.field as CoordinatesField);
+const field = computed(() => props.field as LocationField);
 const { inputId, label, error, describedBy, hintId, errorId, locked } = useField(props);
 
-const current = computed<Coordinates | null>(() => {
-  const value = props.modelValue;
-  if (!value || typeof value !== "object") return null;
-  const { lat, lng, zoom } = value as Partial<Coordinates>;
-  if (typeof lat !== "number" || typeof lng !== "number") return null;
-  return typeof zoom === "number" ? { lat, lng, zoom } : { lat, lng };
-});
+const parts = computed(() => locationParts(props.modelValue));
+const place = computed(() => placeOf(props.modelValue));
 
-// Issues on the nested keys are reported as `path.lat` / `path.lng`.
-const partError = (part: "lat" | "lng" | "zoom") =>
-  props.issues?.find((issue) => issue.path === `${props.path}.${part}`)?.message ?? null;
+/** Where the form check reports a problem of each box. */
+const PART_PATHS = { latitude: "geometry.coordinates.1", longitude: "geometry.coordinates.0", zoom: "properties.zoom" };
+const partError = (part: keyof LocationParts) =>
+  props.issues?.find((issue) => issue.path === `${props.path}.${PART_PATHS[part]}`)?.message ?? null;
 
 /**
- * What the two boxes show. It follows the value, except where the editor's text
+ * What the boxes show. It follows the value, except where the editor's text
  * means the same number ("47." is 47), so typing is never interrupted.
  */
-const typed = ref({ lat: "", lng: "", zoom: "" });
-const textOf = (part: unknown) => (typeof part === "number" ? String(part) : "");
-const sameAs = (text: string, part: unknown) => (text.trim() === "" ? typeof part !== "number" : Number(text) === part);
+const typed = ref({ latitude: "", longitude: "", zoom: "" });
+const textOf = (part: number | null) => (part === null ? "" : String(part));
+const sameAs = (text: string, part: number | null) => (text.trim() === "" ? part === null : Number(text) === part);
 watch(
-  () => props.modelValue,
-  (value) => {
-    const pair = value !== null && typeof value === "object" ? (value as { lat?: unknown; lng?: unknown; zoom?: unknown }) : {};
-    if (sameAs(typed.value.lat, pair.lat) && sameAs(typed.value.lng, pair.lng) && sameAs(typed.value.zoom, pair.zoom)) return;
-    typed.value = { lat: textOf(pair.lat), lng: textOf(pair.lng), zoom: textOf(pair.zoom) };
+  parts,
+  ({ latitude, longitude, zoom }) => {
+    if (sameAs(typed.value.latitude, latitude) && sameAs(typed.value.longitude, longitude) && sameAs(typed.value.zoom, zoom)) return;
+    typed.value = { latitude: textOf(latitude), longitude: textOf(longitude), zoom: textOf(zoom) };
   },
-  { immediate: true, deep: true },
+  { immediate: true },
 );
 
-/** A new place keeps the zoom that the map stored. */
-function withZoom<T extends object | null>(pair: T): T {
-  const zoom = (props.modelValue as { zoom?: unknown } | null)?.zoom;
-  return pair !== null && typeof zoom === "number" ? { ...pair, zoom } : pair;
+/** Changes the given numbers of the value. A new place keeps the zoom that the map stored. */
+function change(next: Partial<LocationParts>): void {
+  emit("update:modelValue", withParts(props.modelValue, { ...parts.value, ...next }));
 }
 
-function update(part: "lat" | "lng", raw: string): void {
+function update(part: "latitude" | "longitude", raw: string): void {
   typed.value = { ...typed.value, [part]: raw };
-  const pair = coordinatesFrom(typed.value.lat, typed.value.lng);
-  if (pair !== undefined) emit("update:modelValue", withZoom(pair));
+  const pair = typedPair(typed.value.latitude, typed.value.longitude);
+  if (pair === null) emit("update:modelValue", null);
+  else if (pair !== undefined) change(pair);
 }
 
 /** The zoom of the map; empty leaves it to the website. It needs a place first. */
 function updateZoom(raw: string): void {
   typed.value = { ...typed.value, zoom: raw };
-  if (!current.value) return;
-  const { lat, lng } = current.value;
-  if (raw.trim() === "") emit("update:modelValue", { lat, lng });
-  else if (!Number.isNaN(Number(raw))) emit("update:modelValue", { lat, lng, zoom: Number(raw) });
+  if (!place.value) return;
+  if (raw.trim() === "") change({ zoom: null });
+  else if (!Number.isNaN(Number(raw))) change({ zoom: Number(raw) });
 }
 
 /** Accepts "47.3769, 8.5417" as pasted from any mapping site. */
@@ -82,12 +76,12 @@ function onPaste(event: ClipboardEvent): void {
   if (!match) return;
 
   event.preventDefault();
-  emit("update:modelValue", withZoom({ lat: Number(match[1]), lng: Number(match[2]) }));
+  change({ latitude: Number(match[1]), longitude: Number(match[2]) });
 }
 
 const previewUrl = computed(() =>
-  current.value
-    ? `https://www.openstreetmap.org/?mlat=${current.value.lat}&mlon=${current.value.lng}#map=16/${current.value.lat}/${current.value.lng}`
+  place.value
+    ? `https://www.openstreetmap.org/?mlat=${place.value.latitude}&mlon=${place.value.longitude}#map=16/${place.value.latitude}/${place.value.longitude}`
     : null,
 );
 </script>
@@ -114,10 +108,10 @@ const previewUrl = computed(() =>
           min="-90"
           max="90"
           placeholder="Latitude"
-          :value="typed.lat"
+          :value="typed.latitude"
           :readonly="locked"
-          :class="['input font-mono text-[13px]', partError('lat') && 'input-invalid']"
-          @input="update('lat', ($event.target as HTMLInputElement).value)"
+          :class="['input font-mono text-[13px]', partError('latitude') && 'input-invalid']"
+          @input="update('latitude', ($event.target as HTMLInputElement).value)"
           @paste="onPaste"
         />
       </div>
@@ -130,10 +124,10 @@ const previewUrl = computed(() =>
           min="-180"
           max="180"
           placeholder="Longitude"
-          :value="typed.lng"
+          :value="typed.longitude"
           :readonly="locked"
-          :class="['input font-mono text-[13px]', partError('lng') && 'input-invalid']"
-          @input="update('lng', ($event.target as HTMLInputElement).value)"
+          :class="['input font-mono text-[13px]', partError('longitude') && 'input-invalid']"
+          @input="update('longitude', ($event.target as HTMLInputElement).value)"
           @paste="onPaste"
         />
       </div>
@@ -148,15 +142,15 @@ const previewUrl = computed(() =>
           placeholder="Zoom"
           title="The zoom of the map on the website"
           :value="typed.zoom"
-          :readonly="locked || !current"
+          :readonly="locked || !place"
           :class="['input font-mono text-[13px]', partError('zoom') && 'input-invalid']"
           @input="updateZoom(($event.target as HTMLInputElement).value)"
         />
       </div>
     </div>
 
-    <p v-if="partError('lat') || partError('lng') || partError('zoom')" class="field-error">
-      {{ partError("lat") ?? partError("lng") ?? partError("zoom") }}
+    <p v-if="partError('latitude') || partError('longitude') || partError('zoom')" class="field-error">
+      {{ partError("latitude") ?? partError("longitude") ?? partError("zoom") }}
     </p>
 
     <div class="mt-1.5 flex items-center gap-3 text-xs text-muted">
@@ -171,7 +165,7 @@ const previewUrl = computed(() =>
         Check on the map
       </a>
       <button
-        v-if="current"
+        v-if="place"
         type="button"
         class="ml-auto font-medium hover:text-ink disabled:opacity-40"
         :disabled="locked"
@@ -181,12 +175,12 @@ const previewUrl = computed(() =>
       </button>
     </div>
 
-    <CoordinatesMap
+    <LocationMap
       v-if="field.map"
       :map="field.map"
-      :value="current"
+      :value="place"
       :locked="locked"
-      @pick="emit('update:modelValue', $event)"
+      @pick="change"
     />
   </FieldShell>
 </template>

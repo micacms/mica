@@ -14,9 +14,9 @@ export type * from "./types.js";
 export {
   boolean,
   color,
-  coordinates,
   date,
   email,
+  location,
   media,
   number,
   object,
@@ -32,9 +32,9 @@ export {
   type BooleanOptions,
   type ColorOptions,
   type CommonOptions,
-  type CoordinatesOptions,
   type DateOptions,
   type EmailOptions,
+  type LocationOptions,
   type MediaOptions,
   type NumberOptions,
   type ObjectOptions,
@@ -49,6 +49,8 @@ export {
   type UrlOptions,
 } from "./fields.js";
 export { collection, defineSite, ModelError, referenceSet, singleton, type SortableBy } from "./define.js";
+
+export { coordinatesOf } from "./location.js";
 
 /* Validation. */
 export { fieldsSchema, validateFields, type FieldIssue, type SchemaOptions, type ValidationResult } from "./validation.js";

@@ -90,7 +90,7 @@ describe("field markers", () => {
   it("finds the field of a path that a template reads: the longest start of it that the model has", () => {
     const fields = new Set(["coverImage", "venue", "venue.place", "tags"]);
     assert.equal(modelPath("coverImage.src", fields), "coverImage");
-    assert.equal(modelPath("venue.place.lat", fields), "venue.place");
+    assert.equal(modelPath("venue.place.geometry.coordinates.1", fields), "venue.place");
     assert.equal(modelPath("tags", fields), "tags");
     assert.equal(modelPath("length", fields), null);
     assert.equal(modelPath("tags", undefined), null);

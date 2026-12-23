@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
- * The map below the coordinates inputs, when the field has `map`. MapLibre
+ * The map below the inputs of a location, when the field has `map`. MapLibre
  * loads only when this shows. The inputs stay the way to enter a value with
  * the keyboard; the map adds to them.
  */
 
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import { resolveMap, type Coordinates, type CoordinatesField } from "@micacms/core/internal";
+import { resolveMap, type LocationField } from "@micacms/core/internal";
 
+import type { Place } from "@/lib/location";
 import type { PickerMap } from "@/lib/picker-map";
 
-const props = defineProps<{ map: NonNullable<CoordinatesField["map"]>; value: Coordinates | null; locked: boolean }>();
-const emit = defineEmits<{ pick: [Coordinates] }>();
+const props = defineProps<{ map: NonNullable<LocationField["map"]>; value: Place | null; locked: boolean }>();
+const emit = defineEmits<{ pick: [Place] }>();
 
 const container = ref<HTMLElement | null>(null);
 const failed = ref(false);

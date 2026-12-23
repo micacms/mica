@@ -2,6 +2,8 @@
 
 import { isLocalizedObject, singleValue, type AnyField } from "@micacms/core/internal";
 
+import { placeOf } from "@/lib/location";
+
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -34,24 +36,6 @@ export function relativeTime(iso: string): string {
 export function localDate(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/**
- * The value of two coordinate boxes. Both empty is null. A missing half stays
- * null, not 0, so that the form check says that it is missing. Undefined while
- * a box holds something that is not a number yet, such as "-".
- */
-export function coordinatesFrom(
-  latText: string,
-  lngText: string,
-): { lat: number | null; lng: number | null } | null | undefined {
-  const lat = latText.trim();
-  const lng = lngText.trim();
-  if (lat === "" && lng === "") return null;
-  const part = (text: string) => (text === "" ? null : Number(text));
-  const value = { lat: part(lat), lng: part(lng) };
-  if (Number.isNaN(value.lat) || Number.isNaN(value.lng)) return undefined;
-  return value;
 }
 
 export function absoluteTime(iso: string): string {
@@ -104,9 +88,9 @@ export function previewValue(stored: unknown, localizedField?: AnyField): string
     return short(Array.isArray(value) ? value.map(labelOf).join(", ") : labelOf(value));
   }
   if (field?.kind === "richText" && typeof value === "string") return short(markdocText(value));
-  if (field?.kind === "coordinates" && typeof value === "object") {
-    const { lat, lng } = value as { lat?: unknown; lng?: unknown };
-    return typeof lat === "number" && typeof lng === "number" ? `${lat.toFixed(4)}, ${lng.toFixed(4)}` : "—";
+  if (field?.kind === "location") {
+    const place = placeOf(value);
+    return place ? `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}` : "—";
   }
 
   if (typeof value === "boolean") return value ? "Yes" : "No";

@@ -24,7 +24,8 @@ export const VALUE_FORMATS: Record<FieldKind, string> = {
   media:
     "An object `{ path }`, with the path of a file relative to the content root, from `list_media` or `upload_media`. With `alt`, `{ path, alt }`. With `multiple`, a list of these objects.",
   color: "A hex colour such as #1a2b3c.",
-  coordinates: "An object `{ lat, lng }`. A field with a map can also store `zoom`, from 0 to 22.",
+  location:
+    'A GeoJSON Feature with a Point: `{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [8.5417, 47.3769] }, "properties": {} }`. The longitude is first, then the latitude. A field with a map can also store `zoom` in `properties`, from 0 to 22. Keep the other `properties`.',
   tags: "A list of short texts. Never null: empty is [].",
 };
 

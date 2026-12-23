@@ -7,13 +7,13 @@
  */
 
 import type { HTMLAttributes } from "astro/types";
-import type { Coordinates, MapPreset, MapStyle } from "@micacms/core";
+import type { LocationValue, MapPreset, MapStyle } from "@micacms/core";
 
 import { mapView } from "../dist/map.js";
 
 interface Props extends HTMLAttributes<"div"> {
-  /** The value of a `coordinates()` field. */
-  place: Coordinates;
+  /** The value of a `location()` field. */
+  place: LocationValue;
   /** The field's `map` option, or another style. Default: `"liberty"`. */
   map?: MapPreset | MapStyle | undefined;
   /** The zoom when the value stores none. Default: 14. */

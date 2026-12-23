@@ -4,7 +4,7 @@
  * in the browser.
  */
 
-import { resolveMap, type Coordinates, type MapPreset, type MapStyle } from "@micacms/core/internal";
+import { coordinatesOf, resolveMap, type LocationValue, type MapPreset, type MapStyle } from "@micacms/core/internal";
 
 /** The zoom of a place that stores none. */
 export const DEFAULT_ZOOM = 14;
@@ -20,13 +20,13 @@ export interface MapView {
 }
 
 /**
- * The view of a `coordinates()` value. The zoom is the one that the editor
+ * The view of a `location()` value. The zoom is the one that the editor
  * stored, else `options.zoom`, else 14. The style is the field's `map` option,
  * else OpenFreeMap's "liberty".
  */
-export function mapView(place: Coordinates, options: { map?: MapPreset | MapStyle | undefined; zoom?: number | undefined } = {}): MapView {
-  const zoom = place.zoom ?? options.zoom ?? DEFAULT_ZOOM;
-  const { lat, lng } = place;
+export function mapView(place: LocationValue, options: { map?: MapPreset | MapStyle | undefined; zoom?: number | undefined } = {}): MapView {
+  const zoom = place.properties.zoom ?? options.zoom ?? DEFAULT_ZOOM;
+  const { latitude: lat, longitude: lng } = coordinatesOf(place);
   return {
     style: resolveMap(options.map ?? "liberty").style,
     lat,

@@ -148,6 +148,32 @@ function mediaValue(
     : checked;
 }
 
+/** Whether a value has the shape of a GeoJSON Feature with a Point. The numbers in it can still be wrong. */
+function isPointFeature(value: unknown): boolean {
+  if (!isRecord(value) || value["type"] !== "Feature" || !isRecord(value["properties"])) return false;
+  const geometry = value["geometry"];
+  return isRecord(geometry) && geometry["type"] === "Point" && Array.isArray(geometry["coordinates"]) && geometry["coordinates"].length === 2;
+}
+
+/** A place. Another shape gives one message that names the shape; a wrong number gives its own message. */
+function locationValue(name: string): z.ZodType {
+  const within = (word: string, min: number, max: number) => {
+    const range = `${name}: the ${word} must be between ${min} and ${max}.`;
+    return z.number({ error: `${name}: the ${word} must be a number.` }).min(min, { error: range }).max(max, { error: range });
+  };
+  const shape = `${name} must be a GeoJSON Feature with a Point: { "type": "Feature", "geometry": { "type": "Point", "coordinates": [longitude, latitude] }, "properties": {} }.`;
+  return z.custom(isPointFeature, { error: shape }).pipe(
+    z.object({
+      type: z.literal("Feature"),
+      geometry: z.object({
+        type: z.literal("Point"),
+        coordinates: z.tuple([within("longitude", -180, 180), within("latitude", -90, 90)]),
+      }),
+      properties: z.looseObject({ zoom: within("zoom", 0, 22).optional() }),
+    }),
+  );
+}
+
 /** The inner schema for a field, before nullability and defaults are applied. */
 function innerSchema(
   field: AnyField,
@@ -242,18 +268,8 @@ function innerSchema(
     case "color":
       return z.string().trim().regex(HEX_COLOR, `${name} must be a hex colour such as #1a2b3c.`);
 
-    case "coordinates": {
-      const axis = (word: string, limit: number) => {
-        const range = `${name}: the ${word} must be between -${limit} and ${limit}.`;
-        return z.number({ error: `${name}: the ${word} must be a number.` }).min(-limit, { error: range }).max(limit, { error: range });
-      };
-      const zoomRange = `${name}: the zoom must be between 0 and 22.`;
-      const zoom = z.number({ error: `${name}: the zoom must be a number.` }).min(0, { error: zoomRange }).max(22, { error: zoomRange });
-      return z.object(
-        { lat: axis("latitude", 90), lng: axis("longitude", 180), zoom: zoom.optional() },
-        { error: `${name} needs a latitude and a longitude.` },
-      );
-    }
+    case "location":
+      return locationValue(name);
 
     case "media": {
       const image = field.accept === "image" ? options.image?.() : undefined;

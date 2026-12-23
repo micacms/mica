@@ -14,6 +14,7 @@ import {
   id,
   localesOf,
   localize,
+  location,
   media,
   missingTranslations,
   ModelError,
@@ -29,6 +30,7 @@ import {
   type InferCollection,
   type Localize,
   type LocalizedValue,
+  type LocationValue,
   type MediaFileValue,
 } from "../src/internal.js";
 
@@ -43,6 +45,7 @@ const pages = collection({
     body: richText({ localized: true }),
     legal: text({ localized: { fallback: false } }),
     image: media({ accept: "image" }),
+    place: location(),
     sections: repeater({ fields: { heading: text({ localized: true }) } }),
   },
 });
@@ -221,7 +224,8 @@ describe("the types of localized fields", () => {
     const localized: Equal<Localize<Page>["body"], string | null> = true;
     const shared: Equal<Localize<Page>["image"], MediaFileValue | null> = true;
     const row: Equal<Localize<Page>["sections"][number]["heading"], string | null> = true;
-    assert.ok(title && localized && shared && row);
+    const pair: Equal<Localize<Page>["place"], LocationValue | null> = true;
+    assert.ok(title && localized && shared && row && pair);
   });
 
   it("are never null after localize when required, because each fallback chain ends in the default locale", () => {

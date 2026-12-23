@@ -93,7 +93,7 @@ in the entry list; `"optional"` offers a column that each editor can add), `read
 | `relation()` | the ID of an entry | `collection` (required), `multiple` |
 | `media()` | `{ path }`, or `{ path, alt }` with `alt` | `accept: "image" \| "document" \| "any"`, `multiple`, `max`, `alt: "required" \| "optional"` |
 | `color()` | `"#rrggbb"` | `presets`, `default` |
-| `coordinates()` | `{ "lat": 47.37, "lng": 8.54 }` | `map`: a map in the editor to pick the place. `"liberty"`, `"bright"` or `"positron"` (OpenFreeMap styles), or `{ style, hosts }` with `https` addresses. Without `map`, there is no map |
+| `location()` | a GeoJSON Feature: `{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [8.54, 47.37] }, "properties": {} }`, with the longitude first. `coordinatesOf(value)` from `@micacms/core` gives `{ latitude, longitude }` | `map`: a map in the editor to pick the place. `"liberty"`, `"bright"` or `"positron"` (OpenFreeMap styles), or `{ style, hosts }` with `https` addresses. Without `map`, there is no map |
 | `tags()` | `["design", "web"]` | `max`, `maxLength`, `suggestions`, `default` |
 
 For a free list of strings, such as tags or keywords, use `tags()`. For a fixed

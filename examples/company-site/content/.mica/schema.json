@@ -803,7 +803,7 @@
               "rows": 2
             },
             "place": {
-              "kind": "coordinates",
+              "kind": "location",
               "label": "Place on the map",
               "map": "positron"
             }

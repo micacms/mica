@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Breaking: a place reaches the website as a GeoJSON Feature, from a `location()` field. `<LocationMap>` and `mapView` take this value.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

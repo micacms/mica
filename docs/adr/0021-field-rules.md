@@ -1,6 +1,6 @@
 # 21. Rules of the field kinds
 
-**Status:** Accepted. Its decision for the value of a media field is replaced by [48](0048-media-values-and-providers.md).
+**Status:** Accepted. Its decision for the value of a media field is replaced by [48](0048-media-values-and-providers.md). The name and the value of `coordinates()` are replaced by [50](0050-a-place-is-a-geojson-feature.md); the rules for its `map` option apply to `location()`.
 
 ## Context
 

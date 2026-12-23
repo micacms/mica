@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { collection, coordinates, date, defineSite, id, media, richText, select, text } from "@micacms/core/internal";
+import { collection, date, defineSite, id, location, media, richText, select, text } from "@micacms/core/internal";
 
-import { coordinatesFrom, localDate, markdocText, previewValue } from "../src/lib/format.js";
+import { localDate, markdocText, previewValue } from "../src/lib/format.js";
 
 describe("previewValue", () => {
   it("shows a choice by its label, rich text as words, and a file by its name", () => {
@@ -15,7 +15,7 @@ describe("previewValue", () => {
     assert.equal(previewValue("## Hello\n\nSee **the** [map](https://example.com).", richText()), "Hello See the map.");
     assert.equal(previewValue({ path: "projects/a/media/front.jpg" }, media()), "front.jpg");
     assert.equal(previewValue({ path: "media/x.png", alt: "X" }, media({ alt: "optional" })), "x.png");
-    assert.equal(previewValue({ lat: 47.37691, lng: 8.54169 }, coordinates()), "47.3769, 8.5417");
+    assert.equal(previewValue({ type: "Feature", geometry: { type: "Point", coordinates: [8.54169, 47.37691] }, properties: {} }, location()), "47.3769, 8.5417");
   });
 
   it("shows a calendar date as a date, not as a stored string", () => {
@@ -40,15 +40,6 @@ describe("localDate", () => {
   it("uses the local calendar date", () => {
     const lateEvening = new Date(2026, 9, 13, 23, 30);
     assert.equal(localDate(lateEvening), "2026-10-13");
-  });
-});
-
-describe("coordinatesFrom", () => {
-  it("keeps a missing half empty instead of making it 0", () => {
-    assert.deepEqual(coordinatesFrom("47.37", ""), { lat: 47.37, lng: null });
-    assert.equal(coordinatesFrom("47.37", "x"), undefined);
-    assert.deepEqual(coordinatesFrom("47.37", "8.54"), { lat: 47.37, lng: 8.54 });
-    assert.equal(coordinatesFrom(" ", ""), null);
   });
 });
 

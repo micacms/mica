@@ -18,6 +18,7 @@ import {
   richText,
   select,
   id,
+  location,
   text,
 } from "@micacms/core/internal";
 
@@ -117,6 +118,10 @@ describe("compareRows", () => {
     assert.equal(
       displayValue(media({ alt: "optional", multiple: true }), [{ path: "media/a.jpg", alt: "A house" }, { path: "media/b.jpg", alt: null }]),
       'a.jpg ("A house"), b.jpg',
+    );
+    assert.equal(
+      displayValue(location(), { type: "Feature", geometry: { type: "Point", coordinates: [8.541691, 47.376912] }, properties: { zoom: 12 } }),
+      "47.37691, 8.54169",
     );
     assert.equal(displayValue(fields["title"]!, null), "Empty");
   });

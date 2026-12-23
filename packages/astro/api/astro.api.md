@@ -6,11 +6,11 @@
 
 import { Config } from '@markdoc/markdoc';
 import { ContentSource } from '@micacms/core/internal';
-import { Coordinates } from '@micacms/core/internal';
 import type { ImageMetadata } from 'astro';
 import { InferCollection } from '@micacms/core/internal';
 import { InferSingleton } from '@micacms/core/internal';
 import { Localize } from '@micacms/core/internal';
+import { LocationValue } from '@micacms/core/internal';
 import { MapPreset } from '@micacms/core/internal';
 import { MapStyle } from '@micacms/core/internal';
 import Markdoc from '@markdoc/markdoc';
@@ -151,7 +151,7 @@ export interface MapView {
 }
 
 // @public
-export function mapView(place: Coordinates, options?: {
+export function mapView(place: LocationValue, options?: {
     map?: MapPreset | MapStyle | undefined;
     zoom?: number | undefined;
 }): MapView;

@@ -130,7 +130,7 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
       if (!check.ok) {
         for (const issue of check.issues) result.problems.push(`${name}/${id}: ${issue.path}: ${issue.message}`);
       }
-      for (const [file, contents] of Object.entries(entryFiles(base, serializeEntry(fields, data)))) {
+      for (const [file, contents] of Object.entries(entryFiles(base, serializeEntry(fields, check.ok ? check.data : data)))) {
         await mkdir(path.dirname(within(options.root, file)), { recursive: true });
         await writeFile(within(options.root, file), contents);
       }
@@ -244,6 +244,16 @@ function convert(field: AnyField, value: unknown, at: string, context: Context):
       };
       if (field.multiple) return Array.isArray(value) ? value.map((item, index) => one(item, index)).filter((item) => item !== null) : [];
       return one(value);
+    }
+    case "location": {
+      // Astro sites often keep a place as `{ lat, lng }`. Another value goes on as it is, and the check of the entry reports it.
+      if (!isRecord(value) || typeof value["lat"] !== "number" || typeof value["lng"] !== "number") return value ?? null;
+      const zoom = value["zoom"];
+      return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [value["lng"], value["lat"]] },
+        properties: typeof zoom === "number" ? { zoom } : {},
+      };
     }
     case "object": {
       // A map can fill an object from flat keys, for example `blog.seo.title=metaTitle`.

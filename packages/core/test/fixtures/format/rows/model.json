@@ -83,7 +83,7 @@
           "kind": "color"
         },
         "place": {
-          "kind": "coordinates"
+          "kind": "location"
         },
         "contact": {
           "kind": "email"

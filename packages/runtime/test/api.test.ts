@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { collection, coordinates, createManifest, defineSite, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, select, serializeReferenceIndex, id, singleton, text, type FieldMap } from "@micacms/core/internal";
+import { collection, createManifest, defineSite, location, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, select, serializeReferenceIndex, id, singleton, text, type FieldMap } from "@micacms/core/internal";
 import { Hono } from "hono";
 
 import { clientIp, type Env } from "../src/http.js";
@@ -115,7 +115,7 @@ describe("security headers", () => {
     defineSite({ collections: { places: collection({ label: "Places", fields: { title: text(), id: id({ from: "title" }), ...fields } }) } });
 
   it("allows the OpenFreeMap host and blob workers only for a model with a map", () => {
-    const policy = contentSecurityPolicy(withMap({ office: object({ fields: { at: coordinates({ map: "liberty" }) } }) }));
+    const policy = contentSecurityPolicy(withMap({ office: object({ fields: { at: location({ map: "liberty" }) } }) }));
     assert.equal(
       policy,
       "default-src 'self'; img-src 'self' blob: data: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; " +
@@ -134,7 +134,7 @@ describe("security headers", () => {
 
   it("allows the origin and the hosts of a custom style, from the model in use", async () => {
     const site = withMap({
-      stops: repeater({ fields: { at: coordinates({ map: { style: "https://maps.example.com/style.json?key=abc", hosts: ["https://tiles.example.com"] } }) } }),
+      stops: repeater({ fields: { at: location({ map: { style: "https://maps.example.com/style.json?key=abc", hosts: ["https://tiles.example.com"] } }) } }),
     });
     const custom = await createHarness({}, { site });
     try {

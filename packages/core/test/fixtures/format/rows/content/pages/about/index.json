@@ -34,8 +34,15 @@
   ],
   "accent": "#17694f",
   "place": {
-    "lat": 47.3769,
-    "lng": 8.5417
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        8.5417,
+        47.3769
+      ]
+    },
+    "properties": {}
   },
   "contact": "hello@example.com",
   "website": "https://example.com"

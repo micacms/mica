@@ -62,7 +62,7 @@ export function requestContext(ctx: Env["Variables"]["ctx"]): MiddlewareHandler<
 }
 
 /**
- * Same-origin only, unless a coordinates field has a map. `blob:` and `data:`
+ * Same-origin only, unless a location field has a map. `blob:` and `data:`
  * images cover previews; a route that needs a stricter policy, such as the
  * sandbox on media files, sets its own.
  *

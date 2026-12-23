@@ -14,7 +14,7 @@ import type {
   BaseFieldOptions,
   BooleanField,
   ColorField,
-  CoordinatesField,
+  LocationField,
   DateField,
   EmailField,
   FieldKind,
@@ -57,7 +57,7 @@ const FIELD_KINDS = [
   "relation",
   "media",
   "color",
-  "coordinates",
+  "location",
   "tags",
 ] as const satisfies readonly FieldKind[];
 
@@ -87,7 +87,7 @@ export const FIELD_OPTIONS = {
   relation: ["collection", "multiple"],
   media: ["multiple", "accept", "max", "alt"],
   color: ["presets", "default"],
-  coordinates: ["map"],
+  location: ["map"],
   tags: ["max", "maxLength", "suggestions", "default"],
 } as const satisfies { [K in FieldKind]: readonly Exclude<keyof Extract<AnyField, { kind: K }>, (typeof COMMON_OPTIONS)[number]>[] };
 
@@ -228,7 +228,7 @@ export function color<O extends ColorOptions>(options?: O): ColorField & O {
   return make("color", options) as ColorField & O;
 }
 
-export type CoordinatesOptions = Omit<CoordinatesField, "kind">;
+export type LocationOptions = Omit<LocationField, "kind">;
 
 export type TagsOptions = Omit<TagsField, "kind">;
 
@@ -237,7 +237,7 @@ export function tags<O extends TagsOptions>(options?: O): TagsField & O {
   return make("tags", options) as TagsField & O;
 }
 
-/** A place, stored as `{ lat, lng }`. */
-export function coordinates<O extends CoordinatesOptions>(options?: O): CoordinatesField & O {
-  return make("coordinates", options) as CoordinatesField & O;
+/** A place, stored as a GeoJSON Feature with a Point. */
+export function location<O extends LocationOptions>(options?: O): LocationField & O {
+  return make("location", options) as LocationField & O;
 }

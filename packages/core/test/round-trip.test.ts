@@ -16,8 +16,8 @@ import fc from "fast-check";
 import {
   boolean,
   color,
-  coordinates,
   date,
+  location,
   media,
   number,
   object,
@@ -56,7 +56,7 @@ const leaf: fc.Arbitrary<AnyField> = fc.oneof(
   fc.constant(color()),
   fc.constant(richText()),
   fc.constant(tags()),
-  fc.constant(coordinates()),
+  fc.constant(location()),
   fc.constant(media()),
   fc.constant(media({ multiple: true })),
   fc.constant(media({ alt: "optional" })),
@@ -108,8 +108,8 @@ function valueOf(field: AnyField): fc.Arbitrary<unknown> {
       return document;
     case "tags":
       return fc.uniqueArray(plain, { maxLength: 3 });
-    case "coordinates":
-      return maybe(fc.record({ lat: finite, lng: finite }, { noNullPrototype: true }));
+    case "location":
+      return maybe(fc.tuple(finite, finite).map((coordinates) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties: {} })));
     case "media":
       if (field.alt) return maybe(fc.record({ path, alt: maybe(plain) }, { noNullPrototype: true }));
       return field.multiple ? fc.array(fc.record({ path }, { noNullPrototype: true }), { maxLength: 3 }) : maybe(fc.record({ path }, { noNullPrototype: true }));

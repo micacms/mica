@@ -25,10 +25,10 @@ import {
   boolean,
   collection,
   color,
-  coordinates,
   date,
   defineSite,
   email,
+  location,
   media,
   number,
   object,
@@ -435,7 +435,7 @@ export const site = defineSite({
             name: text({ label: "Name" }),
             address: textarea({ label: "Address", rows: 2 }),
             // A map to pick the place. It also stores the zoom, which the event page uses.
-            place: coordinates({ label: "Place on the map", map: "positron" }),
+            place: location({ label: "Place on the map", map: "positron" }),
           },
         }),
         registrationUrl: url({
