@@ -774,7 +774,7 @@ describe("plugins in defineSite", () => {
   };
 
   it("keeps the plugins, and leaves out an empty list", () => {
-    const plugins = [{ name: "spellcheck", package: "mica-plugin-spellcheck", options: { dictionary: "glossary" } }];
+    const plugins = [{ name: "spellcheck", package: "mica-plugin-spellcheck", options: { dictionary: "glossary" }, collections: ["pages"] }];
     assert.deepEqual(site(plugins).plugins, plugins);
     assert.equal("plugins" in site([]), false);
 
@@ -791,6 +791,8 @@ describe("plugins in defineSite", () => {
     ["an npm package name", [{ name: "spellcheck", package: "../spellcheck" }], /needs a `package`/],
     ["options that are JSON", [{ name: "spellcheck", package: "mica-plugin-spellcheck", options: { since: new Date() } }], /not a JSON object/],
     ["only the keys of an item", [{ name: "spellcheck", package: "mica-plugin-spellcheck", secret: "x" }], /keys that a plugin item does not have: secret/],
+    ["collections that are a list", [{ name: "spellcheck", package: "a", collections: "pages" }], /not a list of collection names/],
+    ["collections of the site", [{ name: "spellcheck", package: "a", collections: ["glossary"] }], /reads the collection "glossary", which the site does not have/],
     ["names that differ", [{ name: "dam", package: "a" }, { name: "dam", package: "b" }], /two plugins have the name "dam"/],
     ["options without a cycle", [{ name: "dam", package: "a", options: cyclic() }], /not a JSON object/],
   ] as const) {

@@ -16,7 +16,9 @@ import ModelNotice from "@/components/ModelNotice.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import SyncConflicts from "@/components/SyncConflicts.vue";
+import { useAdviceCounts } from "@/composables/useAdvice";
 import { usePublishReview } from "@/composables/usePublishReview";
+import { toCheck } from "@/lib/advice";
 import type { Edit } from "@/lib/edits";
 import { relativeTime } from "@/lib/format";
 import { useStaging } from "@/stores/staging";
@@ -58,6 +60,9 @@ const {
   discard,
   syncNow,
 } = usePublishReview();
+
+/** Advice of plugins about each change. It never blocks one. */
+const adviceCounts = useAdviceCounts(edits);
 
 const sync = computed(() => status.value?.sync ?? null);
 
@@ -305,6 +310,7 @@ function plural(count: number, one: string, many: string): string {
                 >
                   · not in any field yet
                 </span>
+                <span v-if="adviceCounts[edit.key]" class="text-xs text-muted">· {{ toCheck(adviceCounts[edit.key]!) }}</span>
               </div>
 
               <p v-if="problems.has(edit.key)" class="mt-1 text-xs text-danger">

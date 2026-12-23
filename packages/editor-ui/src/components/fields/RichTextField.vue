@@ -24,11 +24,14 @@ import { EditorContent, useEditor } from "@tiptap/vue-3";
 
 import { isWebAddress, richTextFeatures, type RichTextFeature, type RichTextField } from "@micacms/core/internal";
 
+import FieldAdvice from "./FieldAdvice.vue";
 import FieldShell from "./FieldShell.vue";
-import { api, type MediaItem } from "@/api";
+import { api, type Advice, type MediaItem } from "@/api";
 import InputDialog from "@/components/InputDialog.vue";
 import MediaPicker from "@/components/MediaPicker.vue";
 import { useField, type FieldProps } from "@/composables/useField";
+import { placeOf, stillIn } from "@/lib/advice";
+import { adviceDecorations, wordsOf } from "@/lib/advice-marks";
 import { debounce } from "@/lib/debounce";
 import { FIELD_BLOCK, FOCUS_BLOCK } from "@/lib/focus";
 import { linkProblem } from "@/lib/links";
@@ -42,7 +45,7 @@ const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [string | null] }>();
 
 const field = computed(() => props.field as RichTextField);
-const { inputId, label, error, describedBy, hintId, errorId, locked, lang } = useField(props);
+const { inputId, label, error, describedBy, hintId, errorId, advice: savedAdvice, adviceLineId, locked, lang } = useField(props);
 
 const toolbar = computed(() => richTextFeatures(field.value.toolbar));
 const enabled = (feature: RichTextFeature) => toolbar.value.includes(feature);
@@ -68,6 +71,7 @@ function textboxAttributes(): Record<string, string> {
   if (error.value) attributes["aria-invalid"] = "true";
   if (locked.value) attributes["aria-readonly"] = "true";
   if (lang.value) attributes["lang"] = lang.value;
+  if (underlined.value) attributes["spellcheck"] = "false";
   return attributes;
 }
 
@@ -109,6 +113,7 @@ const editor = useEditor({
   editorProps: {
     // A function, so that ProseMirror reads the current hint, error and state at each update.
     attributes: () => textboxAttributes(),
+    decorations: ({ doc }) => adviceDecorations(doc, savedAdvice.value),
     // An image must be a file in the media library: one pasted from another page would point elsewhere.
     // An image cut or copied in this editor carries its stored path and stays.
     transformPastedHTML: (html) => html.replace(/<img\b(?![^>]*\bdata-mica-src=)[^>]*>/gi, ""),
@@ -122,8 +127,28 @@ const editor = useEditor({
   },
   onFocus: () => reportBlock(),
   onSelectionUpdate: () => reportBlock(),
-  onCreate: ({ editor: instance }) => instance.view.dom.addEventListener(FOCUS_BLOCK, focusBlock),
+  onCreate: ({ editor: instance }) => {
+    instance.view.dom.addEventListener(FOCUS_BLOCK, focusBlock);
+  },
 });
+
+// A text that is read-only here has no underlines, but its advice is still to read.
+const advice = computed(() => (editor.value && !readOnlyReason.value ? stillIn(wordsOf(editor.value.state.doc), savedAdvice.value) : savedAdvice.value));
+const underlined = computed(() => advice.value.some((item) => item.quote));
+
+function focusWords({ quote }: Advice): void {
+  const instance = editor.value;
+  if (instance && !readOnlyReason.value) instance.commands.focus(quote ? placeOf(wordsOf(instance.state.doc), quote) + quote.text.length : null);
+}
+
+function replaceWords({ quote }: Advice, suggestion: string): void {
+  const instance = editor.value;
+  if (!instance || !quote) return;
+  const start = placeOf(wordsOf(instance.state.doc), quote);
+  // `insertText` keeps the marks of the words, such as bold.
+  instance.view.dispatch(instance.state.tr.insertText(suggestion, start, start + quote.text.length));
+  instance.commands.focus(start + suggestion.length);
+}
 
 /** The top-level block of the cursor, as last reported: the live preview scrolls to it. */
 let shownBlock = -1;
@@ -205,13 +230,8 @@ watch(
 
 watch([locked, readOnlyReason], ([isLocked, reason]) => editor.value?.setEditable(!(isLocked || reason)));
 
-// A new hint or error arrives without an edit; ProseMirror reads the attributes only at an update.
-watch([describedBy, error, locked], () => {
-  const dom = editor.value?.view.dom;
-  if (!dom) return;
-  for (const name of ["aria-describedby", "aria-invalid", "aria-readonly"]) dom.removeAttribute(name);
-  for (const [name, value] of Object.entries(textboxAttributes())) dom.setAttribute(name, value);
-});
+// A new hint, error or advice arrives without an edit: this makes ProseMirror read the attributes and the decorations again.
+watch([describedBy, error, locked, savedAdvice, underlined], () => editor.value?.setOptions({}));
 
 // A removed row takes its waiting edit along. Before any other unmount, a blur or the form has flushed it.
 onBeforeUnmount(() => {
@@ -430,72 +450,74 @@ const buttons = computed<ToolbarButton[]>(() => {
     :hint-id="hintId"
     :error-id="errorId"
   >
-    <div v-if="readOnlyReason" class="rounded-sm border border-line bg-canvas/60">
-      <p class="border-b border-line px-3 py-2 text-sm" role="status">
-        {{ readOnlyReason }} To keep it, it is read-only here. A developer can change it in the
-        <code>.mdoc</code> file.
-      </p>
-      <pre
-        :id="inputId"
-        class="max-h-96 overflow-auto px-3 py-2 text-xs whitespace-pre-wrap"
-        tabindex="0"
-        :aria-labelledby="`${inputId}-label`"
-        :aria-describedby="describedBy"
-      >{{ source }}</pre>
-    </div>
-
-    <div
-      v-else
-      :class="[
-        'rich-text overflow-hidden rounded-sm border bg-surface focus-within:ring-2 focus-within:ring-ink/10',
-        error ? 'border-danger' : 'border-line focus-within:border-ink',
-      ]"
-    >
-      <div
-        class="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/60 px-1.5 py-1"
-        role="toolbar"
-        :aria-label="`${label} formatting`"
-      >
-        <button
-          v-for="button in buttons"
-          :key="button.label"
-          type="button"
-          :title="button.blocked?.() ?? button.label"
-          :aria-label="button.blocked?.() ? `${button.label}: ${button.blocked()}` : button.label"
-          :aria-pressed="button.feature === 'table' || button.feature === 'image' ? undefined : button.isActive()"
-          :disabled="locked || !!button.blocked?.()"
-          :class="[
-            'h-7 min-w-7 rounded px-1.5 text-xs font-semibold transition',
-            button.isActive()
-              ? 'bg-primary text-on-primary'
-              : 'text-muted hover:bg-raised hover:text-ink',
-          ]"
-          @click="button.run()"
-        >
-          {{ button.glyph }}
-        </button>
+    <FieldAdvice :id="adviceLineId" :label="label" :items="advice" :locked="locked || readOnlyReason !== null" :lang="lang" @focus="focusWords" @replace="replaceWords">
+      <div v-if="readOnlyReason" class="rounded-sm border border-line bg-canvas/60">
+        <p class="border-b border-line px-3 py-2 text-sm" role="status">
+          {{ readOnlyReason }} To keep it, it is read-only here. A developer can change it in the
+          <code>.mdoc</code> file.
+        </p>
+        <pre
+          :id="inputId"
+          class="max-h-96 overflow-auto px-3 py-2 text-xs whitespace-pre-wrap"
+          tabindex="0"
+          :aria-labelledby="`${inputId}-label`"
+          :aria-describedby="describedBy"
+        >{{ source }}</pre>
       </div>
 
       <div
-        v-if="inTable && !locked"
-        class="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/60 px-1.5 py-1"
-        role="toolbar"
-        :aria-label="`${label} table`"
+        v-else
+        :class="[
+          'rich-text overflow-hidden rounded-sm border bg-surface focus-within:ring-2 focus-within:ring-ink/10',
+          error ? 'border-danger' : 'border-line focus-within:border-ink',
+        ]"
       >
-        <button
-          v-for="action in tableActions"
-          :key="action.label"
-          type="button"
-          :title="action.title"
-          class="h-7 rounded px-1.5 text-xs font-medium text-muted transition hover:bg-raised hover:text-ink"
-          @click="action.run()"
+        <div
+          class="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/60 px-1.5 py-1"
+          role="toolbar"
+          :aria-label="`${label} formatting`"
         >
-          {{ action.label }}
-        </button>
-      </div>
+          <button
+            v-for="button in buttons"
+            :key="button.label"
+            type="button"
+            :title="button.blocked?.() ?? button.label"
+            :aria-label="button.blocked?.() ? `${button.label}: ${button.blocked()}` : button.label"
+            :aria-pressed="button.feature === 'table' || button.feature === 'image' ? undefined : button.isActive()"
+            :disabled="locked || !!button.blocked?.()"
+            :class="[
+              'h-7 min-w-7 rounded px-1.5 text-xs font-semibold transition',
+              button.isActive()
+                ? 'bg-primary text-on-primary'
+                : 'text-muted hover:bg-raised hover:text-ink',
+            ]"
+            @click="button.run()"
+          >
+            {{ button.glyph }}
+          </button>
+        </div>
 
-      <EditorContent :editor="editor" />
-    </div>
+        <div
+          v-if="inTable && !locked"
+          class="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/60 px-1.5 py-1"
+          role="toolbar"
+          :aria-label="`${label} table`"
+        >
+          <button
+            v-for="action in tableActions"
+            :key="action.label"
+            type="button"
+            :title="action.title"
+            class="h-7 rounded px-1.5 text-xs font-medium text-muted transition hover:bg-raised hover:text-ink"
+            @click="action.run()"
+          >
+            {{ action.label }}
+          </button>
+        </div>
+
+        <EditorContent :editor="editor" />
+      </div>
+    </FieldAdvice>
 
     <MediaPicker
       :open="pickerOpen"

@@ -7,6 +7,8 @@ import { computed, type ComputedRef } from "vue";
 
 import { humanise, type AnyField, type FieldIssue } from "@micacms/core/internal";
 
+import { useFieldAdvice } from "./useAdvice";
+import type { Advice } from "@/api";
 import { useFieldTranslations } from "./useFormLocale";
 
 let sequence = 0;
@@ -27,6 +29,10 @@ export interface UseField {
   describedBy: ComputedRef<string | undefined>;
   hintId: string;
   errorId: string;
+  /** What plugins say about the saved value, for the fields that show it with `FieldAdvice`. */
+  advice: ComputedRef<Advice[]>;
+  /** The id of the line in `FieldAdvice`. */
+  adviceLineId: string;
   /**
    * The value cannot change: the field is read-only, or the whole form is.
    * Controls stay focusable then (`readonly`, `aria-readonly`), so a screen
@@ -41,6 +47,8 @@ export function useField(props: FieldProps): UseField {
   const inputId = `field-${++sequence}`;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
+  const adviceLineId = `${inputId}-advice`;
+  const advice = useFieldAdvice(() => props.path);
 
   const label = computed(() => props.field.label ?? humanise(lastSegment(props.path)));
 
@@ -50,7 +58,7 @@ export function useField(props: FieldProps): UseField {
   });
 
   const describedBy = computed(() => {
-    const parts = [props.field.description ? hintId : null, error.value ? errorId : null].filter(
+    const parts = [props.field.description ? hintId : null, error.value ? errorId : null, advice.value.length > 0 ? adviceLineId : null].filter(
       Boolean,
     );
     return parts.length > 0 ? parts.join(" ") : undefined;
@@ -61,7 +69,7 @@ export function useField(props: FieldProps): UseField {
   const translations = useFieldTranslations();
   const lang = computed(() => translations.value?.locale);
 
-  return { inputId, label, error, describedBy, hintId, errorId, locked, lang };
+  return { inputId, label, error, describedBy, hintId, errorId, advice, adviceLineId, locked, lang };
 }
 
 function lastSegment(path: string): string {

@@ -62,7 +62,7 @@ export function defineSite<
     throw new ModelError("`prefixDefaultLocale` must be true or false.");
   }
   if (options.prefixDefaultLocale && !locales) throw new ModelError("`prefixDefaultLocale` needs `locales`.");
-  const pluginProblem = options.plugins === undefined ? null : pluginsProblem(options.plugins);
+  const pluginProblem = options.plugins === undefined ? null : pluginsProblem(options.plugins, Object.keys(options.collections));
   if (pluginProblem) throw new ModelError(`The site's plugins are not valid: ${pluginProblem}.`);
 
   const collections = {} as C;

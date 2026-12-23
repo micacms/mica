@@ -90,7 +90,7 @@ describe("mica check", () => {
     write(MANIFEST_PATH, createManifest(defineSite({ collections: site.collections, singletons: site.singletons, plugins }), "test"));
     write("node_modules/mica-plugin-sample/package.json", { name: "mica-plugin-sample", version: "0.1.0", type: "module", exports: { "./server": "./server.js" } });
     const declaration = { name: "sample", hosts: ["api.example.com"], env: [], provides: ["issues"] };
-    write("node_modules/mica-plugin-sample/server.js", `export const declaration = ${JSON.stringify(declaration)};\n`);
+    write("node_modules/mica-plugin-sample/server.js", `export const declaration = ${JSON.stringify(declaration)}; export const issues = () => [];\n`);
 
     const report = await checkContent(root);
     assert.deepEqual(report.plugins.map(({ name, state }) => ({ name, state })), [

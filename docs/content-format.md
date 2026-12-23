@@ -441,7 +441,8 @@ JSON object with:
 - `plugins`: only when the model names a plugin. A list of items, each with
   `name` (lower-case letters, digits and `-`, starting with a letter, unique
   in the list), `package` (an npm package name) and optionally `options` (a
-  JSON object), and no other key. This key is experimental: it can change in a
+  JSON object) and `collections` (the names of collections of the model that
+  the plugin reads), and no other key. This key is experimental: it can change in a
   minor version.
 
 A definition keeps every field option as the model gives it, also an option

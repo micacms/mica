@@ -497,10 +497,12 @@ export interface Site<
 export interface Plugin {
   /** The plugin's name, such as `spellcheck`: lower-case letters, digits and `-`, starting with a letter. Unique in the model. */
   name: string;
-  /** The npm package, such as `mica-plugin-spellcheck`. Its `./server` entry point has the hooks. */
+  /** The npm package, such as `@micacms/plugin-spellcheck`. Its `./server` entry point has the hooks. */
   package: string;
   /** The content options, as JSON data. The plugin checks them. Never a secret: that is an environment variable. */
   options?: Record<string, unknown>;
+  /** The collections whose entries each hook gets, such as a glossary, and to which the plugin can propose an entry. */
+  collections?: string[];
 }
 
 /**
@@ -524,6 +526,60 @@ export interface PluginDeclaration {
   /** The hook types that its server entry point has. */
   provides: PluginCapability[];
 }
+
+/**
+ * One text of a document, as the `issues` hook gets it. In rich text, spaces replace the marks, the links' addresses,
+ * the images, the tags and the code, so that a position in it is the same position in the stored value.
+ * @beta
+ */
+export interface PluginText {
+  /** The dotted path of the field, such as `title` or `facts.2.label`; with the locale at the end for a localized field. */
+  path: string;
+  text: string;
+  /** The language of the text: only in a localized field. */
+  locale?: string;
+}
+
+/**
+ * What the `issues` hook gets: one saved document, as plain data.
+ * @beta
+ */
+export interface PluginIssuesRequest {
+  document: { kind: "entry"; collection: string; id: string } | { kind: "singleton"; name: string };
+  /** The stored values of the document. */
+  data: Record<string, unknown>;
+  texts: PluginText[];
+  /** The options of the plugin in the model; empty without options. */
+  options: Record<string, unknown>;
+  /** The entries of each collection in the plugin's `collections`, drafts included. */
+  collections: Record<string, Array<{ id: string; data: Record<string, unknown> }>>;
+}
+
+/**
+ * Advice about one text. It never stops a save or Publish.
+ * @beta
+ */
+export interface PluginIssue {
+  /** The `path` of one of the request's texts. */
+  path: string;
+  /** The place in the text: from `start` to before `end`. Without it, the advice is about the whole text. */
+  range?: { start: number; end: number };
+  /** One short sentence for an editor. */
+  message: string;
+  /** Texts that can replace the range, the best one first. Only with a range. */
+  suggestions?: string[];
+  /**
+   * An entry that settles it, such as a word for a glossary. The editor's person adds it with a button that has this
+   * label, and Mica saves it as a draft. The collection is one of the plugin's `collections`.
+   */
+  add?: { label: string; collection: string; data: Record<string, unknown> };
+}
+
+/**
+ * The `issues` export of a plugin's server entry point.
+ * @beta Experimental: outside the semver surface (decision record 47).
+ */
+export type PluginIssuesHook = (request: PluginIssuesRequest) => PluginIssue[] | Promise<PluginIssue[]>;
 
 /* ------------------------------------------------------------------ *
  * Values that are not scalars

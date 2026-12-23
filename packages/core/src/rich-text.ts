@@ -44,6 +44,26 @@ export function markdocImages(text: string): string[] {
   return [...withoutCode(text).matchAll(/!\[(?:[^\]\\]|\\.)*\]\(\s*(?:<([^>\n]+)>|([^)\s]+))/g)].map((match) => (match[1] ?? match[2])!);
 }
 
+const blank = (part: string): string => part.replace(/[^\n]/g, " ");
+
+/**
+ * The words of Markdoc, with a space for each character that is not one of them: marks, addresses, images, tags and
+ * code. The length stays, so a position in the result is the same position in the source.
+ */
+export function markdocProse(source: string): string {
+  return source
+    .replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|$(?![\s\S]))/gm, blank)
+    .replace(/`[^`\n]*`/g, blank)
+    .replace(/\{%[\s\S]*?%\}/g, blank)
+    .replace(/!\[(?:[^\]\\]|\\.)*\]\([^)\n]*\)/g, blank)
+    .replace(/^\s{0,3}\[[^\]\n]+\]:[^\n]*$/gm, blank)
+    .replace(/\[((?:[^\]\\]|\\.)*)(\]\([^)\n]*\))/g, (_link, words: string, address: string) => ` ${words}${blank(address)}`)
+    .replace(/^[ \t]*\|?[ \t]*:?-{3,}[-:| \t]*$/gm, blank)
+    .replace(/^[ \t]*(?:(?:#{1,6}|[-*+]|\d+[.)]|>)[ \t]+)+/gm, blank)
+    .replace(/\\(?=[^\w\s])/g, " ")
+    .replace(/\*+|~~|\||(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, blank);
+}
+
 /** An address on the web, an address of another kind such as `mailto:`, or an anchor: not a file of the content. */
 export function isWebAddress(target: string): boolean {
   return /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//") || target.startsWith("#");

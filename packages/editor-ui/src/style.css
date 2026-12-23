@@ -449,6 +449,42 @@ img.ProseMirror-separator {
   @apply bg-accent-soft;
 }
 
+/* Words that a plugin gives advice about. A click on them says what it is. */
+.advice-mark {
+  text-decoration: underline wavy var(--mica-strata);
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+
+.rich-text .advice-mark {
+  cursor: pointer;
+}
+
+/* The copy of the text on top of an input or a textarea (TextField.vue): only its underlines show. */
+.input-copy {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-color: transparent;
+  background: none;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+
+/* An empty last line counts, as in a textarea. The space is for the cursor at the end: Safari scrolls an input further for it. */
+.input-copy::after {
+  padding-right: 1em;
+  content: "\200b";
+}
+
+/* A textarea and its copy break their lines at the same words, with or without a scrollbar. */
+.input-lines {
+  scrollbar-gutter: stable;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 .rich-text .ProseMirror img {
   @apply max-h-80 max-w-full rounded-sm border border-line;
 }

@@ -464,6 +464,7 @@ export type PathSegment = string | number;
 
 // @beta
 export interface Plugin {
+    collections?: string[];
     name: string;
     options?: Record<string, unknown>;
     package: string;
@@ -478,6 +479,54 @@ export interface PluginDeclaration {
     hosts: string[];
     name: string;
     provides: PluginCapability[];
+}
+
+// @beta
+export interface PluginIssue {
+    add?: {
+        label: string;
+        collection: string;
+        data: Record<string, unknown>;
+    };
+    message: string;
+    path: string;
+    range?: {
+        start: number;
+        end: number;
+    };
+    suggestions?: string[];
+}
+
+// @beta
+export type PluginIssuesHook = (request: PluginIssuesRequest) => PluginIssue[] | Promise<PluginIssue[]>;
+
+// @beta
+export interface PluginIssuesRequest {
+    collections: Record<string, Array<{
+        id: string;
+        data: Record<string, unknown>;
+    }>>;
+    data: Record<string, unknown>;
+    // (undocumented)
+    document: {
+        kind: "entry";
+        collection: string;
+        id: string;
+    } | {
+        kind: "singleton";
+        name: string;
+    };
+    options: Record<string, unknown>;
+    // (undocumented)
+    texts: PluginText[];
+}
+
+// @beta
+export interface PluginText {
+    locale?: string;
+    path: string;
+    // (undocumented)
+    text: string;
 }
 
 // @public
