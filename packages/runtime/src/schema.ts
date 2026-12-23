@@ -3,7 +3,7 @@
  * The Astro project writes it; core's `readManifest` checks it.
  */
 
-import { type ContentSource, MANIFEST_PATH, ManifestError, readManifest, type Site } from "@micacms/core/internal";
+import { type ContentSource, MANIFEST_PATH, ManifestError, readManifest, type ReadManifest, type Site } from "@micacms/core/internal";
 
 export class SchemaError extends Error {
   override name = "SchemaError";
@@ -15,10 +15,12 @@ export function schemaOrigin(source: ContentSource): string {
 }
 
 /**
- * Reads the model from the content repository. A missing file gets a long
+ * Reads the model from the content repository, with the parts that this build
+ * must not write. `readOnly` cannot be computed from `site` later: the reader
+ * takes an unknown file type out of the model. A missing file gets a long
  * message because a first deployment hits it.
  */
-export async function loadSchema(source: ContentSource): Promise<Site> {
+export async function loadSchema(source: ContentSource): Promise<Pick<ReadManifest, "site" | "readOnly">> {
   const origin = schemaOrigin(source);
 
   let text: string | null;
@@ -44,7 +46,7 @@ export async function loadSchema(source: ContentSource): Promise<Site> {
   }
 
   try {
-    return readManifest(raw, origin).site;
+    return readManifest(raw, origin);
   } catch (error) {
     if (error instanceof ManifestError) throw new SchemaError(error.message);
     throw error;

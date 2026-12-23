@@ -165,6 +165,7 @@ export async function createHarness(
   const ctx = createRuntimeContext({
     config,
     model: options.site ?? testSite,
+    readOnly: new Map(),
     files,
     logger,
     operational: () => operationalInfo(config, { label: `oidc:${new URL(ISSUER).hostname}`, admission: auth.admission.summary }),

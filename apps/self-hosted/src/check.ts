@@ -135,7 +135,7 @@ async function checkContent(
     );
   } else {
     try {
-      const model = await loadSchema(memorySource({ ".mica/schema.json": manifest }, "check"));
+      const { site: model } = await loadSchema(memorySource({ ".mica/schema.json": manifest }, "check"));
       pass(
         "content model",
         `${Object.keys(model.collections).length} collections, ${Object.keys(model.singletons).length} singletons`,

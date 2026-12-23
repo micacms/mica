@@ -60,9 +60,9 @@ async function main(): Promise<void> {
   // environment, without a stack trace.
   const files = contentFiles({ root: config.contentRoot });
 
-  let model;
+  let loaded;
   try {
-    model = await loadSchema(files);
+    loaded = await loadSchema(files);
   } catch (error) {
     if (error instanceof SchemaError) {
       process.stderr.write(`\n${error.message}\n\n`);
@@ -71,6 +71,7 @@ async function main(): Promise<void> {
     throw error;
   }
 
+  const model = loaded.site;
   const schemaRevision = await files.revision(MANIFEST_PATH);
 
   const removed = await removeStaleTemporaries(config.contentRoot);
@@ -82,6 +83,7 @@ async function main(): Promise<void> {
   const ctx = createRuntimeContext({
     config,
     model,
+    readOnly: loaded.readOnly,
     files,
     schemaRevision,
     logger,

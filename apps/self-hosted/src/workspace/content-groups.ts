@@ -4,7 +4,7 @@
  * is an entry that nobody wrote. The groups match the Publish page.
  */
 
-import { ownerOfPath, readOnlyParts, type Site } from "@micacms/core/internal";
+import { ownerOfPath, type Site } from "@micacms/core/internal";
 import {
   ApiError,
   describeProblems,
@@ -51,10 +51,10 @@ export function coarseGroups(path: string): ContentGroup {
  */
 export function revalidator(
   model: Site,
+  readOnly: ReadonlyMap<string, string>,
   files: ContentFiles,
   tree: GitTree,
 ): (paths: string[]) => Promise<void> {
-  const readOnly = readOnlyParts(model);
   return async (paths) => {
     const validation = await validateSelection({ model, files, tree, listed: await listTreeChanges(tree), paths, readOnly });
     if (!validation.ok) {

@@ -4,7 +4,7 @@
  * runtime stays authentication-neutral.
  */
 
-import { MANIFEST_PATH, readOnlyParts, type Site } from "@micacms/core/internal";
+import { MANIFEST_PATH, type Site } from "@micacms/core/internal";
 
 import type { Context } from "hono";
 
@@ -35,7 +35,7 @@ export interface SiteContext {
    * drift gate compares against it.
    */
   schemaRevision: string | null;
-  /** Collections and singletons this build cannot write, from `readOnlyParts`, with the reason. */
+  /** Collections and singletons this build cannot write, from `loadSchema`, with the reason. */
   readOnly: ReadonlyMap<string, string>;
   /** Why the newer model in the working tree is not in use. The model above stays in use. */
   modelWarning: { message: string; revision: string | null } | null;
@@ -106,6 +106,8 @@ export interface RuntimeContext {
 export interface CreateRuntimeContextOptions {
   config: RuntimeConfig;
   model: Site;
+  /** From `loadSchema`, with the model: the parts that this build cannot write. */
+  readOnly: ReadonlyMap<string, string>;
   /** The working tree's files, without locks. The app builds it. */
   files: ContentFiles;
   /** Revision of the manifest the model was read from. Null when unknown. */
@@ -122,7 +124,7 @@ export interface CreateRuntimeContextOptions {
   /** The plugins of `model`, which the app loaded before the start, and the loader for each new model. Without it, Mica loads no plugins. */
   plugins?: { loaded: LoadedPlugins; load: PluginLoader };
   /** Called after a new model is in use, for what the app keeps beside the runtime. */
-  onModel?: (model: Site) => void;
+  onModel?: (model: Site, readOnly: ReadonlyMap<string, string>) => void;
   /** See `RuntimeContext.preview`. Without it, the preview is off. */
   preview?: () => Promise<PreviewStatus>;
   /** See `RuntimeContext.previewFrames`. */
@@ -151,15 +153,14 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
     model,
     contentRepository: lockedFiles(options.files, locks.tree),
     schemaRevision,
-    readOnly: new Map(),
+    readOnly: options.readOnly,
     modelWarning: null,
     plugins: options.plugins?.loaded ?? pluginsOff(model.plugins),
   };
   const loadPlugins: PluginLoader = options.plugins?.load ?? (async (plugins) => pluginsOff(plugins));
 
   /** The services that read the model. Media does not. */
-  const forModel = (current: Site, revision: string | null) => {
-    const readOnly = readOnlyParts(current);
+  const forModel = (current: Site, readOnly: ReadonlyMap<string, string>, revision: string | null) => {
     for (const reason of readOnly.values()) logger.warn("Read-only in this version of Mica", { reason });
     site.model = current;
     site.schemaRevision = revision;
@@ -182,7 +183,7 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
 
   // Routes read `ctx.services` on each request, so a reload replaces these in place.
   const services = {
-    ...forModel(model, schemaRevision),
+    ...forModel(model, options.readOnly, schemaRevision),
     media: createMediaService({
       files: site.contentRepository,
       maxBytes: config.MICA_MAX_UPLOAD_BYTES,
@@ -200,12 +201,12 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
       const revision = await options.files.revision(MANIFEST_PATH);
       if (revision === site.schemaRevision || revision === site.modelWarning?.revision) return;
       try {
-        const next = await loadSchema(options.files);
+        const { site: next, readOnly } = await loadSchema(options.files);
         site.plugins = await loadPlugins(next.plugins ?? []);
-        Object.assign(services, forModel(next, revision));
+        Object.assign(services, forModel(next, readOnly, revision));
         site.modelWarning = null;
         logger.info("Using the new content model", { revision });
-        options.onModel?.(next);
+        options.onModel?.(next, readOnly);
       } catch (error) {
         if (!(error instanceof SchemaError)) throw error;
         site.modelWarning = { message: error.message, revision };

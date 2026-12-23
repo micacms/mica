@@ -115,6 +115,7 @@ describe("the running composition", () => {
     const ctx = createRuntimeContext({
       config: loadConfig({ MICA_LOG_LEVEL: "silent", MICA_CONTENT_ROOT: contentRoot }),
       model,
+      readOnly: new Map(),
       files: contentFiles({ root: contentRoot }),
       logger: createLogger({ level: "silent", pretty: false }),
       operational: () => ({ auth: "none" }),

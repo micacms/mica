@@ -119,6 +119,7 @@ before(() => {
   ctx = createRuntimeContext({
     config: testConfig(content),
     model: site,
+    readOnly: new Map(),
     files,
     logger: createLogger({ level: "silent", pretty: false }),
     tree: { git: countingGit(gitRunner(root), log), prefix: "content", contentRoot: content },
