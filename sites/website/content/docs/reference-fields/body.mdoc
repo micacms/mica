@@ -83,11 +83,49 @@ export const site = defineSite({
 | `sortable` | Editors can put the entries in an order. Mica keeps it in `_order.json`. |
 | `url` | The page of an entry on the website, with `{id}` once, such as `/news/{id}`. It can also name other fields of the collection with one value, each as a whole part of the path between two `/`: a `select()` or `relation()` without `multiple`, or a `date()` without a time, such as `/{activity}/{id}`. A relation gives the ID of its entry. The address has the saved value, percent-encoded. While one of the fields is empty, the entry has no page. On a site with locales, it can name `{locale}` once, as a whole part of the path, such as `/{locale}/news/{id}`: the editor then shows the page of the form's language. With `MICA_SITE_URL`, an entry shows "Open on website". See [Preview changes](/docs/previews/). |
 
-`singleton()` takes `label`, `description`, `fields` and `url` (its page, such as `/about` or `/{locale}/about`, without `{id}`). `defineSite()` takes `root`, `label`, `collections`, `singletons`, `references` and `plugins`, and for a multilingual site `locales`, `defaultLocale` (default: the first locale), `fallback` and `prefixDefaultLocale` (default: `false`, as in Astro: the default locale's address has no prefix). See [Localization](/docs/multilingual/).
+`singleton()` takes `label`, `description`, `fields` and `url` (its page, such as `/about` or `/{locale}/about`, without `{id}`). `defineSite()` takes `root`, `label`, `collections`, `singletons`, `references`, `blocks` and `plugins`, and for a multilingual site `locales`, `defaultLocale` (default: the first locale), `fallback` and `prefixDefaultLocale` (default: `false`, as in Astro: the default locale's address has no prefix). See [Localization](/docs/multilingual/).
 
 ## Reference sets
 
 `referenceSet({ label, file, id, title })` declares data of the website that Mica never edits, and that a `relation()` can point to. It goes in `references` of `defineSite()`, under the name of the website's own Astro collection for that file. `file` is the file from the project root, `id` the key of an item's id (default `id`), and `title` the key that the editor shows. See [Reference data](/docs/reference-data/).
+
+## Blocks
+
+A block is a named set of fields for a part of a page, such as a quote or a call to action. `blocks` of `defineSite()` defines each block one time:
+
+```ts
+export const site = defineSite({
+  blocks: {
+    quote: block({
+      label: "Quote",
+      icon: "quote",
+      titleField: "text",
+      summaryFields: ["source"],
+      fields: {
+        text: textarea({ label: "Text", required: true }),
+        source: text({ label: "Source" }),
+      },
+    }),
+  },
+  collections: { /* … */ },
+});
+```
+
+No field uses a block yet, so a block has no effect in the editor or on the website. For a list of parts with the same fields, use a `repeater()`.
+
+The definition describes the card of the block in the editor as data, without CSS or HTML:
+
+| Option | What it is |
+| --- | --- |
+| `label` | The name of the block for editors. Required. |
+| `description` | A help text. |
+| `icon` | One of `audio`, `button`, `calendar`, `chart`, `code`, `columns`, `file`, `form`, `gallery`, `image`, `info`, `link`, `list`, `map`, `people`, `person`, `question`, `quote`, `star`, `table`, `text` or `video`. |
+| `titleField` | The field whose value is the title of the card. |
+| `summaryFields` | A list of the fields whose values are the text below the title. |
+| `thumbnailField` | The `media()` field that gives the image. It must accept images. |
+| `fields` | The fields of the block. Required. |
+
+`titleField` and `summaryFields` take a field of the kind `text`, `textarea`, `number`, `date`, `email`, `url`, `id`, `select`, `relation` or `tags`. The name of a block is lowerCamelCase, and it cannot be `else`, `if`, `partial`, `slot` or `table`, because these are tags of Markdoc.
 
 ## Plugins
 

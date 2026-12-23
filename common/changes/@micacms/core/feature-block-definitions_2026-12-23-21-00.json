@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: `blocks` of `defineSite()` with `block()` defines a named set of fields one time, with its card in the editor as data: `icon`, `titleField`, `summaryFields` and `thumbnailField`. The manifest carries the definitions. No field uses a block yet.",
+      "type": "minor",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

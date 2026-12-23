@@ -14,7 +14,7 @@
  * The version is the backstop for changes that cannot be detected by looking.
  */
 
-import type { Collection, Plugin, ReferenceSet, Singleton, Site } from "./types.js";
+import type { Block, Collection, Plugin, ReferenceSet, Singleton, Site } from "./types.js";
 
 /**
  * Bumped only when an older reader would *misinterpret* a newer manifest.
@@ -52,6 +52,8 @@ export interface ProtocolManifest {
   singletons: Record<string, Singleton>;
   /** Only when the model has reference sets. */
   references?: Record<string, ReferenceSet>;
+  /** Only when the model has blocks. */
+  blocks?: Record<string, Block>;
   /**
    * Only when the model names a plugin.
    * @beta
@@ -70,6 +72,7 @@ export function createManifest(site: Site, generatedBy: string): ProtocolManifes
     collections: site.collections,
     singletons: site.singletons,
     ...(site.references ? { references: site.references } : {}),
+    ...(site.blocks ? { blocks: site.blocks } : {}),
     ...(site.plugins ? { plugins: site.plugins } : {}),
   };
 }

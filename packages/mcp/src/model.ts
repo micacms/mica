@@ -31,7 +31,7 @@ export const VALUE_FORMATS: Record<FieldKind, string> = {
 
 /** The model, with each part that this build cannot write marked, and the value formats. */
 export function describeModel(model: Site, readOnly: ReadonlyMap<string, string>) {
-  const mark = <T extends object>(kind: "collections" | "singletons", parts: Record<string, T>) =>
+  const mark = <T extends object>(kind: "collections" | "singletons" | "blocks", parts: Record<string, T>) =>
     Object.fromEntries(
       Object.entries(parts).map(([name, part]) => {
         const reason = readOnly.get(`${kind}.${name}`);
@@ -42,6 +42,8 @@ export function describeModel(model: Site, readOnly: ReadonlyMap<string, string>
   return {
     collections: mark("collections", model.collections),
     singletons: mark("singletons", model.singletons),
+    // Sets of fields that a field can name by their key here.
+    blocks: mark("blocks", model.blocks ?? {}),
     // Data of the website that relations point to. Read only: find an item's id with `find_reference_items`.
     references: Object.fromEntries(Object.values(model.references ?? {}).map((set) => [set.name, { label: set.label }])),
     valueFormats: VALUE_FORMATS,

@@ -38,6 +38,9 @@ ignored by a reader.
 - These names are reserved and MUST NOT name a collection or a singleton:
   `collections`, `singletons`, `protocolVersion`, `generatedBy`, `references`,
   `media`.
+- A block name MUST match the same pattern, and MUST NOT be a tag of Markdoc:
+  `else`, `if`, `partial`, `slot`, `table`. Blocks have a namespace of their
+  own: a block and a collection can have the same name.
 
 ### 1.2 Paths
 
@@ -475,6 +478,10 @@ JSON object with:
 - `references`: the reference sets, by name, only when the model has any. Each
   has `label`, `file` (the website's file, from the Astro project root), and
   optionally `id` and `title` (the keys of an item).
+- `blocks`: the blocks, by name, only when the model has any. Each has `label`
+  and `fields`, and optionally `description` and the parts of its card in the
+  editor: `icon`, `titleField`, `summaryFields` (a list) and `thumbnailField`.
+  The last three name fields of the block. No field kind stores a block yet.
 - `plugins`: only when the model names a plugin. A list of items, each with
   `name` (lower-case letters, digits and `-`, starting with a letter, unique
   in the list), `package` (an npm package name) and optionally `options` (a
@@ -492,7 +499,9 @@ A reader MUST refuse a file without these four keys, and a `protocolVersion`
 above the one it knows. `protocolVersion` changes only when an older reader
 would misread a newer manifest. A field kind or a field option that a reader
 does not know MUST make its collection or singleton read-only for that reader:
-an option can change what is stored.
+an option can change what is stored. In a block, it makes the values of that
+block read-only. A reader MUST leave out a part of a block's card that it cannot
+use, such as an icon that it does not know, and still read the model.
 
 A reader MUST ignore a top-level key that it does not know. A reader MUST
 leave out a plugin item that it cannot read, such as an item with another key,

@@ -4,6 +4,8 @@ import { describe, it } from "node:test";
 import {
   acceptedFileTypes,
   acceptLabel,
+  block,
+  BLOCK_ICONS,
   boolean,
   byCodeUnits,
   collection,
@@ -40,6 +42,7 @@ import {
   idAtPath,
   toId,
   text,
+  type BlockOptions,
   type FieldMap,
   type InferFields,
   type Plugin,
@@ -47,6 +50,8 @@ import {
   validateFields,
   withEmptyValues,
 } from "../src/internal.js";
+
+const quote = block({ label: "Quote", fields: { text: text({ required: true }), source: text() } });
 
 /* Type-level assertions — these fail at `rush typecheck`, not at runtime. */
 type Equal<A, B> =
@@ -79,6 +84,7 @@ type _SingleRelation = Expect<Equal<Inferred["author"], string | null>>;
 type _Repeater = Expect<Equal<Inferred["facts"], Array<{ label: string }>>>;
 type _Nested = Expect<Equal<Inferred["seo"], { metaTitle: string | null }>>;
 type _Location = Expect<Equal<Inferred["where"], LocationValue | null>>;
+type _Block = Expect<Equal<InferFields<(typeof quote)["fields"]>, { text: string; source: string | null }>>;
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 describe("toId", () => {
@@ -799,6 +805,55 @@ describe("plugins in defineSite", () => {
   ] as const) {
     it(`needs ${label}`, () => {
       assert.throws(() => site(plugins), (error: unknown) => error instanceof ModelError && message.test(error.message));
+    });
+  }
+});
+
+describe("blocks in defineSite", () => {
+  const pages = collection({ label: "Pages", fields: { title: text(), id: id({ from: "title" }) } });
+  const site = (name: string, options: unknown) =>
+    defineSite({ locales: ["en", "de"], collections: { pages }, blocks: { [name]: block(options as BlockOptions) } });
+  const fields = {
+    title: text({ localized: true }),
+    body: richText(),
+    page: relation({ collection: "pages" }),
+    photos: media({ accept: "image", multiple: true }),
+    file: media({ accept: ["pdf"] }),
+    links: repeater({ fields: { label: text() } }),
+  };
+
+  it("get their name from the key and the stored form of a localized field, with the card as data", () => {
+    const card = { label: "Teaser", icon: "image", titleField: "title", summaryFields: ["page"], thumbnailField: "photos" };
+    const teaser = site("teaser", { ...card, fields }).blocks!["teaser"]!;
+    assert.equal(teaser.name, "teaser");
+    assert.deepEqual({ ...teaser, ...card, fields: null }, { ...card, type: "block", name: "teaser", fields: null });
+    assert.deepEqual(teaser.fields["title"]!.kind === "object" && Object.keys(teaser.fields["title"].fields), ["en", "de"]);
+    assert.equal("blocks" in defineSite({ collections: { pages }, blocks: {} }), false);
+  });
+
+  it("can have the name of a collection", () => {
+    assert.ok(site("pages", { label: "List of pages", fields: {} }).blocks!["pages"]);
+  });
+
+  it("take each icon of the set", () => {
+    for (const icon of BLOCK_ICONS) assert.ok(site("teaser", { label: "Teaser", icon, fields }));
+  });
+
+  for (const [label, name, options, message] of [
+    ["a name in lowerCamelCase", "call-to-action", { label: "Teaser", fields }, /Block name "call-to-action" must be lowerCamelCase/],
+    ["a name that is no tag of Markdoc", "table", { label: "Teaser", fields }, /Block name "table" is reserved/],
+    ["a label", "teaser", { label: "", fields }, /Block "teaser" needs a label/],
+    ["valid fields", "teaser", { label: "Teaser", fields: { page: relation({ collection: "news" }) } }, /"blocks\.teaser\.page" points at unknown collection "news"/],
+    ["an icon of the set", "teaser", { label: "Teaser", icon: "rocket", fields }, /unknown icon "rocket"\. Use one of: audio, /],
+    ["a title from its fields", "teaser", { label: "Teaser", titleField: "name", fields }, /titleField "name", which is not one of its fields/],
+    ["a title that is text", "teaser", { label: "Teaser", titleField: "links", fields }, /titleField "links", which a card cannot show as text/],
+    ["a summary that is a list", "teaser", { label: "Teaser", summaryFields: "title", fields }, /`summaryFields` that are not a list/],
+    ["a summary that is text", "teaser", { label: "Teaser", summaryFields: ["title", "body"], fields }, /summaryFields "body", which a card cannot show/],
+    ["a thumbnail that is media", "teaser", { label: "Teaser", thumbnailField: "title", fields }, /thumbnailField "title", which is not a media field/],
+    ["a thumbnail that can be an image", "teaser", { label: "Teaser", thumbnailField: "file", fields }, /thumbnailField "file", which is not a media field that accepts images/],
+  ] as const) {
+    it(`need ${label}`, () => {
+      assert.throws(() => site(name, options), (error: unknown) => error instanceof ModelError && message.test(error.message));
     });
   }
 });

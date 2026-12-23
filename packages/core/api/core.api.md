@@ -28,6 +28,34 @@ export interface BaseFieldOptions {
     width?: "full" | "half" | "third";
 }
 
+// @public (undocumented)
+export interface Block extends BlockOptions {
+    name: string;
+    // (undocumented)
+    type: "block";
+}
+
+// @public
+export function block<O extends BlockOptions>(options: O): Omit<Block, "fields"> & O;
+
+// @public
+export type BlockIcon = "audio" | "button" | "calendar" | "chart" | "code" | "columns" | "file" | "form" | "gallery" | "image" | "info" | "link" | "list" | "map" | "people" | "person" | "question" | "quote" | "star" | "table" | "text" | "video";
+
+// @public
+export interface BlockOptions {
+    // (undocumented)
+    description?: string;
+    // (undocumented)
+    fields: FieldMap;
+    // (undocumented)
+    icon?: BlockIcon;
+    // (undocumented)
+    label: string;
+    summaryFields?: string[];
+    thumbnailField?: string;
+    titleField?: string;
+}
+
 // @public
 export function boolean<O extends BooleanOptions>(options?: O): BooleanField & O;
 
@@ -545,6 +573,7 @@ export const PROTOCOL_VERSION = 1;
 
 // @public
 export interface ProtocolManifest {
+    blocks?: Record<string, Block>;
     // (undocumented)
     collections: Record<string, Collection>;
     defaultLocale?: string;
@@ -725,6 +754,7 @@ export interface SingletonOptions {
 
 // @public (undocumented)
 export interface Site<C extends Record<string, Collection> = Record<string, Collection>, S extends Record<string, Singleton> = Record<string, Singleton>> {
+    blocks?: Record<string, Block>;
     collections: C;
     defaultLocale?: string;
     fallback?: Record<string, string>;
@@ -741,6 +771,7 @@ export interface Site<C extends Record<string, Collection> = Record<string, Coll
 
 // @public (undocumented)
 export interface SiteOptions {
+    blocks?: Record<string, Block>;
     // (undocumented)
     collections: Record<string, Collection>;
     defaultLocale?: string;
