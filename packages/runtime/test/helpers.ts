@@ -114,7 +114,12 @@ export interface TestHarness {
 
 export async function createHarness(
   overrides: Partial<RuntimeConfig> = {},
-  options: { site?: Site; logger?: Logger; preview?: Pick<CreateRuntimeContextOptions, "preview" | "previewFrames" | "previewHandover"> } = {},
+  options: {
+    site?: Site;
+    logger?: Logger;
+    preview?: Pick<CreateRuntimeContextOptions, "preview" | "previewFrames" | "previewHandover">;
+    plugins?: CreateRuntimeContextOptions["plugins"];
+  } = {},
 ): Promise<TestHarness> {
   const contentRoot = mkdtempSync(join(tmpdir(), "mica-runtime-test-"));
   const config = testConfig(contentRoot, overrides);
@@ -127,6 +132,7 @@ export async function createHarness(
     operational: () => ({ auth: "none — test harness" }),
     policy: commitOnlyPolicy(),
     ...options.preview,
+    ...(options.plugins ? { plugins: options.plugins } : {}),
   });
 
   const app = createApp(ctx);

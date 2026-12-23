@@ -18,9 +18,11 @@ import {
   deriveRuntime,
   describeConfigIssues,
   isLoopbackUrl,
+  list,
   loadEnvFile,
   runtimeEnv,
   withoutBlanks,
+  type PluginSource,
   type RuntimeConfig,
 } from "@micacms/runtime";
 
@@ -59,6 +61,10 @@ const fields = {
   MICA_PREVIEW_UPSTREAM: z.url().optional(),
   /** The live preview's public origin. Default: the editor's, with `preview.` in front of its host name. */
   MICA_PREVIEW_URL: z.url().optional(),
+  /** The plugin packages that Mica may load, comma-separated, such as `mica-plugin-spellcheck`. The model must also name each one. */
+  MICA_PLUGINS: z.string().optional(),
+  /** The plugin folder of a custom image: the packages are in its `node_modules`. */
+  MICA_PLUGIN_DIR: z.string().default("/opt/mica/plugins"),
 };
 
 /** Every variable the image reads. Built from the schema's fields, so the two cannot drift. */
@@ -93,6 +99,8 @@ export type SelfHostedConfig = RuntimeConfig &
     MICA_MCP: boolean;
     MICA_PREVIEW_URL?: string | undefined;
     MICA_PREVIEW_UPSTREAM?: string | undefined;
+    /** The plugin folder and the packages in it that the operator permits. */
+    plugins: PluginSource;
     /** `MICA_*` names in the environment that nothing reads: likely typos. */
     unknownVariables: string[];
   };
@@ -290,6 +298,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): SelfHostedConf
   return {
     ...config,
     repository,
+    plugins: { kind: "folder", path: path.resolve(parsed.data.MICA_PLUGIN_DIR), permitted: list(parsed.data.MICA_PLUGINS) },
     unknownVariables: Object.keys(env)
       .filter((name) => name.startsWith("MICA_") && !KNOWN.has(name))
       .sort(),

@@ -82,6 +82,27 @@ describe("mica check", () => {
     assert.match(formatReport(report, root), /0 errors, 0 warnings\./);
   });
 
+  it("lists the plugins that load from the project, and reports one that does not", async () => {
+    const plugins = [
+      { name: "sample", package: "mica-plugin-sample" },
+      { name: "absent", package: "mica-plugin-absent" },
+    ];
+    write(MANIFEST_PATH, createManifest(defineSite({ collections: site.collections, singletons: site.singletons, plugins }), "test"));
+    write("node_modules/mica-plugin-sample/package.json", { name: "mica-plugin-sample", version: "0.1.0", type: "module", exports: { "./server": "./server.js" } });
+    const declaration = { name: "sample", hosts: ["api.example.com"], env: [], provides: ["issues"] };
+    write("node_modules/mica-plugin-sample/server.js", `export const declaration = ${JSON.stringify(declaration)};\n`);
+
+    const report = await checkContent(root);
+    assert.deepEqual(report.plugins.map(({ name, state }) => ({ name, state })), [
+      { name: "sample", state: "loaded" },
+      { name: "absent", state: "not-installed" },
+    ]);
+    assert.deepEqual(problems(report, "error"), [
+      `${MANIFEST_PATH}: The plugin absent does not load, so the local editor runs without it. The package mica-plugin-absent is not installed in the project.`,
+    ]);
+    assert.match(formatReport(report, root), /Plugins:\n {2}sample {2}mica-plugin-sample 0\.1\.0; calls api\.example\.com; reads no variables; provides issues\n/);
+  });
+
   it("reports a missing content model, and names the command that writes it", async () => {
     rmSync(path.join(root, MANIFEST_PATH));
     const report = await checkContent(root);

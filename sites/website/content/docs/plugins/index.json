@@ -1,0 +1,7 @@
+{
+  "title": "Plugins",
+  "id": "plugins",
+  "section": "operate",
+  "summary": "Install a plugin in the self-hosted image or in the local editor, permit it, and read what it declares on the System page.",
+  "readTime": 4
+}

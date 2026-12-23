@@ -66,6 +66,15 @@ The preview image `ghcr.io/micacms/preview` reads these variables. They are not 
 
 The other variables of the container reach the dev server, for a website that reads its own. An image of your own sets `MICA_PREVIEW_EDITOR` to the editor's address instead of `MICA_PUBLIC_URL`. Mica does not read that variable.
 
+## Self-hosted image: plugins
+
+Plugins are experimental. See [Plugins](/docs/plugins/).
+
+- `MICA_PLUGINS`: the plugin packages that Mica may load, separated by commas, such as `mica-plugin-spellcheck,@acme/mica-media`. The content model must also name each one. Default: none.
+- `MICA_PLUGIN_DIR`: the plugin folder of an image of your own. The packages are in its `node_modules`. Default: `/opt/mica/plugins`.
+
+A plugin also reads the variables that it declares. The System page lists them.
+
 ## Self-hosted image: agents
 
 See [Edit with an agent](/docs/agents/).
@@ -91,6 +100,8 @@ It also reads these variables:
 - `MICA_SITE_URL`, `MICA_MAX_UPLOAD_BYTES` and `MICA_LOG_LEVEL`, as for the image.
 
 The local editor needs no setting for Preview, for Git LFS or for a Git submodule. It finds the dev server of `astro dev` itself, and it uses the Git and the Git LFS of your computer.
+
+The local editor loads the plugins that the model names from the packages of the project, as Node finds them from the content root. It does not read `MICA_PLUGINS`: you installed the packages, and `astro dev` runs them already.
 
 ## For work on Mica itself
 

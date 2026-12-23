@@ -13,6 +13,7 @@ import type { Env } from "./http.js";
 import type { PreviewStatus } from "./routes/responses.js";
 import { createLogger, type Logger } from "./lib/logger.js";
 import { createRateLimiter, type RateLimiter } from "./lib/rate-limit.js";
+import { pluginsOff, type LoadedPlugins, type PluginLoader } from "./plugins.js";
 import { loadSchema, SchemaError } from "./schema.js";
 import { createMediaService, type MediaService } from "./services/media.js";
 import type { ContentStagingService } from "./services/changes.js";
@@ -38,6 +39,8 @@ export interface SiteContext {
   readOnly: ReadonlyMap<string, string>;
   /** Why the newer model in the working tree is not in use. The model above stays in use. */
   modelWarning: { message: string; revision: string | null } | null;
+  /** The plugins that the model in use names, loaded or not. */
+  plugins: LoadedPlugins;
 }
 
 
@@ -116,6 +119,8 @@ export interface CreateRuntimeContextOptions {
   locks?: WorkspaceLocks;
   /** See `WorkingTreeStagingDeps.tree`. */
   tree?: GitTree;
+  /** The plugins of `model`, which the app loaded before the start, and the loader for each new model. Without it, Mica loads no plugins. */
+  plugins?: { loaded: LoadedPlugins; load: PluginLoader };
   /** Called after a new model is in use, for what the app keeps beside the runtime. */
   onModel?: (model: Site) => void;
   /** See `RuntimeContext.preview`. Without it, the preview is off. */
@@ -148,7 +153,9 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
     schemaRevision,
     readOnly: new Map(),
     modelWarning: null,
+    plugins: options.plugins?.loaded ?? pluginsOff(model.plugins),
   };
+  const loadPlugins: PluginLoader = options.plugins?.load ?? (async (plugins) => pluginsOff(plugins));
 
   /** The services that read the model. Media does not. */
   const forModel = (current: Site, revision: string | null) => {
@@ -194,6 +201,7 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
       if (revision === site.schemaRevision || revision === site.modelWarning?.revision) return;
       try {
         const next = await loadSchema(options.files);
+        site.plugins = await loadPlugins(next.plugins ?? []);
         Object.assign(services, forModel(next, revision));
         site.modelWarning = null;
         logger.info("Using the new content model", { revision });

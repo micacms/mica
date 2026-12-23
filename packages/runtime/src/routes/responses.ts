@@ -8,6 +8,7 @@ import type { AnyField } from "@micacms/core/internal";
 
 import type { OperationalFact } from "../context.js";
 import type { ProblemLine } from "../lib/logger.js";
+import type { PluginStatus } from "../plugins.js";
 import type { CollectionStats, SchemaStats } from "../lib/schema-stats.js";
 import type { Comparison, RepositoryInfo, StagingStatus } from "../services/changes.js";
 
@@ -208,4 +209,6 @@ export interface SystemInfo {
   problems: ProblemLine[];
   /** The live preview, with its last lines where Mica can read them (ADR 40). */
   preview: PreviewStatus;
+  /** The plugins that the model names, and the packages that the operator permits: null when the project's own packages are permitted. */
+  plugins: { permitted: string[] | null; items: PluginStatus[] };
 }
