@@ -62,6 +62,32 @@ describe("the comparison of blocks", () => {
   });
 });
 
+describe("the comparison of blocks from a hand edit", () => {
+  const rows = (before: unknown[], after: unknown[]) =>
+    compareRows(fields, { ...home(), parts: before }, { ...home(), parts: after }).map(({ label, before, after }) => [label.join(" › "), before, after]);
+
+  it("compares items without a key, or with the same key, by their place", () => {
+    const quote = (name: string, key = {}) => ({ ...key, _block: "quote", name });
+    assert.deepEqual(rows([quote("A"), quote("B")], [quote("A"), quote("C")]), [["Page parts › Quote › Name", "B", "C"]]);
+    const same = { _key: "ksame" };
+    assert.deepEqual(rows([quote("A", same), quote("B", same)], [quote("A", same), quote("C", same)]), [["Page parts › Quote › Name", "B", "C"]]);
+  });
+
+  it("shows another block under the key of an old one", () => {
+    assert.deepEqual(rows([{ _key: "kone", _block: "quote", name: "Anna" }], [{ _key: "kone", _block: "teaser", page: null }]), [
+      ["Page parts", "Quote", "Teaser"],
+      ["Page parts › Quote › Name", "Anna", "Empty"],
+    ]);
+  });
+
+  it("shows a change in a block that the field does not permit, and an item that is no block", () => {
+    const [row] = rows([{ _key: "kother", _block: "video", clip: "a" }], [{ _key: "kother", _block: "video", clip: "b" }]);
+    assert.equal(row![0], "Page parts › video");
+    assert.match(row![2]!, /"clip":"b"/);
+    assert.deepEqual(rows([], [null]), [["Page parts", "Empty", "Unknown block"]]);
+  });
+});
+
 it("a save gives the form the keys of new blocks", () => {
   const saved = home();
   const local = { ...saved, parts: saved.parts.map(({ _key, ...part }) => part) };

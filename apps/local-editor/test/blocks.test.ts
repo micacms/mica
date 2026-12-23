@@ -32,6 +32,13 @@ describe("mica check on a blocks() field", () => {
     assert.deepEqual(await problems(), []);
   });
 
+  it("warns about the rich text of a block whose key is not valid", async () => {
+    const home = readFileSync(path.join(root, "pages/home/index.json"), "utf8").replace("kintro", "Intro").replace('"_block": "imageText"', '"_block": "quote"');
+    write("pages/home/index.json", home);
+    write("pages/home/parts.Intro.text.mdoc", "Text\n");
+    assert.match((await problems()).join("\n"), /warning pages\/home\/parts\.Intro\.text\.mdoc: Not read: .*its key is not valid/);
+  });
+
   it("names an unknown block, a field that a block does not have, a link without an entry and a file without a block", async () => {
     const home = JSON.parse(readFileSync(path.join(root, "pages/home/index.json"), "utf8"));
     home.parts[1].source = "x";

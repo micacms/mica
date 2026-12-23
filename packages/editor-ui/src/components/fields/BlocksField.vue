@@ -3,7 +3,7 @@
 
 import { computed } from "vue";
 
-import { ROW_KEY, type BlocksField } from "@micacms/core/internal";
+import type { BlocksField } from "@micacms/core/internal";
 
 import FieldShell from "./FieldShell.vue";
 import { useField, type FieldProps } from "@/composables/useField";
@@ -14,7 +14,7 @@ const props = defineProps<FieldProps & { modelValue: unknown }>();
 const field = computed(() => props.field as BlocksField);
 const { inputId, hintId, errorId, label, error } = useField(props);
 
-const items = computed<Record<string, unknown>[]>(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
+const items = computed<unknown[]>(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
 
 /** The first problem in a block, for a problem that has no control of its own here. */
 function issueIn(index: number): string | undefined {
@@ -35,7 +35,7 @@ function issueIn(index: number): string | undefined {
     as="text"
   >
     <ol v-if="items.length > 0" :aria-labelledby="`${inputId}-label`" class="card divide-y divide-line">
-      <li v-for="(item, index) in items" :key="String(item[ROW_KEY] ?? index)" class="px-4 py-2.5 text-sm">
+      <li v-for="(item, index) in items" :key="index" class="px-4 py-2.5 text-sm">
         {{ blockLabel(field, item) }}
         <p v-if="issueIn(index)" class="field-error">{{ issueIn(index) }}</p>
       </li>

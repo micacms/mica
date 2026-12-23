@@ -136,36 +136,51 @@ function repeaterRows(
 }
 
 /**
- * Blocks compared by their key: a moved block is the same block. The list itself is a row when a block is added,
- * removed or moved.
+ * Blocks compared by their key and their name: a moved block is the same block, and another block with the key of an
+ * old one is not. The list itself is a row when a block is added, removed or moved.
  */
 function blockRows(
   field: BlocksField,
-  before: Array<Record<string, unknown>> | null,
-  after: Array<Record<string, unknown>> | null,
+  before: unknown[] | null,
+  after: unknown[] | null,
   path: string[],
   label: string[],
   present: { before: boolean; after: boolean },
 ): CompareRow[] {
-  const keys = (list: Array<Record<string, unknown>> | null) => (list ?? []).map((item) => String(item[ROW_KEY]));
-  const names = (list: Array<Record<string, unknown>> | null) => (list ?? []).map((item) => blockLabel(field, item)).join(", ") || "Empty";
+  const olds = blocksById(before);
+  const news = blocksById(after);
+  const names = (items: Map<string, unknown>) => [...items.values()].map((item) => blockLabel(field, item)).join(", ") || "Empty";
   const rows: CompareRow[] = [];
-  if (keys(before).join() !== keys(after).join()) {
-    rows.push({ path: path.join("."), label, kind: field.kind, before: present.before ? names(before) : null, after: present.after ? names(after) : null });
+  if ([...olds.keys()].join("\n") !== [...news.keys()].join("\n")) {
+    rows.push({ path: path.join("."), label, kind: field.kind, before: present.before ? names(olds) : null, after: present.after ? names(news) : null });
   }
 
-  for (const key of new Set([...keys(after), ...keys(before)])) {
-    const a = before?.find((item) => String(item[ROW_KEY]) === key);
-    const b = after?.find((item) => String(item[ROW_KEY]) === key);
-    const item = b ?? a!;
-    const fields = rowFields(field, item);
-    // Another block with the same key is not the same block.
-    const same = a && b && a[BLOCK_KEY] === b[BLOCK_KEY];
-    if (!fields) continue;
-    rows.push(...walk(fields, a && (same || !b) ? a : present.before ? {} : null, b ?? (present.after ? {} : null), [...path, key], [...label, blockLabel(field, item)]));
+  for (const id of new Set([...news.keys(), ...olds.keys()])) {
+    const a = olds.get(id);
+    const b = news.get(id);
+    const at = [...path, id];
+    const named = [...label, blockLabel(field, b ?? a)];
+    const fields = rowFields(field, b ?? a);
+    if (fields) {
+      rows.push(...walk(fields, asRecord(a) ?? (present.before ? {} : null), asRecord(b) ?? (present.after ? {} : null), at, named));
+    } else if (a !== undefined && b !== undefined && canonical(a) !== canonical(b)) {
+      // The model does not have the fields of this block, so there is no label for each value.
+      rows.push({ path: at.join("."), label: named, kind: field.kind, before: canonical(a), after: canonical(b) });
+    }
   }
 
   return rows;
+}
+
+/** The items by an ID that a move does not change: the key and the block. An item without a key, or with the key of another item, has its place. */
+function blocksById(items: unknown[] | null): Map<string, unknown> {
+  const result = new Map<string, unknown>();
+  for (const [index, item] of (items ?? []).entries()) {
+    const { [ROW_KEY]: key, [BLOCK_KEY]: name } = asRecord(item) ?? {};
+    const id = `${String(key)} ${String(name)}`;
+    result.set(typeof key === "string" && !result.has(id) ? id : `${index} ${String(name)}`, item);
+  }
+  return result;
 }
 
 /**

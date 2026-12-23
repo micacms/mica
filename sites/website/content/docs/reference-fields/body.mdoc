@@ -131,7 +131,6 @@ Mica gives your page the values, and you write a component for each block. `_blo
 {page.data.parts.map((part) => (
   <>
     {part._block === "quote" && <Quote {...part} />}
-    {part._block === "cta" && <CallToAction {...part} />}
   </>
 ))}
 ```

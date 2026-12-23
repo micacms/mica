@@ -273,7 +273,7 @@ describe("mica check", () => {
     write("news/hello/index.json", { title: "Hello", id: "hello", sections: [{ _key: "kone", heading: "One" }] });
     write("news/hello/sections.kgone.text.mdoc", "Orphan.\n");
     const warnings = problems(await checkContent(root), "warning");
-    assert.deepEqual(warnings, ["news/hello/sections.kgone.text.mdoc: Not read: the list has no such row. The next save in Mica deletes the file."]);
+    assert.deepEqual(warnings, ["news/hello/sections.kgone.text.mdoc: Not read: the list has no such row, or its key is not valid. The next save in Mica deletes the file."]);
   });
 
   it("reports JSON that does not parse, and an empty singleton", async () => {

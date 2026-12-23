@@ -67,7 +67,8 @@ function reads(fields: FieldMap, data: Record<string, unknown>, path: readonly s
   if (field.kind === "object") return isRecord(value) && reads(field.fields, value, rest);
   if (!hasRows(field) || !Array.isArray(value)) return false;
   const [row, ...tail] = rest;
-  const record = value.find((item) => isRecord(item) && item[ROW_KEY] === row);
+  // A row with a key that is not valid gets a new one, so its file is not read.
+  const record = isRowKey(row) ? value.find((item) => isRecord(item) && item[ROW_KEY] === row) : undefined;
   const inner = rowFields(field, record);
   return inner !== null && isRecord(record) && reads(inner, record, tail);
 }

@@ -275,7 +275,7 @@ async function checkEntry(
     }
     // A row of the file's name must exist: a key that a hand edit or a merge lost hides the text.
     if (!readsDocument(fields, raw, item.name)) {
-      warning(path, "Not read: the list has no such row. The next save in Mica deletes the file.");
+      warning(path, "Not read: the list has no such row, or its key is not valid. The next save in Mica deletes the file.");
       continue;
     }
     const text = (await files.read(path)) ?? "";
