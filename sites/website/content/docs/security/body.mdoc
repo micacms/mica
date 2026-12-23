@@ -34,7 +34,7 @@ Do not open a public issue. Use GitHub private vulnerability reporting: open the
 - **Rate limits are in the process.** Each Mica counts on its own, and a restart resets the counts.
 - **A contributor can already run code.** A person who can change the website's `package.json` runs code in its build and on developers' computers. Mica adds no new way to do that.
 - **The website's templates decide whether an editor can run script.** Rich text cannot add script: Markdoc escapes HTML. A template can still do it. Do not put a script address in a field, for example for analytics: every editor could then load their own script on every page. Keep such addresses in code. When a template writes content into a `<script>` element, for example JSON-LD, replace each `<` with its JSON Unicode escape, so that a text cannot end the element.
-- **A map loads tiles from another host.** A coordinates field with a map makes the editor's browser load tiles from OpenFreeMap, or from the hosts of a style that the model names. The model comes from the repository, so only a contributor can change those hosts.
+- **A map loads tiles from another host.** A location field with a map makes the editor's browser load tiles from OpenFreeMap, or from the hosts of a style that the model names. The model comes from the repository, so only a contributor can change those hosts.
 
 ## What the repository token can reach
 
@@ -73,7 +73,7 @@ When Mica is down, your website stays up: the website does not call Mica. Mica l
 - The editor's API and the consent page for agents refuse a write from another origin. Each write of the editor but the sign-out needs a matching CSRF token. The sign-out needs none, so that it works also with an expired session. The agent endpoints `/mcp`, `/oauth/token` and `/oauth/register` take a bearer token or the OAuth flow instead, as OAuth requires.
 - On the consent page for an agent, **Allow** works only one second after the page opens, and Mica refuses a sooner one. A click that a page on another site hides behind a pop-up window cannot allow an agent.
 - Sign-in attempts are rate limited.
-- Responses carry a `Content-Security-Policy` that allows the same origin only, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`. Only when the model has a coordinates field with a map does the policy also allow the hosts of that map for images and connections, and `blob:` workers for MapLibre.
+- Responses carry a `Content-Security-Policy` that allows the same origin only, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`. Only when the model has a location field with a map does the policy also allow the hosts of that map for images and connections, and `blob:` workers for MapLibre.
 - The editor loads nothing from another origin. Its fonts are served by Mica itself. The one exception is a map, as above.
 - Mica refuses SVG files, because they can contain scripts: it does not accept them as uploads and does not show them in the editor. Mica checks the type of each upload from its bytes, and stores only the types of its table: images, PDF, GPX, KML, GeoJSON, ZIP and CSV. Media files are served in a sandbox, and files that are not images are sent as downloads.
 - The self-hosted Mica refuses to start when no admission rule is set.

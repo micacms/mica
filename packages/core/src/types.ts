@@ -22,7 +22,7 @@ export type FieldKind =
   | "relation"
   | "media"
   | "color"
-  | "coordinates"
+  | "location"
   | "tags";
 
 /**
@@ -302,8 +302,8 @@ export interface MapStyle {
   hosts?: string[];
 }
 
-export interface CoordinatesField extends BaseField {
-  kind: "coordinates";
+export interface LocationField extends BaseField {
+  kind: "location";
   /** Shows a map below the inputs, to pick the place. The editor's browser loads the style and tiles from its host. */
   map?: MapPreset | MapStyle;
 }
@@ -337,7 +337,7 @@ export type AnyField =
   | RelationField
   | MediaField
   | ColorField
-  | CoordinatesField
+  | LocationField
   | TagsField;
 
 export type FieldMap = Record<string, AnyField>;
@@ -585,11 +585,13 @@ export type PluginIssuesHook = (request: PluginIssuesRequest) => PluginIssue[] |
  * Values that are not scalars
  * ------------------------------------------------------------------ */
 
-export interface Coordinates {
-  lat: number;
-  lng: number;
-  /** The zoom of the map when the place was set, from 0 to 22. Only a field with a map stores it. */
-  zoom?: number;
+/** A place: a GeoJSON Feature (RFC 7946) with a Point. `coordinatesOf` gives its latitude and longitude by name. */
+export interface LocationValue {
+  type: "Feature";
+  /** GeoJSON has the longitude first. */
+  geometry: { type: "Point"; coordinates: [longitude: number, latitude: number] };
+  /** Free data about the place, which Mica keeps. `zoom` is the zoom of the map when the place was set, from 0 to 22. */
+  properties: { zoom?: number; [key: string]: unknown };
 }
 
 /* ------------------------------------------------------------------ *
@@ -628,7 +630,7 @@ export type FieldValue<F extends AnyField, Img = never> =
   F extends IdField ? string :
   F extends SelectField ? Multiple<F, string> :
   F extends ColorField ? string :
-  F extends CoordinatesField ? Coordinates :
+  F extends LocationField ? LocationValue :
   F extends TagsField ? string[] :
   // A file in the content repository, with its alt text.
   F extends MediaField ? Multiple<F, MediaOf<F, Img>> :
@@ -683,7 +685,7 @@ export type InferField<F extends AnyField, Img = never, Own extends boolean = fa
 // prettier-ignore
 export type Localize<T> =
   typeof LOCALIZED extends keyof T ? (T extends { readonly [LOCALIZED]?: infer V } ? V : never) :
-  T extends readonly (infer Item)[] ? Localize<Item>[] :
+  // Also a list, and the pair of numbers in a place: a mapped type keeps both.
   T extends object ? { [K in keyof T]: Localize<T[K]> } :
   T;
 

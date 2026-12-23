@@ -189,7 +189,7 @@ A path that leads above the content root MUST NOT be resolved.
 | `media({ multiple: true })` | list of media values | `[]` | |
 | `media({ alt })` | media value with `"alt"`: text or `null` | `null` | `{ "path": "media/cover.jpg", "alt": "The house from the street" }` |
 | `color()` | `#rgb`, `#rrggbb` or `#rrggbbaa` | `null` | `"#17694f"` |
-| `coordinates()` | `{ "lat": …, "lng": … }`, and `"zoom"` (0 to 22) from a field with a map, keys in this order | `null` | `{ "lat": 47.3769, "lng": 8.5417, "zoom": 15 }` |
+| `location()` | GeoJSON Feature with a Point (section 4.1) | `null` | section 4.1 |
 | `tags()` | list of strings | `[]` | `["news"]` |
 | `object()` | object of its fields | an object of empty values | section 5 |
 | `repeater()` | list of rows (section 5) | `[]` | section 5 |
@@ -200,6 +200,36 @@ A path that leads above the content root MUST NOT be resolved.
   has no file yet.
 - A writer MUST NOT store a value outside these types, lengths and ranges. A
   saved draft MAY leave a `required` field empty; Publish refuses it.
+
+### 4.1 Places
+
+A place is a GeoJSON Feature ([RFC 7946](https://www.rfc-editor.org/rfc/rfc7946))
+with a Point geometry:
+
+```json
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      8.5417,
+      47.3769
+    ]
+  },
+  "properties": {
+    "zoom": 15
+  }
+}
+```
+
+- `coordinates` has two numbers: the longitude (-180 to 180), then the
+  latitude (-90 to 90).
+- `properties` MUST be an object. It is `{}` when it has no data. `zoom`
+  (0 to 22) is the zoom of a map that shows the place. A reader MUST NOT refuse
+  another property, and a writer MUST keep it.
+- Mica drops any other key of the Feature or of its geometry, such as `id` or
+  `bbox`, on the next save.
+- A writer MUST write the keys in this order, with `zoom` first in `properties`.
 
 ## 5. Objects and repeaters
 
@@ -253,8 +283,15 @@ does not get the key.
   ],
   "accent": "#17694f",
   "place": {
-    "lat": 47.3769,
-    "lng": 8.5417
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        8.5417,
+        47.3769
+      ]
+    },
+    "properties": {}
   },
   "contact": "hello@example.com",
   "website": "https://example.com"
@@ -447,7 +484,7 @@ JSON object with:
 
 A definition keeps every field option as the model gives it, also an option
 that changes only the editor, for example `"map": "liberty"` on a
-`coordinates` field. A localized field is in its stored form: an `object` with
+`location` field. A localized field is in its stored form: an `object` with
 the option `localized` and one field for each locale, and `required` and
 `default` on the field of the default locale.
 

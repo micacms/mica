@@ -10,6 +10,7 @@
 import { singleValue, type AnyField, type FieldMap } from "@micacms/core/internal";
 
 import { humanise } from "@/composables/useField";
+import { placeOf } from "@/lib/location";
 
 /** One changed value, named and rendered for both sides. */
 export interface CompareRow {
@@ -158,11 +159,9 @@ export function displayValue(field: AnyField, value: unknown): string {
       .join(", ");
   }
 
-  if (field.kind === "coordinates") {
-    const point = asRecord(value);
-    if (point && typeof point["lat"] === "number" && typeof point["lng"] === "number") {
-      return `${point["lat"].toFixed(5)}, ${point["lng"].toFixed(5)}`;
-    }
+  if (field.kind === "location") {
+    const place = placeOf(value);
+    if (place) return `${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}`;
   }
 
   if (Array.isArray(value)) return value.length === 0 ? "Empty" : value.map(String).join(", ");

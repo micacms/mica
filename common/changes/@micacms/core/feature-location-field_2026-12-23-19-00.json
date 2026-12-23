@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Breaking: the field `coordinates()` is now `location()`, and a place is a GeoJSON Feature with a Point: `{ \"type\": \"Feature\", \"geometry\": { \"type\": \"Point\", \"coordinates\": [longitude, latitude] }, \"properties\": {} }`, with the zoom of the map in `properties`. A value of `{ lat, lng }` is refused with a message that names the shape; the script `place-to-geojson.mjs` on the page \"Change the model\" changes stored values. `coordinatesOf(value)` gives `{ latitude, longitude }`. The type `Coordinates` is now `LocationValue`. The type `Localize` keeps a pair of values as a pair.",
+      "type": "minor",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

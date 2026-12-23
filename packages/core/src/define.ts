@@ -282,9 +282,9 @@ function checkFields(fields: FieldMap, path: string, collectionNames: Set<string
       );
     }
 
-    if (field.kind === "coordinates" && field.map !== undefined) {
+    if (field.kind === "location" && field.map !== undefined) {
       const problem = mapProblem(field.map);
-      if (problem) throw new ModelError(`Coordinates field "${here}" has an invalid map: ${problem}.`);
+      if (problem) throw new ModelError(`Location field "${here}" has an invalid map: ${problem}.`);
     }
 
     if (field.kind === "select" && field.options.length === 0) {

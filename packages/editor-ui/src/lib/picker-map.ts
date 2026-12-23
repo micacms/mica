@@ -1,5 +1,5 @@
 /**
- * The map of a coordinates field: MapLibre with one pin. Only a dynamic import
+ * The map of a location field: MapLibre with one pin. Only a dynamic import
  * loads this module, so MapLibre is a separate chunk that only a form with a
  * map fetches.
  */
@@ -8,21 +8,21 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type LngLat } from "maplibre-gl";
 import workerScript from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
-import type { Coordinates } from "@micacms/core/internal";
+import type { Place } from "@/lib/location";
 
 export interface PickerMapOptions {
   container: HTMLElement;
   /** The address of the MapLibre style. */
   style: string;
-  value: Coordinates | null;
+  value: Place | null;
   locked: boolean;
-  onPick(value: Coordinates): void;
+  onPick(value: Place): void;
   /** The map cannot show: the style did not load. */
   onFail(): void;
 }
 
 export interface PickerMap {
-  show(value: Coordinates | null): void;
+  show(value: Place | null): void;
   lock(locked: boolean): void;
   remove(): void;
 }
@@ -46,19 +46,19 @@ function worker(): string {
 /** Six decimals are about 10 cm: enough for a place, and short in the file. */
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 /** The place with the map's zoom, in whole steps, as a website shows it. */
-const pointOf = (at: LngLat, zoom: number): Coordinates => {
+const pointOf = (at: LngLat, zoom: number): Place => {
   const wrapped = at.wrap();
-  return { lat: round(wrapped.lat), lng: round(wrapped.lng), zoom: Math.round(zoom) };
+  return { latitude: round(wrapped.lat), longitude: round(wrapped.lng), zoom: Math.round(zoom) };
 };
-const onEarth = (value: Coordinates | null): value is Coordinates =>
-  value !== null && Math.abs(value.lat) <= 90 && Math.abs(value.lng) <= 180;
+const onEarth = (value: Place | null): value is Place =>
+  value !== null && Math.abs(value.latitude) <= 90 && Math.abs(value.longitude) <= 180;
 
 /** Throws when the browser cannot draw the map, as without WebGL. */
 export function createPickerMap(options: PickerMapOptions): PickerMap {
   setWorkerUrl(worker());
 
   const start = onEarth(options.value)
-    ? { center: [options.value.lng, options.value.lat] as [number, number], zoom: options.value.zoom ?? PLACE_ZOOM }
+    ? { center: [options.value.longitude, options.value.latitude] as [number, number], zoom: options.value.zoom ?? PLACE_ZOOM }
     : WORLD;
   const map = new MapLibreMap({
     container: options.container,
@@ -106,16 +106,16 @@ export function createPickerMap(options: PickerMapOptions): PickerMap {
     pinned = true;
   }
 
-  function show(value: Coordinates | null): void {
+  function show(value: Place | null): void {
     if (!onEarth(value)) {
       marker.remove();
       pinned = false;
       return;
     }
-    const at: [number, number] = [value.lng, value.lat];
+    const at: [number, number] = [value.longitude, value.latitude];
     place(at);
     // A zoom typed in its input moves the map; the map's own zoom comes back rounded and moves nothing.
-    const zoomed = value.zoom !== undefined && value.zoom !== Math.round(map.getZoom());
+    const zoomed = value.zoom !== null && value.zoom !== Math.round(map.getZoom());
     if (zoomed || !map.getBounds().contains(at)) map.jumpTo({ center: at, zoom: value.zoom ?? Math.max(map.getZoom(), PLACE_ZOOM) });
   }
 

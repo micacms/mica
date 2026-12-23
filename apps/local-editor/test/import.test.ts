@@ -13,6 +13,7 @@ import {
   defineSite,
   object,
   MANIFEST_PATH,
+  location,
   media,
   relation,
   richText,
@@ -178,6 +179,30 @@ describe("mica import, edge cases", () => {
     assert.equal(a.updated, "2026-03-05T10:00:00.000Z");
     assert.deepEqual(a.seo, { title: "Meta" });
     assert.deepEqual(result.problems, []);
+  });
+
+  it("stores a place of `{ lat, lng }` as a GeoJSON Feature, and reports another shape", async () => {
+    const places = defineSite({ collections: { offices: collection({ label: "Offices", fields: { title: text(), id: id({ from: "title" }), place: location({ label: "Place" }) } }) } });
+    write(`content/${MANIFEST_PATH}`, createManifest(places, "test"));
+    const from = store({
+      offices: [
+        { id: "a", data: { title: "A", place: { lat: 47.37, lng: 8.54, zoom: 12 } } },
+        { id: "b", data: { title: "B", place: { lat: 47.37, lng: 8.54 } } },
+        { id: "c", data: { title: "C", place: "47.37, 8.54" } },
+        { id: "d", data: { title: "D", place: { properties: { name: "Hall", zoom: 9 }, geometry: { coordinates: [8.54, 47.37], type: "Point" }, type: "Feature" } } },
+      ],
+    });
+    const result = await importCollections({ root, project, store: from });
+    const placeOf = (name: string) => JSON.parse(readFileSync(path.join(root, `offices/${name}/index.json`), "utf8")).place;
+    assert.deepEqual(placeOf("a"), { type: "Feature", geometry: { type: "Point", coordinates: [8.54, 47.37] }, properties: { zoom: 12 } });
+    assert.deepEqual(placeOf("b").properties, {});
+    // The keys are in the order of the format, also when the source has another one.
+    assert.equal(
+      JSON.stringify(placeOf("d")),
+      '{"type":"Feature","geometry":{"type":"Point","coordinates":[8.54,47.37]},"properties":{"zoom":9,"name":"Hall"}}',
+    );
+    assert.equal(result.problems.length, 1);
+    assert.match(result.problems[0]!, /^offices\/c: place: Place must be a GeoJSON Feature/);
   });
 
   it("names a body that no field took", async () => {

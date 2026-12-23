@@ -15,9 +15,17 @@
     "name": "Harbor Lane Studio",
     "address": "Quay Street 12\nHL 40-100 Calvera, Serenza",
     "place": {
-      "lat": 44.409316,
-      "lng": 8.924361,
-      "zoom": 15
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.924361,
+          44.409316
+        ]
+      },
+      "properties": {
+        "zoom": 15
+      }
     }
   },
   "registrationUrl": "https://harborlane.example/register/order-to-cash-workshop",

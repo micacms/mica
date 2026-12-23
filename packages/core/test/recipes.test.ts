@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
 
-import { collection, createManifest, defineSite, MANIFEST_PATH, object, richText, serializeEntry, id, text } from "../src/index.js";
+import { collection, createManifest, defineSite, location, MANIFEST_PATH, object, richText, serializeEntry, id, text } from "../src/index.js";
 
 const RECIPES = join(import.meta.dirname, "../recipes");
 // A recipe imports the published package, so it runs on the build output; CI builds before it tests.
@@ -28,6 +28,7 @@ function content(files: Record<string, unknown>): string {
     collections: {
       people: collection({ label: "People", fields: { name: text(), id: id(), role: text() } }),
       notes: collection({ label: "Notes", fields: { title: text(), id: id(), body: richText() } }),
+      events: collection({ label: "Events", fields: { title: text(), id: id(), place: location(), venue: object({ fields: { place: location() } }) } }),
     },
   });
   const all = { [MANIFEST_PATH]: createManifest(site, "test"), ...files };
@@ -102,6 +103,22 @@ describe("the migration recipes", () => {
     const refused = spawnSync(process.execPath, [join(RECIPES, "remove-field.mjs"), root, "people", "role"], { encoding: "utf8" });
     assert.notEqual(refused.status, 0);
     assert.match(refused.stderr, /still in the model/);
+  });
+
+  it("change a place to GeoJSON, also in an object, and leave other entries as they are", { skip: UNBUILT }, () => {
+    const root = content({
+      "events/fair/index.json": { title: "Fair", place: { lat: 47.37, lng: 8.54, zoom: 12 }, venue: { place: { lat: 46.2, lng: 6.1 } } },
+      "events/online/index.json": { title: "Online", place: null },
+    });
+    run("place-to-geojson.mjs", root, "events", "place");
+    run("place-to-geojson.mjs", root, "events", "venue.place");
+    const feature = (coordinates: number[], properties: object) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
+    const changed = { title: "Fair", place: feature([8.54, 47.37], { zoom: 12 }), venue: { place: feature([6.1, 46.2], {}) } };
+    assert.deepEqual(json(root, "events/fair/index.json"), changed);
+    assert.deepEqual(json(root, "events/online/index.json"), { title: "Online", place: null });
+
+    run("place-to-geojson.mjs", root, "events", "place");
+    assert.deepEqual(json(root, "events/fair/index.json"), changed);
   });
 
   it("are on the website as they are here", () => {

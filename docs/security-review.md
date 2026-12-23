@@ -115,7 +115,7 @@ The level 2 table of V10 has two Accepted rows.
 are set (`packages/runtime/src/middleware/index.ts`). They are level 2, so they
 are not counted.
 
-A `coordinates({ map })` field makes the editor's browser load a style, tiles,
+A `location({ map })` field makes the editor's browser load a style, tiles,
 glyphs and sprites from the hosts that the model names
 ([decision record 21](adr/0021-field-rules.md)). Each host must be an `https`
 origin without a path (`mapProblem`), and `readManifest` checks it through
@@ -300,7 +300,7 @@ counts in the summary do not include them.
 | Path or option injection through the branch or the content root | Pass | `apps/self-hosted/src/config.ts` (`isBranchName`, the root check); `packages/runtime/src/workspace/tree.ts` (`inRepo`) | |
 | A second process writes to the volume | Pass | `apps/self-hosted/src/workspace/lease.ts` | A lease with a heartbeat: a second Mica waits for it to expire, then refuses to start. |
 | A rich-text image or a media value leaves the content root | Pass | `packages/core/src/rich-text.ts` (`resolveMarkdocTarget`); `packages/core/src/validation.ts`; `packages/astro/src/images.ts` | A path above the root resolves to nothing or fails validation. |
-| A pushed content model widens the editor's Content-Security-Policy | Pass | `packages/core/src/map.ts` (`mapProblem`, `mapHosts`); `packages/runtime/src/middleware/index.ts` | Only through `coordinates({ map })`, and only with `https` origins. A person who can push the model can already change the content. |
+| A pushed content model widens the editor's Content-Security-Policy | Pass | `packages/core/src/map.ts` (`mapProblem`, `mapHosts`); `packages/runtime/src/middleware/index.ts` | Only through `location({ map })`, and only with `https` origins. A person who can push the model can already change the content. |
 | A pushed content model runs code | Pass | `packages/core/src/manifest.ts` (`readManifest`) | The manifest is data. A text pattern that repeats a group with a repeat inside, such as `(a+)+`, is refused when the model loads. Overlapping alternatives, such as `(a|a)+`, are still possible. |
 
 ## Next review

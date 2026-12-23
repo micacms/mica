@@ -42,7 +42,7 @@ export const FIELDS_ATTRIBUTE = "data-mica-fields";
 
 /**
  * The part of a path that a model has: the longest one from the start. A
- * template reads `coverImage.src` or `place.lat`; the field is `coverImage`, `place`.
+ * template reads `coverImage.src` or `place.geometry`; the field is `coverImage`, `place`.
  * The numbers of rows stay: `sections.2.layout` is the field `sections.layout` in row 2.
  */
 export function modelPath(path: string, fields: ReadonlySet<string> | undefined): string | null {

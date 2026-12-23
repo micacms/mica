@@ -1,5 +1,5 @@
 /**
- * The maps of `coordinates({ map })`. The editor loads the style, and the
+ * The maps of `location({ map })`. The editor loads the style, and the
  * runtime allows its hosts in the editor's Content-Security-Policy. Mica never
  * fetches a style to find its hosts: the model names them.
  */
@@ -62,7 +62,7 @@ export function mapHosts(site: Site): string[] {
   const hosts = new Set<string>();
   const visit = (fields: FieldMap) => {
     for (const field of Object.values(fields)) {
-      if (field.kind === "coordinates" && field.map !== undefined) for (const host of resolveMap(field.map).hosts) hosts.add(host);
+      if (field.kind === "location" && field.map !== undefined) for (const host of resolveMap(field.map).hosts) hosts.add(host);
       else if (field.kind === "object" || field.kind === "repeater") visit(field.fields);
     }
   };

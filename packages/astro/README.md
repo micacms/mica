@@ -92,7 +92,7 @@ const track = await readFile(mediaFile(site, tour.data.track), "utf8");
 ## Components
 
 `@micacms/astro/components` has components without styles of their own, for
-the values of a model. `<LocationMap>` shows a `coordinates()` value on a map.
+the values of a model. `<LocationMap>` shows a `location()` value on a map.
 It needs `maplibre-gl` in the site's dependencies, and a size from the site:
 
 ```astro

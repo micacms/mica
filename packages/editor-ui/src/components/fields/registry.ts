@@ -17,7 +17,7 @@ import type { FieldKind } from "@micacms/core/internal";
 
 import BooleanField from "./BooleanField.vue";
 import ColorField from "./ColorField.vue";
-import CoordinatesField from "./CoordinatesField.vue";
+import LocationField from "./LocationField.vue";
 import TagsField from "./TagsField.vue";
 import DateField from "./DateField.vue";
 import MediaField from "./MediaField.vue";
@@ -43,6 +43,6 @@ export const fieldComponents: Record<FieldKind, Component> = {
   relation: RelationField,
   media: MediaField,
   color: ColorField,
-  coordinates: CoordinatesField,
+  location: LocationField,
   tags: TagsField,
 };

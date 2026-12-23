@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { collection, coordinates, createManifest, defineSite, ManifestError, readManifest, id, text } from "../src/index.js";
+import { collection, createManifest, defineSite, location, ManifestError, readManifest, id, text } from "../src/index.js";
 
 /** The smallest manifest that satisfies `defineSite`: every collection needs an ID. */
 const validSite = () => ({
@@ -232,7 +232,7 @@ describe("options that this build does not know", () => {
       collections: {
         pages: collection({
           label: "Pages",
-          fields: { title: text({ required: true, maxLength: 80 }), id: id({ from: "title" }), where: coordinates({ map: "liberty" }) },
+          fields: { title: text({ required: true, maxLength: 80 }), id: id({ from: "title" }), where: location({ map: "liberty" }) },
         }),
       },
     });
@@ -241,7 +241,7 @@ describe("options that this build does not know", () => {
 
   it("refuse a map that is not https, from a manifest as from the model", () => {
     const raw = validSite();
-    raw.collections.pages.fields["where"] = { kind: "coordinates", map: { style: "http://maps.example.com/style.json" } };
+    raw.collections.pages.fields["where"] = { kind: "location", map: { style: "http://maps.example.com/style.json" } };
     assert.throws(() => readManifest(raw), (error: unknown) => error instanceof ManifestError && /invalid map/.test(error.message));
   });
 

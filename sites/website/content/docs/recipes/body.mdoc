@@ -89,7 +89,7 @@ It stops the build with a clear message when the settings are not saved yet. The
 
 ## Show a place on a map
 
-A `coordinates({ map: "liberty" })` field gives editors a map to click on. On the website, `LocationMap` draws the same place. It has no styles of its own: give it a size.
+A `location({ map: "liberty" })` field gives editors a map to click on. On the website, `LocationMap` draws the same place. It has no styles of its own: give it a size.
 
 ```astro
 ---
@@ -104,6 +104,16 @@ import { LocationMap } from "@micacms/astro/components";
 ```
 
 From `src/pages/events/[id].astro` of the example. Add `maplibre-gl` to the dependencies of the website. The map loads when it comes near the screen. Until then, and without JavaScript, the element holds a link to the place on OpenStreetMap. The zoom is the one that the editor saved. `mapView()` from `@micacms/astro` gives the same view for a map that you draw yourself.
+
+To show the two numbers, or to make a link of your own, read them by name:
+
+```ts
+import { coordinatesOf } from "@micacms/core";
+
+const { latitude, longitude } = coordinatesOf(venue.place);
+```
+
+The value is GeoJSON, which has the longitude first. A map library that reads GeoJSON takes the value as it is.
 
 ## Read a file at build time
 

@@ -8,9 +8,17 @@
   "city": "Zürich",
   "country": "Switzerland",
   "location": {
-    "lat": 47.360697,
-    "lng": 8.583932,
-    "zoom": 14
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        8.583932,
+        47.360697
+      ]
+    },
+    "properties": {
+      "zoom": 14
+    }
   },
   "email": "alexander@muedespacher.ch",
   "sections": [

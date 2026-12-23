@@ -9,7 +9,8 @@ import {
   collection,
   color,
   compareEntries,
-  coordinates,
+  location,
+  type LocationValue,
   createManifest,
   date,
   defaultValues,
@@ -61,7 +62,7 @@ const inferenceFields = {
   cover: media(),
   gallery: media({ multiple: true }),
   author: relation({ collection: "team" }),
-  where: coordinates(),
+  where: location(),
   facts: repeater({ fields: { label: text({ required: true }) } }),
   seo: object({ fields: { metaTitle: text() } }),
 };
@@ -77,7 +78,7 @@ type _MultiSelect = Expect<Equal<Inferred["tags"], string[]>>;
 type _SingleRelation = Expect<Equal<Inferred["author"], string | null>>;
 type _Repeater = Expect<Equal<Inferred["facts"], Array<{ label: string }>>>;
 type _Nested = Expect<Equal<Inferred["seo"], { metaTitle: string | null }>>;
-type _Coordinates = Expect<Equal<Inferred["where"], { lat: number; lng: number; zoom?: number } | null>>;
+type _Location = Expect<Equal<Inferred["where"], LocationValue | null>>;
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 describe("toId", () => {
@@ -116,7 +117,7 @@ describe("validation", () => {
     contact: email(),
     site: url(),
     tint: color(),
-    where: coordinates(),
+    where: location(),
     handle: id(),
     gallery: media({ multiple: true }),
     rows: repeater({ fields: { label: text({ required: true }) } }),
@@ -167,11 +168,11 @@ describe("validation", () => {
       site: "ftp://example.com",
       tint: "red",
       handle: "Not A Id",
-      where: { lat: 200, lng: 0 },
+      where: { type: "Feature", geometry: { type: "Point", coordinates: [0, 200] }, properties: {} },
     });
     assert.ok(!result.ok);
     const paths = result.issues.map((issue) => issue.path).sort();
-    assert.deepEqual(paths, ["contact", "handle", "kind", "site", "tint", "where.lat", "year"]);
+    assert.deepEqual(paths, ["contact", "handle", "kind", "site", "tint", "where.geometry.coordinates.1", "year"]);
   });
 
   it("reports repeater issues with an indexed path", () => {
@@ -718,7 +719,7 @@ describe("rich-text toolbars", () => {
   });
 });
 
-describe("coordinates maps", () => {
+describe("location maps", () => {
   const siteWith = (fields: FieldMap) =>
     defineSite({ collections: { places: collection({ label: "Places", fields: { title: text(), id: id({ from: "title" }), ...fields } }) } });
 
@@ -736,11 +737,11 @@ describe("coordinates maps", () => {
   });
 
   it("collects the hosts of every map, nested fields included, and none without a map", () => {
-    assert.deepEqual(mapHosts(siteWith({ where: coordinates() })), []);
+    assert.deepEqual(mapHosts(siteWith({ where: location() })), []);
     const site = siteWith({
-      where: coordinates({ map: "liberty" }),
-      stops: repeater({ fields: { at: coordinates({ map: { style: "https://maps.example.com/style.json", hosts: ["https://tiles.example.com"] } }) } }),
-      office: object({ fields: { at: coordinates({ map: "bright" }) } }),
+      where: location({ map: "liberty" }),
+      stops: repeater({ fields: { at: location({ map: { style: "https://maps.example.com/style.json", hosts: ["https://tiles.example.com"] } }) } }),
+      office: object({ fields: { at: location({ map: "bright" }) } }),
     });
     assert.deepEqual(mapHosts(site), ["https://maps.example.com", "https://tiles.example.com", "https://tiles.openfreemap.org"]);
   });
@@ -756,7 +757,7 @@ describe("coordinates maps", () => {
     ];
     for (const map of maps) {
       assert.throws(
-        () => siteWith({ where: coordinates({ map: map as never }) }),
+        () => siteWith({ where: location({ map: map as never }) }),
         (error: unknown) => error instanceof ModelError && /invalid map/.test(error.message),
         JSON.stringify(map),
       );
