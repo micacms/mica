@@ -11,6 +11,7 @@ import { describe, it } from "node:test";
 import { z } from "zod";
 
 import {
+  block,
   collection,
   defineSite,
   media,
@@ -153,6 +154,12 @@ describe("micaCollections", () => {
       },
     });
     assert.throws(() => micaCollections(site), /collections\.notes: "title" \(option help\)/);
+
+    const withBlock = defineSite({
+      collections: { notes: collection({ label: "Notes", fields: { title: text(), id: id() } }) },
+      blocks: { quote: block({ label: "Quote", fields: { text: text({ help: "A typo for description." } as never) } }) },
+    });
+    assert.throws(() => micaCollections(withBlock), /blocks\.quote: "text" \(option help\)/);
   });
 
   it("refuses a second id field in a collection's own fields, and accepts one per language in an object", () => {

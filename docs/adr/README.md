@@ -46,6 +46,7 @@ Each record states a decision that is still true: its context, the decision and 
 - [48. A media value is one object, and Git is the built-in media provider](0048-media-values-and-providers.md)
 - [49. Blocks: one definition for the blocks field and for rich text](0049-blocks.md)
 - [50. A place is a GeoJSON Feature](0050-a-place-is-a-geojson-feature.md)
+- [51. The model holds the blocks by name, and a block holds no blocks field](0051-blocks-in-the-model.md)
 
 ## Plugins
 

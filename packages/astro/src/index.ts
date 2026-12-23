@@ -583,6 +583,7 @@ function assertKnownFields(site: Site): void {
   const unknown = [
     ...Object.entries(site.collections).map(([name, def]) => [`collections.${name}`, unknownFieldParts(def.fields)] as const),
     ...Object.entries(site.singletons).map(([name, def]) => [`singletons.${name}`, unknownFieldParts(def.fields)] as const),
+    ...Object.entries(site.blocks ?? {}).map(([name, def]) => [`blocks.${name}`, unknownFieldParts(def.fields)] as const),
   ].filter(([, parts]) => parts.length > 0);
   if (unknown.length > 0) {
     throw new Error(

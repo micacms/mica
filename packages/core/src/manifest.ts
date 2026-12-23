@@ -5,6 +5,7 @@
  * and `mica check`.
  */
 
+import { cardProblems } from "./block.js";
 import { defineSite, labelProblem } from "./define.js";
 import { COMMON_OPTIONS, FIELD_OPTIONS, isFieldKind } from "./fields.js";
 import { isMediaFileType } from "./media-types.js";
@@ -12,7 +13,7 @@ import { pageUrlProblem } from "./page-url.js";
 import { pluginProblem } from "./plugin.js";
 import { checkCompatibility, isProtocolManifest, PROTOCOL_VERSION } from "./protocol.js";
 import { RICH_TEXT_TOOLBARS } from "./rich-text.js";
-import type { Collection, FieldMap, Plugin, Singleton, Site } from "./types.js";
+import type { Block, Collection, FieldMap, Plugin, Singleton, Site } from "./types.js";
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -20,9 +21,9 @@ export class ManifestError extends Error {
 
 export interface ReadManifest {
   site: Site;
-  /** From `readOnlyParts`: the collections and singletons this build must not write, with the reason. */
+  /** From `readOnlyParts`: the collections, singletons and blocks whose values this build must not write, with the reason. */
   readOnly: Map<string, string>;
-  /** What the reader left out, and why: a part that no stored value depends on, such as a toolbar button, a list order or a plugin item. */
+  /** What the reader left out, and why: a part that no stored value depends on, such as a toolbar button, a list order, a block's card or a plugin item. */
   warnings: string[];
 }
 
@@ -49,6 +50,8 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
   const singletons = raw.singletons as Record<string, Singleton>;
   for (const [name, def] of Object.entries(collections)) assertFieldMap(def?.fields, `collections.${name}`, origin);
   for (const [name, def] of Object.entries(singletons)) assertFieldMap(def?.fields, `singletons.${name}`, origin);
+  const blocks = (raw.blocks !== null && typeof raw.blocks === "object" ? raw.blocks : {}) as Record<string, Block>;
+  for (const [name, def] of Object.entries(blocks)) assertFieldMap(def?.fields, `blocks.${name}`, origin);
 
   const warnings: string[] = [];
   // Left out, not refused: only the list order depends on it.
@@ -72,13 +75,26 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
     for (const path of knownToolbars(def.fields, [])) warnings.push(`"${name}.${path}" has toolbar features that this version of Mica does not know.`);
   }
 
+  for (const [name, def] of Object.entries(blocks)) {
+    for (const path of knownToolbars(def.fields, [])) warnings.push(`The block "${name}" has toolbar features in "${path}" that this version of Mica does not know.`);
+  }
+
   // Left out, but read-only: a newer file type changes what a field can store.
   const unknownTypes = new Map<string, string>();
-  for (const [kind, defs] of [["collections", collections], ["singletons", singletons]] as const) {
+  for (const [kind, defs] of [["collections", collections], ["singletons", singletons], ["blocks", blocks]] as const) {
     for (const [name, def] of Object.entries(defs)) {
       const found = knownAccepts(def.fields, []);
       if (found.length === 0) continue;
       unknownTypes.set(`${kind}.${name}`, `"${def.label}" uses ${found.join(", ")}, which this version of Mica does not know: a newer or an older version of Mica wrote the model. Build the site with this version's @micacms/astro, or use the version of Mica that wrote it.`);
+    }
+  }
+
+  // Left out, not refused: only the block's card in the editor depends on it.
+  for (const [name, def] of Object.entries(blocks)) {
+    for (const { option, problem, ...one } of cardProblems(def)) {
+      warnings.push(`The block "${name}" ${problem}. Mica leaves it out.`);
+      if ("item" in one) def.summaryFields = def.summaryFields!.filter((item) => item !== one.item);
+      else delete def[option];
     }
   }
 
@@ -119,6 +135,7 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
       collections,
       singletons,
       ...(references ? { references } : {}),
+      blocks,
       ...(plugins.length > 0 ? { plugins } : {}),
     });
   } catch (error) {
@@ -141,15 +158,16 @@ function assertFieldMap(fields: unknown, at: string, origin: string): void {
 }
 
 /**
- * The collections and singletons this build of Mica must not write, keyed
- * `collections.<name>` or `singletons.<name>`, with the reason for the editor.
+ * The collections, singletons and blocks whose values this build of Mica must
+ * not write, keyed `collections.<name>`, `singletons.<name>` or
+ * `blocks.<name>`, with the reason for the editor.
  * A field kind or an option from a newer @micacms/astro can change what is
  * stored, so it makes only its own collection or singleton read-only; Mica
  * still starts, and the rest stays editable.
  */
 export function readOnlyParts(site: Site): Map<string, string> {
   const parts = new Map<string, string>();
-  const add = (key: string, def: Collection | Singleton) => {
+  const add = (key: string, def: Collection | Singleton | Block) => {
     const unknown = unknownFieldParts(def.fields);
     if (unknown.length > 0) {
       parts.set(
@@ -160,6 +178,7 @@ export function readOnlyParts(site: Site): Map<string, string> {
   };
   for (const [name, def] of Object.entries(site.collections)) add(`collections.${name}`, def);
   for (const [name, def] of Object.entries(site.singletons)) add(`singletons.${name}`, def);
+  for (const [name, def] of Object.entries(site.blocks ?? {})) add(`blocks.${name}`, def);
   return parts;
 }
 

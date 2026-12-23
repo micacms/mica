@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { collection, createManifest, defineSite, MANIFEST_PATH, media, PROTOCOL_VERSION, referenceIndexPath, referenceSet, richText, serializeReferenceIndex, singleton, id, text, type Site } from "@micacms/core/internal";
+import { block, collection, createManifest, defineSite, MANIFEST_PATH, media, PROTOCOL_VERSION, referenceIndexPath, referenceSet, richText, serializeReferenceIndex, singleton, id, text, type Site } from "@micacms/core/internal";
 import { contentFiles, createApp, createLogger, createRuntimeContext, MODEL_UNREADABLE, type Env, type OwnerPolicy, type RuntimeContext } from "@micacms/runtime";
 import type { MiddlewareHandler } from "hono";
 
-import { mcpRoutes, SCOPES, type McpRoutesOptions } from "../src/index.js";
+import { describeModel, mcpRoutes, SCOPES, type McpRoutesOptions } from "../src/index.js";
 
 const ORIGIN = "http://localhost:6422";
 const VERSION = "2026-07-28";
@@ -33,6 +33,7 @@ const site = defineSite({
     settings: singleton({ label: "Website", fields: { siteName: text() } }),
   },
   references: { places: referenceSet({ label: "Places", file: "src/data/places.json" }) },
+  blocks: { quote: block({ label: "Quote", fields: { text: text() } }) },
 });
 
 interface Harness {
@@ -153,7 +154,13 @@ describe("the MCP tools", () => {
     const { value } = await h.call("describe_model");
     assert.deepEqual(Object.keys(value.collections), ["posts"]);
     assert.equal(value.collections.posts.fields.title.kind, "text");
+    assert.equal(value.blocks.quote.fields.text.kind, "text");
     assert.match(value.valueFormats.richText, /Markdoc/);
+  });
+
+  it("marks a block that this build cannot write", () => {
+    const model = describeModel(site, new Map([["blocks.quote", "A newer version wrote it."]]));
+    assert.equal((model.blocks["quote"] as { readOnly?: string }).readOnly, "A newer version wrote it.");
   });
 
   it("creates, reads and replaces an entry with its revision", async () => {

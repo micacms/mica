@@ -48,6 +48,7 @@ export {
   type TextOptions,
   type UrlOptions,
 } from "./fields.js";
+export { block } from "./block.js";
 export { collection, defineSite, ModelError, referenceSet, singleton, type SortableBy } from "./define.js";
 
 export { coordinatesOf } from "./location.js";

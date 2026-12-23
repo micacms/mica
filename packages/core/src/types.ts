@@ -419,6 +419,51 @@ export interface ReferenceSet extends ReferenceSetOptions {
   name: string;
 }
 
+/** The icon of a block's card in the editor. */
+export type BlockIcon =
+  | "audio"
+  | "button"
+  | "calendar"
+  | "chart"
+  | "code"
+  | "columns"
+  | "file"
+  | "form"
+  | "gallery"
+  | "image"
+  | "info"
+  | "link"
+  | "list"
+  | "map"
+  | "people"
+  | "person"
+  | "question"
+  | "quote"
+  | "star"
+  | "table"
+  | "text"
+  | "video";
+
+/** A named set of fields, and its card in the editor as data. The look on the website is the website's. */
+export interface BlockOptions {
+  label: string;
+  description?: string;
+  icon?: BlockIcon;
+  /** Field key whose value is the title of the card. */
+  titleField?: string;
+  /** Field keys whose values are the text below the title. */
+  summaryFields?: string[];
+  /** Field key of the card's image: a `media()` field that accepts images. */
+  thumbnailField?: string;
+  fields: FieldMap;
+}
+
+export interface Block extends BlockOptions {
+  type: "block";
+  /** Injected by `defineSite` from the key in the `blocks` map. */
+  name: string;
+}
+
 export interface SiteOptions {
   /**
    * Where this site's content lives, relative to the Astro project root.
@@ -447,6 +492,8 @@ export interface SiteOptions {
   collections: Record<string, Collection>;
   singletons?: Record<string, Singleton>;
   references?: Record<string, ReferenceSet>;
+  /** The blocks of the site, by name. A field names a block by its key here. */
+  blocks?: Record<string, Block>;
   /**
    * The plugins of the site, each from its package's model entry point.
    * @beta Experimental: outside the semver surface (decision record 47).
@@ -478,6 +525,8 @@ export interface Site<
   singletons: S;
   /** The reference sets, when the model has any. */
   references?: Record<string, ReferenceSet>;
+  /** The blocks, when the model has any. */
+  blocks?: Record<string, Block>;
   /**
    * See `SiteOptions.plugins`. Only when the model names a plugin.
    * @beta

@@ -72,6 +72,13 @@ On a page, `related("places", tour.data.summit)` reads the item. Use a reference
 set when nobody edits the data in Mica, or when it is larger than the editor's
 lists are for.
 
+Blocks: named sets of fields for the parts of a page. `defineSite({ blocks: {
+quote: block({ label: "Quote", icon: "quote", titleField: "text", fields: {
+text: textarea(), source: text() } }) } })`. `icon`, `titleField`,
+`summaryFields` (a list of field keys) and `thumbnailField` (a media field that
+accepts images) describe the block's card in the editor. No field can use a block
+yet: do not add blocks to a model. For a list of parts, use a `repeater()`.
+
 Options of every field: `label`, `description`, `required`, `listed` (a column
 in the entry list; `"optional"` offers a column that each editor can add), `readonly`, `hidden`, `group`, `width` (`"full"`, `"half"`,
 `"third"`), `localized` (a value for each locale; see "Localization (i18n)").

@@ -9,6 +9,7 @@
 
 import type {
   AnyField,
+  Block,
   Collection,
   CollectionOptions,
   FieldMap,
@@ -19,6 +20,7 @@ import type {
   Site,
   SiteOptions,
 } from "./types.js";
+import { cardProblems, MARKDOC_TAGS } from "./block.js";
 import { MEDIA_DIR } from "./layout.js";
 import { expandLocalized, isLocalizedObject, localesProblem, singleValue, siteLocales } from "./locale.js";
 import { mapProblem } from "./map.js";
@@ -96,6 +98,12 @@ export function defineSite<
     site.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]));
   }
 
+  if (options.blocks && Object.keys(options.blocks).length > 0) {
+    site.blocks = Object.fromEntries(
+      Object.entries(options.blocks).map(([name, def]): [string, Block] => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }]),
+    );
+  }
+
   if (options.plugins && options.plugins.length > 0) site.plugins = options.plugins.map((plugin) => ({ ...plugin }));
 
   assertValidSite(site);
@@ -146,6 +154,16 @@ function assertValidSite(site: Site): void {
     }
     if (typeof def.label !== "string" || def.label === "") throw new ModelError(`Reference set "${name}" needs a label.`);
     if (typeof def.file !== "string" || def.file === "") throw new ModelError(`Reference set "${name}" needs a file.`);
+  }
+
+  // Blocks have names of their own: a block is not a folder, and no relation points to it.
+  for (const [name, def] of Object.entries(site.blocks ?? {})) {
+    if (!NAME_PATTERN.test(name)) throw new ModelError(`Block name "${name}" must be lowerCamelCase and start with a letter.`);
+    if (MARKDOC_TAGS.includes(name)) throw new ModelError(`Block name "${name}" is reserved: Markdoc has a tag with this name.`);
+    if (typeof def.label !== "string" || def.label === "") throw new ModelError(`Block "${name}" needs a label.`);
+    checkFields(def.fields, `blocks.${name}`, relationTargets);
+    const [card] = cardProblems(def);
+    if (card) throw new ModelError(`Block "${name}" ${card.problem}.`);
   }
 
   // Each name is a folder: on macOS and Windows, two names that differ only in case are one folder.

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { collection, createManifest, defineSite, location, ManifestError, readManifest, id, text } from "../src/index.js";
+import { block, collection, createManifest, defineSite, location, ManifestError, readManifest, id, text } from "../src/index.js";
 
 /** The smallest manifest that satisfies `defineSite`: every collection needs an ID. */
 const validSite = () => ({
@@ -255,11 +255,11 @@ describe("options that this build does not know", () => {
 
 describe("what a newer model adds", () => {
   it("ignores a top-level key that this build does not know", () => {
-    const raw = { ...validSite(), blocks: { cta: { label: "Call to action" } } };
+    const raw = { ...validSite(), workflows: { review: { label: "Review" } } };
     const read = readManifest(raw);
     assert.equal(read.readOnly.size, 0);
     assert.deepEqual(read.warnings, []);
-    assert.equal("blocks" in read.site, false);
+    assert.equal("workflows" in read.site, false);
   });
 
   // No plugin is loaded here: a plugin only advises, so nothing is locked for it.
@@ -307,5 +307,62 @@ describe("what a newer model adds", () => {
     const plugins = [{ name: "spellcheck", package: "@acme/mica-spellcheck", options: { languages: ["en", "de"] } }];
     const manifest = createManifest(defineSite({ collections: { pages }, plugins }), "test");
     assert.deepEqual(readManifest(JSON.parse(JSON.stringify(manifest))).site.plugins, plugins);
+  });
+});
+
+describe("blocks in the manifest", () => {
+  const cta = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = {}) => ({
+    ...validSite(),
+    blocks: { cta: { type: "block", name: "cta", label: "Call to action", fields: { title: { kind: "text" }, ...fields }, ...more } },
+  });
+
+  it("come back from JSON as the model has them, and are absent without a block", () => {
+    const pages = collection({ label: "Pages", fields: { title: text(), id: id({ from: "title" }) } });
+    const site = defineSite({
+      locales: ["en", "de"],
+      collections: { pages },
+      blocks: { quote: block({ label: "Quote", icon: "quote", titleField: "text", fields: { text: text({ localized: true }) } }) },
+    });
+    const read = readManifest(JSON.parse(JSON.stringify(createManifest(site, "test"))));
+    assert.deepEqual(read.site, site);
+    assert.equal(read.readOnly.size, 0);
+    assert.deepEqual(read.warnings, []);
+    assert.equal("blocks" in createManifest(defineSite({ collections: { pages } }), "test"), false);
+  });
+
+  it("lose only the parts of the card that this build does not know, with a warning", () => {
+    const read = readManifest(
+      cta({ icon: "rocket", titleField: "route", summaryFields: ["title", 7], thumbnailField: "title" }, { route: { kind: "gpx-route" } }),
+    );
+    const { fields: _fields, ...rest } = read.site.blocks!["cta"]!;
+    assert.deepEqual(rest, { type: "block", name: "cta", label: "Call to action", summaryFields: ["title"] });
+    assert.equal(read.warnings.length, 4);
+    assert.match(read.warnings[0]!, /^The block "cta" has the unknown icon "rocket"\. .*Mica leaves it out\.$/);
+  });
+
+  it("are read-only with a field kind, an option or a file type that this build does not know", () => {
+    const read = readManifest(cta({}, { route: { kind: "gpx-route" }, cover: { kind: "media", crop: "square" } }));
+    assert.deepEqual([...read.readOnly.keys()], ["blocks.cta"]);
+    assert.match(read.readOnly.get("blocks.cta")!, /"route" \(gpx-route\), "cover" \(option crop\)/);
+    assert.match(readManifest(cta({}, { track: { kind: "media", accept: ["gpx", "fit"] } })).readOnly.get("blocks.cta")!, /file type fit/);
+  });
+
+  it("name the block in the warning about a toolbar", () => {
+    const { warnings } = readManifest(cta({}, { body: { kind: "richText", toolbar: ["bold", "video"] } }));
+    assert.deepEqual(warnings, ['The block "cta" has toolbar features in "body" that this version of Mica does not know.']);
+  });
+
+  // `loadSchema` keeps the last good model only for a ManifestError.
+  it("are refused with a ManifestError when a field of the card is malformed", () => {
+    for (const accept of [null, 7, {}]) {
+      const raw = cta({ thumbnailField: "cover" }, { cover: { kind: "media", accept } });
+      assert.throws(() => readManifest(raw), (error: unknown) => error instanceof ManifestError && /unknown accept/.test(error.message));
+    }
+    const odd = { toString: null };
+    assert.equal(readManifest(cta({ icon: odd, titleField: odd, summaryFields: [odd], thumbnailField: odd })).warnings.length, 4);
+  });
+
+  it("are refused without fields, as a collection is", () => {
+    assert.throws(() => readManifest(cta({ fields: undefined })), (error: unknown) => error instanceof ManifestError && /"blocks\.cta" has no `fields`/.test(error.message));
   });
 });
