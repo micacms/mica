@@ -11,6 +11,8 @@ import { z } from "zod";
 import { entryMatches, entrySummaries } from "../lib/entry-list.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { editorOf, type Env } from "../http.js";
+import { adviceOn } from "../services/advice.js";
+import type { RuntimeContext } from "../context.js";
 import type { EntryDetail, EntrySummary, SingletonDetail } from "./responses.js";
 
 const saveSchema = z.object({
@@ -46,6 +48,13 @@ async function jsonBody(c: { req: { json(): Promise<unknown> } }): Promise<unkno
     throw badRequest("The request body must be valid JSON.");
   });
 }
+
+const adviceDeps = ({ site, services, logger }: RuntimeContext) => ({
+  plugins: site.plugins,
+  named: site.model.plugins ?? [],
+  entries: async (collection: string) => (await services.content.listReadable(collection)).entries.map(({ id, data }) => ({ id, data })),
+  logger,
+});
 
 export function adminContentRoutes(): Hono<Env> {
   const app = new Hono<Env>();
@@ -160,6 +169,25 @@ export function adminContentRoutes(): Hono<Env> {
     const references = await content.findReferences(c.req.param("collection"), c.req.param("id"));
 
     return c.json({ references });
+  });
+
+  /** The advice of the plugins about the saved entry. It never stops a save or Publish. */
+  app.get("/collections/:collection/entries/:id/advice", async (c) => {
+    const ctx = c.get("ctx");
+    const { content } = ctx.services;
+    const collection = c.req.param("collection");
+    const entry = await content.get(collection, c.req.param("id"));
+    if (!entry) throw notFound("This entry no longer exists.");
+    const { fields } = content.requireCollection(collection);
+    return c.json(await adviceOn(adviceDeps(ctx), { kind: "entry", collection, id: entry.id }, fields, entry.data));
+  });
+
+  app.get("/singletons/:name/advice", async (c) => {
+    const ctx = c.get("ctx");
+    const { content } = ctx.services;
+    const name = c.req.param("name");
+    const { fields } = content.requireSingleton(name);
+    return c.json(await adviceOn(adviceDeps(ctx), { kind: "singleton", name }, fields, await content.getSingleton(name)));
   });
 
   app.get("/singletons/:name", async (c) => {

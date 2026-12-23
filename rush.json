@@ -70,6 +70,15 @@
       "tags": ["packages"]
     },
 
+    // ----------------------------------------------------------- plugins
+    // Published at the lockstep version. No app depends on one: a site installs it (ADR 47).
+    {
+      "packageName": "@micacms/plugin-spellcheck",
+      "projectFolder": "packages/plugins/spellcheck",
+      "versionPolicyName": "mica",
+      "tags": ["packages"]
+    },
+
     // -------------------------------------------------------------- apps
     {
       "packageName": "@micacms/editor",

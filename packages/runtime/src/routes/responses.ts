@@ -86,6 +86,8 @@ export interface Schema {
   collections: SchemaCollection[];
   singletons: SchemaSingleton[];
   references: SchemaReferenceSet[];
+  /** Whether a plugin gives advice about a saved document: without one, the editor does not ask for it. */
+  advice: boolean;
   /** The model's revision; the pending changes name the one the server uses now. */
   revision: string | null;
 }

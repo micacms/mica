@@ -5,11 +5,11 @@ import type { Plugin } from "./types.js";
 const NAME = /^[a-z][a-z0-9-]*$/;
 // The rules of npm for a new package name: lower case, and an optional scope.
 const PACKAGE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
-const ITEM_KEYS = new Set(["name", "package", "options"]);
+const ITEM_KEYS = new Set(["name", "package", "options", "collections"]);
 
 /** Why `value` is not a plugin item, or `null`. */
 export function pluginProblem(value: unknown): string | null {
-  if (!isPlainObject(value)) return "must be an object: { name, package, options }";
+  if (!isPlainObject(value)) return "must be an object: { name, package, options, collections }";
   const unknown = Object.keys(value).filter((key) => !ITEM_KEYS.has(key));
   if (unknown.length > 0) return `has keys that a plugin item does not have: ${unknown.join(", ")}`;
   if (typeof value["name"] !== "string" || !NAME.test(value["name"])) {
@@ -21,17 +21,23 @@ export function pluginProblem(value: unknown): string | null {
   if (value["options"] !== undefined && !(isPlainObject(value["options"]) && isJsonData(value["options"]))) {
     return "has `options` that are not a JSON object";
   }
+  const { collections } = value;
+  if (collections !== undefined && !(Array.isArray(collections) && collections.every((name) => typeof name === "string" && name !== ""))) {
+    return "has `collections` that are not a list of collection names";
+  }
   return null;
 }
 
-/** Why the list is not valid, or `null`: each item is valid, and no two have the same name. */
-export function pluginsProblem(plugins: unknown): string | null {
+/** Why the list is not valid, or `null`: each item is valid, its collections are in the model, and no two items have the same name. */
+export function pluginsProblem(plugins: unknown, collections: readonly string[]): string | null {
   if (!Array.isArray(plugins)) return "`plugins` must be a list";
   const names = new Set<string>();
   for (const [index, item] of plugins.entries()) {
     const problem = pluginProblem(item);
     if (problem) return `the plugin at position ${index + 1} ${problem}`;
     const { name } = item as Plugin;
+    const missing = (item as Plugin).collections?.find((collection) => !collections.includes(collection));
+    if (missing !== undefined) return `the plugin "${name}" reads the collection "${missing}", which the site does not have`;
     if (names.has(name)) return `two plugins have the name "${name}"`;
     names.add(name);
   }

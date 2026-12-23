@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Experimental: the types of the `issues` hook of a plugin (`PluginIssuesHook`): it gets the texts of a saved document and returns advice about them.",
+      "type": "minor",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

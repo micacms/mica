@@ -1,0 +1,69 @@
+{
+  "name": "@micacms/plugin-spellcheck",
+  "version": "0.16.4",
+  "type": "module",
+  "description": "A spell check for the Mica editor: it marks the words that no dictionary has, and never stops a save or Publish.",
+  "license": "MIT",
+  "homepage": "https://mica.build",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/micacms/mica.git",
+    "directory": "packages/plugins/spellcheck"
+  },
+  "bugs": "https://github.com/micacms/mica/issues",
+  "author": "Alexander Müdespacher",
+  "keywords": [
+    "mica",
+    "cms",
+    "mica-plugin",
+    "spellcheck",
+    "cspell"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --test --import tsx test/*.test.ts"
+  },
+  "dependencies": {
+    "@cspell/dict-en-common-misspellings": "^2.2.10",
+    "@cspell/dict-en_us": "^4.4.46",
+    "cspell-lib": "^10.7.0"
+  },
+  "peerDependencies": {
+    "@micacms/core": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@micacms/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@micacms/core": "workspace:*",
+    "@cspell/dict-de-de": "^4.1.5",
+    "@types/node": "^22.20.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

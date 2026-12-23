@@ -26,16 +26,14 @@ import RelationField from "./RelationField.vue";
 import SelectField from "./SelectField.vue";
 import IdField from "./IdField.vue";
 import TextField from "./TextField.vue";
-import TextareaField from "./TextareaField.vue";
 
 export const fieldComponents: Record<FieldKind, Component> = {
   text: TextField,
-  textarea: TextareaField,
+  textarea: TextField,
   richText: defineAsyncComponent(() => import("./RichTextField.vue")),
   number: NumberField,
   boolean: BooleanField,
   date: DateField,
-  // Same control as text, distinguished by input type.
   email: TextField,
   url: TextField,
   id: IdField,

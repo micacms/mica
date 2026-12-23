@@ -64,6 +64,14 @@ describe("the plugin loader", () => {
     assert.doesNotMatch(JSON.stringify(loaded.statuses), /secret value/);
   });
 
+  it("refuses a plugin that provides issues without the function", async () => {
+    const dir = tempDir();
+    writePackage(dir, sample.package, { server: `export const declaration = ${JSON.stringify(DECLARATION)};` });
+    const loaded = await createPluginLoader({ source: folder(dir), env })([sample]);
+    assert.equal(loaded.statuses[0]!.state, "failed");
+    assert.match(loaded.statuses[0]!.problem!, /has no `issues` function/);
+  });
+
   it("does not load a plugin that MICA_PLUGINS does not permit", async () => {
     const dir = tempDir();
     writePackage(dir, sample.package, { server: "throw new Error('must not run');" });

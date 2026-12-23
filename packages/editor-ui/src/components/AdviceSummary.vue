@@ -1,0 +1,42 @@
+<script setup lang="ts">
+/** The advice of a form in one line above it, with a way to each field that has some. Not an alert: nothing is wrong. */
+
+import { computed, ref } from "vue";
+
+import type { FieldMap } from "@micacms/core/internal";
+
+import type { FormAdvice } from "@/composables/useAdvice";
+import { toCheck } from "@/lib/advice";
+import { placeLabel } from "@/lib/field-labels";
+import { focusField, formRootOf } from "@/lib/focus";
+
+const props = defineProps<{ advice: FormAdvice; fields: FieldMap }>();
+
+const root = ref<HTMLElement | null>(null);
+const count = computed(() => props.advice.items.value.length);
+const failed = computed(() => props.advice.failed.value);
+const places = computed(() => {
+  const counts = new Map<string, number>();
+  for (const { path } of props.advice.items.value) counts.set(path, (counts.get(path) ?? 0) + 1);
+  return [...counts].map(([path, number]) => ({ path, number, label: placeLabel(props.fields, path) }));
+});
+</script>
+
+<template>
+  <div v-if="count || failed.length" ref="root" class="mb-5 rounded-md bg-info-soft p-4 text-xs text-ink">
+    <template v-if="count">
+      <p class="text-sm font-medium">{{ toCheck(count) }}</p>
+      <p class="mt-1 text-muted">You can publish without a change here.</p>
+      <ul class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+        <li v-for="place in places" :key="place.path">
+          <button type="button" class="underline underline-offset-2 hover:no-underline" @click="focusField(place.path, formRootOf(root))">
+            {{ place.label }}</button
+          >&nbsp;({{ place.number }})
+        </li>
+      </ul>
+    </template>
+    <p v-if="failed.length" :class="['text-muted', count && 'mt-1.5']">
+      The text was not checked by {{ failed.join(", ") }}. The next save tries again. If this stays, tell the person who runs Mica.
+    </p>
+  </div>
+</template>

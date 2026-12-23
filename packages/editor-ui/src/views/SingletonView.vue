@@ -11,6 +11,7 @@ import { computed, onMounted, provide, ref } from "vue";
 import { withEmptyValues } from "@micacms/core/internal";
 
 import { api, type SingletonDetail } from "@/api";
+import AdviceSummary from "@/components/AdviceSummary.vue";
 import DocumentStatus from "@/components/DocumentStatus.vue";
 import FieldList from "@/components/fields/FieldList.vue";
 import IssueSummary from "@/components/IssueSummary.vue";
@@ -24,6 +25,7 @@ import ReadOnlyNotice from "@/components/ReadOnlyNotice.vue";
 import SaveConflict from "@/components/SaveConflict.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import { useDocumentEditor } from "@/composables/useDocumentEditor";
+import { provideAdvice } from "@/composables/useAdvice";
 import { provideFormLocale } from "@/composables/useFormLocale";
 import { addressOf, hasLocalizedFields } from "@/lib/locales";
 import { usePreview } from "@/composables/usePreview";
@@ -80,6 +82,7 @@ const doc = useDocumentEditor<SingletonDetail, { revision: string }>({
 });
 const { values, loading, loadError, saving, busy, issues, failed, kept, pending, state } = doc;
 const { state: conflict, theirs } = doc.conflict;
+const advice = provideAdvice(() => ({ kind: "singleton", name: props.name }), doc.revision);
 
 /**
  * These settings were changed on the website while they have a draft here:
@@ -152,6 +155,7 @@ defineExpose({ atRisk: doc.atRisk });
 
         <KeptChangesNotice v-if="kept.offered.value" :at="kept.offered.value.at" @restore="kept.restore()" @forget="kept.forget()" />
         <IssueSummary :issues="issues" />
+        <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" />
 
         <form ref="formElement" novalidate @reveal-field="revealLocale" @submit.prevent="doc.autosave()" @focusout="doc.onLeave">
           <FieldList

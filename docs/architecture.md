@@ -55,14 +55,16 @@ work.
 | `@micacms/mcp`            | The tools for agents over MCP, on the runtime's services: stdio and `/mcp`, without a gate of its own |
 | `@micacms/editor-ui`      | The Vue admin SPA; not published: `@micacms/editor` and the image ship its build |
 | `@micacms/auth-oidc`      | The server-only OIDC gate: sign-in, cookie sessions, admission, and the OAuth server for agents; not published, part of the image |
+| `@micacms/plugin-spellcheck` | The spell check plugin with cspell: a site installs it, and no app depends on it |
 | `@micacms/editor`         | `apps/local-editor` — the `npx` composition: loopback, no auth, no database           |
 | `@micacms/self-hosted`    | `apps/self-hosted` — the Docker composition: runtime + UI behind OIDC, on its own clone |
 | `@micacms/preview`        | `apps/preview` — the live preview's image: the website's `astro dev` from Mica's clone |
 | `examples/company-site` | A complete Astro site that uses every field kind: an example to read, not a dependency |
 | `examples/starter`      | The minimal starter for `npm create astro -- --template micacms/mica/examples/starter` |
 
-Five packages are published: `@micacms/core`, `@micacms/astro`, `@micacms/editor`,
-`@micacms/runtime` and `@micacms/mcp`. Semver covers the first three, and the
+Six packages are published: `@micacms/core`, `@micacms/astro`, `@micacms/editor`,
+`@micacms/runtime`, `@micacms/mcp` and `@micacms/plugin-spellcheck`, which is
+experimental as the plugin contract is. Semver covers the first three, and the
 names and inputs of the MCP tools; `@micacms/runtime` and `@micacms/mcp` are
 published because `@micacms/editor` depends on them, and are internal.
 
@@ -353,6 +355,22 @@ composing app puts its gate in front of `/mcp`, as it does in front of
 a consent page allows one agent, and Mica issues sealed tokens. It stores none
 of them, as it stores no session. The reasons are in
 [decision record 29](adr/0029-mica-is-the-authorization-server-for-mcp.md).
+
+### Plugins advise, and Mica acts
+
+A plugin ([47](adr/0047-plugins.md)) is a package that the model names. Its
+`./server` entry point has the hooks. The first hook is `issues`: after each
+save, Mica gives it the texts of the saved document and the entries of the
+collections that the model gives to the plugin. In rich text, spaces replace the
+marks, the addresses and the code, so a position in the text is a position in
+the stored value. The hook returns advice with a place, a message, and
+optionally other words or an entry to add.
+
+Advice has its own route and its own type, apart from the validation issues, so
+it cannot stop a save or Publish. The editor finds the words again by their
+text, because the form can be newer than the save. An editor who ignores advice
+ignores it in that browser: Mica stores nothing. A hook has 10 seconds, but code
+that never gives the thread back stops the whole process.
 
 ### The local editor has no authentication, no user, and no database
 

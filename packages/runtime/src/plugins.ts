@@ -127,6 +127,9 @@ async function load(plugin: Plugin, source: PluginSource, env: NodeJS.ProcessEnv
   const declaration = server["declaration"];
   const problem = declarationProblem(declaration, plugin.name);
   if (problem) return failed(`The declaration of ${plugin.package} ${problem}.`);
+  if ((declaration as PluginDeclaration).provides.includes("issues") && typeof server["issues"] !== "function") {
+    return failed(`The declaration of ${plugin.package} provides "issues", but its server entry point has no \`issues\` function.`);
+  }
   const { hosts, provides } = declaration as PluginDeclaration;
   const variables = (declaration as PluginDeclaration).env.map((name) => ({ name, set: (env[name] ?? "") !== "" }));
   const status: PluginStatus = { name: plugin.name, package: plugin.package, state: "loaded", version, hosts, env: variables, provides, problem: null };
