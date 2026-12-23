@@ -94,7 +94,7 @@ export const site = defineSite({
 `plugins` of `defineSite()` names the plugins of the site. Each item is plain data, which the model entry point of the plugin's package returns:
 
 ```ts
-import spellcheck from "mica-plugin-spellcheck";
+import spellcheck from "@micacms/plugin-spellcheck";
 
 export const site = defineSite({
   plugins: [spellcheck({ dictionary: "glossary" })],
@@ -102,6 +102,6 @@ export const site = defineSite({
 });
 ```
 
-An item has `name` (lower-case letters, digits and `-`, starting with a letter, unique in the model), `package` (the npm package) and `options` (JSON data, never a secret). The manifest carries the list. Mica does not run `src/mica.ts`.
+An item has `name` (lower-case letters, digits and `-`, starting with a letter, unique in the model), `package` (the npm package), `options` (JSON data, never a secret) and `collections` (the collections whose entries the plugin reads). The manifest carries the list. Mica does not run `src/mica.ts`.
 
 Plugins are experimental: the contract can change in a minor version. The local editor loads a plugin from the packages of the project. The self-hosted image loads it only when the operator installs and permits it. See [Plugins](/docs/plugins/). A plugin that Mica has not loaded makes only the parts that need it read-only: a field kind of the plugin makes its collection or singleton read-only.

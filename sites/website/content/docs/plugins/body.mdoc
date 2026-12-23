@@ -19,7 +19,7 @@ The image of Mica has no package manager. Build an image of your own that adds t
 ```dockerfile
 FROM node:24-alpine AS plugins
 WORKDIR /opt/mica/plugins
-RUN npm install --omit=dev --ignore-scripts mica-plugin-spellcheck@1.2.0
+RUN npm install --omit=dev --ignore-scripts @micacms/plugin-spellcheck@<version> @cspell/dict-de-de@4.1.5
 # Mica does not load native modules.
 RUN if find node_modules -name '*.node' | grep .; then exit 1; fi
 
@@ -35,11 +35,10 @@ COPY --from=plugins /opt/mica/plugins /opt/mica/plugins
 In `compose.yml`, use your image for the `mica` service. Then permit the packages, and set the variables that each plugin needs, in `.env`:
 
 ```env
-MICA_PLUGINS=mica-plugin-spellcheck
-SPELLCHECK_API_KEY=...
+MICA_PLUGINS=@micacms/plugin-spellcheck
 ```
 
-`MICA_PLUGINS` is a comma-separated list of package names, such as `mica-plugin-spellcheck,@acme/mica-media`.
+`MICA_PLUGINS` is a comma-separated list of package names, such as `@micacms/plugin-spellcheck,@acme/mica-media`.
 
 ## The checks at the start
 
@@ -66,6 +65,68 @@ The hosts and the variables are what the plugin declares. Mica shows them, and d
 
 The page never shows the value of a variable.
 
+## The spell check
+
+`@micacms/plugin-spellcheck` marks the words that no dictionary has. Install it in the project, with the dictionary package of each language but English, and name it in the model:
+
+```ts
+import spellcheck from "@micacms/plugin-spellcheck";
+
+export const site = defineSite({
+  plugins: [spellcheck({ language: "de", languages: { de: "@cspell/dict-de-de" }, dictionary: "glossary" })],
+  collections: {
+    glossary: collection({
+      label: "Dictionary",
+      labelSingular: "Word",
+      fields: { word: text({ required: true }), id: id({ from: "word" }) },
+    }),
+    // …
+  },
+});
+```
+
+- `language` is the language of the texts that are not in a localized field. Default: `en`.
+- `languages` gives the dictionary package of each language but English. A text in another language is not checked.
+- `dictionary` is the collection with the words of the site. Without it, an editor cannot add a word.
+
+The check reads the text, textarea and rich text fields. It leaves out code, web addresses, email addresses and words of fewer than 4 letters. A dictionary takes about 150 MB of memory for each language, from the first text in that language. The dictionary packages have their own licenses: the German one is LGPL-3.0, for example.
+
+## What an editor sees
+
+After each save, the editor underlines the words that a plugin gives advice about. A click on a word shows the advice there. The line below the field, such as **2 things to check**, opens the same advice for the keyboard. An editor can:
+
+- select one of the proposed words, which replaces the word in the text;
+- select **Add to the dictionary**, which saves the word as a draft in the dictionary collection;
+- select **Ignore**, which hides the advice in that browser only.
+
+The Publish page shows how many things to check a change has, for the first 25 changes. Advice never stops a save or Publish. If a plugin gives no answer, the editor says so, and the log has the reason.
+
 ## Write a plugin
 
-A plugin package has two entry points: the main entry point for the content model, which returns the plugin item, and `./server` for Mica, with the hooks and the `declaration` export. The hook types are not ready yet.
+A plugin package has two entry points: the main entry point for the content model, which returns the plugin item, and `./server` for Mica, with the hooks and the `declaration` export. The types are in `@micacms/core`.
+
+The hook `issues` gives advice about a saved document:
+
+```js
+// server.js
+export const declaration = { name: "no-shouting", hosts: [], env: [], provides: ["issues"] };
+
+/** @type {import("@micacms/core").PluginIssuesHook} */
+export function issues({ texts }) {
+  return texts.flatMap(({ path, text }) =>
+    [...text.matchAll(/!{2,}/g)].map((match) => ({
+      path,
+      range: { start: match.index, end: match.index + match[0].length },
+      message: "One exclamation mark is enough.",
+      suggestions: ["!"],
+    })),
+  );
+}
+```
+
+- `texts` has each text of the document with its path, and its `locale` in a localized field. In a rich text, spaces replace the marks, the addresses and the code.
+- `data` has all values of the document, `options` the options in the model, and `collections` the entries of each collection that the plugin item names in `collections`.
+- `add` in an item proposes an entry for one of these collections: `{ label, collection, data }`. Mica saves it as a draft when an editor selects the button.
+- A hook has 10 seconds. After an error or a wrong answer, Mica shows no advice of that plugin.
+
+The other hook types are not ready yet.

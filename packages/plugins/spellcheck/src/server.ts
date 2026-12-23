@@ -1,0 +1,105 @@
+/**
+ * The server entry point: the `issues` hook with cspell. It calls no host and
+ * reads no variable. Each language has its own settings, and a dictionary loads
+ * at the first text in its language: one takes about 150 MB of memory.
+ */
+
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+
+import type { PluginDeclaration, PluginIssue, PluginIssuesHook, PluginIssuesRequest } from "@micacms/core";
+import { spellCheckDocument, type CSpellUserSettings } from "cspell-lib";
+
+export const declaration: PluginDeclaration = { name: "spellcheck", hosts: [], env: [], provides: ["issues"] };
+
+const ENGLISH = "@cspell/dict-en_us";
+/** Common mistakes with their correction, so that "grat" gives "great" before "ghat". */
+const ENGLISH_MISTAKES = { package: "@cspell/dict-en-common-misspellings", dictionary: "en-common-misspellings" };
+/** An address is not a word: cspell knows these patterns only with its default settings, which have many more dictionaries. */
+const NOT_WORDS = ["/\\b(?:https?|mailto|tel):\\S+/g", "/\\bwww\\.\\S+/g", "/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g", "/\\b[\\w-]+(?:\\.[\\w-]+)*\\.[a-z]{2,}\\b/g"];
+
+interface Options {
+  language: string;
+  languages: Record<string, string>;
+  dictionary?: string;
+}
+
+export const issues: PluginIssuesHook = async (request) => {
+  const options = request.options as unknown as Options;
+  const words = siteWords(request, options.dictionary);
+  const found: PluginIssue[] = [];
+  for (const { path, text, locale = options.language } of request.texts) {
+    const dictionary = dictionaryOf(locale, options.languages);
+    if (!dictionary) continue;
+    const result = await spellCheckDocument(
+      { uri: "mem:///text.txt", text, languageId: "plaintext", locale },
+      { generateSuggestions: true, numSuggestions: 3, noConfigSearch: true },
+      { ...(await settingsOf(dictionary)), language: locale, words },
+    );
+    const problem = result.errors?.[0];
+    if (problem) throw problem;
+    for (const issue of result.issues) {
+      found.push({
+        path,
+        range: { start: issue.offset, end: issue.offset + issue.text.length },
+        message: "This word is not in the dictionary.",
+        suggestions: issue.suggestions ?? [],
+        ...(options.dictionary ? { add: { label: "Add to the dictionary", collection: options.dictionary, data: { word: issue.text } } } : {}),
+      });
+    }
+  }
+  return found;
+};
+
+/** The words that the site's editors added. An entry can hold a name of two words: each one counts. */
+function siteWords({ collections }: PluginIssuesRequest, dictionary: string | undefined): string[] {
+  const entries = dictionary ? (collections[dictionary] ?? []) : [];
+  return entries.flatMap(({ data }) => (typeof data["word"] === "string" ? data["word"].split(/\s+/).filter(Boolean) : []));
+}
+
+/** The dictionary package of a language: its own, else that of the language without a region. Null: the text is not checked. */
+function dictionaryOf(locale: string, languages: Record<string, string>): string | null {
+  const packages = new Map(Object.entries(languages).map(([key, name]) => [key.toLowerCase(), name]));
+  const key = locale.toLowerCase();
+  const base = key.split("-")[0]!;
+  return packages.get(key) ?? packages.get(base) ?? (base === "en" ? ENGLISH : null);
+}
+
+const loaded = new Map<string, Promise<CSpellUserSettings>>();
+
+function settingsOf(dictionary: string): Promise<CSpellUserSettings> {
+  let settings = loaded.get(dictionary);
+  if (!settings) {
+    settings = readSettings(dictionary);
+    loaded.set(dictionary, settings);
+    // A package that is installed later must not need a restart.
+    settings.catch(() => loaded.delete(dictionary));
+  }
+  return settings;
+}
+
+async function readSettings(dictionary: string): Promise<CSpellUserSettings> {
+  const file = resolveSettings(dictionary);
+  const { dictionaryDefinitions = [] } = JSON.parse(await readFile(file, "utf8")) as CSpellUserSettings;
+  const mistakes = dictionary === ENGLISH ? [ENGLISH_MISTAKES] : [];
+  return {
+    loadDefaultConfiguration: false,
+    import: [file, ...mistakes.map((list) => resolveSettings(list.package))],
+    // By name: a dictionary turns itself on only for its own locales, and `de-ch` would then have no word at all.
+    dictionaries: [...dictionaryDefinitions.map((definition) => definition.name), ...mistakes.map((list) => list.dictionary)],
+    ignoreRegExpList: NOT_WORDS,
+  };
+}
+
+/** Beside this package, as in the image's plugin folder, or in the project that Mica runs in. */
+function resolveSettings(dictionary: string): string {
+  for (const from of [import.meta.url, join(process.cwd(), "package.json")]) {
+    try {
+      return createRequire(from).resolve(`${dictionary}/cspell-ext.json`);
+    } catch {
+      // The next place.
+    }
+  }
+  throw new Error(`The dictionary ${dictionary} is not installed. Install it beside @micacms/plugin-spellcheck.`);
+}

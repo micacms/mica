@@ -34,6 +34,7 @@ export const MANIFESTS = [
   { file: "packages/runtime/package.json", pattern: VERSION_FIELD },
   { file: "packages/mcp/package.json", pattern: VERSION_FIELD },
   { file: "packages/auth/oidc/package.json", pattern: VERSION_FIELD },
+  { file: "packages/plugins/spellcheck/package.json", pattern: VERSION_FIELD },
   { file: "apps/local-editor/package.json", pattern: VERSION_FIELD },
   { file: "apps/self-hosted/package.json", pattern: VERSION_FIELD },
   { file: "apps/preview/package.json", pattern: VERSION_FIELD },

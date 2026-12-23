@@ -29,6 +29,7 @@ COPY packages/runtime/package.json packages/runtime/
 COPY packages/mcp/package.json packages/mcp/
 COPY packages/auth/oidc/package.json packages/auth/oidc/
 COPY packages/editor-ui/package.json packages/editor-ui/
+COPY packages/plugins/spellcheck/package.json packages/plugins/spellcheck/
 COPY apps/local-editor/package.json apps/local-editor/
 COPY apps/self-hosted/package.json apps/self-hosted/
 COPY apps/preview/package.json apps/preview/

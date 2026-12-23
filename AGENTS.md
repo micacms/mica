@@ -104,6 +104,7 @@ The agents in `.claude/agents/` do recurring work. Use them where they fit:
 - `packages/astro`: Astro Content Layer integration and Markdoc rendering, and the setup guides for coding agents (`setup/`), which ship with the package.
 - `packages/runtime`: the authentication-neutral single-site Hono API and services, the working tree's files, and Git on that tree.
 - `packages/editor-ui`: the Vue administration SPA, shipped as built assets.
+- `packages/plugins/spellcheck`: the spell check plugin (`@micacms/plugin-spellcheck`), on cspell. A site installs it; no app depends on it.
 - `packages/auth/oidc`: the server-only OIDC gate (`@micacms/auth-oidc`). Never a dependency of the local editor.
 - `apps/local-editor`: the `npx @micacms/editor` composition — loopback, no auth, no database.
 - `apps/self-hosted`: the Docker composition — runtime and UI behind OIDC, on a Git clone that it keeps, syncs and pushes itself.
