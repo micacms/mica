@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { readManifest } from "@micacms/core/internal";
+import { MANIFEST_PATH, readManifest } from "@micacms/core/internal";
 
 import { createHarness, uploadPath, pngBytes, type TestHarness } from "./helpers.js";
 
@@ -136,5 +136,47 @@ describe("a collection whose new field kind keeps files beside the entry", () =>
   it("refuses an upload with a leading slash into a read-only collection", async () => {
     const response = await harness.request(uploadPath("photo.png", { directory: "/albums/summer/media" }), { method: "POST", body: pngBytes() });
     assert.equal(response.status, 409);
+  });
+});
+
+// The reader takes the unknown type out of `accept`, so the model alone does not show that the collection is read-only.
+describe("a file type this build does not know", () => {
+  const manifest = {
+    protocolVersion: 1,
+    generatedBy: "@micacms/astro",
+    collections: {
+      tours: {
+        type: "collection",
+        label: "Tours",
+        fields: { title: { kind: "text" }, id: { kind: "id", from: "title" }, track: { kind: "media", accept: ["gpx", "fit"] } },
+      },
+    },
+    singletons: {},
+  };
+  const refusesWrites = async (harness: TestHarness) => {
+    const response = await harness.request("/api/admin/collections/tours/entries", json("POST", { data: { title: "Ridge" } }));
+    assert.equal(response.status, 409);
+    assert.match(((await response.json()) as { error: { message: string } }).error.message, /"track" \(file type fit\)/);
+  };
+
+  it("makes its collection read-only from the start", async () => {
+    const harness = await createHarness({}, readManifest(structuredClone(manifest)));
+    try {
+      await refusesWrites(harness);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("makes its collection read-only when the model changes while Mica runs", async () => {
+    const harness = await createHarness();
+    try {
+      mkdirSync(join(harness.contentRoot, ".mica"), { recursive: true });
+      writeFileSync(join(harness.contentRoot, MANIFEST_PATH), JSON.stringify(manifest));
+      await harness.ctx.refreshModel({ force: true });
+      await refusesWrites(harness);
+    } finally {
+      await harness.close();
+    }
   });
 });

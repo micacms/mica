@@ -95,6 +95,7 @@ function setup(options: { publish?: boolean; sessions?: SessionService; resource
       adminOrigins: [],
     },
     model: site,
+    readOnly: new Map(),
     files: contentFiles({ root }),
     logger: createLogger({ level: "silent", pretty: false }),
     policy: noPublish,

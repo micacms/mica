@@ -21,6 +21,7 @@ import {
   id,
   text,
   type Site,
+  readOnlyParts,
 } from "@micacms/core/internal";
 
 import { createApp } from "../src/app.js";
@@ -116,6 +117,8 @@ export async function createHarness(
   overrides: Partial<RuntimeConfig> = {},
   options: {
     site?: Site;
+    /** Default: what `readOnlyParts` finds in the site. */
+    readOnly?: ReadonlyMap<string, string>;
     logger?: Logger;
     preview?: Pick<CreateRuntimeContextOptions, "preview" | "previewFrames" | "previewHandover">;
     plugins?: CreateRuntimeContextOptions["plugins"];
@@ -127,6 +130,7 @@ export async function createHarness(
   const ctx = createRuntimeContext({
     config,
     model: options.site ?? testSite,
+    readOnly: options.readOnly ?? readOnlyParts(options.site ?? testSite),
     files: contentFiles({ root: contentRoot }),
     logger: options.logger ?? createLogger({ level: "silent", pretty: false }),
     operational: () => ({ auth: "none — test harness" }),

@@ -34,9 +34,9 @@ async function main(): Promise<void> {
   const logger = createLogger({ level: config.MICA_LOG_LEVEL, pretty: false, stderrOnly: true });
   const files = contentFiles({ root: config.contentRoot });
 
-  let model;
+  let loaded;
   try {
-    model = await loadSchema(files);
+    loaded = await loadSchema(files);
   } catch (error) {
     if (error instanceof SchemaError) refuse(error.message);
     throw error;
@@ -44,7 +44,8 @@ async function main(): Promise<void> {
 
   const ctx = createRuntimeContext({
     config,
-    model,
+    model: loaded.site,
+    readOnly: loaded.readOnly,
     files,
     schemaRevision: await files.revision(MANIFEST_PATH),
     logger,

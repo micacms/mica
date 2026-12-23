@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The app passes the read-only parts of the model to the runtime.",
+      "type": "none",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

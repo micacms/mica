@@ -74,7 +74,7 @@ export async function importCollections(options: ImportOptions): Promise<ImportR
 }
 
 async function importAll(options: ImportOptions): Promise<ImportResult> {
-  const site = await loadSchema(contentFiles({ root: options.root }));
+  const { site } = await loadSchema(contentFiles({ root: options.root }));
   const astro = readStore(options.store);
   const result: ImportResult = { imported: [], problems: [] };
   const map = options.map ?? {};

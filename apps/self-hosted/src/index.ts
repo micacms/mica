@@ -8,7 +8,7 @@
 import { join } from "node:path";
 
 import { createOidcAuth, sessionOf } from "@micacms/auth-oidc";
-import { MANIFEST_PATH, memorySource, type Site } from "@micacms/core/internal";
+import { MANIFEST_PATH, memorySource } from "@micacms/core/internal";
 import {
   ConfigError,
   ConflictError,
@@ -102,7 +102,7 @@ async function checkWrite(workspace: ManagedWorkspace, logger: Logger, clean: (t
   logger.warn("The write check did not pass; Publish will fail", { writeCheck });
 }
 
-async function readModel(config: SelfHostedConfig, files: ContentFiles): Promise<Site> {
+async function readModel(config: SelfHostedConfig, files: ContentFiles): ReturnType<typeof loadSchema> {
   try {
     return await loadSchema(files);
   } catch (error) {
@@ -216,14 +216,14 @@ async function serve(): Promise<void> {
 
   // Mica starts with the model at the clone's head and syncs in the background.
   // Only without a readable model does the start wait for a sync, which may bring a fix.
-  let model = await loadSchema(files).catch((error: unknown) => {
+  let loaded = await loadSchema(files).catch((error: unknown) => {
     if (!(error instanceof SchemaError)) throw error;
     logger.warn("The content model at the clone's head cannot be read; syncing first", { message: error.message });
     return null;
   });
-  const groups = { of: model ? contentGroups(model) : coarseGroups };
+  const groups = { of: loaded ? contentGroups(loaded.site) : coarseGroups };
   const revalidate = {
-    run: model ? revalidator(model, files, tree) : async (_paths: string[]) => {},
+    run: loaded ? revalidator(loaded.site, loaded.readOnly, files, tree) : async (_paths: string[]) => {},
   };
 
   managed = createManagedWorkspace({
@@ -254,13 +254,14 @@ async function serve(): Promise<void> {
     },
   });
 
-  if (!model) {
+  if (!loaded) {
     const synced = await managed.sync({ skipHold: true });
     if (synced.error) logger.warn("The sync at the start failed", { code: synced.error.code, message: synced.error.message });
-    model = await readModel(config, files);
-    groups.of = contentGroups(model);
-    revalidate.run = revalidator(model, files, tree);
+    loaded = await readModel(config, files);
+    groups.of = contentGroups(loaded.site);
+    revalidate.run = revalidator(loaded.site, loaded.readOnly, files, tree);
   }
+  const { site: model, readOnly } = loaded;
   const schemaRevision = await files.revision(MANIFEST_PATH);
 
   const auth = createOidcAuth({ config, logger });
@@ -270,6 +271,7 @@ async function serve(): Promise<void> {
   ctx = createRuntimeContext({
     config,
     model,
+    readOnly,
     files: refuseWritesWhile(files, () => workspace.state().readOnly),
     schemaRevision,
     logger,
@@ -277,9 +279,9 @@ async function serve(): Promise<void> {
     locks: workspaceLocks,
     tree,
     plugins: { loaded: await loadPlugins(model.plugins ?? []), load: loadPlugins },
-    onModel: (next) => {
+    onModel: (next, nextReadOnly) => {
       groups.of = contentGroups(next);
-      revalidate.run = revalidator(next, files, tree);
+      revalidate.run = revalidator(next, nextReadOnly, files, tree);
     },
 
     operational: () => operationalInfo(config, { label: authLabel, admission: auth.admission.summary }),

@@ -81,6 +81,7 @@ function harness(options: Partial<McpRoutesOptions> = {}, model: Site = site): H
       adminOrigins: [],
     },
     model,
+    readOnly: new Map(),
     files: contentFiles({ root }),
     logger: createLogger({ level: "silent", pretty: false }),
     policy: commitOnly,

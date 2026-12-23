@@ -40,7 +40,7 @@ describe("loadSchema", () => {
   const repository = (files: Record<string, string>) => memorySource(files, "acme/website/content");
 
   it("reads the model the Astro project published", async () => {
-    const site = await loadSchema(
+    const { site } = await loadSchema(
       repository({ [MANIFEST_PATH]: JSON.stringify(createManifest(checkSchema(validSite()), "test")) }),
     );
 
@@ -48,7 +48,7 @@ describe("loadSchema", () => {
   });
 
   it("accepts a bare model, without the protocol envelope", async () => {
-    const site = await loadSchema(repository({ [MANIFEST_PATH]: JSON.stringify(validSite()) }));
+    const { site } = await loadSchema(repository({ [MANIFEST_PATH]: JSON.stringify(validSite()) }));
     assert.deepEqual(Object.keys(site.collections), ["pages"]);
   });
 
