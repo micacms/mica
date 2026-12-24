@@ -38,13 +38,25 @@ installed version.
 | An Astro project with no content collections                                          | Empty Astro project            | `new-project.md`              |
 | An Astro project with collections in `src/content.config.*` or `src/content/config.*` | Astro with content collections | `content-collections.md`      |
 | The user wants to move content from WordPress or another CMS                          | Another CMS                    | `other-cms.md`                |
-| `src/mica.ts` exists                                                                  | Mica is already set up         | Stop. Ask the user what to do |
+| `src/mica.ts` exists                                                                  | Mica is already set up         | See "Update Mica" below       |
 
 The project must use an Astro version that `@micacms/astro` supports. See
 `npm view @micacms/astro peerDependencies`. For another Astro version, stop
 and ask the user whether to change Astro first.
 
 If the situation is not clear, ask the user.
+
+### Update Mica
+
+If the user wants a newer version of Mica, compare the installed version with
+the new one. A version that needs changes in a project has a guide in the
+`setup` folder of the new `@micacms/astro`, such as `upgrade-0.17.md`. Get the
+package in a temporary directory outside the project with
+`npm pack @micacms/astro@<new version>`, extract it, and read each guide between
+the two versions **before** you update the packages. Follow them in order. If
+there is no guide, read the [changelog](https://mica.build/changelog/).
+
+If the user wants something else, stop and ask what to do.
 
 ## 3. Create the Astro project (new project only)
 

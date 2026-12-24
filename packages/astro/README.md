@@ -182,8 +182,9 @@ there. But a check such as `{html && …}` is then always true.
 
 `setup/` holds the guides that https://mica.build/setup.md sends a coding
 agent to: a new or empty Astro project, and a project with content
-collections. `setup/media-library.md` moves the files of a site that has them
-beside its entries into the media library. The guides ship with the package, so they match the installed version.
+collections. A guide such as `setup/upgrade-0.17.md` updates a project that
+uses Mica already, with a script for its content. The guides ship with the
+package, so they match the installed version.
 
 ## Install
 

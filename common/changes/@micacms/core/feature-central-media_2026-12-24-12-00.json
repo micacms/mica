@@ -1,7 +1,7 @@
 {
   "changes": [
     {
-      "comment": "Breaking: every media file is in one library, `media/` at the content root, and a path has one form, `/media/…`, in fields and in rich text. A path from the folder of the entry (`media/…`) is refused. The guide `setup/media-library.md` in `@micacms/astro` moves an existing site.",
+      "comment": "Breaking: every media file is in one library, `media/` at the content root, and a path has one form, `/media/…`, in fields and in rich text. A path from the folder of the entry (`media/…`) is refused. The guide `setup/upgrade-0.17.md` in `@micacms/astro` changes an existing site.",
       "type": "minor",
       "packageName": "@micacms/core"
     }

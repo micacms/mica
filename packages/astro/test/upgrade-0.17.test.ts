@@ -1,4 +1,4 @@
-/** The script that moves the files of an existing site into the media library (`setup/media-library.mjs`). */
+/** The script that changes the content of a site from 0.16 to the format of 0.17 (`setup/upgrade-0.17.mjs`). */
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -8,9 +8,9 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../setup/media-library.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../setup/upgrade-0.17.mjs", import.meta.url));
 
-describe("the media library script", () => {
+describe("the script for the update to 0.17", () => {
   let root: string;
   const write = (path: string, text: string): void => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -21,9 +21,9 @@ describe("the media library script", () => {
   const run = (...args: string[]): string => execFileSync(process.execPath, [script, root, ...args], { encoding: "utf8" });
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "mica-media-library-"));
-    const fields = { title: { kind: "text" }, cover: { kind: "media" }, track: { kind: "media" }, gallery: { kind: "media", multiple: true } };
-    write(".mica/schema.json", json({ collections: { tours: { fields } }, singletons: {} }));
+    root = mkdtempSync(join(tmpdir(), "mica-upgrade-"));
+    const fields = { title: { kind: "text" }, cover: { kind: "media" }, track: { kind: "media" }, gallery: { kind: "media", multiple: true }, place: { kind: "coordinates" }, stops: { kind: "repeater", fields: { at: { kind: "location", localized: true } } } };
+    write(".mica/schema.json", json({ locales: ["de", "en"], collections: { tours: { fields } }, singletons: {} }));
     write(
       "tours/ridge/index.json",
       json({
@@ -120,10 +120,32 @@ describe("the media library script", () => {
     assert.ok(!existsSync(join(root, "media/tours/ridge/top-2.jpg")));
   });
 
+  it("changes the value of each language", () => {
+    write("tours/lake/media/lake.jpg", "lake");
+    write("tours/lake/index.json", json({ cover: { de: "media/lake.jpg", en: { path: "media/lake.jpg", alt: "media/lake.jpg" } } }));
+    run("--write");
+    const path = "/media/tours/lake/lake.jpg";
+    assert.deepEqual(JSON.parse(read("tours/lake/index.json")).cover, { de: { path }, en: { path, alt: "media/lake.jpg" } });
+  });
+
+  it("changes each place to a GeoJSON Feature, with the longitude first", () => {
+    const place = { lat: 47.37, lng: 8.54, zoom: 12 };
+    write("tours/lake/index.json", json({ place, stops: [{ at: { de: { lat: 1, lng: 2 }, en: null } }], other: { lat: 1, lng: 2 } }));
+    assert.match(run("--write"), /and 2 places in 3 files/);
+    const feature = (coordinates: number[], properties = {}) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
+    assert.deepEqual(JSON.parse(read("tours/lake/index.json")), {
+      place: feature([8.54, 47.37], { zoom: 12 }),
+      stops: [{ at: { de: feature([2, 1]), en: null } }],
+      // Not a place in the model.
+      other: { lat: 1, lng: 2 },
+    });
+    assert.match(run("--write"), /Changed 0 paths and 0 places/);
+  });
+
   it("finds nothing to do in a second run", () => {
     run("--write");
     const before = read("tours/ridge/index.json");
-    assert.match(run("--write"), /Changed 0 paths in 0 files, and moved 0 files/);
+    assert.match(run("--write"), /Changed 0 paths and 0 places in 0 files, and moved 0 files/);
     assert.equal(read("tours/ridge/index.json"), before);
   });
 });
