@@ -152,8 +152,13 @@
   @apply list-decimal space-y-1 pl-5;
 }
 
-.prose-cms blockquote {
+/* A quote that is a block has a look of its own (`Quote.astro`). */
+.prose-cms blockquote:not(figure > *) {
   @apply my-8 border-l-2 border-accent pl-6 text-xl leading-snug text-ink;
+}
+
+.prose-cms figure {
+  @apply my-10;
 }
 
 .prose-cms a {

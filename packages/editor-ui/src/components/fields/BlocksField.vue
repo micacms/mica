@@ -5,22 +5,21 @@
  * and a save keeps its values.
  */
 
-import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
-import { Plus } from "@lucide/vue";
+import { computed, nextTick, useTemplateRef } from "vue";
 
 import { BLOCK_KEY, defaultValues, isRecord, type BlocksField } from "@micacms/core/internal";
 
+import BlockMenu from "./BlockMenu.vue";
 import BlockTile from "./BlockTile.vue";
 import FieldList from "./FieldList.vue";
 import RowCard from "./RowCard.vue";
+import { useBlockTitles } from "@/composables/useBlockTitles";
 import { useField, type FieldProps } from "@/composables/useField";
 import { useFormLocale } from "@/composables/useFormLocale";
 import { useRows, type Row } from "@/composables/useRows";
-import { blockCard, blockLabel, blockOf, cardRelations, type BlockCard } from "@/lib/blocks";
-import { entryOptions } from "@/lib/entry-options";
+import { blockCard, blockLabel, blockOf, type BlockCard } from "@/lib/blocks";
 import { focusField, formRootOf } from "@/lib/focus";
-import { addressOf, missingTranslations } from "@/lib/locales";
-import { useSchema } from "@/stores/schema";
+import { missingTranslations } from "@/lib/locales";
 
 const props = defineProps<
   FieldProps & { modelValue: unknown; collection?: string; entryId?: string }
@@ -44,24 +43,8 @@ const rows = computed<Row[]>(() =>
 const atMax = computed(() => field.value.max !== undefined && rows.value.length >= field.value.max);
 const atMin = computed(() => field.value.min !== undefined && rows.value.length <= field.value.min);
 
-/** The titles of the entries that the cards name, by collection or reference set: "Tätsch", not "taetsch". */
-const titles = ref(new Map<string, Map<string, string>>());
-const schema = useSchema();
-
-onMounted(async () => {
-  await Promise.all(
-    cardRelations(field.value).map(async (target) => {
-      try {
-        const options = await entryOptions(target, schema.reference(target) !== undefined, schema.collection(target)?.url, addressOf(schema.site.value?.locales));
-        titles.value.set(target, new Map(options.map((option) => [option.id, option.title])));
-      } catch {
-        // The cards show the IDs; the relation field in the block says that the list did not load.
-      }
-    }),
-  );
-});
-
-const cards = computed<BlockCard[]>(() => rows.value.map((row) => blockCard(field.value, row, (target, id) => titles.value.get(target)?.get(id))));
+const titleOf = useBlockTitles(() => field.value);
+const cards = computed<BlockCard[]>(() => rows.value.map((row) => blockCard(field.value, row, titleOf)));
 const titleAt = (index: number): string => cards.value[index]?.title ?? "";
 /** The name of a card for its buttons: blocks without a title have the same one, so they get their number. */
 const nameAt = (index: number): string => {
@@ -81,7 +64,7 @@ const rowIssue = (index: number): string | undefined => props.issues?.find((issu
 const hasIssue = (index: number): boolean =>
   props.issues?.some((issue) => issue.path === `${props.path}.${index}` || issue.path.startsWith(`${props.path}.${index}.`)) ?? false;
 
-const addButton = useTemplateRef<HTMLButtonElement>("addButton");
+const menu = useTemplateRef<InstanceType<typeof BlockMenu>>("menu");
 
 const list = useRows({
   path: () => props.path,
@@ -91,44 +74,15 @@ const list = useRows({
   locked: () => locked.value,
   keyed: () => true,
   startOpen: false,
-  addButton: () => addButton.value,
+  addButton: () => menu.value?.button ?? null,
 });
 
-/* The menu of the permitted blocks. */
-
-const choices = computed(() => Object.entries(field.value.definitions ?? {}));
-const menuOpen = ref(false);
 const root = useTemplateRef<HTMLElement>("root");
-const menu = useTemplateRef<HTMLElement>("menu");
-
-async function openMenu(): Promise<void> {
-  // One permitted block needs no choice.
-  if (choices.value.length === 1) return add(choices.value[0]![0]);
-  menuOpen.value = !menuOpen.value;
-  if (!menuOpen.value) return;
-  await nextTick();
-  menu.value?.scrollIntoView({ block: "nearest" });
-  menu.value?.querySelector("button")?.focus({ preventScroll: true });
-}
-
-/** Escape closes the menu, and goes no further: an overlay around the form stays open. */
-function onEscape(event: KeyboardEvent): void {
-  event.stopPropagation();
-  menuOpen.value = false;
-  addButton.value?.focus();
-}
-
-/** The focus that moves out of the menu closes it. Without a target, as after a click in Safari, it stays. */
-function onFocusOut(event: FocusEvent): void {
-  const target = event.relatedTarget as Node | null;
-  if (target && target !== addButton.value && !menu.value?.contains(target)) menuOpen.value = false;
-}
 
 /** Adds a block at the end, open, with the focus in its first field. */
 async function add(name: string): Promise<void> {
   const block = field.value.definitions?.[name];
   if (!block) return;
-  menuOpen.value = false;
   const index = rows.value.length;
   // A new block starts as a complete skeleton so every input is bound.
   list.add({ [BLOCK_KEY]: name, ...defaultValues(block.fields) });
@@ -215,34 +169,9 @@ async function add(name: string): Promise<void> {
       No blocks yet.
     </p>
 
-    <div @focusout="onFocusOut">
-      <button
-        ref="addButton"
-        type="button"
-        class="btn-secondary mt-2"
-        :disabled="locked || atMax"
-        :aria-expanded="choices.length > 1 ? menuOpen : undefined"
-        :aria-controls="menuOpen ? `${inputId}-menu` : undefined"
-        @click="openMenu"
-      >
-        <Plus :size="16" aria-hidden="true" />
-        {{ field.addLabel ?? "Add block" }}
-      </button>
-
+    <BlockMenu ref="menu" class="mt-2" :blocks="field.definitions ?? {}" :label="field.addLabel ?? 'Add block'" :disabled="locked || atMax" @add="add">
       <span v-if="atMax" class="ml-2 text-xs text-muted">Maximum of {{ field.max }} reached.</span>
-
-      <ul v-if="menuOpen" :id="`${inputId}-menu`" ref="menu" aria-label="Blocks" class="card mt-2 grid gap-1 p-2 shadow-lg sm:grid-cols-2" @keydown.esc="onEscape">
-        <li v-for="[name, block] in choices" :key="name">
-          <button type="button" class="flex w-full items-center gap-3 rounded-sm p-2 text-left hover:bg-subtle focus-visible:bg-subtle" @click="add(name)">
-            <BlockTile :icon="block.icon" />
-            <span class="min-w-0">
-              <span class="block truncate text-sm font-medium">{{ block.label }}</span>
-              <span v-if="block.description" class="block truncate text-xs text-muted">{{ block.description }}</span>
-            </span>
-          </button>
-        </li>
-      </ul>
-    </div>
+    </BlockMenu>
 
     <p v-if="error" class="field-error">{{ error }}</p>
   </fieldset>

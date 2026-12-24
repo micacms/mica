@@ -634,14 +634,23 @@
           "fields": {
             "en": {
               "kind": "richText",
+              "blocks": [
+                "quote"
+              ],
               "label": "Article (EN)"
             },
             "de": {
               "kind": "richText",
+              "blocks": [
+                "quote"
+              ],
               "label": "Article (DE)"
             },
             "de-ch": {
               "kind": "richText",
+              "blocks": [
+                "quote"
+              ],
               "label": "Article (DE-CH)"
             }
           }

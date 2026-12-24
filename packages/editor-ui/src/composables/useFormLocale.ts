@@ -88,6 +88,17 @@ export function provideFieldTranslations(translations: ComputedRef<FieldTranslat
   provide(FIELD_TRANSLATIONS, translations);
 }
 
+const TEXT_LANGUAGE: InjectionKey<ComputedRef<string | undefined>> = Symbol("text-language");
+
+/** For the fields of a block in a rich text: the language of that text. */
+export function provideTextLanguage(language: ComputedRef<string | undefined>): void {
+  provide(TEXT_LANGUAGE, language);
+}
+
+export function useTextLanguage(): ComputedRef<string | undefined> {
+  return inject(TEXT_LANGUAGE, computed(() => undefined));
+}
+
 /** For the label of a field's input: the translations of the localized field around it, or null. */
 export function useFieldTranslations(): ComputedRef<FieldTranslations | null> {
   return inject(FIELD_TRANSLATIONS, computed(() => null));

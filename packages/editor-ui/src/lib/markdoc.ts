@@ -12,14 +12,21 @@
  * So the conversion happens here, at the boundary, and nothing above it has to
  * know that two representations exist.
  *
- * Only the nodes the editor can show are handled: also a pipe table, and an
- * image on a line of its own. Stored Markdoc with any other node — an image
- * inside a line of text, a table with aligned columns, a `{% tag %}` — is found
+ * Only the nodes the editor can show are handled: also a pipe table, an image
+ * on a line of its own, and a block that the field permits. Stored Markdoc with any other node — an image
+ * inside a line of text, a table with aligned columns, another `{% tag %}` — is found
  * by `unsupportedMarkdoc` first, and the field shows it read-only instead of
  * converting it, because a conversion would drop it.
  */
 
 import Markdoc, { type Node as MarkdocNode } from "@markdoc/markdoc";
+
+import { readTextBlocks, writeTextBlock, type TextBlock } from "@micacms/core/internal";
+
+import type { BlockDefinitions } from "@/lib/blocks";
+
+/** The name of the editor's node for a block of the site, with the attributes `name`, `values` and `source`: the values as the tag has them, and the tag itself while nobody changed them. */
+export const TEXT_BLOCK = "textBlock";
 
 /* ------------------------------------------------------------------ *
  * ProseMirror JSON, as much of it as we produce
@@ -112,8 +119,14 @@ function blocks(nodes: ProseMirrorNode[] = []): string {
 }
 
 /** `---` as the first line would start front matter, which Markdoc hides. */
-function document(nodes: ProseMirrorNode[]): string {
-  const text = blocks(nodes);
+function document(nodes: ProseMirrorNode[], { definitions = {} }: BlockDefinitions): string {
+  // A block of the site is only at the top level.
+  const top = (node: ProseMirrorNode): string => {
+    const name = String(node.attrs?.["name"]);
+    if (node.type === TEXT_BLOCK && typeof node.attrs?.["source"] === "string") return node.attrs["source"];
+    return node.type === TEXT_BLOCK && definitions[name] ? writeTextBlock(name, definitions[name].fields, node.attrs!["values"] as Record<string, unknown>) : block(node);
+  };
+  const text = nodes.map(top).filter((one) => one !== "").join("\n\n");
   return text.startsWith("---") ? `***${text.slice(3)}` : text;
 }
 
@@ -195,9 +208,9 @@ function imagePath(src: string): string {
 }
 
 /** ProseMirror JSON to a Markdoc document. Empty input gives an empty string. */
-export function toMarkdoc(doc: ProseMirrorNode | null | undefined): string {
+export function toMarkdoc(doc: ProseMirrorNode | null | undefined, field: BlockDefinitions = {}): string {
   if (!doc?.content?.length) return "";
-  const text = document(doc.content).trim();
+  const text = document(doc.content, field).trim();
   return text === "" ? "" : `${text}\n`;
 }
 
@@ -283,11 +296,24 @@ function fromInline(nodes: MarkdocNode[], marks: Mark[]): ProseMirrorNode[] {
   return result;
 }
 
-function fromBlocks(nodes: MarkdocNode[]): ProseMirrorNode[] {
+/** `siteBlocks`: the permitted blocks among `nodes`, in their order. */
+function fromBlocks(nodes: MarkdocNode[], siteBlocks: TextBlock[] = []): ProseMirrorNode[] {
   const result: ProseMirrorNode[] = [];
+  let next = 0;
 
   for (const node of nodes) {
     switch (node.type) {
+      case "tag": {
+        const found = siteBlocks[next];
+        if (found?.name !== node.tag) {
+          result.push(...fromBlocks(node.children));
+          break;
+        }
+        next += 1;
+        result.push({ type: TEXT_BLOCK, attrs: { name: found!.name, values: found!.values, source: found!.source.replace(/\r\n?/g, "\n") } });
+        break;
+      }
+
       // A tight list item holds its inlines directly, with no paragraph in
       // between. ProseMirror always wants a block, so supply one.
       case "inline":
@@ -409,16 +435,20 @@ function widerRows(source: string, table: MarkdocNode): boolean {
  * What a stored document has that the editor cannot show, in words, such as
  * `["an image", "a {% callout %} tag"]`. Empty when the editor can load it.
  */
-export function unsupportedMarkdoc(source: string | null | undefined): string[] {
-  return source?.trim() ? unsupportedIn(source, Markdoc.parse(source)) : [];
+export function unsupportedMarkdoc(source: string | null | undefined, field: BlockDefinitions = {}): string[] {
+  return readMarkdoc(source, field).unsupported;
 }
 
-function unsupportedIn(source: string, ast: MarkdocNode): string[] {
+function unsupportedIn(source: string, ast: MarkdocNode, siteBlocks: TextBlock[]): string[] {
   const found = new Set<string>();
+  const names = new Set(siteBlocks.map((block) => block.name));
+  for (const { name, lossy } of siteBlocks) if (lossy) found.add(`a {% ${name} %} tag with something that its form has no field for`);
 
   // `ancestors` is the path from the document down to the parent of `node`.
   const visit = (node: MarkdocNode, ancestors: MarkdocNode[]): void => {
     const parent = ancestors.at(-1);
+    // A block of the site: its own form shows the text in it.
+    if (node.type === "tag" && ancestors.length === 1 && names.has(node.tag ?? "")) return;
     if (node.type === "document" && node.attributes["frontmatter"]) found.add("front matter");
     // A variable or a function, such as `{% $name %}`, is a text node without a string.
     if (node.type === "text" && typeof node.attributes["content"] !== "string") found.add("a variable such as {% $name %}");
@@ -446,19 +476,20 @@ function unsupportedIn(source: string, ast: MarkdocNode): string[] {
 }
 
 /** A Markdoc document as ProseMirror JSON the editor can load. */
-export function fromMarkdoc(source: string | null | undefined): ProseMirrorNode {
-  return source?.trim() ? docFrom(Markdoc.parse(source)) : docFrom(null);
+export function fromMarkdoc(source: string | null | undefined, field: BlockDefinitions = {}): ProseMirrorNode {
+  return readMarkdoc(source, field).doc;
 }
 
-function docFrom(ast: MarkdocNode | null): ProseMirrorNode {
-  const content = ast ? fromBlocks(ast.children) : [];
+function docFrom(ast: MarkdocNode | null, siteBlocks: TextBlock[] = []): ProseMirrorNode {
+  const content = ast ? fromBlocks(ast.children, siteBlocks) : [];
   // ProseMirror refuses an empty document; a paragraph is its idea of blank.
   return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
 }
 
-/** `unsupportedMarkdoc` and `fromMarkdoc` with one parse, for the field as it loads. */
-export function readMarkdoc(source: string | null | undefined): { unsupported: string[]; doc: ProseMirrorNode } {
+/** `unsupportedMarkdoc` and `fromMarkdoc` in one step, for the field as it loads. `field`: the blocks that the text can have. */
+export function readMarkdoc(source: string | null | undefined, field: BlockDefinitions = {}): { unsupported: string[]; doc: ProseMirrorNode } {
   if (!source?.trim()) return { unsupported: [], doc: docFrom(null) };
   const ast = Markdoc.parse(source);
-  return { unsupported: unsupportedIn(source, ast), doc: docFrom(ast) };
+  const { blocks: siteBlocks } = readTextBlocks({ kind: "richText", ...field }, source);
+  return { unsupported: unsupportedIn(source, ast, siteBlocks), doc: docFrom(ast, siteBlocks) };
 }

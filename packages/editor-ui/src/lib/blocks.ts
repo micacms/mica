@@ -4,14 +4,17 @@ import { BLOCK_KEY, isRecord, singleValue, type AnyField, type Block, type Block
 
 import { previewValue } from "@/lib/format";
 
+/** The part of a field that says which blocks it permits: a `blocks()` field, or a rich text. */
+export type BlockDefinitions = Pick<BlocksField, "definitions">;
+
 /** The definition of an item's block; undefined for a block that the field does not permit. */
-export function blockOf(field: BlocksField, item: unknown): Block | undefined {
+export function blockOf(field: BlockDefinitions, item: unknown): Block | undefined {
   const name = isRecord(item) ? item[BLOCK_KEY] : undefined;
   return typeof name === "string" && Object.hasOwn(field.definitions ?? {}, name) ? field.definitions![name] : undefined;
 }
 
 /** The label of an item's block; the stored name when the field does not permit the block. */
-export function blockLabel(field: BlocksField, item: unknown): string {
+export function blockLabel(field: BlockDefinitions, item: unknown): string {
   const name = isRecord(item) ? String(item[BLOCK_KEY] ?? "") : "";
   return blockOf(field, item)?.label ?? (name || "Unknown block");
 }
@@ -24,7 +27,7 @@ const stored = (field: AnyField | undefined): AnyField | undefined =>
 export type TitleOf = (target: string, id: string) => string | undefined;
 
 /** The collections and reference sets whose titles the cards of a field show. */
-export function cardRelations(field: BlocksField): string[] {
+export function cardRelations(field: BlockDefinitions): string[] {
   const targets = Object.values(field.definitions ?? {}).flatMap((block) =>
     [block.titleField, ...(block.summaryFields ?? [])].flatMap((key) => {
       const shown = key ? stored(block.fields[key]) : undefined;
@@ -44,7 +47,7 @@ export interface BlockCard {
 }
 
 /** What the card of an item says. */
-export function blockCard(field: BlocksField, item: Record<string, unknown>, titleOf: TitleOf = () => undefined): BlockCard {
+export function blockCard(field: BlockDefinitions, item: Record<string, unknown>, titleOf: TitleOf = () => undefined): BlockCard {
   const label = blockLabel(field, item);
   const block = blockOf(field, item);
   if (!block) return { title: label, summary: "", thumbnail: null };

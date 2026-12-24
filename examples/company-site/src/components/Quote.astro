@@ -1,0 +1,18 @@
+---
+/** The block "Quote", as a part of a page and in the text of an article. */
+
+interface Props {
+  text: string;
+  name: string;
+  company?: string | null;
+}
+
+const { text, name, company } = Astro.props;
+---
+
+<figure class="media-frame p-8 sm:p-12">
+  <blockquote class="max-w-3xl text-xl font-semibold text-pretty sm:text-2xl">{text}</blockquote>
+  <figcaption class="mt-5 text-muted">
+    {name}{company && <>, {company}</>}
+  </figcaption>
+</figure>

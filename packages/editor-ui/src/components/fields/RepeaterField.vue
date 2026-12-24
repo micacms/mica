@@ -9,7 +9,7 @@
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { Plus } from "@lucide/vue";
 
-import { defaultValues, needsRowKey, type RepeaterField } from "@micacms/core/internal";
+import { defaultValues, isRecord, needsRowKey, type RepeaterField } from "@micacms/core/internal";
 
 import FieldList from "./FieldList.vue";
 import RowCard from "./RowCard.vue";
@@ -29,7 +29,10 @@ const emit = defineEmits<{ "update:modelValue": [Row[]] }>();
 const field = computed(() => props.field as RepeaterField);
 const { label, error, locked } = useField(props);
 
-const rows = computed<Row[]>(() => (Array.isArray(props.modelValue) ? (props.modelValue as Row[]) : []));
+const rows = computed<Row[]>(() =>
+  // A row that is no object, from a hand edit, shows as an empty one.
+  (Array.isArray(props.modelValue) ? props.modelValue : []).map((row: unknown) => (isRecord(row) ? row : {})),
+);
 
 const atMax = computed(() => field.value.max !== undefined && rows.value.length >= field.value.max);
 const atMin = computed(() => field.value.min !== undefined && rows.value.length <= field.value.min);

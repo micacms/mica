@@ -76,6 +76,10 @@ test("a click in the preview opens the field, and a save shows on the page", asy
   await expect(preview.locator("[data-mica-changed]", { hasText: intro })).toBeVisible({ timeout: 15_000 });
   expect(site.git("rev-parse", "HEAD")).toBe(head);
 
+  // A click on a paragraph puts the cursor in that paragraph of the text.
+  await preview.getByText(/^From a two-day process review/).click();
+  await expect(page.getByRole("textbox", { name: "Content", exact: true })).toBeFocused();
+
   // In a rich text, the frame of a change goes around the changed paragraph, not around the whole text.
   const paragraph = "Typed into the first paragraph.";
   await page.getByRole("textbox", { name: "Content", exact: true }).getByText(/^From a two-day process review/).click();

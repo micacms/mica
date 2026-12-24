@@ -6,6 +6,8 @@
  * and not the whole text.
  */
 
+import type { RichTextField } from "@micacms/core/internal";
+
 import { api, type CompareTarget } from "@/api";
 import type { Edit } from "@/lib/edits";
 
@@ -43,11 +45,11 @@ function matches(target: CompareTarget | null, marker: PreviewMarker): boolean {
   return false;
 }
 
-/** The markers whose field differs from the repository's version. `isRichText` says which ones get their changed blocks. */
+/** The markers whose field differs from the repository's version. `richTextOf` gives the field of a rich text, whose marker gets its changed blocks. */
 export async function changedMarkers(
   markers: PreviewMarker[],
   edits: Edit[],
-  isRichText: (marker: PreviewMarker) => boolean = () => false,
+  richTextOf: (marker: PreviewMarker) => RichTextField | null = () => null,
 ): Promise<ChangedMarker[]> {
   const byEdit = new Map<Edit, PreviewMarker[]>();
   for (const marker of markers) {
@@ -65,7 +67,8 @@ export async function changedMarkers(
             const [old, now] = [valueAt(before, marker.path), valueAt(after, marker.path)];
             if (JSON.stringify(old) === JSON.stringify(now)) return [];
             // Loaded here, so that Markdoc stays out of the editor's first download.
-            const blocks = isRichText(marker) ? (await import("@/lib/rich-text-changes")).changedBlocks(old, now) : [];
+            const field = richTextOf(marker);
+            const blocks = field ? (await import("@/lib/rich-text-changes")).changedBlocks(old, now, field) : [];
             return [blocks.length > 0 ? { ...marker, blocks } : marker];
           }),
         );

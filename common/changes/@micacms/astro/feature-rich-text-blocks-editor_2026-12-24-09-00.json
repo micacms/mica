@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The setup guide for agents describes blocks in rich text.",
+      "type": "none",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

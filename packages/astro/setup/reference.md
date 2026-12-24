@@ -90,10 +90,10 @@ its values as attributes: `{% quote text="It works." source="Anna" /%}`. The
 value of the block's own `richText()` field goes between the tags:
 `{% callout tone="info" %}`, the text, `{% /callout %}`. A `localized` field has
 one plain value there. Such a block can have one `richText()` field, not in an
-object or in a repeater. The editor shows a text with a block read-only. On the
-page, use `<RichText text={entry.data.body} from={entry.data} blocks={{ quote:
-Quote }} />`, the default export of `@micacms/astro/components/RichText.astro`:
-`renderRichText` leaves the blocks out.
+object or in a repeater. On the page, use `<RichText text={entry.data.body}
+from={entry.data} blocks={{ quote: Quote }} />`, the default export of
+`@micacms/astro/components/RichText.astro`: `renderRichText` leaves the blocks
+out.
 
 Options of every field: `label`, `description`, `required`, `listed` (a column
 in the entry list; `"optional"` offers a column that each editor can add), `readonly`, `hidden`, `group`, `width` (`"full"`, `"half"`,

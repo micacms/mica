@@ -8,6 +8,7 @@ import NewsList from "@/components/lists/NewsList.astro";
 import ProjectList from "@/components/lists/ProjectList.astro";
 import TeamList from "@/components/lists/TeamList.astro";
 import PageIntro from "@/components/PageIntro.astro";
+import Quote from "@/components/Quote.astro";
 import RichText from "@/components/RichText.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getPages, listPageProblems, toPlainText, type Entry } from "@/lib/content";
@@ -132,12 +133,7 @@ const SECTION_LAYOUTS: Record<string, string> = {
             )}
           </section>
         ) : section._block === "quote" ? (
-          <figure class="media-frame p-8 sm:p-12">
-            <blockquote class="max-w-3xl text-xl font-semibold text-pretty sm:text-2xl">{section.text}</blockquote>
-            <figcaption class="mt-5 text-muted">
-              {section.name}{section.company && <>, {section.company}</>}
-            </figcaption>
-          </figure>
+          <Quote {...section} />
         ) : (
           <section class="card-surface p-8 sm:flex sm:items-center sm:justify-between sm:gap-10 sm:p-12">
             <div>
