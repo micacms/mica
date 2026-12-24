@@ -98,6 +98,41 @@ const { heading, text, image, layout, from } = Astro.props;
 
 `src/pages/[...locale]/[id].astro` of the [example](https://github.com/micacms/mica/tree/main/examples/company-site) shows three blocks, in more than one language.
 
+## Put blocks into a text
+
+An article is one text, but it can need a quote or a callout between its paragraphs. A `richText()` field can permit blocks too:
+
+```ts
+body: richText({ label: "Text", toolbar: "full", blocks: ["quote"] }),
+```
+
+`RichText` shows such a text, with the same component as above:
+
+```astro
+---
+import RichText from "@micacms/astro/components/RichText.astro";
+import Quote from "../components/Quote.astro";
+const { page } = Astro.props;
+---
+<RichText text={page.data.body} from={page.data} blocks={{ quote: Quote }} />
+```
+
+In the `.mdoc` file, the block is a tag on lines of its own, with its values as attributes:
+
+```markdoc {% process=false %}
+We build houses in the valley.
+
+{% quote
+   text="They built our house in ten months."
+   name="Anna Vogt" /%}
+
+We start with a visit to the site.
+```
+
+The rich text of a block goes between its tags: `{% callout tone="info" %}`, the text, `{% /callout %}`. A path is from the folder of the page, such as `{path: "media/anna.jpg", alt: "Anna"}`, or starts with `/` for a shared file.
+
+The editor shows a text with a block read-only. An agent and a script can change it.
+
 ## How it is stored
 
 Each block is an object in `index.json`, with a key, its name and its values:
@@ -114,6 +149,7 @@ The rich text of the first block is in `parts.kintro.text.mdoc`. Mica writes the
 ## Rules
 
 - A `blocks()` field goes in a collection, a singleton or an `object()`. It does not go in a `repeater()` or in a block. A block can have a `repeater()`, for example for a list of questions.
-- Each language has the same blocks in the same order. Localize the fields in the block, not the list.
-- When you remove a block from the model, Mica keeps the content that uses it. Publish, `npx mica check` and the build name each place, until you remove the block there or put it back in the model.
+- Each language has the same blocks in the same order. Localize the fields in the block, not the list. In rich text it is the other way round: localize the text. A block in it has one value for each field.
+- A block in rich text is between the paragraphs, not in a list, a quote or a table. It can have one `richText()` field, and none in an `object()` or a `repeater()`.
+- When you remove a block from the model, Mica keeps the content that uses it. Publish, `npx mica check` and the build name each place, until you remove the block there or put it back in the model. In rich text, `npx mica check` warns about the tag, and the website does not show it.
 - To change a `repeater()` to a `blocks()` field, add `"_block"` with the name of the block to each row in `index.json`. The rich-text files keep their names.

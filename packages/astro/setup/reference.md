@@ -84,6 +84,17 @@ list of these blocks: `parts: blocks({ label: "Page parts", blocks: ["quote",
 block and choose it by `_block`, which also narrows the type:
 `{page.data.parts.map((part) => <>{part._block === "quote" && <Quote {...part} />}</>)}`.
 
+Blocks in rich text: `body: richText({ blocks: ["quote", "callout"] })`. In the
+`.mdoc` file, a block is a tag on lines of its own between the paragraphs, with
+its values as attributes: `{% quote text="It works." source="Anna" /%}`. The
+value of the block's own `richText()` field goes between the tags:
+`{% callout tone="info" %}`, the text, `{% /callout %}`. A `localized` field has
+one plain value there. Such a block can have one `richText()` field, not in an
+object or in a repeater. The editor shows a text with a block read-only. On the
+page, use `<RichText text={entry.data.body} from={entry.data} blocks={{ quote:
+Quote }} />`, the default export of `@micacms/astro/components/RichText.astro`:
+`renderRichText` leaves the blocks out.
+
 Options of every field: `label`, `description`, `required`, `listed` (a column
 in the entry list; `"optional"` offers a column that each editor can add), `readonly`, `hidden`, `group`, `width` (`"full"`, `"half"`,
 `"third"`), `localized` (a value for each locale; see "Localization (i18n)").
@@ -92,7 +103,7 @@ in the entry list; `"optional"` offers a column that each editor can add), `read
 | --- | --- | --- |
 | `text()` | string | `minLength`, `maxLength`, `pattern` (must match the whole value), `patternMessage` (what the editor reads when it does not), `placeholder`, `default` |
 | `textarea()` | string | `minLength`, `maxLength`, `rows`, `placeholder`, `default` |
-| `richText()` | Markdoc in its own `.mdoc` file | `toolbar`: `"minimal"`, `"default"`, `"full"` (with tables and images), or a list of features; `maxLength`, `default` |
+| `richText()` | Markdoc in its own `.mdoc` file | `toolbar`: `"minimal"`, `"default"`, `"full"` (with tables and images), or a list of features; `blocks`: names from the site's `blocks`; `maxLength`, `default` |
 | `number()` | number | `min`, `max`, `step`, `integer`, `unit`, `default` |
 | `boolean()` | boolean | `default` |
 | `date()` | `"YYYY-MM-DD"`, or an ISO timestamp with `includeTime: true` | `includeTime`, `min`, `max`, `default` |

@@ -5,7 +5,7 @@
  * The fallback is resolved only when the website reads the content.
  */
 
-import type { AnyField, FieldMap, Localize, Site } from "./types.js";
+import type { AnyField, FieldMap, Localize, ObjectField, Site } from "./types.js";
 import type { FieldIssue } from "./validation.js";
 import { hasRows, innerFields, isRecord, rowFields, walkFields } from "./walk.js";
 
@@ -104,6 +104,22 @@ export function expandLocalized(fields: FieldMap, locales: SiteLocales | null, a
     }
   }
   return result;
+}
+
+/**
+ * The reverse for a block in rich text: one value for each field, because the text itself has a language. Each expanded
+ * field becomes the field of its default locale.
+ */
+export function withoutLocales(fields: FieldMap): FieldMap {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, field]): [string, AnyField] => {
+      if (field.kind !== "object" && field.kind !== "repeater") return [key, field];
+      if (!isLocalizedObject(field)) return [key, { ...field, fields: withoutLocales(field.fields) } as AnyField];
+      const { label: _label, ...own } = Object.values((field as ObjectField).fields)[0]!;
+      const shared = Object.fromEntries(OBJECT_OPTIONS.filter((option) => option !== "localized" && field[option] !== undefined).map((option) => [option, field[option]]));
+      return [key, { ...own, ...shared } as AnyField];
+    }),
+  );
 }
 
 /** The options that belong to the object, and not to the field of each locale. */

@@ -42,7 +42,8 @@
       "default": "./dist/preview/index.js"
     },
     "./preview/client": "./dist/preview/client.js",
-    "./components": "./components/index.ts"
+    "./components": "./components/index.ts",
+    "./components/RichText.astro": "./components/RichText.astro"
   },
   "files": [
     "components",

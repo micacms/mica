@@ -9,11 +9,12 @@
 
 import { z } from "zod";
 
-import type { AnyField, BlocksField, FieldMap } from "./types.js";
+import type { AnyField, BlocksField, FieldMap, RichTextField } from "./types.js";
 import { textPattern } from "./pattern.js";
 import { isValidId } from "./to-id.js";
 import { needsRowKey, ROW_KEY } from "./row-key.js";
 import { contentPath } from "./source.js";
+import { readTextBlocks, textBlockMedia } from "./text-blocks.js";
 import { BLOCK_KEY, isRecord } from "./walk.js";
 
 /** Whether a path from the content root stays inside it. */
@@ -178,7 +179,7 @@ function locationValue(name: string): z.ZodType {
  * One item of a `blocks()` field: `_block` names the block, whose fields the item holds. An item whose block the
  * field does not permit stays as it is in a draft, so that a save loses nothing; Publish and a build refuse it.
  */
-function blockItem(field: BlocksField, name: string, options: SchemaOptions): z.ZodType {
+export function blockItem(field: Pick<BlocksField, "definitions">, name: string, options: SchemaOptions): z.ZodType {
   const key = options.rowKeys === false ? {} : { [ROW_KEY]: z.string().optional().catch(undefined) };
   const known = Object.entries(field.definitions ?? {}).map(([block, def]) =>
     fieldsSchema(def.fields, options).extend({ ...key, [BLOCK_KEY]: z.literal(block) }),
@@ -200,6 +201,17 @@ function blockItem(field: BlocksField, name: string, options: SchemaOptions): z.
       }
       return value["item"];
     });
+}
+
+/** The blocks in a rich text. A draft can hold a tag that Mica cannot read, so that a save loses nothing; Publish and a build refuse it. */
+function checkTextBlocks(field: RichTextField, text: string, name: string, options: SchemaOptions, context: z.RefinementCtx): void {
+  const { blocks, problems } = readTextBlocks(field, text);
+  for (const [index, block] of blocks.entries()) {
+    const result = fieldsSchema(block.fields, { enforceRequired: options.enforceRequired ?? true }).safeParse(textBlockMedia(block, ""));
+    for (const issue of result.error?.issues ?? []) context.addIssue({ code: "custom", path: [index, ...issue.path], message: issue.message });
+  }
+  if (options.enforceRequired === false) return;
+  for (const problem of problems) context.addIssue({ code: "custom", message: `${name}: ${problem}` });
 }
 
 /** The inner schema for a field, before nullability and defaults are applied. */
@@ -232,7 +244,7 @@ function innerSchema(
       let schema = z.string({ error: `${name} must be text.` });
       // maxLength counts the Markdoc source; generous limits are the point here.
       if (field.maxLength !== undefined) schema = schema.max(field.maxLength, { error: lengthLimit(name, "most", field.maxLength) });
-      return schema;
+      return field.blocks ? schema.superRefine((value, ctx) => checkTextBlocks(field, value, name, options, ctx)) : schema;
     }
 
     case "number": {

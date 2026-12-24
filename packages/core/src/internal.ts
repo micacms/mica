@@ -18,6 +18,8 @@ export * from "./staging.js";
 export * from "./access.js";
 export * from "./map.js";
 export * from "./rich-text.js";
+export * from "./text-blocks.js";
+export * from "./media-paths.js";
 export * from "./texts.js";
 export * from "./media-types.js";
 export * from "./page-url.js";

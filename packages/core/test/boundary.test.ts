@@ -21,7 +21,7 @@ import { describe, it } from "node:test";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 describe("the core boundary", () => {
-  it("depends on zod as a peer, and on nothing else", () => {
+  it("depends on zod as a peer, on the Markdoc parser, and on nothing else", () => {
     const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
       peerDependencies?: Record<string, string>;
@@ -29,12 +29,13 @@ describe("the core boundary", () => {
     };
 
     // A peer, so that a site has one zod, shared with Astro.
-    assert.equal(manifest.dependencies, undefined);
+    // The parser reads the blocks in rich text, as the website does (docs/adr/0053-blocks-in-rich-text.md).
+    assert.deepEqual(Object.keys(manifest.dependencies ?? {}), ["@markdoc/markdoc"]);
     assert.deepEqual(Object.keys(manifest.peerDependencies ?? {}), ["zod"]);
     assert.equal(manifest.optionalDependencies, undefined);
   });
 
-  it("imports nothing but itself and zod, and node: only from the node entry", () => {
+  it("imports nothing but itself, zod and the Markdoc parser, and node: only from the node entry", () => {
     for (const name of readdirSync(join(root, "src"))) {
       if (!name.endsWith(".ts")) continue;
       const source = readFileSync(join(root, "src", name), "utf8");
@@ -45,6 +46,7 @@ describe("the core boundary", () => {
         const specifier = match[1]!;
         if (specifier.startsWith("./") || specifier.startsWith("../")) continue;
         if (specifier === "zod") continue;
+        if (specifier === "@markdoc/markdoc" && name === "text-blocks.ts") continue;
         if (specifier.startsWith("node:")) {
           // The one place a filesystem is allowed, and it is a separate entry
           // point precisely so the main graph never pulls it in.

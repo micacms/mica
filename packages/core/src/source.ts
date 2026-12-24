@@ -31,6 +31,15 @@ export class ContentPathError extends ContentSourceError {
 // NUL, C0 and DEL: no provider or filesystem gives them a meaning Mica wants.
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
+// A loop, because the time of `/\/+$/` grows with the square of a long run of slashes.
+function trimSlashes(path: string): string {
+  let start = 0;
+  let end = path.length;
+  while (path[start] === "/") start++;
+  while (end > start && path[end - 1] === "/") end--;
+  return path.slice(start, end);
+}
+
 /**
  * The check every source applies before a path reaches a filesystem. A leading
  * or trailing `/` is dropped; `.`, `..`, `.git`, empty segments, `\`, control
@@ -38,7 +47,7 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
  * path for reading and listing.
  */
 export function contentPath(path: string, options: { allowRoot?: boolean } = {}): string {
-  const clean = path.replace(/^\/+|\/+$/g, "");
+  const clean = trimSlashes(path);
   const refuse = (why: string): never => {
     throw new ContentPathError(`Content path "${path}" ${why}.`);
   };

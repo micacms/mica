@@ -1,7 +1,8 @@
 /**
  * The one traversal of a document's values: every field of a field map with its
  * value, through objects, repeater rows and blocks. Links, media paths, rich text and
- * `mica check` read a document with it, so they agree on what is nested where.
+ * `mica check` read a document with it, so they agree on what is nested where. A rich
+ * text is one value here: `readTextBlocks` reads the blocks in it.
  */
 
 import type { AnyField, BlocksField, FieldMap, RepeaterField } from "./types.js";
@@ -10,10 +11,10 @@ import type { PathSegment } from "./layout.js";
 /** The property of an item of a `blocks()` field that names its block. As `_key`, a name that no field can have. */
 export const BLOCK_KEY = "_block";
 
-/** The field maps inside a field: of an object, of a repeater's rows, or of each permitted block. */
+/** The field maps inside a field: of an object, of a repeater's rows, or of each permitted block, also in rich text. */
 export function innerFields(field: AnyField): FieldMap[] {
   if (field.kind === "object" || field.kind === "repeater") return [field.fields];
-  if (field.kind === "blocks") return Object.values(field.definitions ?? {}).map((block) => block.fields);
+  if (field.kind === "blocks" || field.kind === "richText") return Object.values(field.definitions ?? {}).map((block) => block.fields);
   return [];
 }
 

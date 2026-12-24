@@ -76,7 +76,7 @@ export const COMMON_OPTIONS = ["kind", "label", "description", "required", "list
 export const FIELD_OPTIONS = {
   text: ["minLength", "maxLength", "pattern", "patternMessage", "placeholder", "default"],
   textarea: ["minLength", "maxLength", "rows", "placeholder", "default"],
-  richText: ["toolbar", "maxLength", "default"],
+  richText: ["toolbar", "maxLength", "blocks", "default", "definitions"],
   number: ["min", "max", "step", "integer", "unit", "default"],
   boolean: ["default"],
   date: ["includeTime", "min", "max", "default"],
@@ -127,7 +127,7 @@ export function textarea<O extends TextareaOptions>(options?: O): TextareaField 
   return make("textarea", options) as TextareaField & O;
 }
 
-export type RichTextOptions = Omit<RichTextField, "kind">;
+export type RichTextOptions = Omit<RichTextField, "kind" | "definitions">;
 
 /** Formatted text, stored as Markdoc in its own `.mdoc` file beside the entry. */
 export function richText<O extends RichTextOptions>(options?: O): RichTextField & O {

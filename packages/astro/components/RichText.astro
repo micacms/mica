@@ -1,0 +1,40 @@
+---
+/**
+ * A rich text with its blocks, without styles of its own. Each block of the
+ * field gets the component of the page with its name, and the component gets
+ * the values of the block, as for an item of a `blocks()` field, and `from`.
+ */
+
+import type { HTMLAttributes } from "astro/types";
+
+import { richTextParts, type RichTextOptions, type RichTextSource } from "../dist/richtext.js";
+
+interface Props extends HTMLAttributes<"article"> {
+  /** The value of a `richText()` field. */
+  text: string | null | undefined;
+  /** The data of the entry or the singleton, which has the images and the blocks of the text. */
+  from?: RichTextSource | null | undefined;
+  /** The component of each block, by the name of the block: `{ quote: Quote }`. */
+  blocks?: Record<string, unknown>;
+  /** The options of `renderRichText`. */
+  options?: RichTextOptions;
+}
+
+const { text, from, blocks = {}, options = {}, ...attributes } = Astro.props;
+const rich = await richTextParts(text, from, options, Object.keys(blocks));
+const parts = (rich?.parts ?? []).map((part) => ("html" in part ? part : { ...part, Block: blocks[part.name] as any }));
+---
+
+{rich && (
+  <article {...attributes} {...rich.attributes}>
+    {parts.map((part) =>
+      "html" in part ? (
+        <Fragment set:html={part.html} />
+      ) : part.place === undefined ? (
+        <part.Block {...part.props} />
+      ) : (
+        <div data-mica-block={part.place}><part.Block {...part.props} /></div>
+      ),
+    )}
+  </article>
+)}

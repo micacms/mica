@@ -10,8 +10,10 @@ import { relative } from "node:path";
 import {
   BLOCK_KEY,
   type ContentSource,
+  bodyField,
   declaresDocument,
   DOCUMENT_EXTENSION,
+  documentField,
   documentLinks,
   documentPath,
   duplicateLocalizedIds,
@@ -27,8 +29,8 @@ import {
   ORDER_FILE,
   readManifest,
   readReferenceIndex,
+  readTextBlocks,
   referenceIndexPath,
-  readsDocument,
   type PathSegment,
   readCollectionEntry,
   ROW_KEY,
@@ -39,6 +41,7 @@ import {
   type Site,
   siteLocales,
   validateFields,
+  withoutTextBlocks,
 } from "@micacms/core/internal";
 import { within } from "@micacms/core/node";
 import { contentFiles, createPluginLoader, describePlugin, type PluginStatus } from "@micacms/runtime";
@@ -274,13 +277,22 @@ async function checkEntry(
       continue;
     }
     // A row of the file's name must exist: a key that a hand edit or a merge lost hides the text.
-    if (!readsDocument(fields, raw, item.name)) {
+    const field = documentField(fields, raw, item.name);
+    if (!field) {
       warning(path, "Not read: the list has no such row, or its key is not valid. The next save in Mica deletes the file.");
       continue;
     }
     const text = (await files.read(path)) ?? "";
-    for (const message of markdocWarnings(text)) warning(path, message);
-    for (const link of richTextLinks(text, folder, "")) {
+    const { blocks } = readTextBlocks(field, text);
+    const texts = [withoutTextBlocks(text, blocks)];
+    for (const [index, block] of blocks.entries()) {
+      const body = bodyField(block.fields);
+      const attributes = Object.fromEntries(Object.entries(block.values).filter(([key]) => key !== body));
+      if (body && typeof block.values[body] === "string") texts.push(block.values[body]);
+      for (const message of unknownKeys(block.fields, attributes, [block.name, index + 1])) warning(path, message);
+    }
+    for (const message of texts.flatMap(markdocWarnings)) warning(path, message);
+    for (const link of texts.flatMap((one) => richTextLinks(one, folder, ""))) {
       if (link.kind !== "image" || (link.path !== null && existsUnder(root, link.path))) continue;
       if (link.path === null) error(path, `The image "${link.target}" is outside the content root.`);
       // A `/path` can be a file of the website, such as one in Astro's `public/` folder.

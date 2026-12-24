@@ -20,7 +20,7 @@ import type {
   Site,
   SiteOptions,
 } from "./types.js";
-import { cardProblems, MARKDOC_TAGS, withDefinitions } from "./block.js";
+import { cardProblems, MARKDOC_TAGS, textBlockProblem, withDefinitions } from "./block.js";
 import { MEDIA_DIR } from "./layout.js";
 import { expandLocalized, isLocalizedObject, localesProblem, singleValue, siteLocales } from "./locale.js";
 import { mapProblem } from "./map.js";
@@ -249,7 +249,7 @@ function assertValidSite(site: Site): void {
 }
 
 /**
- * `blocks`: the names of the site's blocks; null where no `blocks()` field is permitted. `locales`: the fields of a
+ * `blocks`: the names of the site's blocks; null where no field can permit blocks. `locales`: the fields of a
  * localized object, whose keys are the locales that `localesProblem` checks.
  */
 function checkFields(fields: FieldMap, path: string, collectionNames: Set<string>, blocks: string[] | null, locales = false): void {
@@ -326,6 +326,15 @@ function checkFields(fields: FieldMap, path: string, collectionNames: Set<string
       if (problem) throw new ModelError(`Blocks field "${here}" ${problem}.`);
     }
 
+    if (field.kind === "richText" && field.blocks !== undefined) {
+      const problem = blocksProblem(field.blocks, blocks);
+      if (problem) throw new ModelError(`Rich-text field "${here}" ${problem}.`);
+      for (const [name, def] of Object.entries(field.definitions ?? {})) {
+        const reason = textBlockProblem(def);
+        if (reason) throw new ModelError(`Rich-text field "${here}" cannot permit the block "${name}": it ${reason}.`);
+      }
+    }
+
     checkRange(field, here);
 
     if ("default" in field && field.default !== undefined) {
@@ -341,9 +350,9 @@ function checkFields(fields: FieldMap, path: string, collectionNames: Set<string
   }
 }
 
-/** What is wrong with a `blocks()` field, as the end of a sentence. `names`: the site's blocks; null in a block or a repeater. */
+/** What is wrong with the list of a field that permits blocks, as the end of a sentence. `names`: the site's blocks; null in a block or a repeater. */
 function blocksProblem(blocks: unknown, names: string[] | null): string | null {
-  if (!names) return "is in a block or in a repeater. Use it in a collection, a singleton or an object of one";
+  if (!names) return "is in a block or in a repeater, and cannot permit blocks there. Use it in a collection, a singleton or an object of one";
   if (!Array.isArray(blocks) || blocks.length === 0) return "must name one block or more in `blocks`";
   const unknown = blocks.find((name) => !names.includes(name as string));
   if (unknown !== undefined) return `permits the unknown block "${String(unknown)}". Blocks of the site: ${names.join(", ") || "(none)"}`;

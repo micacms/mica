@@ -109,6 +109,7 @@ describe("contentPath", () => {
     assert.equal(contentPath("projects/haus-a/index.json"), "projects/haus-a/index.json");
     assert.equal(contentPath("/media/photo.jpg"), "media/photo.jpg");
     assert.equal(contentPath("projects/"), "projects");
+    assert.equal(contentPath("//projects//"), "projects");
     assert.equal(contentPath("Häuser/Ü 1.json"), "Häuser/Ü 1.json");
   });
 
@@ -116,6 +117,12 @@ describe("contentPath", () => {
     for (const path of ["..", "../x", "a/../../x", "a/./b", "a//b", "a\\b", "..\\x", "a/\u0000b", "a\nb", "C:/x", "c:"]) {
       assert.throws(() => contentPath(path), ContentPathError, path);
     }
+  });
+
+  it("refuses a long run of slashes in the middle without a long wait", () => {
+    const started = performance.now();
+    assert.throws(() => contentPath(`a${"/".repeat(200_000)}b`), ContentPathError);
+    assert.ok(performance.now() - started < 1000);
   });
 
   it("names the root only where it is allowed", () => {

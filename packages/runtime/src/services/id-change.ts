@@ -70,10 +70,11 @@ export async function linkingDocuments(
 }
 
 /**
- * The data file of each linking document, with its relations to `from` now
+ * The files of each linking document, with its relations to `from` now
  * pointing at `to`, and the revision that each file had before the read: a
- * save in between makes the write refuse, not overwrite it. Only the data file
- * changes; rich text and media stay. A read-only document is left alone.
+ * save in between makes the write refuse, not overwrite it. The data file
+ * changes, and a rich text with such a relation in a block; media stay. A
+ * read-only document is left alone. `documents`: how many of them change.
  */
 export async function relinkedFiles(
   files: ContentFiles,
@@ -81,21 +82,32 @@ export async function relinkedFiles(
   collection: string,
   from: string,
   to: string,
-): Promise<{ changes: FileChange[]; revisions: Record<string, string | null> }> {
+): Promise<{ changes: FileChange[]; revisions: Record<string, string | null>; documents: number }> {
   const changes: FileChange[] = [];
+  let count = 0;
   const revisions: Record<string, string | null> = {};
   for (const found of linking) {
     if (found.referrer.readOnly) continue;
     const dataFile = `${found.folder}/${INDEX_FILE}`;
-    const revision = await files.revision(dataFile);
+    const before = new Map<string, string | null>([[dataFile, await files.revision(dataFile)]]);
+    for (const { name } of await files.list(found.folder)) {
+      if (name.endsWith(DOCUMENT_EXTENSION)) before.set(`${found.folder}/${name}`, await files.revision(`${found.folder}/${name}`));
+    }
     const current = await found.read();
     const next = current && relinkReferences(found.fields, current, collection, from, to);
     if (!next) continue;
-    const { data: contents } = serializeEntry(found.fields, relativizeMedia(found.fields, next, found.folder), await storedData(files, found.folder));
-    changes.push({ type: "write", path: dataFile, contents });
-    revisions[dataFile] = revision;
+    count += 1;
+    const stored = await storedData(files, found.folder);
+    const serialize = (data: Record<string, unknown>) => serializeEntry(found.fields, relativizeMedia(found.fields, data, found.folder), stored);
+    const old = serialize(current);
+    const { data: contents, documents } = serialize(next);
+    const changed = Object.entries(documents).filter(([name, text]) => text !== old.documents[name]);
+    for (const [path, text] of [[dataFile, contents] as const, ...changed.map(([name, text]) => [`${found.folder}/${name}`, text] as const)]) {
+      changes.push({ type: "write", path, contents: text });
+      revisions[path] = before.get(path) ?? null;
+    }
   }
-  return { changes, revisions };
+  return { changes, revisions, documents: count };
 }
 
 /** The entry's `index.json` as it is now, whose undeclared keys a save keeps; empty without one. */
@@ -186,7 +198,8 @@ export async function stagedUploads(
   const moves: Array<{ from: string; to: string; keep: boolean }> = [];
   const taken = new Set((await files.list(`${base}/media`)).map((item) => item.name));
   for (const link of documentLinks(def.fields, data, base)) {
-    if (link.kind !== "media") continue;
+    // A path in rich text stays as it is written, as the path of an image there does.
+    if (link.kind !== "media" || link.inText) continue;
     const match = /^([^/]+)\/([^/]+)\/media\/([^/]+)$/.exec(link.path);
     if (!match || match[1] !== collection || `${collection}/${match[2]}` === base) continue;
     if (moves.some((move) => move.from === link.path)) continue;

@@ -54,3 +54,31 @@ describe("mica check on a blocks() field", () => {
     assert.match(found.join("\n"), /warning pages\/home\/parts\.klost\.text\.mdoc: Not read: the list has no such row/);
   });
 });
+
+describe("mica check on blocks in rich text", () => {
+  const TEXT_FIXTURE = path.join(import.meta.dirname, "../../../packages/core/test/fixtures/format/text-blocks");
+  beforeEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    cpSync(path.join(TEXT_FIXTURE, "content"), root, { recursive: true });
+    write(MANIFEST_PATH, readFileSync(path.join(TEXT_FIXTURE, "model.json"), "utf8"));
+    write("posts/hello/media/anna.jpg", "jpeg");
+  });
+
+  it("finds no problem in the example", async () => {
+    assert.deepEqual(await problems(), []);
+  });
+
+  it("names a wrong value, a missing file, a value without a field, a misplaced block and another tag", async () => {
+    write(
+      "posts/hello/body.mdoc",
+      '{% quote text="![a](b.jpg)" photo={path: "media/gone.jpg"} source="x" /%}\n\n{% callout tone="loud" /%}\n\n- {% quote text="B" /%}\n\n{% video src="a" /%}\n',
+    );
+    const found = (await problems()).join("\n");
+    assert.match(found, /error posts\/hello\/index\.json: body\.0\.photo: the file "posts\/hello\/media\/gone\.jpg" does not exist/);
+    assert.doesNotMatch(found, /b\.jpg/);
+    assert.match(found, /error posts\/hello\/index\.json: body\.1\.tone: tone must be one of: info, warning/);
+    assert.match(found, /error posts\/hello\/index\.json: body: .*"quote" must be on lines of its own/);
+    assert.match(found, /warning posts\/hello\/body\.mdoc: quote\.1\.source: the model has no such field\. Mica keeps it/);
+    assert.match(found, /warning posts\/hello\/body\.mdoc: Markdoc tags \(quote, video\) render only if/);
+  });
+});

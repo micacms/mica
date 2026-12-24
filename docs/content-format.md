@@ -153,7 +153,8 @@ block quotes, horizontal rules, code blocks, bullet and numbered lists, tables
 with a header row and one line of text in each cell, and images on a line of
 their own.
 
-A document with anything else, such as a tag (`{% … %}`), a variable, HTML, a
+A field can also permit blocks (section 3.3). A document with anything else,
+such as another tag (`{% … %}`), a variable, HTML, a
 comment, front matter, an annotation (`{% .class %}`), a link or image title,
 aligned table columns, an image inside a line of text or a list, or Markdoc
 that does not parse, MUST NOT be changed by the editor: it shows it read-only.
@@ -169,6 +170,66 @@ A link or image target is one of:
   (`#…`). These are not content.
 
 A path that leads above the content root MUST NOT be resolved.
+
+### 3.3 Blocks in rich text
+
+A `richText()` field can name blocks of the model (section 9) that it permits.
+In the file, a block is a Markdoc tag with the name of the block.
+
+- A block MUST be on lines of its own between the paragraphs. It MUST NOT be in
+  a line of text, a list, a quote, a table or another tag.
+- Each value of the block is an attribute with the key of its field. A value has
+  the form of section 4, as Markdoc writes it: a list as `[1, 2]`, and an object
+  as `{path: "media/a.jpg", alt: "A"}`. In a text, `\"`, `\\` and `\n` stand for a
+  quote, a backslash and a line break.
+- The value of the block's `richText()` field is the text between the tags,
+  without blank lines at its ends. The indentation of its first line is part of
+  it. A block without such a text closes itself: `/%}`.
+- A writer MUST leave out an empty value: `null`, `false`, an empty text, an
+  empty list, and an object without values. A reader MUST read a missing value
+  as the empty value of the field.
+- A writer MUST write the values in the order of the model, then the attributes
+  that the model does not declare. One attribute is on the line of the name.
+  With more, each one is on a line of its own, after three spaces.
+- A `"path"` has the two forms of section 6.
+- A block in rich text has one value for each field, also for a field with
+  `localized`: the text itself has a language.
+- A block with more than one `richText()` field, or with one in an object or in
+  a repeater, MUST NOT be permitted in rich text. This is also true for a block
+  with a field whose key starts with `true`, `false` or `null`: Markdoc reads
+  these as values.
+- A value MUST be plain, not a Markdoc variable or function. A writer MUST NOT
+  change a tag with something that the block has no field for, such as a text
+  between the tags of a block without a `richText()` field.
+- A field that permits blocks MUST be in a collection, in a singleton, or in an
+  object of one. It MUST NOT be in a repeater or in a block.
+- A saved draft MAY hold a block that breaks these rules; Publish, `mica check`
+  and the build of the website refuse it. A tag that is not a permitted block
+  is not an error: a website MAY have tags of its own.
+
+`posts/hello/index.json`:
+
+```json
+{
+  "title": "Hello",
+  "id": "hello"
+}
+```
+
+`posts/hello/body.mdoc`:
+
+```markdoc
+We build houses in the valley.
+
+{% quote
+   text="They built our house in \"ten\" months.\nWe would do it again."
+   name="Anna Vogt"
+   photo={path: "media/anna.jpg", alt: null} /%}
+
+{% callout tone="info" %}
+Book a time **before** you visit.
+{% /callout %}
+```
 
 ## 4. Field values
 
@@ -560,8 +621,9 @@ JSON object with:
 - `blocks`: the blocks, by name, only when the model has any. Each has `label`
   and `fields`, and optionally `description` and the parts of its card in the
   editor: `icon`, `titleField`, `summaryFields` (a list) and `thumbnailField`.
-  The last three name fields of the block. A `blocks()` field names its
-  permitted blocks in the list `blocks` (section 5.2).
+  The last three name fields of the block. A `blocks()` field (section 5.2)
+  and a `richText()` field (section 3.3) name their permitted blocks in the
+  list `blocks`.
 - `plugins`: only when the model names a plugin. A list of items, each with
   `name` (lower-case letters, digits and `-`, starting with a letter, unique
   in the list), `package` (an npm package name) and optionally `options` (a

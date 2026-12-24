@@ -131,6 +131,8 @@ The example copies the downloads of its projects into the built site in `src/pag
 
 ## Add your own rich-text tag
 
+For a part with fields that Mica checks, such as a quote or a callout, permit a block in the text: see [Build a page from blocks](/docs/page-blocks/). For a tag of your own, without a block:
+
 Declare the tag in a Markdoc configuration, and give it to `renderRichText`. A tag that the configuration does not declare gives no output.
 
 ```ts
