@@ -15,13 +15,13 @@
  * (`useDialogFocus`), so the dialog is usable from the keyboard alone.
  */
 
-import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
-import { X } from "@lucide/vue";
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
+import { Folder, X } from "@lucide/vue";
 
 import { acceptedFileTypes, MEDIA_FILE_TYPES, mediaFileTypeOf, type MediaAccept } from "@micacms/core/internal";
 
 import { api, messageOf, type MediaItem, type UploadedItem } from "@/api";
-import { folderLabel, isInFolder } from "@/lib/media-folder";
+import { folderLabel, foldersIn, isBelow, isInFolder } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
 import { describeReferrer } from "@/lib/referrers";
 import { useMediaUses } from "@/stores/media-uses";
@@ -80,11 +80,29 @@ const acceptText = computed(() => {
   return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}` : labels[0];
 });
 
+/** The files that this field can take. */
+const usable = computed(() => all.value.filter((item) => !acceptedTypes.value || acceptedTypes.value.some((type) => type === mediaFileTypeOf(item.mimeType))));
+
+/** The open folder of the library. The list has the files in it and below it, so that a small library needs no folders. */
+const openFolder = ref("");
+const folderName = ref<HTMLElement[]>([]);
+/** The clicked button goes away, so the keyboard focus goes to the name of the folder, or to the search at the top. */
+async function goTo(folder: string): Promise<void> {
+  openFolder.value = folder;
+  await nextTick();
+  (folderName.value[0] ?? searchInput.value)?.focus();
+}
+const subfolders = computed(() => foldersIn(usable.value.map((item) => item.path), openFolder.value));
+const trail = computed(() => {
+  const parts = openFolder.value.split("/").filter(Boolean);
+  return parts.map((name, index) => ({ name, folder: parts.slice(0, index + 1).join("/") }));
+});
+
 const items = computed(() => {
   const term = search.value.trim().toLowerCase();
 
-  const found = all.value.filter((item) => {
-    if (acceptedTypes.value && !acceptedTypes.value.some((type) => type === mediaFileTypeOf(item.mimeType))) return false;
+  const found = usable.value.filter((item) => {
+    if (!isBelow(item.path, openFolder.value)) return false;
     // Over the whole path, so `projects/bleicherweg` finds a file by the entry
     // it belongs to and not only by its own name.
     return !term || item.path.toLowerCase().includes(term);
@@ -105,10 +123,13 @@ const groups = computed(() => {
   ].filter((group) => group.items.length > 0);
 });
 
-const emptyTitle = computed(() => (search.value ? `Nothing matches "${search.value}".` : "No files yet."));
+const emptyTitle = computed(() => {
+  if (!search.value) return "No files yet.";
+  return openFolder.value ? `Nothing in "${openFolder.value}" matches "${search.value}".` : `Nothing matches "${search.value}".`;
+});
 
 const page = ref(1);
-watch(search, () => (page.value = 1));
+watch([search, openFolder], () => (page.value = 1));
 const paged = computed(() => pageOf(items.value, page.value, 60));
 
 const canConfirm = computed(() => picked.value.length > 0);
@@ -134,6 +155,7 @@ watch(
     if (!open) return;
     picked.value = [];
     search.value = "";
+    openFolder.value = "";
     page.value = 1;
     // The files show at once, and their uses when they are known.
     void uses.load().catch(() => {});
@@ -195,6 +217,9 @@ async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
     return;
   }
   await load();
+  // The new files can be in another folder than the open one.
+  openFolder.value = "";
+  search.value = "";
   picked.value = [...picked.value, ...uploaded.map((item) => item.path).filter((path) => !picked.value.includes(path))];
   const added = uploaded.filter((item) => !item.existing).length;
   if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
@@ -277,6 +302,29 @@ const formatSize = (bytes: number): string =>
             <span class="text-xs text-muted">{{ acceptText }}</span>
           </label>
           <UploadList :states="uploads.states.value" :busy="uploads.busy.value" class="-mt-2 mb-4" @retry="retry" @dismiss="uploads.clear()" />
+
+          <nav v-if="!loading && !loadError && (subfolders.length || openFolder)" aria-label="Folders" class="mb-4">
+            <p v-if="openFolder" class="mb-2 flex flex-wrap items-center gap-x-1.5 text-sm">
+              <button type="button" class="text-accent underline underline-offset-2" @click="goTo('')">All media</button>
+              <template v-for="part in trail" :key="part.folder">
+                <span aria-hidden="true" class="text-muted">/</span>
+                <span v-if="part.folder === openFolder" ref="folderName" tabindex="-1" aria-current="true" class="font-medium">{{ part.name }}</span>
+                <button v-else type="button" class="text-accent underline underline-offset-2" @click="goTo(part.folder)">{{ part.name }}</button>
+              </template>
+            </p>
+            <ul v-if="subfolders.length" class="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+              <li v-for="item in subfolders" :key="item.folder">
+                <button
+                  type="button"
+                  class="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-xs font-medium transition hover:border-accent/40"
+                  @click="goTo(item.folder)"
+                >
+                  <Folder :size="14" class="text-muted" aria-hidden="true" />{{ item.name }}
+                  <span class="font-normal text-muted">{{ item.count }}<span class="sr-only"> file{{ item.count === 1 ? "" : "s" }}</span></span>
+                </button>
+              </li>
+            </ul>
+          </nav>
 
           <StatusNotice v-if="loading" kind="loading" />
 

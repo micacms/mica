@@ -14,7 +14,7 @@ Astro permits images beside an entry, but does not need them there: `image()` an
 - Mica chooses the folder of a new file: `media/<collection>/<id>/` for an upload from an entry, `media/<singleton>/` from a singleton, and `media/<year>/<month>/` for each other upload. So a folder stays small without work for the editor. A new entry without an ID uses `media/<collection>/`.
 - The folder has no other meaning. Each field can use each file. A change of an ID and the deletion of an entry do not move or delete media.
 - The library has a file once. An upload with the bytes of a file that is there gives that file, and the editor says so. Mica compares the hash only of files with the same size and type, so it needs no index.
-- The picker shows the files of the open form first, then all others.
+- The picker shows the files of the open form first, then all others, and can show one folder.
 - Other files in the folder of an entry are data of the website, such as a map that a script draws. Mica keeps them and moves them with the entry, and does not show them.
 - An editor moves, renames and replaces files in the Media view. Mica corrects the path in each field, rich text and block in the same change, so a path stays the only identity of a file. It refuses the move when it cannot read all the content that can use the file.
 - Mica shows where each file is used, from one scan of the content for all files. It stores no index and no count. When a part of the content cannot be read, Mica never says "Not used".
