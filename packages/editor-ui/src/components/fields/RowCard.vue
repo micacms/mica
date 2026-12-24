@@ -2,7 +2,7 @@
 /**
  * One row of a list field in the form (`useRows`): a handle, the heading that folds the row, the buttons to copy,
  * remove and move it, and the row's fields. The heading's text is the `heading` slot, and the fields are the default
- * slot. A row without fields (`fixed`) does not fold and has no copy.
+ * slot. A row without fields (`fixed`) does not fold and has no copy. A block in a text has no handle.
  */
 import { ChevronDown, Copy, Trash2 } from "@lucide/vue";
 
@@ -15,9 +15,9 @@ defineProps<{
   open: boolean;
   fixed?: boolean;
   /** The id of the text that explains how to move a row with the keyboard. */
-  orderHelp: string;
+  orderHelp?: string;
   /** The listeners and attributes of the handle, and the name of the row's arrows, from `useReorder`. */
-  handle: Record<string, unknown>;
+  handle?: Record<string, unknown>;
   target: string;
   first: boolean;
   last: boolean;
@@ -34,7 +34,7 @@ const emit = defineEmits<{ toggle: []; duplicate: []; remove: []; move: [directi
 <template>
   <!-- Rounded itself: the row does not clip, so that a list in a field can open over it (#350). -->
   <div :class="['flex items-center gap-1 rounded-t-md bg-canvas/60 py-2 pr-2 pl-1', !open && 'rounded-b-md']">
-    <ReorderHandle :label="label" :described-by="orderHelp" :disabled="locked" v-bind="handle" />
+    <ReorderHandle v-if="handle && orderHelp" :label="label" :described-by="orderHelp" :disabled="locked" v-bind="handle" />
     <component
       :is="fixed ? 'div' : 'button'"
       :type="fixed ? undefined : 'button'"

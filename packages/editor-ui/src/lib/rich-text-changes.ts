@@ -3,12 +3,13 @@
  * the preview loads it, and Markdoc with it, only when a rich text changed.
  */
 
+import type { BlockDefinitions } from "@/lib/blocks";
 import { readMarkdoc } from "@/lib/markdoc";
 
 /** The top-level blocks of a text as JSON, or null for a text that the editor cannot show. */
-function blocksOf(source: unknown): string[] | null {
+function blocksOf(source: unknown, field: BlockDefinitions): string[] | null {
   if (typeof source !== "string") return [];
-  const { unsupported, doc } = readMarkdoc(source);
+  const { unsupported, doc } = readMarkdoc(source, field);
   return unsupported.length > 0 ? null : (doc.content ?? []).map((node) => JSON.stringify(node));
 }
 
@@ -17,8 +18,8 @@ function blocksOf(source: unknown): string[] | null {
  * those not in the longest run of blocks that both versions share in order.
  * Empty when blocks were only removed, or when the editor cannot show a version.
  */
-export function changedBlocks(before: unknown, after: unknown): number[] {
-  const [old, now] = [blocksOf(before), blocksOf(after)];
+export function changedBlocks(before: unknown, after: unknown, field: BlockDefinitions = {}): number[] {
+  const [old, now] = [blocksOf(before, field), blocksOf(after, field)];
   if (!old || !now || typeof after !== "string") return [];
   // The same blocks at the start and at the end need no table: a usual edit leaves most of them.
   let start = 0;

@@ -403,45 +403,54 @@ img.ProseMirror-separator {
   @apply mt-3;
 }
 
-.rich-text .ProseMirror h2 {
-  @apply mt-5 text-lg font-semibold;
-}
+/*
+ * The elements of the text itself. The card of a block in it is a form with its own styles, but the text of a field in
+ * that card is text again.
+ */
+.rich-text .ProseMirror :where(.text-block .ProseMirror *, :not(.text-block *)) {
+  &:is(h2) {
+    @apply mt-5 text-lg font-semibold;
+  }
 
-.rich-text .ProseMirror h3 {
-  @apply mt-4 text-base font-semibold;
-}
+  &:is(h3) {
+    @apply mt-4 text-base font-semibold;
+  }
 
-.rich-text .ProseMirror ul {
-  @apply list-disc pl-5;
-}
+  &:is(ul) {
+    @apply list-disc pl-5;
+  }
 
-.rich-text .ProseMirror ol {
-  @apply list-decimal pl-5;
-}
+  &:is(ol) {
+    @apply list-decimal pl-5;
+  }
 
-.rich-text .ProseMirror blockquote {
-  @apply border-l-2 border-line-strong pl-4 text-muted;
-}
+  &:is(blockquote) {
+    @apply border-l-2 border-line-strong pl-4 text-muted;
+  }
 
-.rich-text .ProseMirror a {
-  @apply text-accent underline underline-offset-2;
-}
+  &:is(a) {
+    @apply text-accent underline underline-offset-2;
+  }
 
-.rich-text .ProseMirror hr {
-  @apply my-5 border-t border-line;
-}
+  &:is(hr) {
+    @apply my-5 border-t border-line;
+  }
 
-.rich-text .ProseMirror table {
-  @apply w-full border-collapse text-sm;
-}
+  &:is(table) {
+    @apply w-full border-collapse text-sm;
+  }
 
-.rich-text .ProseMirror th,
-.rich-text .ProseMirror td {
-  @apply border border-line px-2 py-1 text-left align-top;
-}
+  &:is(th, td) {
+    @apply border border-line px-2 py-1 text-left align-top;
+  }
 
-.rich-text .ProseMirror th {
-  @apply bg-subtle font-semibold;
+  &:is(th) {
+    @apply bg-subtle font-semibold;
+  }
+
+  &:is(img) {
+    @apply max-h-80 max-w-full rounded-sm border border-line;
+  }
 }
 
 /* The cell that the cursor or a cell selection is in. */
@@ -483,10 +492,6 @@ img.ProseMirror-separator {
   scrollbar-gutter: stable;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-}
-
-.rich-text .ProseMirror img {
-  @apply max-h-80 max-w-full rounded-sm border border-line;
 }
 
 .rich-text .ProseMirror img.ProseMirror-selectednode {

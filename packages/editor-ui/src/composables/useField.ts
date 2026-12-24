@@ -9,7 +9,7 @@ import { humanise, type AnyField, type FieldIssue } from "@micacms/core/internal
 
 import { useFieldAdvice } from "./useAdvice";
 import type { Advice } from "@/api";
-import { useFieldTranslations } from "./useFormLocale";
+import { useFieldTranslations, useTextLanguage } from "./useFormLocale";
 
 let sequence = 0;
 
@@ -67,7 +67,8 @@ export function useField(props: FieldProps): UseField {
   const locked = computed(() => !!props.disabled || !!props.field.readonly);
 
   const translations = useFieldTranslations();
-  const lang = computed(() => translations.value?.locale);
+  const textLanguage = useTextLanguage();
+  const lang = computed(() => translations.value?.locale ?? textLanguage.value);
 
   return { inputId, label, error, describedBy, hintId, errorId, advice, adviceLineId, locked, lang };
 }

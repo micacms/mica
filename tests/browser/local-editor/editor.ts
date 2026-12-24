@@ -74,14 +74,14 @@ export async function spawnEditor(content: string, cwd: string): Promise<{ addre
   return { address, editor };
 }
 
-/** With `remote: true`, the checkout has a bare `origin`, and the branch tracks it. */
-export async function startLocalEditor(options: { remote?: boolean } = {}): Promise<LocalEditor> {
-
+/** With `remote: true`, the checkout has a bare `origin`, and the branch tracks it. `prepare` changes the content before the first commit. */
+export async function startLocalEditor(options: { remote?: boolean; prepare?: (content: string) => void } = {}): Promise<LocalEditor> {
   const site = mkdtempSync(join(tmpdir(), "mica-browser-"));
   const bare = options.remote ? mkdtempSync(join(tmpdir(), "mica-browser-remote-")) : null;
   const git = (...args: string[]) => run(site, args);
 
   cpSync(FIXTURE, join(site, "content"), { recursive: true });
+  options.prepare?.(join(site, "content"));
   git("init", "--quiet", "--initial-branch=main");
   git("config", "user.name", "Browser Test");
   git("config", "user.email", "browser-test@example.com");

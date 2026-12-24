@@ -191,7 +191,13 @@ function sendState(): void {
 const focused = ref<{ marker: PreviewMarker; block?: number } | null>(null);
 
 function focusOf(target: EventTarget | null, block?: number): typeof focused.value {
-  const element = target instanceof Element ? target : null;
+  let element = target instanceof Element ? target : null;
+  // A field of a block in a rich text: the page has the text, and the place of the block in it.
+  const card = element?.closest<HTMLElement>("[data-block-place]");
+  if (card) {
+    block = Number(card.dataset["blockPlace"]);
+    element = card.parentElement;
+  }
   const path = element?.closest("[data-field-path]")?.getAttribute("data-field-path") ?? null;
   const form = element?.closest("[data-document-form]");
   const owner = !form ? null : form.id === "main" ? mainDocument.value : pane.overlay.value;
@@ -205,8 +211,8 @@ function setFocused(next: typeof focused.value): void {
 
 function onFocusIn(event: FocusEvent): void {
   const next = focusOf(event.target);
-  // A rich text reports its block before `focusin` comes: the same field keeps it.
-  const same = next && focused.value?.block !== undefined && JSON.stringify(next.marker) === JSON.stringify(focused.value.marker);
+  // A rich text reports its block before `focusin` comes: the same field keeps it. A card in the text names its own.
+  const same = next && next.block === undefined && focused.value?.block !== undefined && JSON.stringify(next.marker) === JSON.stringify(focused.value.marker);
   if (!same) setFocused(next);
 }
 // The cursor of a rich text moved to another paragraph: the preview shows that one.
@@ -236,11 +242,12 @@ function sendFocus(): void {
 watch(focused, sendFocus);
 
 async function findChanges(): Promise<void> {
-  const isRichText = (marker: PreviewMarker) => {
+  const richTextOf = (marker: PreviewMarker) => {
     const fields = schema.collection(marker.document)?.fields ?? schema.singleton(marker.document)?.fields;
-    return !!fields && fieldAt(fields, marker.path)?.kind === "richText";
+    const field = fields ? fieldAt(fields, marker.path) : null;
+    return field?.kind === "richText" ? field : null;
   };
-  changed.value = markers.value.length === 0 ? [] : await changedMarkers(markers.value, staging.edits.value, isRichText);
+  changed.value = markers.value.length === 0 ? [] : await changedMarkers(markers.value, staging.edits.value, richTextOf);
 }
 
 /** Goes to the field that a click in the page names; for a block of rich text, to that block. */

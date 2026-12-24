@@ -1,4 +1,4 @@
-import { Extension, getSchema, mergeAttributes } from "@tiptap/core";
+import { Extension, getSchema, mergeAttributes, Node, type NodeViewRenderer } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
@@ -6,15 +6,19 @@ import type { Node as DocumentNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 
-import type { RichTextFeature } from "@micacms/core/internal";
+import { isRecord, type RichTextFeature } from "@micacms/core/internal";
 
-import { readMarkdoc, type ProseMirrorNode } from "@/lib/markdoc";
+import type { BlockDefinitions } from "@/lib/blocks";
+import { readMarkdoc, TEXT_BLOCK, type ProseMirrorNode } from "@/lib/markdoc";
 
 export interface RichTextExtensionOptions {
   /** The address of a preview for an image path as Markdoc stores it, such as `media/house.jpg`. */
   imageUrl?: (src: string) => string | null;
   /** Called with the reason when the editor refuses an edit that Markdoc could not keep. */
   onRefuse?: (reason: string) => void;
+  /** The blocks of the site that the text can have, and what shows one. */
+  blocks?: BlockDefinitions["definitions"];
+  blockView?: NodeViewRenderer;
 }
 
 /**
@@ -27,7 +31,7 @@ export interface RichTextExtensionOptions {
 export function createRichTextExtensions(toolbar: readonly RichTextFeature[] = [], options: RichTextExtensionOptions = {}) {
   return [
     // Markdoc has no underline, and the link below has its own settings.
-    StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, link: false, underline: false }),
+    StarterKit.configure({ document: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, link: false, underline: false }),
     Link.configure({
       openOnClick: false,
       autolink: toolbar.includes("link"),
@@ -54,8 +58,43 @@ export function createRichTextExtensions(toolbar: readonly RichTextFeature[] = [
         return ["img", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { src: options.imageUrl?.(src) ?? src, "data-mica-src": src })];
       },
     }).configure({ inline: false, allowBase64: false }),
+    // A block of the site is only between the paragraphs, not in a list, a quote or a table.
+    Node.create({ name: "doc", topNode: true, content: `(block | ${TEXT_BLOCK})+` }),
+    textBlock(options),
     keepable(options.onRefuse),
   ];
+}
+
+/** A block of the site in the text. A copy carries its values, and stays only in a text that permits the block. */
+function textBlock({ blocks = {}, blockView, onRefuse }: RichTextExtensionOptions) {
+  return Node.create({
+    name: TEXT_BLOCK,
+    atom: true,
+    addAttributes: () => ({ name: { isRequired: true, rendered: false }, values: { default: {}, rendered: false }, source: { default: null, rendered: false } }),
+    parseHTML: () => [
+      {
+        tag: "div[data-mica-text-block]",
+        getAttrs: (element) => {
+          const attributes = storedBlock(element.getAttribute("data-mica-text-block"));
+          if (attributes && Object.hasOwn(blocks, attributes.name)) return attributes;
+          if (attributes) onRefuse?.(`This text cannot have the block "${attributes.name}".`);
+          return false;
+        },
+      },
+    ],
+    renderHTML: ({ node }) => ["div", { "data-mica-text-block": JSON.stringify({ name: node.attrs["name"], values: node.attrs["values"] }) }],
+    ...(blockView ? { addNodeView: () => blockView } : {}),
+  });
+}
+
+/** The name and the values of a copied block; null for anything else in that attribute. */
+function storedBlock(json: string | null): { name: string; values: Record<string, unknown> } | null {
+  try {
+    const { name, values } = JSON.parse(json ?? "") as Record<string, unknown>;
+    return typeof name === "string" && isRecord(values) ? { name, values } : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -120,8 +159,8 @@ export type RichTextLoad = { doc: ProseMirrorNode; readOnly: null } | { doc: nul
  * Decides once, as the field loads, whether the editor can keep the stored text.
  * An edit never changes the answer: the editor refuses an edit that would make it unkeepable.
  */
-export function loadRichText(source: string | null | undefined): RichTextLoad {
-  const { unsupported, doc } = readMarkdoc(source);
+export function loadRichText(source: string | null | undefined, field: BlockDefinitions = {}): RichTextLoad {
+  const { unsupported, doc } = readMarkdoc(source, field);
   if (unsupported.length > 0) return { doc: null, readOnly: `This text contains ${list(unsupported)}, which the editor cannot show.` };
   try {
     // A document that the schema refuses would load as an empty field.

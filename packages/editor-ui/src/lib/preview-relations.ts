@@ -4,7 +4,7 @@
  * the relation field too, such as "Author".
  */
 
-import { walkFields, type FieldMap } from "@micacms/core/internal";
+import { readTextBlocks, walkFields, type FieldMap } from "@micacms/core/internal";
 
 import { fieldLabel } from "@/lib/field-labels";
 
@@ -27,9 +27,12 @@ export const linkTarget = (key: string): { collection: string; id: string } => {
 /** Each entry that `data` links to, with the first relation field that names it. */
 export function relationLinks(fields: FieldMap, data: Record<string, unknown>): Map<string, RelationLink> {
   const links = new Map<string, RelationLink>();
-  walkFields(fields, data, (field, value, at) => {
+  const visit = (map: FieldMap, values: Record<string, unknown>, before: string) => walkFields(map, values, (field, value, at) => {
+    const path = [...(before ? [before] : []), ...at].join(".");
+    if (field.kind === "richText" && typeof value === "string") {
+      for (const [index, block] of readTextBlocks(field, value).blocks.entries()) visit(block.fields, block.values, `${path}.${index}`);
+    }
     if (field.kind !== "relation") return;
-    const path = at.join(".");
     const label = fieldLabel(fields, path) ?? path;
     const add = (id: unknown, block?: number) => {
       const key = typeof id === "string" && id !== "" ? linkKey(field.collection, id) : null;
@@ -38,5 +41,6 @@ export function relationLinks(fields: FieldMap, data: Record<string, unknown>): 
     if (Array.isArray(value)) value.forEach((id, block) => add(id, block));
     else add(value);
   });
+  visit(fields, data, "");
   return links;
 }
