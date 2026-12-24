@@ -715,7 +715,9 @@ export type RichTextFeature = "bold" | "italic" | "strike" | "heading" | "bullet
 
 // @public
 export interface RichTextField extends BaseField {
+    blocks?: string[];
     default?: string;
+    definitions?: Record<string, Block>;
     // (undocumented)
     kind: "richText";
     maxLength?: number;
@@ -723,7 +725,7 @@ export interface RichTextField extends BaseField {
 }
 
 // @public (undocumented)
-export type RichTextOptions = Omit<RichTextField, "kind">;
+export type RichTextOptions = Omit<RichTextField, "kind" | "definitions">;
 
 // @public
 export type RichTextToolbar = "minimal" | "default" | "full" | RichTextFeature[];

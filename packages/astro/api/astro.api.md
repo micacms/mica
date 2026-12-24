@@ -180,6 +180,7 @@ export interface MicaCollectionsOptions {
 
 // @public
 export interface MicaMeta {
+    blocks: RichTextBlock[];
     images: RichTextImage[];
     position: number;
 }
@@ -189,6 +190,17 @@ export function renderRichText(source: string | null | undefined, from?: RichTex
 
 // @public (undocumented)
 export function resolveContentRoot(root: string | undefined, projectRoot?: URL): string;
+
+// @public
+export interface RichTextBlock {
+    // (undocumented)
+    block: {
+        _block: string;
+        [key: string]: unknown;
+    };
+    // (undocumented)
+    source: string;
+}
 
 // @public
 export interface RichTextImage {
@@ -218,14 +230,13 @@ export interface RichTextSource {
     // (undocumented)
     _mica?: {
         images?: readonly TextImage[];
+        blocks?: readonly TextBlock[];
     } | undefined;
 }
 
 // @public
 export type SingletonDocument<S extends Site, K extends keyof S["singletons"]> = InferSingleton<S["singletons"][K], ImageMetadata, SiteBlocks<S>> & {
-    _mica: {
-        images: RichTextImage[];
-    };
+    _mica: Omit<MicaMeta, "position">;
 };
 
 // @public
@@ -236,7 +247,8 @@ export function validateRichText(source: string, options?: RichTextOptions): Mar
 
 // Warnings were encountered during analysis:
 //
-// src/richtext.ts:43:3 - (ae-forgotten-export) The symbol "TextImage" needs to be exported by the entry point index.d.ts
+// src/richtext.ts:35:44 - (ae-forgotten-export) The symbol "TextBlock" needs to be exported by the entry point index.d.ts
+// src/richtext.ts:50:3 - (ae-forgotten-export) The symbol "TextImage" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

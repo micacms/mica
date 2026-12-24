@@ -77,7 +77,7 @@ export interface SchemaStats {
 function children(field: AnyField, path: string): Array<[string, FieldMap]> {
   if (field.kind === "object") return [[path, field.fields]];
   if (field.kind === "repeater") return [[`${path}[]`, field.fields]];
-  if (field.kind === "blocks") return Object.entries(field.definitions ?? {}).map(([name, block]) => [`${path}[].${name}`, block.fields]);
+  if (field.kind === "blocks" || field.kind === "richText") return Object.entries(field.definitions ?? {}).map(([name, block]) => [`${path}[].${name}`, block.fields]);
   return [];
 }
 
@@ -85,8 +85,8 @@ function children(field: AnyField, path: string): Array<[string, FieldMap]> {
  * Depth-first walk over a field map, visiting nested fields too.
  *
  * `path` is what an editor would say out loud — `blocks[].heading` rather than
- * `blocks.fields.heading`, and `parts[].quote.name` for a field of a block —
- * so it can be printed as-is.
+ * `blocks.fields.heading`, and `parts[].quote.name` for a field of a block,
+ * also in rich text — so it can be printed as-is.
  */
 function walk(
   fields: FieldMap,

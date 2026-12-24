@@ -106,6 +106,10 @@ export interface RichTextField extends BaseField {
   toolbar?: RichTextToolbar;
   /** The most characters of the Markdoc source. */
   maxLength?: number;
+  /** The names of the blocks from the site's `blocks` that editors can put between the paragraphs. */
+  blocks?: string[];
+  /** The definitions of the permitted blocks. `defineSite` sets them in memory; the manifest does not have them. */
+  definitions?: Record<string, Block>;
   /** The Markdoc of a new entry. */
   default?: string;
 }

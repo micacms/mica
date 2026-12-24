@@ -14,6 +14,9 @@
   "engines": {
     "node": ">=24"
   },
+  "dependencies": {
+    "@markdoc/markdoc": "^0.5.9"
+  },
   "peerDependencies": {
     "zod": "^4.3.6"
   },

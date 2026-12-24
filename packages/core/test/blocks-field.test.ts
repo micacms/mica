@@ -29,7 +29,7 @@ import {
   object,
   parseEntry,
   readManifest,
-  readsDocument,
+  documentField,
   relinkReferences,
   repeater,
   richText,
@@ -183,8 +183,8 @@ describe("the files of a blocks() field", () => {
     assert.equal(declared("parts.k7f3a9.text.mdoc"), true);
     assert.equal(declared("parts.k7f3a9.other.mdoc"), false);
     assert.equal(declared("parts.k7f3a9.text.mdoc", save([]).data), true, "the block is gone");
-    assert.equal(readsDocument(fields, data, "parts.k7f3a9.text.mdoc"), true);
-    assert.equal(readsDocument(fields, save([]).data, "parts.k7f3a9.text.mdoc"), false);
+    assert.equal(documentField(fields, data, "parts.k7f3a9.text.mdoc")?.kind, "richText");
+    assert.equal(documentField(fields, save([]).data, "parts.k7f3a9.text.mdoc"), null);
   });
 });
 

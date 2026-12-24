@@ -10,7 +10,7 @@
  */
 
 import { documentPath } from "./layout.js";
-import type { FieldMap } from "./types.js";
+import type { FieldMap, RichTextField } from "./types.js";
 import { hasRows, isRecord, rowFields } from "./walk.js";
 
 /** The row property that holds the key. */
@@ -53,24 +53,24 @@ export function rowKeys(rows: readonly unknown[]): string[] {
   });
 }
 
-/** Whether a sidecar's path leads through existing rows, by their keys, to a rich-text field. */
-export function readsDocument(fields: FieldMap, stored: Record<string, unknown>, name: string): boolean {
-  return reads(fields, stored, documentPath(name));
+/** The rich-text field that reads a sidecar: its path leads through existing rows, by their keys. Null without one. */
+export function documentField(fields: FieldMap, stored: Record<string, unknown>, name: string): RichTextField | null {
+  return fieldOf(fields, stored, documentPath(name));
 }
 
-function reads(fields: FieldMap, data: Record<string, unknown>, path: readonly string[]): boolean {
+function fieldOf(fields: FieldMap, data: Record<string, unknown>, path: readonly string[]): RichTextField | null {
   const [head = "", ...rest] = path;
   const field = fields[head];
-  if (!field) return false;
-  if (rest.length === 0) return field.kind === "richText";
+  if (!field) return null;
+  if (rest.length === 0) return field.kind === "richText" ? field : null;
   const value = data[head];
-  if (field.kind === "object") return isRecord(value) && reads(field.fields, value, rest);
-  if (!hasRows(field) || !Array.isArray(value)) return false;
+  if (field.kind === "object") return isRecord(value) ? fieldOf(field.fields, value, rest) : null;
+  if (!hasRows(field) || !Array.isArray(value)) return null;
   const [row, ...tail] = rest;
   // A row with a key that is not valid gets a new one, so its file is not read.
   const record = isRowKey(row) ? value.find((item) => isRecord(item) && item[ROW_KEY] === row) : undefined;
   const inner = rowFields(field, record);
-  return inner !== null && isRecord(record) && reads(inner, record, tail);
+  return inner !== null && isRecord(record) ? fieldOf(inner, record, tail) : null;
 }
 
 function ownKeys(rows: readonly unknown[]): string[] {

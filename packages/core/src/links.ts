@@ -5,17 +5,19 @@
  */
 
 import { isWebAddress, markdocImages, markdocTargets, resolveMarkdocTarget } from "./rich-text.js";
+import { mapTextBlocks, readTextBlocks, textBlockMedia, withoutTextBlocks } from "./text-blocks.js";
 import type { FieldMap } from "./types.js";
 import { isRecord, mapFields, walkFields } from "./walk.js";
 
 /**
  * One link of a document, with the dotted path of its field. `path` is from the
  * content root. An `image` in rich text has a null `path` when it leaves the
- * content root; a `link` in rich text is one only when it names a content path.
+ * content root; a `link` in rich text is one only when it names a content path. `inText`: a file of a block in rich
+ * text, whose path is written from the document's folder.
  */
 export type DocumentLink =
   | { kind: "relation"; field: string; collection: string; id: string }
-  | { kind: "media"; field: string; path: string }
+  | { kind: "media"; field: string; path: string; inText?: true }
   | { kind: "image"; field: string; target: string; path: string | null }
   | { kind: "link"; field: string; target: string; path: string };
 
@@ -34,7 +36,14 @@ export function documentLinks(fields: FieldMap, data: Record<string, unknown>, f
         found.push(field.kind === "relation" ? { kind: "relation", field: name, collection: field.collection, id: target } : { kind: "media", field: name, path: target });
       });
     } else if (field.kind === "richText" && typeof value === "string") {
-      found.push(...richTextLinks(value, folder, here));
+      const { blocks } = readTextBlocks(field, value);
+      // A file that only the source of a tag names is in use too.
+      found.push(...richTextLinks(withoutTextBlocks(value, blocks.filter((block) => !block.lossy)), folder, here));
+      for (const [index, block] of blocks.entries()) {
+        for (const link of documentLinks(block.fields, textBlockMedia(block, folder), folder)) {
+          found.push({ ...link, field: `${here}.${index}.${link.field}`, ...(link.kind === "media" ? { inText: true } : {}) } as DocumentLink);
+        }
+      }
     }
   });
   return found;
@@ -71,6 +80,13 @@ export function relinkReferences(
   let changed = false;
   const swap = (id: unknown) => (id === from ? ((changed = true), to) : id);
   const result = mapFields(fields, data, (field, value) => {
+    if (field.kind === "richText" && typeof value === "string") {
+      return mapTextBlocks(field, value, (block) => {
+        const next = relinkReferences(block.fields, block.values, collection, from, to);
+        if (next) changed = true;
+        return next;
+      });
+    }
     if (field.kind !== "relation" || field.collection !== collection) return value;
     return Array.isArray(value) ? value.map(swap) : swap(value);
   });

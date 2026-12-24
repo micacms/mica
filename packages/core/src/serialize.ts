@@ -152,6 +152,10 @@ function projectValue(
 const FILE_MEDIA_KEYS = ["path", "alt", "properties"];
 const PROVIDER_MEDIA_KEYS = ["provider", "id", "alt", "url", "type", "width", "height", "properties"];
 
+/** The values of a field map in model order, as `index.json` has them, for a tag in rich text. Rich text goes to `documents`. */
+export const projectFields = (fields: FieldMap, values: Record<string, unknown>, documents: Record<string, string>, stored: Record<string, unknown>): Record<string, unknown> =>
+  project(fields, values, [], documents, stored);
+
 /** Markdoc body for a rich-text value, or null when there is nothing to write. */
 function asDocument(value: unknown): string | null {
   if (typeof value !== "string") return null;

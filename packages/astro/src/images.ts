@@ -6,7 +6,7 @@
 
 import { posix } from "node:path";
 
-import { contentPath, type FieldMap, isRecord, mapFields } from "@micacms/core/internal";
+import { BLOCK_KEY, type Block, contentPath, type FieldMap, innerFields, isRecord, mapFields, readTextBlocks, textBlockMedia, validateFields, walkFields } from "@micacms/core/internal";
 
 /**
  * Rewrites the paths of `media({ accept: "image" })` fields, which the reader
@@ -51,4 +51,24 @@ export function richTextImageSources(
     sources.set(target, relative.startsWith(".") ? relative : `./${relative}`);
   }
   return [...sources].map(([path, src]) => ({ path, src }));
+}
+
+/** The definitions of the blocks that the rich texts of a document permit, by name. */
+export const textBlockDefinitions = (fields: FieldMap): Record<string, Block> =>
+  Object.assign({}, ...Object.values(fields).map((field) => (field.kind === "richText" ? field.definitions : Object.assign({}, ...innerFields(field).map(textBlockDefinitions)))));
+
+/**
+ * The blocks in an entry's rich text: each tag as written (`source`), and its values with the image paths from the
+ * entry's data file, which `image()` resolves. The check of the rich text reports a block that is not valid.
+ */
+export function richTextBlocks(fields: FieldMap, data: Record<string, unknown>, dataFile: string): Array<{ source: string; block: Record<string, unknown> }> {
+  const found = new Map<string, Record<string, unknown>>();
+  walkFields(fields, data, (field, text) => {
+    if (field.kind !== "richText" || typeof text !== "string") return;
+    for (const block of readTextBlocks(field, text).blocks) {
+      const values = textBlockMedia(block, posix.dirname(dataFile));
+      if (validateFields(block.fields, values).ok) found.set(block.source, { [BLOCK_KEY]: block.name, ...imagePathsFromEntry(block.fields, values, dataFile) });
+    }
+  });
+  return [...found].map(([source, block]) => ({ source, block }));
 }

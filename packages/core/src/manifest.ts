@@ -196,7 +196,7 @@ export function unknownFieldParts(fields: FieldMap, at: string[] = []): string[]
     if (!isFieldKind(field.kind)) return [`"${here}" (${String(field.kind)})`];
     const known: readonly string[] = [...COMMON_OPTIONS, ...FIELD_OPTIONS[field.kind]];
     const options = Object.keys(field).filter((option) => !known.includes(option)).map((option) => `"${here}" (option ${option})`);
-    if (field.kind === "blocks") {
+    if (field.kind === "blocks" || field.kind === "richText") {
       const inBlocks = Object.entries(field.definitions ?? {}).flatMap(([name, block]) => unknownFieldParts(block.fields, [...at, key, name]));
       return [...options, ...inBlocks];
     }

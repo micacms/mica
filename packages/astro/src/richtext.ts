@@ -13,6 +13,7 @@
  * compromised or careless editor session cannot inject script into a build.
  */
 
+import { tagSources } from "@micacms/core/internal";
 import Markdoc, { type Config, type RenderableTreeNode } from "@markdoc/markdoc";
 
 import { markerKey, splitMarkers, type FieldMarker } from "./preview/markers.js";
@@ -23,9 +24,15 @@ interface TextImage {
   src: { src: string; width?: number; height?: number; format?: string };
 }
 
-/** What `renderRichText` reads from an entry or a singleton: its `_mica.images`. */
+/** A block in rich text, as the loader gives it in `_mica.blocks`: the tag as written, and its values. */
+interface TextBlock {
+  source: string;
+  block: { _block: string; [key: string]: unknown };
+}
+
+/** What `renderRichText` and `<RichText>` read from an entry or a singleton. */
 export interface RichTextSource {
-  _mica?: { images?: readonly TextImage[] } | undefined;
+  _mica?: { images?: readonly TextImage[]; blocks?: readonly TextBlock[] } | undefined;
 }
 
 /** The sizes that Astro makes of an image in rich text. */
@@ -97,6 +104,12 @@ function loadGetImage(): Promise<GetImage | null> {
 
 const warned = new Set<string>();
 
+function warnOnce(key: string, message: string): void {
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(`[mica] ${message}`);
+}
+
 /** The `<img>` attributes for each image of the document that the entry knows, by decoded path. */
 async function imageAttributes(
   sources: readonly string[],
@@ -111,10 +124,7 @@ async function imageAttributes(
   for (const src of new Set(sources.map(decoded))) {
     const image = byPath.get(src);
     if (!image) {
-      if (isRelative(src) && !warned.has(src)) {
-        warned.add(src);
-        console.warn(`[mica] An image in rich text has no file: "${src}". Pass the entry's data to renderRichText, so that it finds the entry's images.`);
-      }
+      if (isRelative(src)) warnOnce(src, `An image in rich text has no file: "${src}". Pass the entry's data to renderRichText, so that it finds the entry's images.`);
       continue;
     }
     const original = { src: image.src, ...(image.width ? { width: image.width } : {}), ...(image.height ? { height: image.height } : {}) };
@@ -179,7 +189,8 @@ function withImages(config: Config, found: Map<string, Record<string, unknown>>)
  * `from` is the entry's or the singleton's data: its `_mica.images` give each
  * image in the text its file, which Astro optimizes. Returns an empty string
  * for empty input, so a caller can render the result directly without a null
- * check ahead of it.
+ * check ahead of it. A string cannot hold a component: `<RichText>` from
+ * `@micacms/astro/components/RichText.astro` shows the blocks in a text.
  */
 export async function renderRichText(
   source: string | null | undefined,
@@ -199,13 +210,84 @@ export async function transformRichText(
   from?: RichTextSource | null,
   options: RichTextOptions = {},
 ): Promise<RenderableTreeNode> {
+  const { tree, blocks } = await treeOf(source, from, options);
+  for (const { _block: name } of blocks) {
+    warnOnce(`block ${name}`, `A rich text has the block "${name}", which renderRichText leaves out. Use <RichText> from "@micacms/astro/components/RichText.astro".`);
+  }
+  return tree;
+}
+
+/** The tag that stands for a block in the renderable tree. No text can have a tag with this name. */
+const PLACE = "mica:block";
+
+/** The renderable tree of a text, and its blocks. With `components`, the tree has a `PLACE` for each block. */
+async function treeOf(source: string, from: RichTextSource | null | undefined, options: RichTextOptions, components?: readonly string[]) {
   // In the live preview the loader appends a marker; it never reaches Markdoc.
   const { text, markers } = splitMarkers(source);
   const document = Markdoc.parse(text);
+  const blocks: TextBlock["block"][] = [];
+  const known = new Map(from?._mica?.blocks?.map(({ source: tag, block }) => [tag, block]));
+  const sourceOf = tagSources(text);
+  for (const node of document.children) {
+    // A tag of the project's own configuration wins.
+    if (node.type !== "tag" || node.tag === undefined || options.config?.tags?.[node.tag]) continue;
+    const block = known.get(sourceOf(node).source);
+    if (!block && components?.includes(node.tag)) {
+      throw new Error(`<RichText> does not know the values of the block "${node.tag}". Give it the entry's data, and the text as it is in the data: <RichText text={entry.data.body} from={entry.data} … />.`);
+    }
+    if (!block) {
+      if (!Object.hasOwn(Markdoc.tags, node.tag)) warnOnce(`tag ${node.tag}`, `The tag "${node.tag}" in a rich text gives no output: options.config does not declare it, and the data has no such block. Declare the tag, or pass the entry's data.`);
+      continue;
+    }
+    Object.assign(node, { tag: PLACE, attributes: { index: blocks.push(block) - 1 }, children: [] });
+  }
   if (options.link) rewriteLinks(document, options.link);
   const found = await imageAttributes(imageSources(document), from?._mica?.images ?? [], options);
-  const tree = Markdoc.transform(document, withImages(options.config ?? {}, found));
-  return markers[0] ? markBlocks(tree, markers[0]) : tree;
+  const config = withImages(options.config ?? {}, found);
+  const tags = { ...config.tags, [PLACE]: { transform: (node: Markdoc.Node) => (components ? new Markdoc.Tag(PLACE, { index: node.attributes["index"] }) : null) } };
+  const tree = Markdoc.transform(document, blocks.length > 0 ? { ...config, tags } : config);
+  return { tree: markers[0] ? markBlocks(tree, markers[0]) : tree, blocks };
+}
+
+/** A part of a rich text for `<RichText>`: HTML, or a block with its component's props. `place`: only in the live preview. */
+export type RichTextPart = { html: string } | { name: string; props: Record<string, unknown>; place?: string };
+
+/**
+ * A rich text in parts, for `<RichText>`: the HTML between the blocks, and the blocks. `attributes` are those of the
+ * element around the text. Null for an empty text. `components`: the names of the blocks that the page can show.
+ */
+export async function richTextParts(
+  source: string | null | undefined,
+  from: RichTextSource | null | undefined,
+  options: RichTextOptions,
+  components: readonly string[],
+): Promise<{ attributes: Record<string, unknown>; parts: RichTextPart[] } | null> {
+  if (!source || source.trim() === "") return null;
+  const { tree, blocks } = await treeOf(source, from, options, components);
+  // A `document` node of the project without an element gives a list.
+  const { attributes, children } = Markdoc.Tag.isTag(tree) ? tree : { attributes: {}, children: [tree].flat() };
+  const parts: RichTextPart[] = [];
+  let between: RenderableTreeNode[] = [];
+  const flush = () => {
+    if (between.length > 0) parts.push({ html: Markdoc.renderers.html(between) });
+    between = [];
+  };
+  for (const child of children) {
+    if (!Markdoc.Tag.isTag(child) || child.name !== PLACE) {
+      between.push(child);
+      continue;
+    }
+    flush();
+    const { _block: name, ...values } = blocks[Number(child.attributes["index"])]!;
+    if (!components.includes(name)) throw new Error(`A rich text has the block "${name}", but <RichText> has no component for it. Add it: blocks={{ ${name}: … }}.`);
+    const place = child.attributes["data-mica-block"] as string | undefined;
+    parts.push({ name, props: { _block: name, ...values, from }, ...(place === undefined ? {} : { place }) });
+  }
+  flush();
+  if (parts.filter((part) => "name" in part).length !== blocks.length) {
+    throw new Error("<RichText> cannot find the blocks of a text: the `document` node of options.config must keep them at the top level.");
+  }
+  return { attributes, parts };
 }
 
 /**

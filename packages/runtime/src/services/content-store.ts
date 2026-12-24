@@ -337,6 +337,7 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
 
       // The other documents that link here follow too; the entry itself followed above.
       const referrerRevisions: Record<string, string | null> = {};
+      let relinked = 0;
       if (previousLinks(input, id)) {
         const linking = (await linkingDocuments(site, workspace, readOnly, collectionName, input.id!)).filter(
           ({ referrer }) => !(referrer.kind === "entry" && referrer.collection === collectionName && referrer.id === input.id),
@@ -344,8 +345,8 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
         const relinks = await relinkedFiles(workspace, linking, collectionName, input.id!, id);
         changes.push(...relinks.changes);
         Object.assign(referrerRevisions, relinks.revisions);
+        relinked = relinks.documents;
       }
-      const relinked = Object.keys(referrerRevisions).length;
 
       const title = entryTitle(def, data);
       const expected = await expectDocument(input.expectedRevision, previousBase ?? base);

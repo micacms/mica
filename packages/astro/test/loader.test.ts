@@ -273,7 +273,7 @@ describe("collections", () => {
     const context = createContext(collections.projects.schema);
     await collections.projects.loader.load(context);
 
-    assert.deepEqual(context.entries.get("haus-b")?._mica, { position: 1, images: [] });
+    assert.deepEqual(context.entries.get("haus-b")?._mica, { position: 1, images: [], blocks: [] });
   });
 
   it("gives the position in the editor's order, with the collection's default sort", async () => {

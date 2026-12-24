@@ -1,0 +1,75 @@
+{
+  "protocolVersion": 1,
+  "generatedBy": "fixture",
+  "collections": {
+    "posts": {
+      "type": "collection",
+      "name": "posts",
+      "label": "Posts",
+      "fields": {
+        "title": {
+          "kind": "text",
+          "required": true
+        },
+        "id": {
+          "kind": "id",
+          "from": "title"
+        },
+        "body": {
+          "kind": "richText",
+          "toolbar": "full",
+          "blocks": [
+            "quote",
+            "callout"
+          ]
+        }
+      }
+    }
+  },
+  "singletons": {},
+  "blocks": {
+    "quote": {
+      "type": "block",
+      "name": "quote",
+      "label": "Quote",
+      "titleField": "name",
+      "fields": {
+        "text": {
+          "kind": "textarea",
+          "required": true
+        },
+        "name": {
+          "kind": "text"
+        },
+        "photo": {
+          "kind": "media",
+          "accept": "image",
+          "alt": "optional"
+        }
+      }
+    },
+    "callout": {
+      "type": "block",
+      "name": "callout",
+      "label": "Callout",
+      "fields": {
+        "tone": {
+          "kind": "select",
+          "options": [
+            {
+              "label": "Info",
+              "value": "info"
+            },
+            {
+              "label": "Warning",
+              "value": "warning"
+            }
+          ]
+        },
+        "text": {
+          "kind": "richText"
+        }
+      }
+    }
+  }
+}

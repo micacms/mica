@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`describe_model` says how a block in rich text is written.",
+      "type": "patch",
+      "packageName": "@micacms/mcp"
+    }
+  ],
+  "packageName": "@micacms/mcp",
+  "email": "alexander@muedespacher.ch"
+}

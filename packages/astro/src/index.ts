@@ -21,6 +21,7 @@ import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  blockItem,
   compareEntries,
   createReferenceCheck,
   entryDataPath,
@@ -49,7 +50,7 @@ import type { ImageMetadata } from "astro";
 import { z } from "zod";
 
 import { announceDevServer, type DevServerConfig } from "./dev-server.js";
-import { imagePathsFromEntry, richTextImageSources } from "./images.js";
+import { imagePathsFromEntry, richTextBlocks, richTextImageSources, textBlockDefinitions } from "./images.js";
 import { manifestFor } from "./manifest.js";
 import { markFields, previewMarkersEnabled } from "./preview/mark.js";
 import { publishReferences } from "./references.js";
@@ -95,6 +96,14 @@ export interface MicaMeta {
   position: number;
   /** The images in the entry's rich text, which `renderRichText(text, entry.data)` finds. */
   images: RichTextImage[];
+  /** The blocks in the entry's rich text, which `<RichText from={entry.data}>` finds. */
+  blocks: RichTextBlock[];
+}
+
+/** A block in rich text: the tag as written, and its values, as an item of a `blocks()` field has them. */
+export interface RichTextBlock {
+  source: string;
+  block: { _block: string; [key: string]: unknown };
 }
 
 /** An image in rich text: the path as Markdoc writes it, and the image that Astro made of it. */
@@ -106,7 +115,12 @@ export interface RichTextImage {
 /** Astro's `image()` resolves each `src`, as it does for an image field. */
 const imagesSchema = (image: () => z.ZodType) => z.array(z.object({ path: z.string(), src: image() }));
 
-const metaSchema = (image: () => z.ZodType) => z.object({ position: z.number(), images: imagesSchema(image) });
+/** What the rich text of a document needs on a page. */
+const textSchema = (fields: FieldMap, image: () => z.ZodType) =>
+  z.object({
+    images: imagesSchema(image),
+    blocks: z.array(z.object({ source: z.string(), block: blockItem({ definitions: textBlockDefinitions(fields) }, "blocks", { image, rowKeys: false }) })),
+  });
 
 type ReferenceCheck = ReturnType<typeof createReferenceCheck>;
 
@@ -369,7 +383,7 @@ export function micaCollections<S extends Site>(
     const parse = async (context: LoaderContext, check: ReferenceCheck, entry: ContentEntry, position: number) => {
       const file = entryFile(context, name, entry.id);
       // `images` holds paths here; the schema's `image()` makes them images.
-      const meta = { position, images: await imagesOf(check, def.fields, entry.data, file.inContent) };
+      const meta = { position, images: await imagesOf(check, def.fields, entry.data, file.inContent), blocks: richTextBlocks(def.fields, entry.data, file.inContent) };
       return draftTolerant(context, `${name}/${entry.id}`, () =>
         context.parseData({
           id: entry.id,
@@ -488,7 +502,7 @@ export function micaCollections<S extends Site>(
 
     collections[name] = {
       type: "content_layer",
-      schema: ({ image }) => fieldsSchema(def.fields, { image, rowKeys: false }).extend({ _mica: metaSchema(image) }),
+      schema: ({ image }) => fieldsSchema(def.fields, { image, rowKeys: false }).extend({ _mica: textSchema(def.fields, image).extend({ position: z.number() }) }),
       loader: {
         name: `mica:${name}`,
         load: async (context) => {
@@ -506,7 +520,7 @@ export function micaCollections<S extends Site>(
   for (const [name, def] of Object.entries(site.singletons) as [string, Singleton][]) {
     collections[name] = {
       type: "content_layer",
-      schema: ({ image }) => fieldsSchema(def.fields, { image, rowKeys: false }).extend({ _mica: z.object({ images: imagesSchema(image) }) }),
+      schema: ({ image }) => fieldsSchema(def.fields, { image, rowKeys: false }).extend({ _mica: textSchema(def.fields, image) }),
       loader: {
         name: `mica:${name}`,
         load: async (context) => {
@@ -532,7 +546,7 @@ export function micaCollections<S extends Site>(
                 id: name,
                 data: {
                   ...imagePathsFromEntry(def.fields, data, file.inContent),
-                  _mica: { images },
+                  _mica: { images, blocks: richTextBlocks(def.fields, data, file.inContent) },
                 },
                 ...(file.inProject ? { filePath: file.inProject } : {}),
               }),
@@ -707,7 +721,7 @@ export type CollectionDocument<
 export type SingletonDocument<
   S extends Site,
   K extends keyof S["singletons"],
-> = InferSingleton<S["singletons"][K], ImageMetadata, SiteBlocks<S>> & { _mica: { images: RichTextImage[] } };
+> = InferSingleton<S["singletons"][K], ImageMetadata, SiteBlocks<S>> & { _mica: Omit<MicaMeta, "position"> };
 
 export { mediaFile } from "./files.js";
 export { DEFAULT_ZOOM, mapView, type MapView } from "./map.js";
