@@ -201,7 +201,7 @@ export default defineConfig({
 
 **How do I undo a publish?** Revert the commit with Git. See [Scope](/docs/scope/).
 
-**Why can I not rename a media file?** An entry finds a file by its path, so a rename changes each entry that uses it. Upload the file again and change the entries. You can delete a file when no entry uses it.
+**Can I rename or move a media file?** Yes, on the Media page. An entry finds a file by its path, so Mica changes the path in each entry that uses it. Publish these changes together. A path in the code of your website does not change: correct it yourself.
 
 **Can I see a page before I publish it?** Yes. Start the local editor with `npx mica start --preview`: it also starts `astro dev`, and the editor shows the page beside the form. A self-hosted Mica shows the same preview from a preview container of the website. See [Preview changes](/docs/previews/).
 

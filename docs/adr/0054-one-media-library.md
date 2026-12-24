@@ -16,6 +16,11 @@ Astro permits images beside an entry, but does not need them there: `image()` an
 - The library has a file once. An upload with the bytes of a file that is there gives that file, and the editor says so. Mica compares the hash only of files with the same size and type, so it needs no index.
 - The picker shows the files of the open form first, then all others.
 - Other files in the folder of an entry are data of the website, such as a map that a script draws. Mica keeps them and moves them with the entry, and does not show them.
+- An editor moves, renames and replaces files in the Media view. Mica corrects the path in each field, rich text and block in the same change, so a path stays the only identity of a file. It refuses the move when it cannot read all the content that can use the file.
+- Mica shows where each file is used, from one scan of the content for all files. It stores no index and no count. When a part of the content cannot be read, Mica never says "Not used".
+- Alternative text belongs to the use, not to the file. A new use offers the texts of the other uses.
+- When an editor deletes an entry, Mica offers to delete the files that only this entry uses. The offer is off by default.
+- A folder is there while it has a file, as in Git. Mica makes no placeholder file for an empty one.
 - `mica check` warns about a folder with more than 1,000 files.
 - A script in `@micacms/astro` moves the files of an existing site, and a guide for a coding agent describes the steps.
 
@@ -23,9 +28,9 @@ Astro permits images beside an entry, but does not need them there: `image()` an
 
 - An entry is not complete in one folder. To move one to another repository, copy its media too.
 - After a change of an ID, the folder in `media/` has the name of the old ID.
-- A file that nothing uses stays until an editor deletes it.
-- A move of a file changes each document that uses it.
+- A file that nothing uses stays until an editor deletes it. The filter "Not used" finds it.
+- A move of a file changes each document that uses it. A move of a folder can change many documents in one publish, and a link to the file from another website stops.
 - The same bytes under a second name are not possible through Mica. A file that Git LFS did not download is not compared.
 - Each commit writes a new tree for each folder in the path of a file. A folder of 5,000 files is a tree of about 310 kB for each change, and a folder of a month about 8 kB. That is why Mica makes folders.
-- Mica cannot delete media while a part of the model is read-only, because a field that it does not know can use the file.
+- Mica cannot move or delete media while a part of the model is read-only, because a field that it does not know can use the file.
 - Change this decision when: sites need rights for each folder, or more files than a Git repository can hold (then a media provider, [48](0048-media-values-and-providers.md)).
