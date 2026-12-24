@@ -22,6 +22,8 @@
  */
 
 import {
+  block,
+  blocks,
   boolean,
   collection,
   color,
@@ -174,24 +176,12 @@ export const site = defineSite({
           toolbar: "full",
           localized: true,
         }),
-        sections: repeater({
-          label: "Extra sections",
-          itemLabel: "heading",
-          addLabel: "Add section",
-          fields: {
-            heading: text({ label: "Heading", required: true, localized: true }),
-            text: richText({ label: "Text", localized: true }),
-            image: media({ label: "Image", accept: "image", alt: "required" }),
-            layout: select({
-              label: "Layout",
-              options: [
-                { label: "Image right", value: "image-right" },
-                { label: "Image left", value: "image-left" },
-                { label: "Full width", value: "full" },
-              ],
-              default: "image-right",
-            }),
-          },
+        // Each part of the page is one of these blocks. The page's template gives each block its look.
+        sections: blocks({
+          label: "Page parts",
+          description: "What the page shows below its content, in this order.",
+          blocks: ["imageText", "quote", "callToAction"],
+          max: 20,
         }),
         seo: object({
           label: "SEO",
@@ -845,6 +835,54 @@ export const site = defineSite({
     }),
   },
 
+  /** The parts that a page can have. An editor picks them from a menu; each has the fields below. */
+  blocks: {
+    imageText: block({
+      label: "Image and text",
+      description: "A text, with an image beside or below it.",
+      icon: "image",
+      titleField: "heading",
+      summaryFields: ["layout"],
+      thumbnailField: "image",
+      fields: {
+        heading: label("Heading"),
+        text: richText({ label: "Text", localized: true }),
+        image: media({ label: "Image", accept: "image", alt: "required" }),
+        layout: select({
+          label: "Layout",
+          options: [
+            { label: "Image right", value: "image-right" },
+            { label: "Image left", value: "image-left" },
+            { label: "Full width", value: "full" },
+          ],
+          default: "image-right",
+        }),
+      },
+    }),
+    quote: block({
+      label: "Quote",
+      description: "What a client says about the work.",
+      icon: "quote",
+      titleField: "text",
+      summaryFields: ["name", "company"],
+      fields: {
+        text: textarea({ label: "Text", rows: 2, required: true, maxLength: 300, localized: true }),
+        name: text({ label: "Name or role", required: true, width: "half", localized: true }),
+        company: text({ label: "Company", width: "half", localized: true }),
+      },
+    }),
+    callToAction: block({
+      label: "Call to action",
+      description: "A short text and a button.",
+      icon: "button",
+      titleField: "heading",
+      fields: {
+        heading: label("Heading"),
+        text: textarea({ label: "Text", rows: 2, maxLength: 200, localized: true }),
+        link: link("Button"),
+      },
+    }),
+  },
   /**
    * Data of the website that Mica does not edit: the NACE sections, which the
    * EU publishes. `content.config.ts` reads the file as the Astro collection

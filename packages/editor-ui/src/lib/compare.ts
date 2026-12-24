@@ -10,14 +10,14 @@
 import { BLOCK_KEY, ROW_KEY, rowFields, singleValue, type AnyField, type BlocksField, type FieldMap } from "@micacms/core/internal";
 
 import { humanise } from "@/composables/useField";
-import { blockLabel } from "@/lib/blocks";
+import { blockCard, blockLabel } from "@/lib/blocks";
 import { placeOf } from "@/lib/location";
 
 /** One changed value, named and rendered for both sides. */
 export interface CompareRow {
   /** Unique among the rows — the dotted path of the leaf. */
   path: string;
-  /** Breadcrumb of labels, e.g. `["Extra sections", "2", "Heading"]`. */
+  /** Breadcrumb of labels, e.g. `["Opening hours", "2", "Day"]`. */
   label: string[];
   /** The field's kind, as a rendering hint (`richText` wants more room). */
   kind: string;
@@ -137,7 +137,7 @@ function repeaterRows(
 
 /**
  * Blocks compared by their key and their name: a moved block is the same block, and another block with the key of an
- * old one is not. The list itself is a row when a block is added, removed or moved.
+ * old one is not. The list itself is a row when a block is added, removed or moved: the blocks in their order.
  */
 function blockRows(
   field: BlocksField,
@@ -147,19 +147,20 @@ function blockRows(
   label: string[],
   present: { before: boolean; after: boolean },
 ): CompareRow[] {
-  const olds = blocksById(before);
-  const news = blocksById(after);
-  const names = (items: Map<string, unknown>) => [...items.values()].map((item) => blockLabel(field, item)).join(", ") || "Empty";
+  const olds = blocksById(before, after);
+  const news = blocksById(after, before);
+  const names = (items: Map<string, unknown>) => [...items.values()].map((item, index) => `${index + 1}. ${blockCaption(field, item)}`).join("\n") || "Empty";
   const rows: CompareRow[] = [];
   if ([...olds.keys()].join("\n") !== [...news.keys()].join("\n")) {
-    rows.push({ path: path.join("."), label, kind: field.kind, before: present.before ? names(olds) : null, after: present.after ? names(news) : null });
+    const moved = olds.size === news.size && [...olds.keys()].every((id) => news.has(id));
+    rows.push({ path: path.join("."), label: moved ? [...label, "Order"] : label, kind: field.kind, before: present.before ? names(olds) : null, after: present.after ? names(news) : null });
   }
 
   for (const id of new Set([...news.keys(), ...olds.keys()])) {
     const a = olds.get(id);
     const b = news.get(id);
     const at = [...path, id];
-    const named = [...label, blockLabel(field, b ?? a)];
+    const named = [...label, blockCaption(field, b ?? a)];
     const fields = rowFields(field, b ?? a);
     if (fields) {
       rows.push(...walk(fields, asRecord(a) ?? (present.before ? {} : null), asRecord(b) ?? (present.after ? {} : null), at, named));
@@ -172,11 +173,24 @@ function blockRows(
   return rows;
 }
 
-/** The items by an ID that a move does not change: the key and the block. An item without a key, or with the key of another item, has its place. */
-function blocksById(items: unknown[] | null): Map<string, unknown> {
+/** "Quote: They told us…": two blocks of the same kind need more than its name. */
+function blockCaption(field: BlocksField, item: unknown): string {
+  const label = blockLabel(field, item);
+  const { title } = blockCard(field, asRecord(item) ?? {});
+  return title === label ? label : `${label}: ${title}`;
+}
+
+/**
+ * The items by an ID that a move does not change: the key and the block. An item without a key
+ * has the key of the same block at its place in the other list, because the first save gives the keys. Else, or with the
+ * key of another item, it has its place.
+ */
+function blocksById(items: unknown[] | null, others: unknown[] | null): Map<string, unknown> {
   const result = new Map<string, unknown>();
   for (const [index, item] of (items ?? []).entries()) {
-    const { [ROW_KEY]: key, [BLOCK_KEY]: name } = asRecord(item) ?? {};
+    const { [ROW_KEY]: own, [BLOCK_KEY]: name } = asRecord(item) ?? {};
+    const other = asRecord(others?.[index]);
+    const key = own ?? (other?.[BLOCK_KEY] === name ? other?.[ROW_KEY] : undefined);
     const id = `${String(key)} ${String(name)}`;
     result.set(typeof key === "string" && !result.has(id) ? id : `${index} ${String(name)}`, item);
   }

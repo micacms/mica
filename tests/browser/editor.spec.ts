@@ -191,17 +191,17 @@ test("entries and list items change their order in the same way", async ({ page 
 
   // A list in a form has the same controls: the arrows at the end of the row, the handle at its start.
   await page.goto("/admin/collections/pages/services");
-  const sections = page.getByRole("group", { name: "Extra sections" });
-  // The headings of the rows: the language button of a field opens a popover too.
+  const sections = page.getByRole("group", { name: "Page parts" });
+  // The headings of the blocks, with the title and the kind: the language button of a field opens a popover too.
   const headings = sections.locator("li [aria-expanded]:not([data-field-action])");
-  await expect(headings.nth(0)).toHaveText("Our approach");
+  await expect(headings.nth(0)).toContainText("Our approach");
   await sections.getByRole("button", { name: "Move “Our approach” down", exact: true }).click();
-  await expect(headings.nth(1)).toHaveText("Our approach");
+  await expect(headings.nth(1)).toContainText("Our approach");
   await sections.getByRole("button", { name: "Move “Our approach”", exact: true }).focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("Home");
   await page.keyboard.press("Space");
-  await expect(headings.nth(0)).toHaveText("Our approach");
+  await expect(headings.nth(0)).toContainText("Our approach");
   // The form is back as it was: nothing was saved, and the page is still as published.
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 

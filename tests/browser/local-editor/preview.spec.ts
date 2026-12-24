@@ -67,7 +67,7 @@ test("a click in the preview opens the field, and a save shows on the page", asy
   await expect(section.locator("xpath=..")).not.toHaveAttribute("data-mica-field");
   const [outer, inner] = [await section.boundingBox(), await section.locator(":scope > div").boundingBox()];
   await section.click({ position: { x: 4, y: inner!.y + inner!.height - outer!.y + 12 } });
-  await expect(page.getByRole("group", { name: /^Extra sections/ }).getByRole("combobox", { name: /^Layout/ }).first()).toBeFocused();
+  await expect(page.getByRole("group", { name: /^Page parts/ }).getByRole("combobox", { name: /^Layout/ }).first()).toBeFocused();
 
   // The form saves by itself, the page loads again with the new text, and marks it as not published.
   const intro = "Typed in the browser, and shown in the preview.";

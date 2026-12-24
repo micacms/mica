@@ -1,0 +1,119 @@
+Some pages have no fixed shape: one starts with a quote, the next has three texts with images and a button. A `blocks()` field lets editors put such a page together from parts that you define. Your website keeps control of the look.
+
+Use a `repeater()` when each item has the same fields, such as a list of opening hours. Use rich text for an article.
+
+## Define the blocks
+
+`blocks` of `defineSite()` defines each block one time. A `blocks()` field names the blocks that it permits:
+
+```ts
+// src/mica.ts
+import { block, blocks, collection, defineSite, id, media, richText, select, text, textarea } from "@micacms/core";
+
+export const site = defineSite({
+  root: "./content",
+  collections: {
+    pages: collection({
+      label: "Pages",
+      fields: {
+        title: text({ label: "Title", required: true }),
+        id: id({ from: "title" }),
+        parts: blocks({ label: "Page parts", blocks: ["imageText", "quote"], max: 20 }),
+      },
+    }),
+  },
+  blocks: {
+    imageText: block({
+      label: "Image and text",
+      description: "A text beside a photo.",
+      icon: "image",
+      titleField: "heading",
+      summaryFields: ["layout"],
+      thumbnailField: "image",
+      fields: {
+        heading: text({ label: "Heading", required: true }),
+        text: richText({ label: "Text" }),
+        image: media({ label: "Image", accept: "image", alt: "required" }),
+        layout: select({
+          label: "Layout",
+          options: [
+            { label: "Image right", value: "image-right" },
+            { label: "Image left", value: "image-left" },
+          ],
+        }),
+      },
+    }),
+    quote: block({
+      label: "Quote",
+      description: "What a client says.",
+      icon: "quote",
+      titleField: "text",
+      summaryFields: ["name"],
+      fields: {
+        text: textarea({ label: "Text", required: true }),
+        name: text({ label: "Name", required: true }),
+      },
+    }),
+  },
+});
+```
+
+`icon`, `titleField`, `summaryFields` and `thumbnailField` describe the card that editors see. `description` is the help text in the menu. See [Fields](/docs/reference-fields/) for each option.
+
+Choose blocks by their meaning ("Quote"), not by their look ("Grey box"). Then a new design of the website needs no change of the content.
+
+## Show the blocks
+
+A page gets a list of values. `_block` is the name of the block. Write a component for each block, and choose it by the name:
+
+```astro
+---
+import ImageText from "../components/ImageText.astro";
+import Quote from "../components/Quote.astro";
+const { page } = Astro.props;
+---
+{page.data.parts.map((part) => (
+  <>
+    {part._block === "imageText" && <ImageText {...part} from={page.data} />}
+    {part._block === "quote" && <Quote {...part} />}
+  </>
+))}
+```
+
+```astro
+---
+// src/components/ImageText.astro
+import { Image } from "astro:assets";
+import { renderRichText } from "@micacms/astro";
+const { heading, text, image, layout, from } = Astro.props;
+---
+<section class={layout}>
+  <h2>{heading}</h2>
+  <Fragment set:html={await renderRichText(text, from)} />
+  {image && <Image {...image} />}
+</section>
+```
+
+`renderRichText` needs the data of the page (`from`), because the images in the text belong to the page. TypeScript knows the fields of each block: `part.name` is an error for an `imageText` block.
+
+`src/pages/[...locale]/[id].astro` of the [example](https://github.com/micacms/mica/tree/main/examples/company-site) shows three blocks, in more than one language.
+
+## How it is stored
+
+Each block is an object in `index.json`, with a key, its name and its values:
+
+```json
+"parts": [
+  { "_key": "kintro", "_block": "imageText", "heading": "Our approach", "image": null, "layout": "image-right" },
+  { "_key": "k7f3a9", "_block": "quote", "text": "They built our house in ten months.", "name": "Anna Vogt" }
+]
+```
+
+The rich text of the first block is in `parts.kintro.text.mdoc`. Mica writes the key. A block keeps it when it moves, so a new order changes only `index.json`.
+
+## Rules
+
+- A `blocks()` field goes in a collection, a singleton or an `object()`. It does not go in a `repeater()` or in a block. A block can have a `repeater()`, for example for a list of questions.
+- Each language has the same blocks in the same order. Localize the fields in the block, not the list.
+- When you remove a block from the model, Mica keeps the content that uses it. Publish, `npx mica check` and the build name each place, until you remove the block there or put it back in the model.
+- To change a `repeater()` to a `blocks()` field, add `"_block"` with the name of the block to each row in `index.json`. The rich-text files keep their names.
