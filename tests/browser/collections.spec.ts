@@ -62,6 +62,8 @@ test("an editor creates an entry with an image, changes its ID, discards another
   await page.goto("/admin/collections/team");
   await page.getByRole("link", { name: "New team member" }).click();
   await page.getByRole("textbox", { name: "Name (required)" }).fill(name);
+  // The ID follows the name after a moment, and the image goes into the folder of that ID.
+  await expect(page.getByLabel("ID", { exact: true })).toHaveValue(`browser-tester-${stamp}`);
   await page.getByLabel("Portrait").click();
   const picker = page.getByRole("dialog", { name: "Media" });
   await picker.locator("input[type=file]").setInputFiles({ name: `portrait-${stamp}.png`, mimeType: "image/png", buffer: Buffer.concat([PNG, Buffer.from(stamp)]) });
