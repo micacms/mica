@@ -21,7 +21,7 @@
 
 import Markdoc, { type Node as MarkdocNode } from "@markdoc/markdoc";
 
-import { readTextBlocks, writeTextBlock, type TextBlock } from "@micacms/core/internal";
+import { markdocAddress, readTextBlocks, writeTextBlock, type TextBlock } from "@micacms/core/internal";
 
 import type { BlockDefinitions } from "@/lib/blocks";
 
@@ -149,7 +149,7 @@ function block(node: ProseMirrorNode): string {
     case "image": {
       // Markdoc shows alt text as written, so it gets no escapes; the dialog refuses brackets.
       const alt = String(node.attrs?.["alt"] ?? "");
-      return `![${alt}](${imagePath(String(node.attrs?.["src"] ?? ""))})`;
+      return `![${alt}](${markdocAddress(String(node.attrs?.["src"] ?? ""))})`;
     }
 
     case "table":
@@ -200,11 +200,6 @@ function table(node: ProseMirrorNode): string {
   const width = Math.max(...rows.map((row) => row.length));
   const line = (cells: string[]) => `| ${Array.from({ length: width }, (_, index) => cells[index] ?? "").join(" | ")} |`;
   return [line(rows[0]!), line(Array<string>(width).fill("---")), ...rows.slice(1).map(line)].join("\n");
-}
-
-/** A path as Markdown reads it: a space, a bracket or a letter outside ASCII is percent-encoded. */
-function imagePath(src: string): string {
-  return /[\s()<>]|[^\x00-\x7f]/.test(src) ? encodeURI(src).replace(/\(/g, "%28").replace(/\)/g, "%29") : src;
 }
 
 /** ProseMirror JSON to a Markdoc document. Empty input gives an empty string. */

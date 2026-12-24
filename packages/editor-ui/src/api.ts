@@ -5,6 +5,8 @@
  * the bundle.
  */
 
+import { reactive } from "vue";
+
 import type { FieldIssue, PublishResult, UnreadableEntry } from "@micacms/core/internal";
 import type {
   Advice,
@@ -68,6 +70,9 @@ export type FileChange = AnnotatedChange;
 export type StagingStatus = ChangesResponse;
 
 export type PublishOutcome = PublishResult;
+
+/** The files that this page replaced: another address makes the browser show the new bytes. */
+const versions = reactive(new Map<string, number>());
 
 /** A file in the content repository. */
 export type MediaItem = MediaFile;
@@ -403,14 +408,23 @@ export const api = {
     },
     /** One file with its dimensions; the list leaves them out, so that the server reads no file for it. */
     info: (path: string) => request<MediaItem>("/admin/media/info", { query: { path } }),
-    /** Where each file is used, in a media field or in rich text. */
-    usage: (paths: string[]) =>
-      request<{ uses: Record<string, Referrer[]>; unreadable: string[] }>("/admin/media/usage", { query: { path: paths } }),
+    /** Where all files are used. `uses` has positions in `referrers`. Views read it through `@/stores/media-uses`. */
+    usage: () =>
+      request<{ referrers: Referrer[]; uses: Record<string, number[]>; alts: Record<string, string[]>; unreadable: string[] }>("/admin/media/usage"),
+    /** Moves or renames files. The server corrects the paths where the files are used, and gives the paths that it chose. */
+    move: (moves: Array<{ from: string; to: string }>) =>
+      request<{ moved: Array<{ from: string; to: string }>; documents: number }>("/admin/media/move", { method: "POST", body: { moves } }),
+    /** Puts another file of the same kind in the place of `path`. */
+    replace: async (path: string, file: File) => {
+      const { items } = await request<{ items: UploadedItem[] }>("/admin/media", { method: "POST", body: file, query: { name: file.name, replace: path } });
+      versions.set(items[0]!.path, (versions.get(items[0]!.path) ?? 0) + 1);
+      return items[0]!;
+    },
     /** Deletes files that nothing uses. The delete waits on the Publish page like any change. */
     remove: (paths: string[]) =>
       request<{ deleted: string[] }>("/admin/media/delete", { method: "POST", body: { paths } }),
     /** Absolute URL for previewing a repository file inside the admin. */
     url: (path: string) =>
-      `${BASE}/admin/media/file/${path.replace(/^\//, "").split("/").map(encodeURIComponent).join("/")}`,
+      `${BASE}/admin/media/file/${path.replace(/^\//, "").split("/").map(encodeURIComponent).join("/")}${versions.has(path) ? `?v=${versions.get(path)}` : ""}`,
   },
 };

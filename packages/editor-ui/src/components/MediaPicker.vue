@@ -23,6 +23,8 @@ import { acceptedFileTypes, MEDIA_FILE_TYPES, mediaFileTypeOf, type MediaAccept 
 import { api, messageOf, type MediaItem, type UploadedItem } from "@/api";
 import { folderLabel, isInFolder } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
+import { describeReferrer } from "@/lib/referrers";
+import { useMediaUses } from "@/stores/media-uses";
 import PagerNav from "@/components/PagerNav.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
@@ -133,6 +135,8 @@ watch(
     picked.value = [];
     search.value = "";
     page.value = 1;
+    // The files show at once, and their uses when they are known.
+    void uses.load().catch(() => {});
     await load();
   },
 );
@@ -206,6 +210,10 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape") emit("close");
   else trapTab(event);
 }
+
+const uses = useMediaUses();
+/** The names of what uses the file, for the tip. */
+const usedBy = (item: MediaItem): string => (uses.usersOf(item.path) ?? []).map(describeReferrer).join(", ");
 
 const formatSize = (bytes: number): string =>
   bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -319,6 +327,7 @@ const formatSize = (bytes: number): string =>
                       <span class="block text-[11px] text-muted">
                         {{ item.width ? `${item.width}×${item.height} · ` : "" }}{{ formatSize(item.size) }}
                       </span>
+                      <span v-if="uses.label(item.path)" class="block truncate text-[11px] text-muted" :title="usedBy(item)">{{ uses.label(item.path) }}</span>
                     </span>
                   </button>
                 </li>

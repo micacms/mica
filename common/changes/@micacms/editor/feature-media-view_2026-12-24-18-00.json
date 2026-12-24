@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: folders in the Media view. Editors can move, rename and replace files, and Mica corrects each page that uses them. Each file shows where it is used, and a filter shows the files that are not used. An empty alt text offers the text from another place, and the deletion of an entry offers to delete the files that only it uses.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}
