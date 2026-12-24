@@ -187,10 +187,11 @@ const author = await related("team", post.data.author);
 Create an entry: fill in its title, and press **Create**. After that, Mica saves each change by itself. A save writes files into your checkout, and the Astro dev server reloads them at once. Run `git status` and `git diff` after a save. You should see the whole change as JSON, Markdoc and media files, uncommitted:
 
 ```text
-content/posts/we-are-hiring/
-├── index.json      the fields
-├── body.mdoc       the rich text, one file for each field
-└── media/
+content/
+├── posts/we-are-hiring/
+│   ├── index.json      the fields
+│   └── body.mdoc       the rich text, one file for each field
+└── media/posts/we-are-hiring/
     └── office.jpg
 ```
 

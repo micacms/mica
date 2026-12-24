@@ -115,7 +115,7 @@ the file name says otherwise.
 | Feature                                  | Where it is used                                                                                                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Manual order (`sortable`, `_order.json`) | `pages` and `team` in `src/mica.ts`; `content/pages/_order.json` and `content/team/_order.json`                                                                   |
-| Settings with a media folder             | the `general` singleton: its `logo` media field keeps the file in `content/general/media/`                                                                        |
+| Settings with a media field              | the `general` singleton: its `logo` media field uses a file in the media library, `content/media/`                                                                |
 | A URL that other entries link to         | the ID of a project: `content/news/our-2026-sme-operations-benchmark/body.en.mdoc` links to `/projects/order-to-cash-review/`                                        |
 | A read-only field                        | `projects.code` (Project number) in `src/mica.ts`                                                                                                                 |
 | Groups and widths                        | `general` (group "Contact"), `events.venue` (group "Where"), `width: "half"` on many fields                                                                       |

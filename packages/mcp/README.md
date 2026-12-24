@@ -23,7 +23,7 @@ It has no authentication of its own. The composing app puts a gate in front of
 | `list_entries`, `get_entry`, `get_singleton` | The content, with the revision of each entry. |
 | `find_references`, `list_media` | Links to an entry, and the media files. |
 | `save_entry`, `save_singleton`, `delete_entry`, `reorder_entries` | Changes, as drafts. Each write sends the revision that the agent read. |
-| `upload_media` | An image or a PDF, as base64, or a local file in the local editor. |
+| `upload_media` | A file for the media library, as base64, or a local file in the local editor. A file that the library has already is not stored again. |
 | `get_changes`, `discard_changes` | The drafts, and how to throw them away. |
 | `publish` | Only with `MICA_MCP_PUBLISH=true` or `mica mcp --allow-publish`. |
 

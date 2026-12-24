@@ -40,7 +40,8 @@ group. Zod is generated from the DSL, not the other way round.
 ## What it also decides
 
 - **The files on disk.** Each entry and each singleton is a folder:
-  `index.json`, one `.mdoc` per rich-text field, and `media/`.
+  `index.json` and one `.mdoc` per rich-text field. Media are in one library,
+  `media/`.
   `serializeEntry` and `parseEntry` are the round trip, and they are
   byte-stable: equal content produces equal bytes, whatever order the keys
   arrived in.

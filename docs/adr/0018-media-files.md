@@ -1,6 +1,6 @@
 # 18. Media files: one table of types, checked by their bytes
 
-**Status:** Accepted
+**Status:** Accepted. The place of an upload, the files that the picker shows, and the deletion with an entry are replaced by [54](0054-one-media-library.md).
 
 ## Context
 

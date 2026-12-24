@@ -134,18 +134,21 @@ content/
 │   ├── _order.json              optional: the manual order of a sortable collection
 │   └── hello-world/             the folder name is the ID
 │       ├── index.json           all fields except rich text
-│       ├── body.mdoc            one file per rich-text field, named after it
-│       └── media/cover.jpg      the entry's own files
+│       └── body.mdoc            one file per rich-text field, named after it
 ├── settings/                    a singleton
 │   └── index.json
-└── media/                       shared media, such as a logo
+└── media/                       the media library: every file that a field uses
+    ├── logo.png
+    └── news/hello-world/cover.jpg
 ```
 
 - An ID has lowercase letters, digits and single hyphens: `hello-world`. The
   ID field in the JSON has the same value as the folder or file name. Where
   they differ, Mica uses the name.
-- A media path in the JSON is relative to the entry's folder (`media/cover.jpg`),
-  or starts with `/` and is relative to the content root (`/shared/logo.png`).
+- A media path starts with `/media/`: `/media/news/hello-world/cover.jpg`. It has
+  the same form in rich text. Each field can use each file.
+- Mica does not read or show other files in the folder of an entry, such as a map
+  that a script of the website writes. It moves them with the entry.
 - A rich-text field in an object gets a dotted file name: `seo.intro.mdoc`. In
   a repeater, each row with rich text has a key, `"_key"`, as its first value: a
   letter, then 3 to 15 letters or digits, different for each row of the list.
@@ -196,12 +199,12 @@ export async function writeOrder(collection, ids) {
 }
 
 // Example: `data` has every field, rich text as a Markdoc string, and media as
-// `{ path: "media/<file>" }`, or `{ path, alt }` for a `media({ alt })` field.
+// `{ path: "/media/<file>" }`, or `{ path, alt }` for a `media({ alt })` field.
 // await writeEntry("news", "hello-world", {
 //   title: "Hello, world",
 //   id: "hello-world",
 //   publishedOn: "2026-01-15",
-//   cover: { path: "media/cover.jpg", alt: "The team at the opening" },
+//   cover: { path: "/media/news/hello-world/cover.jpg", alt: "The team at the opening" },
 //   body: "The first article.",
 // });
 ```
@@ -212,7 +215,7 @@ key when it has none. If the script writes an entry a second time, keep the keys
 Otherwise the old `.mdoc` files of those rows stay behind.
 
 The script does not copy media files. Copy each file to
-`content/<collection>/<id>/media/<file>` yourself. Delete the script when the
+`content/media/<collection>/<id>/<file>` yourself. Delete the script when the
 content is written, unless the user wants to keep it.
 
 ## Render the content in Astro
@@ -327,14 +330,14 @@ const { cover } = article.data; // media({ accept: "image", alt: "required" })
 - Without the `alt` option, `alt` is `""`: `<Image {...logo} />`, or
   `<Image src={logo.src} alt={companyName} />`.
 - A `media({ accept: "image", multiple: true })` field is an array of them.
-- On disk, the field holds `{ "path": "media/cover.jpg" }`, or `{ path, alt }`.
-- An image in rich text (`![Alt](media/plan.png)`, from the entry's folder, or
-  `/media/logo.png` from the content root) gets its file from the entry's data:
+- On disk, the field holds `{ "path": "/media/news/hello-world/cover.jpg" }`, or `{ path, alt }`.
+- An image in rich text (`![Alt](/media/plan.png)`) gets its file from the
+  entry's data:
   `await renderRichText(entry.data.body, entry.data)`. Astro optimizes it.
   The site needs Astro's image service, `sharp`, as for `<Image>`.
 - A `media()` without `accept: "image"`, for example a PDF, is `{ path, alt }`
-  with a path from the content root: `news/hello-world/media/plan.pdf`. To link to it, use
-  `import.meta.glob("../../content/**/*.pdf", { query: "?url", import: "default", eager: true })`.
+  with its path in the library: `/media/news/hello-world/plan.pdf`. To link to it, use
+  `import.meta.glob("../../content/media/**/*.pdf", { query: "?url", import: "default", eager: true })`.
 
 ### What Markdoc renders differently from Astro's Markdown
 

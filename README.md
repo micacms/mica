@@ -126,13 +126,15 @@ changing the model is a commit, which Mica loads by itself, rather than a rebuil
 ```
 content/projects/haus-am-zuerichsee/
 ├── index.json          the fields
-├── summary.mdoc        rich text, one file per field
-└── media/
-    └── exterior.jpg    referenced as media/exterior.jpg
+└── summary.mdoc        rich text, one file per field
+
+content/media/projects/haus-am-zuerichsee/
+└── exterior.jpg        referenced as /media/projects/haus-am-zuerichsee/exterior.jpg
 ```
 
-Each entry and each singleton is a folder with `index.json`, its `.mdoc`
-files and its media. Keys are written in model order, so a diff shows only what
+Each entry and each singleton is a folder with `index.json` and its `.mdoc`
+files. All media are in one library, `content/media/`, so each entry can use
+each file, and the library has a file only once. Keys are written in model order, so a diff shows only what
 changed. Collection order is a `_order.json` listing IDs, so dragging one
 entry is a one-line diff rather than a rewrite of every entry.
 

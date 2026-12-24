@@ -143,16 +143,15 @@ content/
 │   ├── _order.json                     ["haus-a", "haus-b"]
 │   └── haus-a/
 │       ├── index.json
-│       ├── summary.mdoc
-│       └── media/exterior.jpg
+│       └── summary.mdoc
 ├── theme/
 │   └── index.json                      a singleton
-└── media/                              shared media
+└── media/                              the media library
+    └── projects/haus-a/exterior.jpg
 ```
 
 **One folder for each entry and each singleton**: its structured fields are
-in `index.json`, and its rich text and media are beside it. The normative
-rules, with tested examples, are in [content-format.md](./content-format.md).
+in `index.json`, and its rich text is beside it. The normative rules, with tested examples, are in [content-format.md](./content-format.md).
 
 **JSON for structure, Markdoc for prose.** A field's value is JSON unless it is
 rich text, in which case it is a sibling `.mdoc` and _absent_ from the JSON.
@@ -171,8 +170,9 @@ website ([53](adr/0053-blocks-in-rich-text.md)).
 The website's templates still decide: a field that holds a script address, or
 content written unescaped into a `<script>` element, lets an editor run script.
 
-**Media is colocated**, so an entry is self-contained and renaming it is a
-folder move. **Order is a file**, so moving one entry, however far, is one
+**Media are in one library**, `media/` at the content root, with a folder for
+each entry or month. Each field can use each file, and an upload of a file that
+is there gives that file ([54](adr/0054-one-media-library.md)). **Order is a file**, so moving one entry, however far, is one
 save and a one-line diff rather than a rewrite of every entry in the collection.
 
 ### Saved and Published are different words
@@ -402,7 +402,7 @@ The Origin check refuses cross-site writes.
 
 Mica keeps no database. A self-hosted Mica has one data volume, which holds its
 clone of the content repository and, in it, the drafts that are saved and not
-yet published. No content history, no media library, no revisions, no
+yet published. No content history, no index of the media, no revisions, no
 accounts, no sessions: Git is the history. Losing the volume loses unpublished
 work and nothing else; it signs nobody out. A clone that holds no draft and no
 unpushed commit can be thrown away and cloned again.

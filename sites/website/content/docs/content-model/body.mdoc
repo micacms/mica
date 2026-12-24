@@ -42,7 +42,7 @@ import { site } from "./mica";
 export const collections = micaCollections(site);
 ```
 
-You do not change `astro.config`. The loaders find the content root, write the model to `content/.mica/schema.json` for the editor, and reload in `astro dev` when an entry is saved. A save reads and parses only the entries that it changed. A new, deleted or renamed entry, a media file or the order file reads the whole collection. In CI, the build fails when the committed `schema.json` is not the current model.
+You do not change `astro.config`. The loaders find the content root, write the model to `content/.mica/schema.json` for the editor, and reload in `astro dev` when an entry is saved. A save reads and parses only the entries that it changed. A new, deleted or renamed entry or the order file reads the whole collection. In CI, the build fails when the committed `schema.json` is not the current model.
 
 ### Collections that Mica does not edit
 
@@ -75,13 +75,17 @@ A required field can be empty in a saved draft, so an editor can save work that 
 
 A rich-text field is [Markdoc](https://markdoc.dev) in its own `.mdoc` file beside the entry. It is not in `index.json`. Markdoc escapes raw HTML and shows an undeclared `{% tag %}` as nothing, so rich text cannot add a script to the website. When an editor types `{%` in the text, Mica writes it as `\{%`, so that it stays text.
 
-A media field holds a file by its path. In the file, the path is relative to the entry's folder, for example `media/exterior.jpg`. A path that starts with `/`, for example `/media/logo.png`, is relative to the content root.
+All media are in one library: the folder `media/` in the content root. A media field holds a file by its path there, for example `/media/projects/house-a/exterior.jpg`. Rich text and blocks use the same form.
 
 A media field stores an object for each file: `{ path }`, and `{ path, alt }` with `alt: "required"` or `alt: "optional"`. With `alt`, the editor shows an alt-text input under each image. Use it for every image that carries meaning. Use a media field without `alt` for a decorative image or a document. You can add `alt` to a field that has content: each stored file is then an image without alt text. With `"required"`, the build fails until each of these images has alt text. In Astro, a media field with `accept: "image"` is `{ src, alt }` with an Astro image (`ImageMetadata`), optimized at build time: `<Image {...entry.data.cover} />` needs no helper.
 
-The `accept` option of a media field also takes a list of file types: `media({ accept: ["gpx", "kml"] })`. Mica knows images, PDF, GPX, KML, GeoJSON, ZIP and CSV, and it checks the type of each upload from its bytes. A file that is not an image reaches Astro as `{ path, alt }`, with a path from the content root. Read it at build time with `mediaFile`: see [Recipes](/docs/recipes/).
+The `accept` option of a media field also takes a list of file types: `media({ accept: ["gpx", "kml"] })`. Mica knows images, PDF, GPX, KML, GeoJSON, ZIP and CSV, and it checks the type of each upload from its bytes. A file that is not an image reaches Astro as `{ path, alt }`, with its path in the library. Read it at build time with `mediaFile`: see [Recipes](/docs/recipes/).
 
-A file uploaded in an entry's form goes into that entry's own `media/` folder, so the entry keeps its files when its ID changes, and loses them when it is deleted. A file uploaded in the Media view goes into the shared `media/` folder, for a logo or another file that many entries use. The picker in a form offers the entry's own files and the shared ones. Mica does not keep videos: put them on a video service and link to them. The Media view deletes a file only when no field and no rich text uses it, and the delete waits on the Publish page like any other change. A site with thousands of photos keeps them in Git LFS: see [Large files with Git LFS](/docs/git-lfs/).
+Mica chooses the folder of a new file. An upload in the form of an entry goes into `media/<collection>/<id>/`, and an upload in the Media view into `media/<year>/<month>/`, so that no folder gets too many files. The folder does not limit the use: each field can use each file. The picker shows the files of the open entry first, then all others. The library has each file once: when an editor uploads a file that is there, the field uses that file. A change of an entry's ID, and its deletion, leave the files in the library.
+
+Other files in the folder of an entry, for example a map that a script of the website writes, are data of the website. Mica keeps them and does not show them.
+
+Mica does not keep videos: put them on a video service and link to them. The Media view deletes a file only when no field and no rich text uses it, and the delete waits on the Publish page like any other change. A site with thousands of photos keeps them in Git LFS: see [Large files with Git LFS](/docs/git-lfs/).
 
 A relation field stores the ID of the target entry. `defineSite` refuses a relation to a collection that does not exist, so the error shows before a page renders. A relation to a reference set stores the id of an item.
 
@@ -113,7 +117,7 @@ A localized field keeps a value for each language in the same entry: `"title": {
 
 ## The file layout
 
-Each entry and each singleton is a folder with an `index.json` file. Rich text and media go into the same folder. Astro does the same: its `glob()` loader gives `house-a/index.json` the ID `house-a`.
+Each entry and each singleton is a folder with an `index.json` file. Rich text goes into the same folder. Astro does the same: its `glob()` loader gives `house-a/index.json` the ID `house-a`.
 
 ```text
 content/
@@ -123,17 +127,18 @@ content/
 │   ├── _order.json
 │   └── house-a/
 │       ├── index.json       the structured fields
-│       ├── summary.mdoc     one file for each rich-text field
-│       └── media/exterior.jpg
+│       └── summary.mdoc     one file for each rich-text field
 ├── team/
 │   └── anna-vogt/
 │       └── index.json       structured fields only
 ├── navigation/
 │   └── index.json           a singleton
-└── media/                   shared media, for example a logo
+└── media/                   the media library
+    ├── logo.png
+    └── projects/house-a/exterior.jpg
 ```
 
-The shared `media/` folder is beside the folders of the collections and singletons, so `media` is not a valid name for a collection or a singleton.
+The `media/` folder is beside the folders of the collections and singletons, so `media` is not a valid name for a collection or a singleton.
 
 Keys stay in model order. A repeat save of the same values gives the same bytes. This keeps the Git diff focused. The [content format specification](https://github.com/micacms/mica/blob/main/docs/content-format.md) has every rule, with examples that a test checks.
 
@@ -141,7 +146,7 @@ Keys stay in model order. A repeat save of the same values gives the same bytes.
 
 Run an Astro build after each model change and commit the new `.mica/schema.json` with the model. In CI, the build fails until you do. The website uses the new model at once. `astro check` finds a template that uses an old field name; `astro build` does not check types. Mica reads the new model without a restart: an open page tells the editor to save and load the page again. A new required field makes old entries invalid until an editor adds the value. The build reports this problem before deployment. Some changes need more steps: see [Model changes](/docs/model-changes/).
 
-A new rich-text or media field adds a file to the folder of each entry when an editor fills it in.
+A new rich-text field adds a file to the folder of each entry when an editor fills it in.
 
 ## Next
 

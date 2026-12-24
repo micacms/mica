@@ -24,7 +24,7 @@ content root holds:
 | `<collection>/<id>/` | One folder for each entry of a collection. |
 | `<collection>/_order.json` | The manual order of a collection (section 7). Optional. |
 | `<singleton>/` | One folder for each singleton. |
-| `media/` | Shared media (section 6). |
+| `media/` | The media library (section 6). |
 
 Anything else in the content root MUST be left alone by a writer and MUST be
 ignored by a reader.
@@ -59,16 +59,16 @@ read, the folder name wins.
 ## 2. An entry
 
 An entry of a collection and a singleton are stored the same way: a folder
-with a file `index.json`. A folder without `index.json` is not an entry (it can
-hold uploads for an entry that is not saved yet).
+with a file `index.json`. A folder without `index.json` is not an entry. Other
+files in the folder of an entry are data of the website: a writer MUST keep
+them, and MUST move them with the entry when its ID changes.
 
 ```text
 posts/
 ├── _order.json
 ├── hello-world/
 │   ├── index.json        the structured fields
-│   ├── body.mdoc         one file for each rich-text field
-│   └── media/cover.jpg   the entry's own media
+│   └── body.mdoc         one file for each rich-text field
 └── second-post/
     └── index.json
 site/
@@ -95,7 +95,7 @@ site/
   "id": "hello-world",
   "publishDate": "2026-10-14",
   "cover": {
-    "path": "media/cover.jpg",
+    "path": "/media/posts/hello-world/cover.jpg",
     "alt": "A desk by a window"
   },
   "tags": [
@@ -164,12 +164,14 @@ A website MAY render more of Markdoc than the editor edits.
 
 A link or image target is one of:
 
-- a path from the entry's folder: `media/house.jpg`;
-- a path from the content root, with a leading `/`: `/media/price-list.pdf`;
+- the path of a file in the media library, as section 6 writes it:
+  `/media/price-list.pdf`;
 - an address on the web, another scheme such as `mailto:`, or an anchor
   (`#…`). These are not content.
 
-A path that leads above the content root MUST NOT be resolved.
+An image without one of these forms, such as `house.jpg`, is an error. Any
+other target with a leading `/`, such as `/about`, is an address on the
+website, and not content.
 
 ### 3.3 Blocks in rich text
 
@@ -180,7 +182,7 @@ In the file, a block is a Markdoc tag with the name of the block.
   a line of text, a list, a quote, a table or another tag.
 - Each value of the block is an attribute with the key of its field. A value has
   the form of section 4, as Markdoc writes it: a list as `[1, 2]`, and an object
-  as `{path: "media/a.jpg", alt: "A"}`. In a text, `\"`, `\\` and `\n` stand for a
+  as `{path: "/media/a.jpg", alt: "A"}`. In a text, `\"`, `\\` and `\n` stand for a
   quote, a backslash and a line break.
 - The value of the block's `richText()` field is the text between the tags,
   without blank lines at its ends. The indentation of its first line is part of
@@ -191,7 +193,6 @@ In the file, a block is a Markdoc tag with the name of the block.
 - A writer MUST write the values in the order of the model, then the attributes
   that the model does not declare. One attribute is on the line of the name.
   With more, each one is on a line of its own, after three spaces.
-- A `"path"` has the two forms of section 6.
 - A block in rich text has one value for each field, also for a field with
   `localized`: the text itself has a language.
 - A block with more than one `richText()` field, or with one in an object or in
@@ -224,7 +225,7 @@ We build houses in the valley.
 {% quote
    text="They built our house in \"ten\" months.\nWe would do it again."
    name="Anna Vogt"
-   photo={path: "media/anna.jpg", alt: null} /%}
+   photo={path: "/media/posts/hello/anna.jpg", alt: null} /%}
 
 {% callout tone="info" %}
 Book a time **before** you visit.
@@ -249,9 +250,9 @@ Book a time **before** you visit.
 | `select({ multiple: true })` | list of `value`s | `[]` | `["buyers", "press"]` |
 | `relation()` | ID of an entry | `null` | `"contact"` |
 | `relation({ multiple: true })` | list of IDs | `[]` | `["contact"]` |
-| `media()` | media value (section 6) | `null` | `{ "path": "media/cover.jpg" }` |
+| `media()` | media value (section 6) | `null` | `{ "path": "/media/cover.jpg" }` |
 | `media({ multiple: true })` | list of media values | `[]` | |
-| `media({ alt })` | media value with `"alt"`: text or `null` | `null` | `{ "path": "media/cover.jpg", "alt": "The house from the street" }` |
+| `media({ alt })` | media value with `"alt"`: text or `null` | `null` | `{ "path": "/media/cover.jpg", "alt": "The house from the street" }` |
 | `color()` | `#rgb`, `#rrggbb` or `#rrggbbaa` | `null` | `"#17694f"` |
 | `location()` | GeoJSON Feature with a Point (section 4.1) | `null` | section 4.1 |
 | `tags()` | list of strings | `[]` | `["news"]` |
@@ -508,9 +509,15 @@ They built our house in **ten months**.
 
 ## 6. Media
 
-- An entry's own media are in its folder, in `media/`.
-- Shared media are in `media/` at the content root. A name of a file in
-  `media/` SHOULD be lower case, with `-` between words.
+- Each file that a field uses is in the **media library**: the folder `media/`
+  at the content root, with folders in it.
+- An upload from an entry goes into `media/<collection>/<id>/`, and one from a
+  singleton into `media/<singleton>/`. An upload without either goes into
+  `media/<year>/<month>/`. This is only the place of a new file: any field can
+  use any file, and a change of an ID does not move media.
+- A name of a file SHOULD be lower case, with `-` between words. A folder SHOULD
+  have at most 1,000 files.
+- A writer SHOULD NOT store a file whose bytes the library already has.
 - A media value is a JSON object. A plain path is not a media value.
 - A file in the content repository has these keys, in this order:
   - `"path"` (required);
@@ -518,15 +525,8 @@ They built our house in **ten months**.
     Another field writes it only when the value has an alt text;
   - `"properties"`: an object of the site's own data. A writer keeps it, and
     leaves the key out when the object is empty.
-- A `"path"` is written in one of two forms:
-  - a path from the entry's folder, for a file in the entry's own `media/`:
-    `"media/cover.jpg"`;
-  - a path from the content root, with a leading `/`, for any other file:
-    `"/media/logo.png"`.
-- A reader MUST resolve both forms to a path from the content root, and a
-  writer MUST write the first form for a file in the entry's folder and the
-  second for any other.
-- A media path MUST stay inside the content root (section 1.2).
+- A `"path"` starts with `/media/` and follows section 1.2:
+  `"/media/projects/house.jpg"`. A reader MUST refuse any other form.
 - A file at a media provider has no `"path"`. It has these keys, in this order:
   `"provider"` and `"id"` (required), `"alt"`, `"url"` and `"type"` (required:
   the address of the file and its MIME type), `"width"`, `"height"` and
