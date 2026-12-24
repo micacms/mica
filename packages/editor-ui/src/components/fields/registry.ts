@@ -5,7 +5,7 @@
  * means adding a builder in `packages/model` and one line here — no plugin
  * architecture, which V1 explicitly does not want.
  *
- * `object` and `repeater` are async because they render `FieldRenderer`, which
+ * `object`, `repeater` and `blocks` are async because they render `FieldRenderer`, which
  * renders them: a static import would be a module cycle. `richText` is async
  * because Tiptap and Markdoc are the largest part of the form: only a form
  * with rich text loads them.
@@ -15,7 +15,6 @@ import { defineAsyncComponent, type Component } from "vue";
 
 import type { FieldKind } from "@micacms/core/internal";
 
-import BlocksField from "./BlocksField.vue";
 import BooleanField from "./BooleanField.vue";
 import ColorField from "./ColorField.vue";
 import LocationField from "./LocationField.vue";
@@ -41,7 +40,7 @@ export const fieldComponents: Record<FieldKind, Component> = {
   select: SelectField,
   object: defineAsyncComponent(() => import("./ObjectField.vue")),
   repeater: defineAsyncComponent(() => import("./RepeaterField.vue")),
-  blocks: BlocksField,
+  blocks: defineAsyncComponent(() => import("./BlocksField.vue")),
   relation: RelationField,
   media: MediaField,
   color: ColorField,

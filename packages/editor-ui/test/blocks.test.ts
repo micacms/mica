@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { readManifest, type BlocksField } from "@micacms/core/internal";
+import { block, blocks, collection, defineSite, id, media, readManifest, relation, select, singleton, text, type BlocksField } from "@micacms/core/internal";
 
 import { withRowKeys } from "../src/composables/useDocumentEditor.js";
-import { blockLabel } from "../src/lib/blocks.js";
+import { blockCard, blockLabel, cardRelations } from "../src/lib/blocks.js";
 import { compareRows } from "../src/lib/compare.js";
 import { fieldLabel, fieldPaths, placeLabel } from "../src/lib/field-labels.js";
 import { pathLocale } from "../src/lib/locales.js";
@@ -37,6 +37,52 @@ describe("a path into a block", () => {
   });
 });
 
+describe("the card of a block", () => {
+  const options = [{ label: "Image left", value: "left" }];
+  const model = defineSite({
+    locales: ["en", "de"],
+    collections: { team: collection({ label: "Team", fields: { name: text(), id: id() } }) },
+    singletons: { home: singleton({ label: "Home", fields: { parts: blocks({ blocks: ["image", "person", "plain"] }) } }) },
+    blocks: {
+      image: block({
+        label: "Image with text",
+        titleField: "heading",
+        summaryFields: ["layout", "note"],
+        thumbnailField: "photo",
+        fields: { heading: text({ localized: true }), layout: select({ options }), note: text(), photo: media({ accept: "image", localized: true }) },
+      }),
+      person: block({ label: "Person", titleField: "who", summaryFields: ["others"], fields: { who: relation({ collection: "team", localized: true }), others: relation({ collection: "team", multiple: true }) } }),
+      plain: block({ label: "Divider", fields: { note: text() } }),
+    },
+  });
+  const field = model.singletons.home.fields["parts"] as BlocksField;
+
+  it("has the title, the name of the block with the summary, and the image", () => {
+    const photo = { en: null, de: { path: "media/a.jpg" } };
+    assert.deepEqual(blockCard(field, { _block: "image", heading: { en: "Our approach", de: null }, layout: "left", note: "Wide", photo }), {
+      title: "Our approach",
+      summary: "Image with text · Image left, Wide",
+      thumbnail: "media/a.jpg",
+    });
+  });
+
+  it("has the name of the block as its title without a value, without a title field and without a definition", () => {
+    assert.deepEqual(blockCard(field, { _block: "image", heading: { en: null, de: null }, layout: "left" }), { title: "Image with text", summary: "Image left", thumbnail: null });
+    assert.deepEqual(blockCard(field, { _block: "plain", note: "x" }), { title: "Divider", summary: "", thumbnail: null });
+    assert.deepEqual(blockCard(field, { _block: "video", clip: "x" }), { title: "video", summary: "", thumbnail: null });
+  });
+
+  it("names the entries of its relations by their titles, else by their IDs", () => {
+    assert.deepEqual(cardRelations(field), ["team"]);
+    const titleOf = (_target: string, id: string) => ({ anna: "Anna Vogt" })[id];
+    assert.deepEqual(blockCard(field, { _block: "person", who: { en: null, de: "anna" }, others: ["anna", "bea"] }, titleOf), {
+      title: "Anna Vogt",
+      summary: "Person · Anna Vogt, bea",
+      thumbnail: null,
+    });
+  });
+});
+
 describe("the comparison of blocks", () => {
   const rows = (after: Page) => compareRows(fields, home(), after).map(({ label, before, after }) => [label.join(" › "), before, after]);
 
@@ -46,7 +92,7 @@ describe("the comparison of blocks", () => {
     assert.deepEqual(rows(after), [["Page parts › Quote › Name", "Anna Vogt", "Anna Meier"]]);
     after.parts.reverse();
     assert.deepEqual(rows(after), [
-      ["Page parts", "Image with text, Quote", "Quote, Image with text"],
+      ["Page parts › Order", "1. Image with text: Über uns\n2. Quote", "1. Quote\n2. Image with text: Über uns"],
       ["Page parts › Quote › Name", "Anna Vogt", "Anna Meier"],
     ]);
   });
@@ -55,7 +101,7 @@ describe("the comparison of blocks", () => {
     const after = home();
     after.parts = [after.parts[0]!, { _key: "knew", _block: "teaser", page: "about" }];
     assert.deepEqual(rows(after), [
-      ["Page parts", "Image with text, Quote", "Image with text, Teaser"],
+      ["Page parts", "1. Image with text: Über uns\n2. Quote", "1. Image with text: Über uns\n2. Teaser"],
       ["Page parts › Teaser › Page", "Empty", "about"],
       ["Page parts › Quote › Name", "Anna Vogt", "Empty"],
     ]);
@@ -69,13 +115,15 @@ describe("the comparison of blocks from a hand edit", () => {
   it("compares items without a key, or with the same key, by their place", () => {
     const quote = (name: string, key = {}) => ({ ...key, _block: "quote", name });
     assert.deepEqual(rows([quote("A"), quote("B")], [quote("A"), quote("C")]), [["Page parts › Quote › Name", "B", "C"]]);
+    // The first save gives the keys.
+    assert.deepEqual(rows([quote("A"), quote("B")], [quote("A", { _key: "kone" }), quote("C", { _key: "ktwo" })]), [["Page parts › Quote › Name", "B", "C"]]);
     const same = { _key: "ksame" };
     assert.deepEqual(rows([quote("A", same), quote("B", same)], [quote("A", same), quote("C", same)]), [["Page parts › Quote › Name", "B", "C"]]);
   });
 
   it("shows another block under the key of an old one", () => {
     assert.deepEqual(rows([{ _key: "kone", _block: "quote", name: "Anna" }], [{ _key: "kone", _block: "teaser", page: null }]), [
-      ["Page parts", "Quote", "Teaser"],
+      ["Page parts", "1. Quote", "1. Teaser"],
       ["Page parts › Quote › Name", "Anna", "Empty"],
     ]);
   });
@@ -84,7 +132,7 @@ describe("the comparison of blocks from a hand edit", () => {
     const [row] = rows([{ _key: "kother", _block: "video", clip: "a" }], [{ _key: "kother", _block: "video", clip: "b" }]);
     assert.equal(row![0], "Page parts › video");
     assert.match(row![2]!, /"clip":"b"/);
-    assert.deepEqual(rows([], [null]), [["Page parts", "Empty", "Unknown block"]]);
+    assert.deepEqual(rows([], [null]), [["Page parts", "Empty", "1. Unknown block"]]);
   });
 });
 
