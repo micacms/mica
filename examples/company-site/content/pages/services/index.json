@@ -28,6 +28,7 @@
   "sections": [
     {
       "_key": "rjle54",
+      "_block": "imageText",
       "heading": {
         "en": "Our approach",
         "de": "Unser Vorgehen",
@@ -42,6 +43,7 @@
     },
     {
       "_key": "u715at",
+      "_block": "imageText",
       "heading": {
         "en": "Engagement models",
         "de": "Formen der Zusammenarbeit",
@@ -53,6 +55,7 @@
     },
     {
       "_key": "nk21nh",
+      "_block": "imageText",
       "heading": {
         "en": "After the handover",
         "de": "Nach der Übergabe",
@@ -61,6 +64,47 @@
       "text": {},
       "image": null,
       "layout": "full"
+    },
+    {
+      "_key": "il1v5u",
+      "_block": "quote",
+      "text": {
+        "en": "They told us in week two that we needed a smaller project. That is why we called them again.",
+        "de": "In der zweiten Woche sagten sie uns, dass ein kleineres Projekt reicht. Darum haben wir sie wieder angerufen.",
+        "de-ch": null
+      },
+      "name": {
+        "en": "Head of operations",
+        "de": "Betriebsleitung",
+        "de-ch": null
+      },
+      "company": {
+        "en": "Regional retailer",
+        "de": "Regionaler Händler",
+        "de-ch": null
+      }
+    },
+    {
+      "_key": "y5yhh2",
+      "_block": "callToAction",
+      "heading": {
+        "en": "Tell us what is stuck",
+        "de": "Sagen Sie uns, was klemmt",
+        "de-ch": null
+      },
+      "text": {
+        "en": "A first call takes 30 minutes and costs nothing.",
+        "de": "Ein erstes Gespräch dauert 30 Minuten und kostet nichts.",
+        "de-ch": null
+      },
+      "link": {
+        "label": {
+          "en": "Start a conversation",
+          "de": "Gespräch beginnen",
+          "de-ch": null
+        },
+        "href": "/contact/"
+      }
     }
   ],
   "seo": {
