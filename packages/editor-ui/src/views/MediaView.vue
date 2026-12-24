@@ -18,7 +18,7 @@
 
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Folder } from "@lucide/vue";
+import { Folder, X } from "@lucide/vue";
 
 import { toId } from "@micacms/core/internal";
 
@@ -102,6 +102,22 @@ const neverPublished = computed(
 const blocked = ref<Array<{ path: string; users: Referrer[] }>>([]);
 const confirming = ref<string[] | null>(null);
 const deleting = ref(false);
+
+const details = ref<HTMLElement | null>(null);
+const searchInput = ref<HTMLInputElement | null>(null);
+
+/** On a narrow page, the details cover the files, so the keyboard focus goes there. */
+async function showDetails(item: MediaItem): Promise<void> {
+  selected.value = selected.value?.path === item.path ? null : item;
+  await nextTick();
+  if (details.value && getComputedStyle(details.value).position === "fixed") details.value.focus();
+}
+
+/** The keyboard focus goes back to the tile of the file, which another page or a search can hide. */
+function closeDetails(): void {
+  (document.querySelector<HTMLElement>('li > button[aria-pressed="true"]') ?? searchInput.value)?.focus();
+  selected.value = null;
+}
 
 /** Checks where the files are used first: a used file is named, not deleted. */
 async function askDelete(paths: string[]): Promise<void> {
@@ -446,6 +462,7 @@ async function copyPath(path: string): Promise<void> {
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <input
+        ref="searchInput"
         v-model="search"
         type="search"
         placeholder="Search by name or folder…"
@@ -492,7 +509,8 @@ async function copyPath(path: string): Promise<void> {
       <StatusNotice kind="empty" :title="empty.title" :message="empty.message" />
     </div>
 
-    <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem]">
+    <!-- The space at the end lets the last files scroll out from under the sheet. -->
+    <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem]" :class="selected && 'max-lg:pb-[65vh]'">
       <div class="space-y-6">
         <ul v-if="subfolders.length" aria-label="Folders" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           <li v-for="item in subfolders" :key="item.folder">
@@ -528,7 +546,7 @@ async function copyPath(path: string): Promise<void> {
                     ? 'border-accent ring-2 ring-accent/25'
                     : 'border-line hover:border-accent/40',
                 ]"
-                @click="selected = selected?.path === item.path ? null : item"
+                @click="showDetails(item)"
               >
                 <span class="media-backdrop block aspect-4/3">
                   <img
@@ -558,8 +576,22 @@ async function copyPath(path: string): Promise<void> {
         <PagerNav :paged="paged" :total="matching.length" class="card" @go="pageNumber = $event" />
       </div>
 
-      <aside v-if="selected" class="card h-fit p-4 lg:sticky lg:top-5">
-        <h2 class="text-sm font-semibold">File details</h2>
+      <!-- On a narrow page, a sheet over the files: below the last file, nobody would see it. -->
+      <aside
+        v-if="selected"
+        ref="details"
+        tabindex="-1"
+        aria-label="File details"
+        @keydown.esc="closeDetails"
+        class="card h-fit p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-[65vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:shadow-2xl lg:sticky lg:top-5"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">File details</h2>
+          <button type="button" class="btn-ghost -mr-2 px-2" @click="closeDetails">
+            <X :size="16" aria-hidden="true" />
+            <span class="sr-only">Close the file details</span>
+          </button>
+        </div>
 
         <div class="media-backdrop mt-3 overflow-hidden rounded-lg border border-line">
           <img
