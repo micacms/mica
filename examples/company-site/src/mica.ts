@@ -375,7 +375,8 @@ export const site = defineSite({
           accept: "image",
           alt: "required",
         }),
-        body: richText({ label: "Article", localized: true }),
+        // An article can have a quote between its paragraphs.
+        body: richText({ label: "Article", localized: true, blocks: ["quote"] }),
       },
     }),
 
@@ -835,7 +836,7 @@ export const site = defineSite({
     }),
   },
 
-  /** The parts that a page can have. An editor picks them from a menu; each has the fields below. */
+  /** The parts that a page or a text can have. An editor picks them from a menu; each has the fields below. */
   blocks: {
     imageText: block({
       label: "Image and text",

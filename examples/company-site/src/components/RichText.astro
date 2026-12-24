@@ -6,10 +6,13 @@
  * can only produce what its configuration allows — no raw HTML, and no tag that
  * has not been declared — so the output is markup this site's `.prose-cms`
  * styles cover, rather than whatever an editor's clipboard happened to contain.
+ * A block in the text gets the component with its name from `BLOCKS`.
  */
 
-import { renderRichText, type RichTextSource } from "@micacms/astro";
+import type { RichTextSource } from "@micacms/astro";
+import MicaRichText from "@micacms/astro/components/RichText.astro";
 
+import Quote from "@/components/Quote.astro";
 import { localePath } from "@/lib/i18n";
 
 interface Props {
@@ -23,7 +26,16 @@ interface Props {
 const { text, from, class: className } = Astro.props;
 // Editors write one address for all languages, such as /team/: the page of a German text links to /de/team/.
 const locale = Astro.currentLocale;
-const html = await renderRichText(text, from, { link: (href) => localePath(href, locale) });
+const options = { link: (href: string) => localePath(href, locale) };
+
+/** The blocks that a text of the model can have. */
+const BLOCKS = { quote: Quote };
 ---
 
-{html && <div class:list={["prose-cms", className]} set:html={html} />}
+{
+  text?.trim() && (
+    <div class:list={["prose-cms", className]}>
+      <MicaRichText text={text} from={from} blocks={BLOCKS} options={options} />
+    </div>
+  )
+}
