@@ -79,8 +79,8 @@ text: textarea(), source: text() } }) } })`. `icon`, `titleField`,
 accepts images) describe the block's card in the editor. A `blocks()` field is a
 list of these blocks: `parts: blocks({ label: "Page parts", blocks: ["quote",
 "cta"] })`. It goes in a collection, a singleton or an `object()`, not in a
-`repeater()` or a block. The editor shows the list, but cannot change it: for
-parts that editors must change, use a `repeater()`. Write a component for each
+`repeater()` or a block. For items that all have the same fields, use a
+`repeater()`. Write a component for each
 block and choose it by `_block`, which also narrows the type:
 `{page.data.parts.map((part) => <>{part._block === "quote" && <Quote {...part} />}</>)}`.
 

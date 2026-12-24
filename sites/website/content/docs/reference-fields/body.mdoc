@@ -121,7 +121,7 @@ export const site = defineSite({
 });
 ```
 
-A `blocks()` field is a list of these blocks, in any order. The editor shows the list, but cannot change it. An agent and a script can. For a list of parts with the same fields, use a `repeater()`.
+A `blocks()` field is a list of these blocks, in any order. Editors add blocks from a menu, and each block has a card with its own form. For a list of parts with the same fields, use a `repeater()`.
 
 A `blocks()` field goes in a collection, a singleton or an `object()`, not in a `repeater()` or in a block. A page has the same blocks in each language: localize the fields in the block.
 
@@ -134,6 +134,8 @@ Mica gives your page the values, and you write a component for each block. `_blo
   </>
 ))}
 ```
+
+For a full example, see [Build a page from blocks](/docs/page-blocks/).
 
 When you remove a block from the model, Mica keeps the values of the pages that use it. Publish, `npx mica check` and the build report each of them until you remove it from the content or put the block back.
 
