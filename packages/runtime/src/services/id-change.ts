@@ -2,6 +2,7 @@
  * What a save does when an entry's ID changes: its files move to the new
  * folder, the order keeps its place, and on request the relations in other
  * documents follow the new ID. Its media stay where they are in the library.
+ * The documents that use a moved media file follow in the same way.
  */
 
 import {
@@ -9,6 +10,7 @@ import {
   declaresDocument,
   innerFields,
   DOCUMENT_EXTENSION,
+  type DocumentLink,
   documentLinks,
   documentPath,
   entryDataPath,
@@ -17,16 +19,15 @@ import {
   ORDER_FILE,
   readCollectionEntry,
   readSingleton,
-  relinkReferences,
   serializeEntry,
   type Singleton,
   type Site,
 } from "@micacms/core/internal";
 
 import type { ContentFiles, FileChange } from "../workspace/files.js";
-import { scanSite, type Referrer } from "./links.js";
+import { scanSite, type Referrer, type ScanOptions } from "./links.js";
 
-/** A document that links to an entry, with what a relink needs. */
+/** A document that links to an entry or a file, with what a relink needs. */
 export interface LinkingDocument {
   referrer: Referrer;
   fields: FieldMap;
@@ -35,23 +36,20 @@ export interface LinkingDocument {
   read: () => Promise<Record<string, unknown> | null>;
 }
 
-/** Entries and settings pages whose relations point at `collection`/`id`. `readOnly` marks the ones this build cannot write. */
+/** Entries and settings pages with a link that `points` to the target. `readOnly` marks the ones this build cannot write. */
 export async function linkingDocuments(
   site: Site,
   files: ContentFiles,
   readOnly: ReadonlyMap<string, string>,
-  collection: string,
-  id: string,
+  points: (link: DocumentLink) => boolean,
+  options: ScanOptions = {},
 ): Promise<LinkingDocument[]> {
   const found: LinkingDocument[] = [];
   await scanSite(
     site,
     files,
     ({ referrer, def, data, folder }) => {
-      const points = documentLinks(def.fields, data).some(
-        (link) => link.kind === "relation" && link.collection === collection && link.id === id,
-      );
-      if (!points) return;
+      if (!documentLinks(def.fields, data).some(points)) return;
       const key = referrer.kind === "entry" ? `collections.${referrer.collection}` : `singletons.${referrer.name}`;
       found.push({
         referrer: readOnly.has(key) ? { ...referrer, readOnly: true } : referrer,
@@ -63,24 +61,28 @@ export async function linkingDocuments(
             : readSingleton(files, def as Singleton, referrer.name),
       });
     },
-    { where: (fields) => linksTo(fields, collection) },
+    options,
   );
   return found;
 }
 
+/** `linkingDocuments` for the relations that point at `collection`/`id`. */
+export const referringDocuments = (site: Site, files: ContentFiles, readOnly: ReadonlyMap<string, string>, collection: string, id: string) =>
+  linkingDocuments(site, files, readOnly, (link) => link.kind === "relation" && link.collection === collection && link.id === id, {
+    where: (fields) => linksTo(fields, collection),
+  });
+
 /**
- * The files of each linking document, with its relations to `from` now
- * pointing at `to`, and the revision that each file had before the read: a
+ * The files of each linking document with its new links, which `relink` gives
+ * (null for no change), and the revision that each file had before the read: a
  * save in between makes the write refuse, not overwrite it. The data file
- * changes, and a rich text with such a relation in a block. A
+ * changes, and a rich text with such a link. A
  * read-only document is left alone. `documents`: how many of them change.
  */
 export async function relinkedFiles(
   files: ContentFiles,
   linking: LinkingDocument[],
-  collection: string,
-  from: string,
-  to: string,
+  relink: (fields: FieldMap, data: Record<string, unknown>) => Record<string, unknown> | null,
 ): Promise<{ changes: FileChange[]; revisions: Record<string, string | null>; documents: number }> {
   const changes: FileChange[] = [];
   let count = 0;
@@ -93,7 +95,7 @@ export async function relinkedFiles(
       if (name.endsWith(DOCUMENT_EXTENSION)) before.set(`${found.folder}/${name}`, await files.revision(`${found.folder}/${name}`));
     }
     const current = await found.read();
-    const next = current && relinkReferences(found.fields, current, collection, from, to);
+    const next = current && relink(found.fields, current);
     if (!next) continue;
     count += 1;
     const stored = await storedData(files, found.folder);

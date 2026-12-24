@@ -14,7 +14,7 @@ import { HEAD_BYTES, TooLargeError, type ContentFiles, type FileChange } from ".
 import { createMutex } from "../workspace/locks.js";
 import { imageSize } from "image-size";
 
-import { ApiError, badRequest } from "../lib/errors.js";
+import { ApiError, badRequest, notFound } from "../lib/errors.js";
 import { detectFileType, isAccepted, isImageType, isLfsPointer, SVG_TYPE, VIDEO_TYPE } from "../lib/file-type.js";
 
 export interface MediaServiceDeps {
@@ -49,6 +49,9 @@ interface ReceivedUpload {
   height: number | null;
 }
 
+/** Writes changes of the library, together with the documents that use a file whose path changes. */
+export type ApplyMedia = (changes: FileChange[], moves: ReadonlyMap<string, string>) => Promise<unknown>;
+
 let uploads = 0;
 
 export function createMediaService(deps: MediaServiceDeps) {
@@ -64,18 +67,38 @@ export function createMediaService(deps: MediaServiceDeps) {
   const placing = createMutex();
   const dimensionCache = new Map<string, { mimeType: string; width: number | null; height: number | null }>();
 
-  /** A name that is unique in `directory`. Only there can a collision overwrite a file. */
-  const uniqueName = async (directory: string, filename: string): Promise<string> => {
-    const taken = new Set(
-      (await files.list(directory)).filter((item) => item.type === "file").map((item) => item.name),
-    );
+  /**
+   * A name that is unique in `directory`. Only there can a collision overwrite a file. `Top.jpg` and `top.jpg` are one
+   * file on some disks. `also` has the paths that the same change creates.
+   */
+  const uniqueName = async (directory: string, filename: string, also: Iterable<string> = []): Promise<string> => {
+    const taken = new Set((await files.list(directory)).map((item) => item.name.toLowerCase()));
+    for (const other of also) if (path.posix.dirname(other) === `/${directory}`) taken.add(path.posix.basename(other).toLowerCase());
 
     const extension = path.extname(filename);
     const stem = filename.slice(0, filename.length - extension.length);
 
     let candidate = filename;
-    for (let n = 2; taken.has(candidate); n += 1) candidate = `${stem}-${n}${extension}`;
+    for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${stem}-${n}${extension}`;
     return candidate;
+  };
+
+  /**
+   * A folder of the library as it is on disk, or a new one with a name that is safe in a path and in an address. `also`
+   * has the paths that the same change creates, as in `uniqueName`.
+   */
+  const libraryFolder = async (folder: string, also: Iterable<string> = []): Promise<string> => {
+    let found = MEDIA_DIR;
+    for (const name of uploadDirectory(folder).split("/").slice(1)) {
+      const there = (await files.list(found)).filter((item) => item.type === "directory").map((item) => item.name);
+      for (const other of also) if (other.startsWith(`/${found}/`)) there.push(other.slice(found.length + 2).split("/")[0]!);
+      const real = there.includes(name) ? name : there.find((other) => other.toLowerCase() === name.toLowerCase());
+      if (!real && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) {
+        throw badRequest(`"${name}" cannot be the name of a new folder. Use letters without accents, digits and hyphens.`);
+      }
+      found = `${found}/${real ?? name}`;
+    }
+    return found;
   };
 
   /**
@@ -125,7 +148,7 @@ export function createMediaService(deps: MediaServiceDeps) {
       folder?: string;
       accept?: MediaAccept;
     }): Promise<ReceivedUpload> {
-      const directory = uploadDirectory(input.folder ?? monthFolder(new Date()));
+      const directory = await libraryFolder(input.folder ?? monthFolder(new Date()));
       if (input.size !== undefined && input.size > maxBytes) throw tooLarge(input.size);
 
       const temporary = `${directory}/upload.mica-${process.pid}-${uploads++}`;
@@ -173,25 +196,72 @@ export function createMediaService(deps: MediaServiceDeps) {
       }
     },
 
-    /** Gives a received upload its place in the library, one upload after another. `apply` writes the changes. */
-    place({ temporary, directory, filename: wanted, ...facts }: ReceivedUpload, apply: (changes: FileChange[]) => Promise<unknown>): Promise<UploadedFile> {
+    /**
+     * Gives a received upload its place in the library, one upload after another. It takes the place of the file
+     * `replaces`, if there is one. `apply` writes the changes, with the new path of a file whose path changes.
+     */
+    place({ temporary, directory, filename: wanted, ...facts }: ReceivedUpload, apply: ApplyMedia, replaces?: string): Promise<UploadedFile> {
       return placing.run(async () => {
+        // The upload takes time: another editor can move or delete the file before its end.
+        if (replaces && !(await files.stat(contentPath(replaces)))) {
+          throw new ApiError("conflict", "The file was moved or deleted at the same time. Load the page again, then replace it.");
+        }
+        const done: FileChange[] = [{ type: "delete", path: temporary }];
+        const moved = (to: string): Map<string, string> => {
+          if (!replaces || replaces === to) return new Map();
+          done.push({ type: "delete", path: contentPath(replaces) });
+          return new Map([[replaces, to]]);
+        };
         const existing = await sameFile(temporary, facts.size, facts.mimeType);
         if (existing) {
-          await apply([{ type: "delete", path: temporary }]);
+          const moves = moved(existing.path);
+          await apply(done, moves);
           return { ...existing, ...facts, existing: true };
         }
-        const filename = await uniqueName(directory, wanted);
-        const path = `${directory}/${filename}`;
-        await apply([
-          { type: "copy", from: temporary, path },
-          { type: "delete", path: temporary },
-        ]);
-        return { path: `/${path}`, filename, ...facts };
+        // The same type keeps the path, so that no document changes.
+        const keeps = replaces && path.extname(replaces).toLowerCase() === path.extname(wanted);
+        const stem = replaces && path.basename(replaces, path.extname(replaces));
+        const filename = keeps ? path.basename(replaces) : await uniqueName(directory, stem ? `${stem}${path.extname(wanted)}` : wanted);
+        const to = `/${directory}/${filename}`;
+        const moves = moved(to);
+        await apply([{ type: "copy", from: temporary, path: to.slice(1) }, ...done], moves);
+        return { path: to, filename, ...facts };
+      });
+    },
+
+    /**
+     * Moves files inside the library. A new name gets the form of an upload's name and keeps the extension, and a number
+     * when the name is taken. Returns the new path of each file whose path changes.
+     */
+    move(wanted: ReadonlyArray<{ from: string; to: string }>, apply: ApplyMedia): Promise<Map<string, string>> {
+      return placing.run(async () => {
+        const moves = new Map<string, string>();
+        const folders = new Map<string, string>();
+        for (const { from, to } of wanted) {
+          if (!(await files.stat(contentPath(from)))) throw notFound(`There is no file "${from}".`);
+          const parent = path.posix.dirname(to);
+          const folder = folders.get(parent) ?? (await libraryFolder(parent, moves.values()));
+          // In an address in a text, these characters have another meaning.
+          if (/[#?%]/.test(folder)) throw badRequest(`Mica cannot move files into "${folder}", because its name has one of the characters # ? %.`);
+          folders.set(parent, folder);
+          const name = path.basename(to);
+          const filename = name === path.basename(from) && !/[#?%]/.test(name) ? name : safeName(name, path.extname(from).slice(1).toLowerCase());
+          if (`/${folder}/${filename}` === from) continue;
+          moves.set(from, `/${folder}/${await uniqueName(folder, filename, moves.values())}`);
+        }
+        const pairs = [...moves].map(([from, to]) => [contentPath(from), contentPath(to)] as const);
+        // The copies first: they read the old files.
+        if (pairs.length > 0) {
+          await apply([...pairs.map(([from, to]) => ({ type: "copy" as const, from, path: to })), ...pairs.map(([from]) => ({ type: "delete" as const, path: from }))], moves);
+        }
+        return moves;
       });
     },
 
     discard,
+
+    /** Runs a change of the library that is not an upload or a move, with none of these at the same time. */
+    exclusive: placing.run,
 
     list,
 

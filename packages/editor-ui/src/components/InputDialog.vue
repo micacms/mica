@@ -17,8 +17,10 @@ const props = withDefaults(
     confirmLabel?: string;
     min?: number;
     max?: number;
+    /** Values that the input offers while the editor types. */
+    options?: readonly string[];
   }>(),
-  { type: "text", hint: null, error: null, confirmLabel: "Apply", min: undefined, max: undefined },
+  { type: "text", hint: null, error: null, confirmLabel: "Apply", min: undefined, max: undefined, options: () => [] },
 );
 
 const emit = defineEmits<{ "update:modelValue": [string]; confirm: []; cancel: [] }>();
@@ -62,11 +64,16 @@ function onKeydown(event: KeyboardEvent): void {
           :min="min"
           :max="max"
           :value="modelValue"
+          :list="options.length ? `${id}-options` : undefined"
           :aria-invalid="error ? 'true' : undefined"
           :aria-describedby="[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].join(' ').trim() || undefined"
           :class="['input mt-1.5', error && 'input-invalid']"
           @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
+        <datalist v-if="options.length" :id="`${id}-options`">
+          <option v-for="option in options" :key="option" :value="option" />
+        </datalist>
+        <slot />
         <p v-if="hint" :id="`${id}-hint`" class="field-hint">{{ hint }}</p>
         <p v-if="error" :id="`${id}-error`" class="field-error" role="alert">{{ error }}</p>
 

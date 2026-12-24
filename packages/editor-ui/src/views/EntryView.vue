@@ -39,6 +39,8 @@ import type { Edit } from "@/lib/edits";
 import { formRootOf } from "@/lib/focus";
 import { MEDIA_FOLDER } from "@/lib/media-folder";
 import { movedPage as movedPageOf, pageHref } from "@/lib/pages";
+import { describeReferrer } from "@/lib/referrers";
+import { useMediaUses } from "@/stores/media-uses";
 import { useSchema } from "@/stores/schema";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
@@ -110,11 +112,6 @@ const websiteConflict = computed(() =>
       item.target?.kind === "entry" && item.target.collection === props.collection && item.target.id === props.id,
   ),
 );
-
-/** An entry or settings page that links here, as the editor knows it: "Haus A (Projects)". */
-function describeReferrer(item: Referrer): string {
-  return item.kind === "entry" ? `${item.title} (${schema.collection(item.collection)?.label ?? item.collection})` : item.title;
-}
 
 /** The ID in the form, when it differs from the saved one: the links to this entry must follow. */
 const newId = computed<string>(() => {
@@ -221,15 +218,23 @@ async function discarded(edit: Edit): Promise<void> {
 
 const confirmDelete = ref(false);
 const references = ref<string[]>([]);
+/** The media files that only this entry uses, and whether they go with it. */
+const ownFiles = ref<string[]>([]);
+const deleteFiles = ref(false);
+const mediaUses = useMediaUses();
 
 async function askDelete(): Promise<void> {
   references.value = [];
+  ownFiles.value = [];
+  deleteFiles.value = false;
   if (props.id) {
-    try {
-      const { references: found } = await api.entries.references(props.collection, props.id);
-      references.value = found.map(describeReferrer);
-    } catch {
-      // The warning is a courtesy; a failure to fetch it must not block deletion.
+    // The warning and the offer are a courtesy; a failure to fetch them must not block deletion.
+    const [linked, library, used] = await Promise.allSettled([api.entries.references(props.collection, props.id), api.media.list(), mediaUses.load({ fresh: true })]);
+    if (linked.status === "fulfilled") references.value = linked.value.references.map(describeReferrer);
+    if (library.status === "fulfilled" && used.status === "fulfilled") {
+      // An entry can name a file that is not there.
+      const there = new Set(library.value.items.map((item) => item.path));
+      ownFiles.value = mediaUses.onlyUsedBy(props.collection, props.id).filter((path) => there.has(path));
     }
   }
   confirmDelete.value = true;
@@ -246,6 +251,9 @@ async function remove(): Promise<void> {
     if (outcome.kind !== "done") return;
     doc.unsaved.release();
     toast.success("Deleted.");
+    if (deleteFiles.value) {
+      await api.media.remove(ownFiles.value).catch((error: unknown) => toast.error("The files of the entry are still in the media library.", messageOf(error, "")));
+    }
     void staging.refresh();
     await router.replace({ name: "collection", params: { collection: props.collection } });
   } catch (error) {
@@ -408,6 +416,16 @@ defineExpose({ atRisk: doc.atRisk });
         <ul class="mt-1 list-inside list-disc text-xs">
           <li v-for="(item, index) in references" :key="index">{{ item }}</li>
         </ul>
+      </div>
+
+      <div v-if="ownFiles.length" class="mt-3">
+        <label class="flex items-start gap-2">
+          <input v-model="deleteFiles" type="checkbox" class="mt-0.5" />
+          <span>
+            Also delete {{ ownFiles.length === 1 ? "the file" : `the ${ownFiles.length} files` }} that nothing else uses:
+            {{ ownFiles.slice(0, 5).map((path) => path.split("/").at(-1)).join(", ") }}{{ ownFiles.length > 5 ? " and more" : "" }}
+          </span>
+        </label>
       </div>
     </ConfirmDialog>
   </template>

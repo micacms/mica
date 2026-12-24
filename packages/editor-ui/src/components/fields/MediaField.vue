@@ -17,6 +17,7 @@ import { Plus, X } from "@lucide/vue";
 import type { MediaField } from "@micacms/core/internal";
 
 import FieldShell from "./FieldShell.vue";
+import AltSuggestions from "@/components/AltSuggestions.vue";
 import MediaPicker from "@/components/MediaPicker.vue";
 import UploadList from "@/components/UploadList.vue";
 import ReorderArrows from "@/components/ReorderArrows.vue";
@@ -172,8 +173,7 @@ const reorder = useReorder<Value>({
   layout: "grid",
 });
 
-function setAlt(index: number, event: Event): void {
-  const text = (event.target as HTMLInputElement).value;
+function setAlt(index: number, text: string): void {
   update(values.value.map((value, position) => (position === index ? { ...value, alt: text === "" ? null : text } : value)));
 }
 </script>
@@ -260,9 +260,10 @@ function setAlt(index: number, event: Event): void {
               :aria-describedby="item.altError ? item.altErrorId : undefined"
               :class="['input mt-0.5 text-xs', item.altError && 'input-invalid']"
               autocomplete="off"
-              @input="setAlt(index, $event)"
+              @input="setAlt(index, ($event.target as HTMLInputElement).value)"
             />
             <p v-if="item.altError" :id="item.altErrorId" class="field-error">{{ item.altError }}</p>
+            <AltSuggestions v-if="!item.alt && item.path && !locked" :path="item.path" @choose="setAlt(index, $event)" />
           </div>
 
           <!-- Controls are always in the DOM so they are reachable by keyboard,

@@ -2,36 +2,39 @@
 /**
  * Media library — the files that the content uses, in their folders.
  *
- * See what is there, add to it, and delete what nothing uses. A delete is
- * refused while an entry or a settings page uses the file, in a field or in
- * rich text, and it waits on the Publish page like every change. Two things it
- * deliberately does not offer:
+ * See what is there and where it is used, add to it, move, rename and replace
+ * files, and delete what nothing uses. A move corrects the path in each entry
+ * and settings page that uses the file. A delete is refused while something
+ * uses it. All of it waits on the Publish page like every change.
  *
- *   - **Alt text.** Not a property of a file: the same photograph means
- *     different things in different places, so it belongs to the field that
- *     uses the image, next to the content it describes.
- *   - **Rename.** A media file is referenced by its path, so moving one is a
- *     change to every entry that points at it.
+ * Alt text is deliberately not here. It is not a property of a file: the same
+ * photograph means different things in different places, so it belongs to the
+ * field that uses the image, next to the content it describes.
  *
- * Files are grouped by folder, which is meaningful here: an upload from an entry
- * is in the folder with its name. A large library shows one page of files at a time, so
- * that the browser loads only the images of that page.
+ * A folder is there as long as a file is in it, as in Git. A search and the
+ * filter for unused files look below the open folder. A large folder shows one
+ * page of files at a time, so that the browser loads only their images.
  */
 
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { Folder } from "@lucide/vue";
+
+import { toId } from "@micacms/core/internal";
 
 import { api, messageOf, type MediaItem, type Referrer, type UploadedItem } from "@/api";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
+import InputDialog from "@/components/InputDialog.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import PagerNav from "@/components/PagerNav.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
 import { useUploads } from "@/composables/useUploads";
-import { useSchema } from "@/stores/schema";
 import { formatBytes } from "@/lib/format";
-import { folderLabel } from "@/lib/media-folder";
+import { allFolders, folderLabel, foldersIn, isBelow, pathIn, toFolder } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
+import { describeReferrer, referrerRoute } from "@/lib/referrers";
+import { useMediaUses } from "@/stores/media-uses";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
 
@@ -44,15 +47,14 @@ const loadError = ref<string | null>(null);
 const uploads = useUploads();
 const uploading = uploads.busy;
 const search = ref("");
-/** Which files the list shows: all, images only, or the other files. */
-const show = ref<"all" | "images" | "files">("all");
+/** Which files the list shows: all, images only, the other files, or the ones that nothing uses. */
+const show = ref<"all" | "images" | "files" | "unused">("all");
 const dragging = ref(false);
 const selected = ref<MediaItem | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
-const schema = useSchema();
 const staging = useStaging();
 
-/** Files ticked for a delete. */
+/** Files ticked for a move or a delete. */
 const chosen = ref(new Set<string>());
 function toggleChosen(path: string): void {
   const next = new Set(chosen.value);
@@ -60,37 +62,35 @@ function toggleChosen(path: string): void {
   chosen.value = next;
 }
 
-/** Where the selected file is used, for the details panel. */
-const usedBy = ref<Referrer[] | null>(null);
-/** Why the use cannot be checked, such as a collection that cannot be read. */
+const uses = useMediaUses();
+/** Why a use cannot be ruled out, such as a collection that cannot be read. */
 const usageProblem = ref<string | null>(null);
+async function loadUses(options?: { fresh: boolean }): Promise<boolean> {
+  try {
+    await uses.load(options);
+    const unreadable = uses.known.value?.unreadable ?? [];
+    usageProblem.value = unreadable.length > 0 ? `Mica cannot read ${unreadable.join(", ")}, so it cannot tell whether a file is used there.` : null;
+  } catch (error) {
+    usageProblem.value = messageOf(error, "Could not check where the files are used.");
+  }
+  return usageProblem.value === null;
+}
+const usedBy = computed(() => (selected.value ? uses.usersOf(selected.value.path) : null));
 /** The selected file's dimensions: the list does not read files, so it has none. */
 const dimensions = ref<{ width: number; height: number } | null>(null);
 
-watch(selected, async (item) => {
-  usedBy.value = null;
-  usageProblem.value = null;
+watch(selected, (item) => {
   dimensions.value = null;
-  if (!item) return;
-  if (isImage(item)) {
-    void api.media.info(item.path).then(
-      (info) => {
-        if (selected.value?.path === item.path && info.width && info.height) {
-          dimensions.value = { width: info.width, height: info.height };
-        }
-      },
-      () => {},
-    );
-  }
-  try {
-    const { uses, unreadable } = await api.media.usage([item.path]);
-    // A slower answer for a file selected before must not show for this one.
-    if (selected.value?.path !== item.path) return;
-    if (unreadable.length > 0) usageProblem.value = `Mica cannot read ${unreadable.join(", ")}.`;
-    else usedBy.value = uses[item.path] ?? [];
-  } catch (error) {
-    if (selected.value?.path === item.path) usageProblem.value = messageOf(error, "Could not check.");
-  }
+  if (!item || !isImage(item)) return;
+  void api.media.info(item.path).then(
+    (info) => {
+      // A slower answer for a file selected before must not show for this one.
+      if (selected.value?.path === item.path && info.width && info.height) {
+        dimensions.value = { width: info.width, height: info.height };
+      }
+    },
+    () => {},
+  );
 });
 
 /** Files that were never published: a delete removes them for good. */
@@ -103,30 +103,17 @@ const blocked = ref<Array<{ path: string; users: Referrer[] }>>([]);
 const confirming = ref<string[] | null>(null);
 const deleting = ref(false);
 
-function linkTo(item: Referrer) {
-  return item.kind === "entry"
-    ? { name: "entry", params: { collection: item.collection, id: item.id } }
-    : { name: "singleton", params: { name: item.name } };
-}
-
-function describe(item: Referrer): string {
-  return item.kind === "entry" ? `${item.title} (${schema.collection(item.collection)?.label ?? item.collection})` : item.title;
-}
-
 /** Checks where the files are used first: a used file is named, not deleted. */
 async function askDelete(paths: string[]): Promise<void> {
   blocked.value = [];
-  try {
-    const { uses, unreadable } = await api.media.usage(paths);
-    if (unreadable.length > 0) {
-      toast.error(`Mica cannot read ${unreadable.join(", ")}, so it cannot tell whether the files are used.`);
-      return;
-    }
-    blocked.value = paths.flatMap((path) => ((uses[path] ?? []).length > 0 ? [{ path, users: uses[path]! }] : []));
-  } catch (error) {
-    toast.error(messageOf(error, "Could not check where the files are used."));
+  if (!(await loadUses())) {
+    toast.error(usageProblem.value!);
     return;
   }
+  blocked.value = paths.flatMap((path) => {
+    const users = uses.usersOf(path) ?? [];
+    return users.length > 0 ? [{ path, users }] : [];
+  });
   if (blocked.value.length === 0) confirming.value = paths;
 }
 
@@ -139,8 +126,7 @@ async function remove(): Promise<void> {
     toast.success(`Deleted ${paths.length} file${paths.length === 1 ? "" : "s"}.`, "They leave the website when you publish.");
     confirming.value = null;
     chosen.value = new Set();
-    void staging.refresh();
-    await load();
+    await reload();
   } catch (error) {
     toast.error(messageOf(error, "Could not delete."));
   } finally {
@@ -150,21 +136,43 @@ async function remove(): Promise<void> {
 
 const isImage = (item: MediaItem): boolean => item.mimeType.startsWith("image/");
 
+const MEDIA_PAGE_SIZE = 60;
+const route = useRoute();
+const router = useRouter();
+/** The open folder in the address (`?folder=tours/ridge`), and "" for the top of the library. */
+const folder = computed(() => (typeof route.query["folder"] === "string" ? route.query["folder"] : ""));
+const folderRoute = (to: string) => ({ name: "media", query: to ? { folder: to } : {} });
+/** The way to the open folder: each folder above it, and the folder itself. */
+const trail = computed(() => {
+  const parts = folder.value.split("/").filter(Boolean);
+  return parts.map((name, index) => ({ name, folder: parts.slice(0, index + 1).join("/") }));
+});
+const folderNames = computed(() => allFolders(items.value.map((item) => item.path)));
+
+const inFolder = computed(() => items.value.filter((item) => isBelow(item.path, folder.value)));
+/** A search and "Not used" show files from the folders below too. */
+const looksBelow = computed(() => search.value.trim() !== "" || show.value === "unused");
+const subfolders = computed(() => (looksBelow.value ? [] : foldersIn(items.value.map((item) => item.path), folder.value)));
+
+const shown = (item: MediaItem): boolean => {
+  if (show.value === "all") return true;
+  if (show.value === "unused") return uses.usersOf(item.path)?.length === 0;
+  return (show.value === "images") === isImage(item);
+};
+
 /** In folder order, so that a page holds whole folders where it can. */
 const matching = computed(() => {
   const term = search.value.trim().toLowerCase();
-  return items.value
+  return inFolder.value
     .filter(
       (item) =>
-        (show.value === "all" || (show.value === "images") === isImage(item)) &&
+        (looksBelow.value || folderLabel(item.path) === folder.value) &&
+        shown(item) &&
         (!term || item.path.toLowerCase().includes(term)),
     )
     .sort((a, b) => folderLabel(a.path).localeCompare(folderLabel(b.path)) || a.path.localeCompare(b.path));
 });
 
-const MEDIA_PAGE_SIZE = 60;
-const route = useRoute();
-const router = useRouter();
 /** The page in the address (`?page=2`), so that the way back comes to the same files. */
 const pageNumber = computed<number>({
   get: () => Number(route.query["page"]) || 1,
@@ -176,33 +184,171 @@ const pageNumber = computed<number>({
 watch([search, show], () => {
   if (pageNumber.value !== 1) pageNumber.value = 1;
 });
+watch(folder, () => {
+  search.value = "";
+  selected.value = null;
+  chosen.value = new Set();
+  blocked.value = [];
+});
 const paged = computed(() => pageOf(matching.value, pageNumber.value, MEDIA_PAGE_SIZE));
 
-/** The files of the page, grouped by directory, in path order — the order the repository has them. */
-const folders = computed(() => {
-  const groups = new Map<string, MediaItem[]>();
+/** The files of the page, grouped by folder, in path order. The open folder needs no heading for its own files. */
+const groups = computed(() => {
+  const found = new Map<string, MediaItem[]>();
   for (const item of paged.value.items) {
-    const folder = folderLabel(item.path);
-    const group = groups.get(folder);
+    const name = folderLabel(item.path);
+    const group = found.get(name);
     if (group) group.push(item);
-    else groups.set(folder, [item]);
+    else found.set(name, [item]);
   }
-  return [...groups].sort(([a], [b]) => a.localeCompare(b));
+  return [...found].sort(([a], [b]) => a.localeCompare(b));
 });
 
-const emptyTitle = computed(() =>
-  search.value ? `Nothing matches "${search.value}".` : show.value !== "all" && items.value.length > 0 ? "No files of this kind." : "No files yet.",
-);
+const empty = computed(() => {
+  if (search.value) return { title: `Nothing matches "${search.value}".`, message: undefined };
+  if (show.value === "unused") {
+    if (usageProblem.value) return { title: "Mica cannot tell which files are not used.", message: usageProblem.value };
+    return uses.known.value ? { title: "Every file here is used.", message: undefined } : { title: "Checking where the files are used…", message: undefined };
+  }
+  if (show.value !== "all" && inFolder.value.length > 0) return { title: "No files of this kind here.", message: undefined };
+  if (folder.value && inFolder.value.length === 0) return { title: "This folder is empty.", message: "Drag files here. The folder is saved with its first file." };
+  return { title: "No files yet.", message: "Drag files anywhere on this page to upload them." };
+});
+
+/** As many files as an editor can still look through before a delete. */
+const MAX_CHOSEN = 500;
+const chooseAll = (): void => {
+  chosen.value = new Set(matching.value.slice(0, MAX_CHOSEN).map((item) => item.path));
+};
+
+/** The open dialog for a name or a folder. `paths`: the files that it is for. */
+const naming = ref<{ kind: "new-folder" | "rename" | "move" | "rename-folder"; value: string; paths: string[]; error: string | null } | null>(null);
+const NAMING = {
+  "new-folder": { title: "New folder", label: "Name", confirm: "Open the folder" },
+  rename: { title: "Rename the file", label: "Name", confirm: "Rename" },
+  move: { title: "Move to a folder", label: "Folder", confirm: "Move" },
+  "rename-folder": { title: "Rename the folder", label: "Name", confirm: "Rename" },
+} as const;
+const wording = computed(() => NAMING[naming.value?.kind ?? "rename"]);
+const nameOf = (path: string): string => path.split("/").at(-1)!;
+const extensionOf = (path: string): string => /\.[^.]*$/.exec(nameOf(path))?.[0] ?? "";
+const above = computed(() => folder.value.split("/").slice(0, -1).join("/"));
+
+const namingHint = computed(() => {
+  if (!naming.value) return null;
+  if (naming.value.kind === "move") return "Choose a folder, or write a new one, such as cities/hamburg. Leave it empty for the top of the library.";
+  if (naming.value.kind === "new-folder") return "The folder is saved with its first file.";
+  return "Mica corrects all pages that use " + (naming.value.kind === "rename" ? "the file." : "the files in the folder.");
+});
+
+function ask(kind: "new-folder" | "rename" | "move" | "rename-folder", paths: string[] = []): void {
+  if (moving.value) return;
+  const value =
+    kind === "rename" ? nameOf(paths[0]!).slice(0, -extensionOf(paths[0]!).length || undefined) : kind === "move" ? folderLabel(paths[0]!) : kind === "rename-folder" ? nameOf(folder.value) : "";
+  naming.value = { kind, value, paths, error: null };
+}
+
+async function applyNaming(): Promise<void> {
+  const dialog = naming.value;
+  if (!dialog) return;
+  const refuse = (message: string): void => void (naming.value = { ...dialog, error: message });
+  const typed = dialog.value.trim();
+
+  if (dialog.kind === "rename") {
+    const name = toId(typed);
+    if (!name) return refuse("Use letters and digits in the name.");
+    const from = dialog.paths[0]!;
+    const current = nameOf(from).slice(0, -extensionOf(from).length || undefined);
+    if (typed === current) return void (naming.value = null);
+    if (name === current.toLowerCase()) return refuse("The new name is the same, without its capital letters. Write another name.");
+    const to = pathIn(folderLabel(from), `${name}${extensionOf(from).toLowerCase()}`);
+    if (items.value.some((item) => item.path.toLowerCase() === to.toLowerCase())) return refuse(`This folder has a file "${nameOf(to)}" already.`);
+    naming.value = null;
+    await move([{ from, to }], "Renamed the file.");
+    return;
+  }
+
+  const target = toFolder(dialog.kind === "move" ? typed : pathIn(dialog.kind === "new-folder" ? folder.value : above.value, typed).replace("/media/", ""), folderNames.value);
+  if (target === null || (dialog.kind !== "move" && (typed === "" || target === ""))) return refuse("Use letters and digits in the name of a folder.");
+  if (dialog.kind === "new-folder") {
+    naming.value = null;
+    await router.push(folderRoute(target));
+    return;
+  }
+  if (dialog.kind === "move") {
+    naming.value = null;
+    const moves = dialog.paths.filter((path) => folderLabel(path) !== target).map((from) => ({ from, to: pathIn(target, nameOf(from)) }));
+    if (moves.length > 0) await move(moves, `Moved ${moves.length} file${moves.length === 1 ? "" : "s"} to ${target || "the top of the library"}.`);
+    return;
+  }
+  if (target === folder.value) return void (naming.value = null);
+  if (folderNames.value.includes(target)) return refuse("There is a folder with this name already. Move the files into it instead.");
+  naming.value = null;
+  const from = `/media/${folder.value}/`;
+  const moves = inFolder.value.map((item) => ({ from: item.path, to: `/media/${target}/${item.path.slice(from.length)}` }));
+  if (await move(moves, "Renamed the folder.")) await router.replace(folderRoute(target));
+}
+
+/** A change is on its way. The buttons then do nothing, and stay enabled, so that they keep the focus. */
+const moving = ref(false);
+/** Moves the files. The server corrects the pages that use them, in the same change. */
+async function move(moves: Array<{ from: string; to: string }>, done: string): Promise<boolean> {
+  moving.value = true;
+  try {
+    const { moved, documents } = await api.media.move(moves);
+    toast.success(done, corrected(documents));
+    const open = selected.value?.path;
+    chosen.value = new Set();
+    await reload(moved.find((item) => item.from === open)?.to ?? open);
+    return true;
+  } catch (error) {
+    toast.error(messageOf(error, "Could not move the files."));
+    return false;
+  } finally {
+    moving.value = false;
+  }
+}
+const corrected = (documents: number): string =>
+  `${documents > 0 ? `Mica corrected the path in ${documents} place${documents === 1 ? "" : "s"}. ` : ""}The website changes when you publish.`;
+
+const replaceInput = ref<HTMLInputElement | null>(null);
+/** Puts another file in the place of the selected one: all pages that use it show the new file. */
+async function replaceSelected(files: FileList | null): Promise<void> {
+  const file = files?.[0];
+  const old = selected.value;
+  if (!file || !old) return;
+  moving.value = true;
+  try {
+    const next = await api.media.replace(old.path, file);
+    if (next.existing && next.path === old.path) toast.info("This is the same file.", "Nothing changed.");
+    else {
+      toast.success("Replaced the file.", next.existing ? `The library had this file already, so Mica uses "${next.path.replace("/media/", "")}".` : "All pages that use it show the new file when you publish.");
+    }
+    await reload(next.path);
+  } catch (error) {
+    toast.error(messageOf(error, "Could not replace the file."));
+  } finally {
+    moving.value = false;
+    if (replaceInput.value) replaceInput.value.value = "";
+  }
+}
+
+/** After a change: the files, their uses and the Publish count, with the file `path` open. */
+async function reload(path?: string): Promise<void> {
+  void staging.refresh();
+  await Promise.all([load(path), loadUses({ fresh: true })]);
+}
 
 const totalBytes = computed(() => items.value.reduce((sum, item) => sum + item.size, 0));
 
-async function load(): Promise<void> {
-  loading.value = true;
+async function load(open?: string): Promise<void> {
+  // The files stay on the page while they load again, so that the keyboard focus stays too.
+  loading.value = items.value.length === 0;
   loadError.value = null;
   try {
     items.value = (await api.media.list()).items;
     // The chosen file may have gone from the repository between loads.
-    const stillThere = items.value.find((item) => item.path === selected.value?.path);
+    const stillThere = items.value.find((item) => item.path === (open ?? selected.value?.path));
     selected.value = stillThere ?? null;
   } catch (error) {
     loadError.value = messageOf(error, "Something went wrong.");
@@ -211,14 +357,17 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  void loadUses();
+});
 
 async function upload(files: FileList | File[] | null): Promise<void> {
   const list = Array.from(files ?? []);
   if (list.length === 0) return;
   try {
     uploads.clear();
-    await afterUpload(await uploads.run(list));
+    await afterUpload(await uploads.run(list, folder.value ? { folder: `media/${folder.value}` } : {}));
   } finally {
     if (fileInput.value) fileInput.value.value = "";
   }
@@ -233,7 +382,14 @@ async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
   const added = uploaded.filter((item) => !item.existing).length;
   if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
   await load();
-  selected.value = items.value.find((item) => item.path === uploaded[0]?.path) ?? null;
+  // An upload at the top goes into the folder of the month, and a file that was there can be anywhere: show it.
+  const first = items.value.find((item) => item.path === uploaded[0]!.path);
+  if (first && folderLabel(first.path) !== folder.value) {
+    await router.push(folderRoute(folderLabel(first.path)));
+    // The new folder closes the details of the last file first.
+    await nextTick();
+  }
+  selected.value = first ?? null;
 }
 
 async function copyPath(path: string): Promise<void> {
@@ -263,6 +419,7 @@ async function copyPath(path: string): Promise<void> {
       />
       {{ uploading ? "Uploading…" : "Upload files" }}
     </label>
+    <button type="button" class="btn-secondary" @click="ask('new-folder')">New folder</button>
   </PageHeader>
 
   <div
@@ -277,6 +434,16 @@ async function copyPath(path: string): Promise<void> {
   >
     <UploadList :states="uploads.states.value" :busy="uploads.busy.value" class="mb-3" @retry="retry" @dismiss="uploads.clear()" />
 
+    <nav v-if="folder" aria-label="Folders" class="mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+      <RouterLink :to="folderRoute('')" class="text-accent underline underline-offset-2">All media</RouterLink>
+      <template v-for="part in trail" :key="part.folder">
+        <span aria-hidden="true" class="text-muted">/</span>
+        <span v-if="part.folder === folder" aria-current="page" class="font-medium">{{ part.name }}</span>
+        <RouterLink v-else :to="folderRoute(part.folder)" class="text-accent underline underline-offset-2">{{ part.name }}</RouterLink>
+      </template>
+      <button v-if="inFolder.length" type="button" class="btn-ghost ml-1" @click="ask('rename-folder')">Rename folder</button>
+    </nav>
+
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <input
         v-model="search"
@@ -289,12 +456,17 @@ async function copyPath(path: string): Promise<void> {
         <option value="all">All files</option>
         <option value="images">Images</option>
         <option value="files">Other files</option>
+        <option value="unused">Not used</option>
       </select>
       <template v-if="chosen.size > 0">
         <span class="text-sm text-muted">{{ chosen.size }} selected</span>
+        <button type="button" class="btn-secondary" @click="ask('move', [...chosen])">Move</button>
         <button type="button" class="btn-danger" @click="askDelete([...chosen])">Delete</button>
         <button type="button" class="btn-ghost" @click="chosen = new Set()">Clear selection</button>
       </template>
+      <button v-if="matching.length > 1 && chosen.size < Math.min(matching.length, MAX_CHOSEN)" type="button" class="btn-ghost" @click="chooseAll">
+        {{ matching.length > MAX_CHOSEN ? `Select the first ${MAX_CHOSEN}` : `Select all ${matching.length}` }}
+      </button>
     </div>
 
     <div v-if="blocked.length" role="alert" class="mb-3 rounded-md border border-warning/15 bg-warning-soft p-4">
@@ -305,7 +477,7 @@ async function copyPath(path: string): Promise<void> {
         <li v-for="item in blocked" :key="item.path">
           <span class="font-mono">{{ item.path.split("/").at(-1) }}</span> is used by
           <template v-for="(user, index) in item.users" :key="index">
-            {{ index > 0 ? ", " : "" }}<RouterLink :to="linkTo(user)" class="underline underline-offset-2">{{ describe(user) }}</RouterLink>
+            {{ index > 0 ? ", " : "" }}<RouterLink :to="referrerRoute(user)" class="underline underline-offset-2">{{ describeReferrer(user) }}</RouterLink>
           </template>.
         </li>
       </ul>
@@ -316,14 +488,27 @@ async function copyPath(path: string): Promise<void> {
 
     <StatusNotice v-else-if="loadError" kind="error" title="The media library could not be loaded" :message="loadError" @retry="load" />
 
-    <div v-else-if="matching.length === 0" class="card">
-      <StatusNotice kind="empty" :title="emptyTitle" message="Drag files anywhere on this page to upload them." />
+    <div v-else-if="matching.length === 0 && subfolders.length === 0" class="card">
+      <StatusNotice kind="empty" :title="empty.title" :message="empty.message" />
     </div>
 
     <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-6">
-        <section v-for="[folder, files] in folders" :key="folder">
-          <h2 class="mb-2 font-mono text-xs text-muted">{{ folder || "media" }}</h2>
+        <ul v-if="subfolders.length" aria-label="Folders" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <li v-for="item in subfolders" :key="item.folder">
+            <RouterLink
+              :to="folderRoute(item.folder)"
+              class="flex items-center gap-2 rounded-lg border border-line px-3 py-2 transition hover:border-accent/40"
+            >
+              <Folder class="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ item.name }}</span>
+              <span class="text-[11px] text-muted">{{ item.count }}<span class="sr-only"> file{{ item.count === 1 ? "" : "s" }}</span></span>
+            </RouterLink>
+          </li>
+        </ul>
+
+        <section v-for="[name, files] in groups" :key="name">
+          <h2 v-if="name !== folder" class="mb-2 font-mono text-xs text-muted">{{ name || "media" }}</h2>
 
           <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <li v-for="item in files" :key="item.path" class="relative">
@@ -364,6 +549,7 @@ async function copyPath(path: string): Promise<void> {
                 <span class="block px-2 py-1.5">
                   <span class="block truncate text-xs font-medium">{{ item.filename }}</span>
                   <span class="block text-[11px] text-muted">{{ formatBytes(item.size) }}</span>
+                  <span v-if="uses.label(item.path)" class="block truncate text-[11px] text-muted">{{ uses.label(item.path) }}</span>
                 </span>
               </button>
             </li>
@@ -414,9 +600,9 @@ async function copyPath(path: string): Promise<void> {
           <p v-if="usageProblem" class="mt-1 text-xs font-medium text-warning">{{ usageProblem }}</p>
           <p v-else-if="usedBy === null" class="mt-1 text-xs text-muted">Checking…</p>
           <p v-else-if="usedBy.length === 0" class="mt-1 text-xs text-muted">Nothing uses this file.</p>
-          <ul v-else class="mt-1 space-y-0.5 text-xs">
+          <ul v-if="usedBy?.length" class="mt-1 space-y-0.5 text-xs">
             <li v-for="(user, index) in usedBy" :key="index">
-              <RouterLink :to="linkTo(user)" class="underline underline-offset-2">{{ describe(user) }}</RouterLink>
+              <RouterLink :to="referrerRoute(user)" class="underline underline-offset-2">{{ describeReferrer(user) }}</RouterLink>
             </li>
           </ul>
         </div>
@@ -434,6 +620,19 @@ async function copyPath(path: string): Promise<void> {
             Open
           </a>
         </div>
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <button type="button" class="btn-secondary" @click="ask('rename', [selected.path])">Rename</button>
+          <button type="button" class="btn-secondary" @click="ask('move', [selected.path])">Move</button>
+          <button type="button" class="btn-secondary" @click="moving || replaceInput?.click()">Replace</button>
+          <input
+            ref="replaceInput"
+            type="file"
+            class="hidden"
+            :accept="isImage(selected) ? 'image/*' : extensionOf(selected.path)"
+            aria-label="Replace the file"
+            @change="replaceSelected(($event.target as HTMLInputElement).files)"
+          />
+        </div>
         <button
           type="button"
           class="btn-danger mt-2 w-full"
@@ -446,6 +645,20 @@ async function copyPath(path: string): Promise<void> {
       </aside>
     </div>
   </div>
+
+  <InputDialog
+    :open="naming !== null"
+    :title="wording.title"
+    :label="wording.label"
+    :model-value="naming?.value ?? ''"
+    :hint="namingHint"
+    :error="naming?.error"
+    :confirm-label="wording.confirm"
+    :options="naming?.kind === 'move' ? folderNames : []"
+    @update:model-value="naming = naming && { ...naming, value: $event, error: null }"
+    @confirm="applyNaming"
+    @cancel="naming = null"
+  />
 
   <ConfirmDialog
     :open="confirming !== null"

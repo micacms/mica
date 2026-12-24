@@ -31,6 +31,7 @@ import FieldShell from "./FieldShell.vue";
 import TextBlockCard from "./TextBlockCard.vue";
 import { api, type Advice, type MediaItem } from "@/api";
 import InputDialog from "@/components/InputDialog.vue";
+import AltSuggestions from "@/components/AltSuggestions.vue";
 import MediaPicker from "@/components/MediaPicker.vue";
 import { useBlockTitles } from "@/composables/useBlockTitles";
 import { useField, type FieldProps } from "@/composables/useField";
@@ -584,7 +585,9 @@ const buttons = computed<ToolbarButton[]>(() => {
       :confirm-label="imageDialog.editing ? 'Apply' : 'Add the image'"
       @confirm="applyImage"
       @cancel="imageDialog.open = false"
-    />
+    >
+      <AltSuggestions v-if="!imageDialog.alt" :path="imageDialog.src" @choose="imageDialog.alt = $event" />
+    </InputDialog>
 
     <InputDialog
       v-model="linkDialog.href"

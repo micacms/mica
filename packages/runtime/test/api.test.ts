@@ -1032,6 +1032,11 @@ describe("the use of media, and media delete", () => {
     return ((await response.json()) as { items: Array<{ path: string }> }).items[0]!.path;
   };
 
+  const usersOf = async (path: string): Promise<string[]> => {
+    const { referrers, uses } = (await (await harness.request("/api/admin/media/usage")).json()) as { referrers: Array<{ title: string }>; uses: Record<string, number[]> };
+    return (uses[path] ?? []).map((index) => referrers[index]!.title);
+  };
+
   it("stores the path of an upload as the upload gave it, also when a new entry gets another ID", async () => {
     const path = await uploadTo("media/projects/first-title", "front.png");
     const created = await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Final title", cover: { path } } });
@@ -1080,10 +1085,7 @@ describe("the use of media, and media delete", () => {
       data: { title: "Uses", cover: { path: shared }, summary: "See the [plan](/media/plan.png)." },
     });
 
-    const usage = await harness.request(`/api/admin/media/usage?path=${shared}&path=${linked}`);
-    const { uses } = (await usage.json()) as { uses: Record<string, Array<{ title: string }>> };
-    assert.deepEqual(uses[shared]!.map((item) => item.title), ["Uses"]);
-    assert.deepEqual(uses[linked]!.map((item) => item.title), ["Uses"]);
+    assert.deepEqual([await usersOf(shared), await usersOf(linked)], [["Uses"], ["Uses"]]);
 
     const refused = await json("/api/admin/media/delete", "POST", { paths: [shared] });
     assert.equal(refused.status, 409);
@@ -1112,10 +1114,110 @@ describe("the use of media, and media delete", () => {
     await json("/api/admin/collections/projects/entries", "POST", {
       data: { title: "Markdoc uses", summary: `See [the plan][p].\n\n[p]: ${one}\n\n{% figure src="${two}" /%}` },
     });
-    const usage = await harness.request(`/api/admin/media/usage?path=${one}&path=${two}`);
-    const { uses } = (await usage.json()) as { uses: Record<string, Array<{ title: string }>> };
-    assert.deepEqual(uses[one]!.map((item) => item.title), ["Markdoc uses"]);
-    assert.deepEqual(uses[two]!.map((item) => item.title), ["Markdoc uses"]);
+    assert.deepEqual([await usersOf(one), await usersOf(two)], [["Markdoc uses"], ["Markdoc uses"]]);
+  });
+
+  const entry = async (id: string) => JSON.parse(readFileSync(join(harness.contentRoot, `projects/${id}/index.json`), "utf8")) as { cover: { path: string } };
+  const text = (id: string) => readFileSync(join(harness.contentRoot, `projects/${id}/summary.mdoc`), "utf8");
+  const move = (...moves: Array<[from: string, to: string]>) => json("/api/admin/media/move", "POST", { moves: moves.map(([from, to]) => ({ from, to })) });
+
+  it("moves a file, and corrects its path in a field and in rich text", async () => {
+    const from = await uploadTo("media/moves", "harbour.png");
+    for (const title of ["Mover one", "Mover two"]) {
+      await json("/api/admin/collections/projects/entries", "POST", { data: { title, cover: { path: from }, summary: `![Harbour](${from}) and [a link](${from}#x).` } });
+    }
+    const response = await move([from, "/media/cities/Port of Hamburg.png"]);
+    assert.equal(response.status, 200);
+    const to = "/media/cities/port-of-hamburg.png";
+    assert.deepEqual(await response.json(), { moved: [{ from, to }], documents: 2 });
+    assert.deepEqual([existsSync(join(harness.contentRoot, from)), existsSync(join(harness.contentRoot, to))], [false, true]);
+    for (const id of ["mover-one", "mover-two"]) {
+      assert.equal((await entry(id)).cover.path, to);
+      assert.equal(text(id), `![Harbour](${to}) and [a link](${to}#x).\n`);
+    }
+  });
+
+  it("never moves a file over another one, also when only the case differs", async () => {
+    const one = await uploadTo("media/from-one", "same.png");
+    const response = await harness.request(uploadPath("same.png", { folder: "media/from-two" }), { method: "POST", body: pngBytes("another same") });
+    const two = ((await response.json()) as { items: Array<{ path: string }> }).items[0]!.path;
+    const { moved } = (await (await move([one, "/media/target/same.png"], [two, "/media/TARGET/same.png"])).json()) as { moved: Array<{ to: string }> };
+    assert.deepEqual(moved.map((item) => item.to), ["/media/target/same.png", "/media/target/same-2.png"]);
+    assert.equal(readdirSync(join(harness.contentRoot, "media/target")).length, 2);
+  });
+
+  it("refuses a move of a missing file, out of the library, or into a folder with a bad name", async () => {
+    const path = await uploadTo("media/moves", "stays.png");
+    assert.equal((await move(["/media/none.png", "/media/x.png"])).status, 404);
+    for (const to of ["/projects/x.png", "/media/../x.png", "/media/a b/x.png", "/media/.hidden/x.png"]) assert.equal((await move([path, to])).status, 400, to);
+    assert.ok(existsSync(join(harness.contentRoot, path)));
+  });
+
+  const replace = async (path: string, name: string, body: Uint8Array) => harness.request(uploadPath(name, { replace: path }), { method: "POST", body });
+  const pathOf = async (response: Response) => ((await response.json()) as { items: Array<{ path: string; existing?: true }> }).items[0]!;
+
+  it("replaces a file at its path, and refuses one of another kind", async () => {
+    const path = await uploadTo("media/replace", "old.png");
+    const next = pngBytes("the new one");
+    assert.equal((await pathOf(await replace(path, "holiday.png", next))).path, path);
+    assert.deepEqual(new Uint8Array(readFileSync(join(harness.contentRoot, path))), next);
+    assert.deepEqual(readdirSync(join(harness.contentRoot, "media/replace")), ["old.png"]);
+    assert.equal((await replace(path, "track.gpx", new TextEncoder().encode('<?xml version="1.0"?><gpx version="1.1"></gpx>'))).status, 415);
+    assert.equal((await replace("/media/replace/none.png", "a.png", next)).status, 404);
+  });
+
+  it("replaces a file with one of another image type, or with one that the library has, and corrects the uses", async () => {
+    const path = await uploadTo("media/replace", "poster.png");
+    await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Poster", cover: { path } } });
+    const gif = new Uint8Array(Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64"));
+    const asGif = (await pathOf(await replace(path, "x.gif", gif))).path;
+    assert.deepEqual([asGif, (await entry("poster")).cover.path], ["/media/replace/poster.gif", "/media/replace/poster.gif"]);
+    assert.ok(!existsSync(join(harness.contentRoot, path)));
+
+    const known = await uploadTo("media/replace", "known.png");
+    const answer = await pathOf(await replace(asGif, "again.png", pngBytes("known.png")));
+    assert.deepEqual([answer.path, answer.existing, (await entry("poster")).cover.path], [known, true, known]);
+    assert.ok(!existsSync(join(harness.contentRoot, asGif)));
+  });
+
+  it("does not replace a file that is gone when the upload ends", async () => {
+    const path = await uploadTo("media/replace", "slow.png");
+    let send: () => void = () => {};
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        send = () => (controller.enqueue(pngBytes("slow and new")), controller.close());
+      },
+    });
+    const answer = harness.request(uploadPath("slow.png", { replace: path }), { method: "POST", body, duplex: "half" } as RequestInit);
+    assert.equal((await move([path, "/media/replace/elsewhere.png"])).status, 200);
+    send();
+    assert.equal((await answer).status, 409);
+    assert.ok(!existsSync(join(harness.contentRoot, path)));
+    assert.ok(!readdirSync(join(harness.contentRoot, "media/replace")).some((name) => name.startsWith("upload.")));
+  });
+
+  it("refuses a move into a folder whose name is not safe in an address", async () => {
+    const path = await uploadTo("media/moves", "safe.png");
+    mkdirSync(join(harness.contentRoot, "media/Fotos #1"), { recursive: true });
+    assert.equal((await move([path, "/media/Fotos #1/safe.png"])).status, 400);
+  });
+
+  it("deletes a file that Mica does not show, such as an SVG", async () => {
+    writeFileSync(join(harness.contentRoot, "media/old.svg"), "<svg/>");
+    assert.equal((await json("/api/admin/media/delete", "POST", { paths: ["/media/old.svg"] })).status, 200);
+  });
+
+  it("keeps a file that only a tag of the website uses", async () => {
+    const path = await uploadTo("media", "sale.png");
+    await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Sale", summary: `{% figure images=["${path}"] caption="50% off" /%}` } });
+    assert.equal((await json("/api/admin/media/delete", "POST", { paths: [path] })).status, 409);
+  });
+
+  it("gives the alternative texts of a file", async () => {
+    const path = await uploadTo("media/alts", "alt.png");
+    await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Alt", cover: { path, alt: "A quay" }, summary: `![Cranes](${path})\n\n![A quay](${path})` } });
+    const { alts } = (await (await harness.request("/api/admin/media/usage")).json()) as { alts: Record<string, string[]> };
+    assert.deepEqual([...alts[path]!].sort(), ["A quay", "Cranes"]);
   });
 
   it("refuses a path outside the content root", async () => {
@@ -1294,6 +1396,7 @@ describe("while a newer content model cannot be read", () => {
         ["/api/admin/singletons/settings", json("PUT", { data: { siteName: "Mica" }, revision: null })],
         [uploadPath("photo.png"), { method: "POST", body: pngBytes() }],
         ["/api/admin/media/delete", json("POST", { paths: ["media/photo.png"] })],
+        ["/api/admin/media/move", json("POST", { moves: [{ from: "/media/photo.png", to: "/media/other.png" }] })],
         ["/api/admin/changes/discard", json("POST", { paths: { "projects/haus-a/index.json": revision } })],
         ["/api/admin/publish", json("POST", { message: "Try", paths: {} })],
       ];

@@ -227,10 +227,10 @@ describe("the values in a rich text", () => {
   it("have links, with the path of each file", () => {
     assert.deepEqual(documentLinks({ body }, { body: linked }), [
       { kind: "link", field: "body", target: "/media/list.pdf", path: "media/list.pdf" },
-      { kind: "media", field: "body.0.images.0", path: "media/a.jpg" },
-      { kind: "media", field: "body.0.images.1", path: "media/x/b.jpg" },
+      { kind: "media", field: "body.0.images.0", path: "media/a.jpg", alt: "x" },
+      { kind: "media", field: "body.0.images.1", path: "media/x/b.jpg", alt: "y" },
       { kind: "relation", field: "body.0.person", collection: "pages", id: "anna" },
-      { kind: "image", field: "body.1.text", target: "/media/c.jpg", path: "media/c.jpg" },
+      { kind: "image", field: "body.1.text", target: "/media/c.jpg", path: "media/c.jpg", alt: "c" },
     ]);
   });
 
