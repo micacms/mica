@@ -92,13 +92,15 @@ describe("a field kind this build does not know", () => {
     }
   });
 
-  it("refuses to delete a file, because a field that it does not know can use it", async () => {
+  it("refuses to delete or move a file, because a field that it does not know can use it", async () => {
     const upload = await harness.request(uploadPath("photo.png"), { method: "POST", body: pngBytes() });
     assert.equal(upload.status, 201);
     const { path } = ((await upload.json()) as { items: Array<{ path: string }> }).items[0]!;
     const response = await harness.request("/api/admin/media/delete", json("POST", { paths: [path] }));
     assert.equal(response.status, 409);
     assert.match(((await response.json()) as { error: { message: string } }).error.message, /cannot tell whether these files are used/);
+    const moved = await harness.request("/api/admin/media/move", json("POST", { moves: [{ from: path, to: "/media/moved/photo.png" }] }));
+    assert.equal(moved.status, 409);
   });
 
   it("still saves in the other collections", async () => {

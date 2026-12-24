@@ -20,18 +20,23 @@ export function richTextFeatures(toolbar: RichTextToolbar | undefined): readonly
   return typeof toolbar === "string" ? RICH_TEXT_TOOLBARS[toolbar] : toolbar;
 }
 
+/** A target in one of its two forms: `<a target>`, or one without spaces, where brackets come in pairs. */
+const TARGET = String.raw`(?:<([^>\n]+)>|((?:[^\s()]|\([^\s()]*\))+))`;
+/** `](target)`, and `[name]: target`: what comes before the target, and the target. */
+const INLINE = new RegExp(String.raw`(\]\(\s*)${TARGET}`, "g");
+const REFERENCE = /^(\s{0,3}\[[^\]]+\]:\s*)(?:<([^>\n]+)>|(\S+))/gm;
+/** A path of the library in quotes, wherever a tag has it: in an attribute, a list or an object. */
+const QUOTED = /"(\/media\/(?:[^"\\\n]|\\.)*)"/g;
+const unquoted = (source: string): string => source.replace(/\\(.)/g, "$1");
+
 /**
- * The targets of the images and links in Markdoc: `![alt](/media/x.jpg)`,
- * `[Price list](/media/prices.pdf)`, a reference `[x]: /media/x.jpg`, and a tag
- * attribute such as `{% figure src="/media/x.jpg" %}`.
+ * The targets that Markdoc names: `![alt](/media/x.jpg)`, `[Price list](/media/prices.pdf)`, a reference
+ * `[x]: /media/x.jpg`, and a path in quotes, as in the tag `{% figure src="/media/x.jpg" %}`. `moveMarkdocTargets`
+ * changes the same ones: a target that only one of the two finds is a file that Mica loses.
  */
 export function markdocTargets(text: string): string[] {
-  const inline = [...text.matchAll(/\]\(\s*<?([^)\s>]+)/g)].map((match) => match[1]!);
-  const references = [...text.matchAll(/^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm)].map((match) => match[1]!);
-  const attributes = [...text.matchAll(/\{%[^%]*%\}/g)].flatMap((tag) =>
-    [...tag[0].matchAll(/\b[\w-]+\s*=\s*"([^"]+)"/g)].map((match) => match[1]!),
-  );
-  return [...inline, ...references, ...attributes];
+  const written = [...text.matchAll(INLINE), ...text.matchAll(REFERENCE)].map((match) => (match[2] ?? match[3])!);
+  return [...written, ...[...text.matchAll(QUOTED)].map((match) => unquoted(match[1]!))];
 }
 
 /** Markdoc without its code blocks and code spans, where `![…](…)` is text, not an image. */
@@ -39,9 +44,43 @@ function withoutCode(text: string): string {
   return text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "").replace(/`[^`\n]*`/g, "");
 }
 
-/** The paths of the images in Markdoc, `![alt](/media/x.jpg)` or `![alt](</media/x y.jpg>)`, as written. Code is left out. */
-export function markdocImages(text: string): string[] {
-  return [...withoutCode(text).matchAll(/!\[(?:[^\]\\]|\\.)*\]\(\s*(?:<([^>\n]+)>|([^)\s]+))/g)].map((match) => (match[1] ?? match[2])!);
+const IMAGE = new RegExp(String.raw`!\[((?:[^\]\\]|\\.)*)\]\(\s*${TARGET}`, "g");
+
+/** The images in Markdoc, `![alt](/media/x.jpg)` or `![alt](</media/x y.jpg>)`, with their path as written and their alt text. Code is left out. */
+export function markdocImages(text: string): Array<{ target: string; alt: string }> {
+  return [...withoutCode(text).matchAll(IMAGE)].map((match) => ({ target: (match[2] ?? match[3])!, alt: match[1]!.replace(/\\([^\w\s])/g, "$1") }));
+}
+
+/** A path as Markdown reads it: a space, a bracket or a letter outside ASCII is percent-encoded. */
+export function markdocAddress(path: string): string {
+  return /[\s()<>]|[^\x00-\x7f]/.test(path) ? encodeURI(path).replace(/\(/g, "%28").replace(/\)/g, "%29") : path;
+}
+
+/**
+ * Markdoc with the new paths of moved files: in links, in images, and in the quotes of a tag. Only these
+ * characters of the source change, so a tag that Mica cannot write again is safe too.
+ */
+export function moveMarkdocTargets(text: string, moves: ReadonlyMap<string, string>): string {
+  const moved = (target: string): string | undefined => {
+    const path = resolveMarkdocTarget(target);
+    return path === null ? undefined : moves.get(`/${path}`);
+  };
+  // `#page=2` and the like stay.
+  const address = (to: string, target: string): string => `${markdocAddress(to)}${/[?#].*$/.exec(target)?.[0] ?? ""}`;
+  const written = (all: string, start: string, angled: string | undefined, plain: string | undefined): string => {
+    const target = (angled ?? plain)!;
+    const to = moved(target);
+    return to === undefined ? all : `${start}${address(to, target)}`;
+  };
+  const quoted = (all: string, source: string): string => {
+    const target = unquoted(source);
+    // A tag has a path as it is, or an address.
+    const path = moves.get(target);
+    if (path !== undefined) return JSON.stringify(path);
+    const to = moved(target);
+    return to === undefined ? all : JSON.stringify(address(to, target));
+  };
+  return text.replace(INLINE, written).replace(REFERENCE, written).replace(QUOTED, quoted);
 }
 
 const blank = (part: string): string => part.replace(/[^\n]/g, " ");
@@ -72,11 +111,11 @@ export function isWebAddress(target: string): boolean {
 /** A rich-text target as the content path of a file in the media library, or null for any other target. */
 export function resolveMarkdocTarget(target: string): string | null {
   if (!target.startsWith("/") || isWebAddress(target)) return null;
-  let decoded: string;
+  let decoded = target.split(/[?#]/)[0]!;
   try {
-    decoded = decodeURI(target.split(/[?#]/)[0]!);
+    decoded = decodeURI(decoded);
   } catch {
-    return null;
+    // A `%` that encodes nothing is part of the name.
   }
   return isMediaPath(decoded) ? decoded.slice(1) : null;
 }

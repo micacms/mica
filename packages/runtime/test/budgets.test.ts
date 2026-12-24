@@ -232,7 +232,7 @@ describe("write budgets at the 1.0 target", () => {
     assert.ok(status.ms < 5_000, `status: ${status.ms} ms`);
     await publishAll("Move news 11");
 
-    const uses = await measure(() => ctx.services.content.mediaUses(["/media/news/news-12/cover.png", "/media/image-5.png"]));
+    const uses = await measure(() => ctx.services.content.mediaUses());
     assert.equal(log.readBinary.length, 0);
     assert.ok(uses.ms < 5_000, `media uses: ${uses.ms} ms`);
   });

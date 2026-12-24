@@ -25,6 +25,7 @@ import {
   media,
   object,
   relation,
+  relinkMedia,
   relinkReferences,
   repeater,
   resolveMarkdocTarget,
@@ -143,15 +144,15 @@ describe("paths in rich text", () => {
     const model = { body: richText(), sections: repeater({ fields: { text: richText() } }) };
     const data = { body: "![A](/media/news/a.jpg) [Site](https://example.com) [About](/about)", sections: [{ text: "[Prices](/media/prices.pdf) ![Out](media/x.jpg)" }] };
     assert.deepEqual(documentLinks(model, data), [
-      { kind: "image", field: "body", target: "/media/news/a.jpg", path: "media/news/a.jpg" },
-      { kind: "image", field: "sections.0.text", target: "media/x.jpg", path: null },
+      { kind: "image", field: "body", target: "/media/news/a.jpg", path: "media/news/a.jpg", alt: "A" },
+      { kind: "image", field: "sections.0.text", target: "media/x.jpg", path: null, alt: "Out" },
       { kind: "link", field: "sections.0.text", target: "/media/prices.pdf", path: "media/prices.pdf" },
     ]);
     assert.deepEqual(markdocTargets(data.sections[0]!.text), ["/media/prices.pdf", "media/x.jpg"]);
   });
 
   it("finds the images, and not the links", () => {
-    assert.deepEqual(markdocImages("![A \\] b](media/a.jpg)\n\n[Link](/media/b.pdf) ![](</media/c.png>)"), ["media/a.jpg", "/media/c.png"]);
+    assert.deepEqual(markdocImages("![A \\] b](media/a.jpg)\n\n[Link](/media/b.pdf) ![](</media/c.png>)"), [{ target: "media/a.jpg", alt: "A ] b" }, { target: "/media/c.png", alt: "" }]);
   });
 
   it("reads a path of the media library, also with encoded characters", () => {
@@ -169,7 +170,7 @@ describe("paths in rich text", () => {
 describe("images in rich text, by the shared rule", () => {
   it("leaves out code, and reads a path in angle brackets", () => {
     const text = "![A](media/a.jpg)\n\n```md\n![B](media/b.jpg)\n```\n\nSee `![C](media/c.jpg)` and ![D](<media/d e.jpg>)";
-    assert.deepEqual(markdocImages(text), ["media/a.jpg", "media/d e.jpg"]);
+    assert.deepEqual(markdocImages(text).map((image) => image.target), ["media/a.jpg", "media/d e.jpg"]);
   });
 
   it("treats a protocol-relative address as one on the web", () => {
@@ -229,5 +230,61 @@ describe("reference sets (#280)", () => {
 
     const without = createReferenceCheck(site, memorySource({}));
     assert.match((await without.issues(fields, { summit: "toedi" }))[0]!.message, /has no index in \.mica\/references\/places\.json/);
+  });
+});
+
+describe("relinkMedia", () => {
+  const fields = { cover: media({ alt: "optional" }), gallery: media({ multiple: true }), body: richText() };
+  const moves = new Map([["/media/a.jpg", "/media/new (1)/b.jpg"]]);
+  const body = (text: string) => (relinkMedia(fields, { body: text }, moves)?.["body"] ?? null) as string | null;
+
+  it("changes a media field and keeps its other keys, and gives null when nothing used the file", () => {
+    assert.deepEqual(relinkMedia(fields, { cover: { path: "/media/a.jpg", alt: "A", properties: { x: 1 } } }, moves), {
+      cover: { path: "/media/new (1)/b.jpg", alt: "A", properties: { x: 1 } },
+    });
+    assert.equal(relinkMedia(fields, { cover: { path: "/media/a.jpg.png" }, body: "/media/a.jpg" }, moves), null);
+  });
+
+  it("does not give a list the same file two times", () => {
+    const [a, b, c] = ["/media/a.jpg", "/media/new (1)/b.jpg", "/media/c.jpg"].map((path) => ({ path }));
+    assert.deepEqual(relinkMedia(fields, { gallery: [a, b, c] }, moves), { gallery: [b, c] });
+    assert.deepEqual(relinkMedia(fields, { gallery: [c, a] }, moves), { gallery: [c, b] });
+  });
+
+  // A form that only one of the two reads is a file that Mica loses: the scan decides what a move changes and what a delete refuses.
+  for (const [name, before, after] of [
+    ["a tag with a % in it", '{% figure src="/media/a b.png" caption="50% off" /%}', '{% figure src="/media/new/c.png" caption="50% off" /%}'],
+    ["an encoded address in a tag", '{% figure src="/media/a%20b.png" /%}', '{% figure src="/media/new/c.png" /%}'],
+    ["a list in a tag", '{% gallery images=["/media/x.png", "/media/a b.png"] /%}', '{% gallery images=["/media/x.png", "/media/new/c.png"] /%}'],
+    ["an object in a tag", '{% figure image={path: "/media/a b.png"} /%}', '{% figure image={path: "/media/new/c.png"} /%}'],
+    ["a value without a name", '{% figure "/media/a b.png" /%}', '{% figure "/media/new/c.png" /%}'],
+    ["a tag after a single quote mark", 'A 5" pipe {% figure src="/media/a b.png" /%}', 'A 5" pipe {% figure src="/media/new/c.png" /%}'],
+    ["an anchor in a tag", '{% button href="/media/a%20b.png#page=2" /%}', '{% button href="/media/new/c.png#page=2" /%}'],
+    ["an image in angle brackets", "![A](</media/a b.png>)", "![A](/media/new/c.png)"],
+    ["a title", '![A](/media/a%20b.png "Title")', '![A](/media/new/c.png "Title")'],
+  ] as const) {
+    it(`finds and changes ${name}`, () => {
+      const model = { body: richText({ toolbar: "full" }) };
+      const paths = documentLinks(model, { body: before }).flatMap((link) => (link.kind === "relation" ? [] : [link.path]));
+      assert.ok(paths.includes("media/a b.png"), JSON.stringify(paths));
+      assert.deepEqual(relinkMedia(model, { body: before }, new Map([["/media/a b.png", "/media/new/c.png"]])), { body: after });
+    });
+  }
+
+  it("finds and changes a path with brackets, or with a % that encodes nothing", () => {
+    const model = { body: richText({ toolbar: "full" }) };
+    for (const path of ["/media/x(1).png", "/media/50%.png"]) {
+      const body = `![A](${path}) and [B](${path}).`;
+      assert.deepEqual(documentLinks(model, { body }).map((link) => link.kind !== "relation" && link.path), [path.slice(1)], path);
+      assert.deepEqual(relinkMedia(model, { body }, new Map([[path, "/media/c.png"]])), { body: "![A](/media/c.png) and [B](/media/c.png)." });
+    }
+  });
+
+  it("changes images, links, references and tags in rich text, and nothing else", () => {
+    const to = "/media/new%20%281%29/b.jpg";
+    assert.equal(
+      body('![A](/media/a.jpg) and [b](</media/a.jpg>) [c](/media/a.jpg#page=2)\n\n[d]: /media/a.jpg\n\n{% quote\n   text="100 % sure"\n   photo={path: "/media/a.jpg", alt: "/media/a.jpg.png"} /%}\n'),
+      `![A](${to}) and [b](${to}) [c](${to}#page=2)\n\n[d]: ${to}\n\n{% quote\n   text="100 % sure"\n   photo={path: "/media/new (1)/b.jpg", alt: "/media/a.jpg.png"} /%}\n`,
+    );
   });
 });

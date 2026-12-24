@@ -2,7 +2,7 @@
  * Admin media routes. Media is files in the content repository. An upload is
  * written on its own, before the entry save, because the editor needs its path
  * first. A delete is a pending change like any other, and is refused while
- * something uses the file.
+ * something uses the file. A move corrects the paths where the file is used.
  */
 
 import { contentPath, ContentPathError } from "@micacms/core/internal";
@@ -13,9 +13,17 @@ import { badRequest, notFound } from "../lib/errors.js";
 import { acceptFromQuery, isImageType } from "../lib/file-type.js";
 import { editorOf, type Env } from "../http.js";
 import { deleteMedia } from "../services/media-delete.js";
-import { storeUpload } from "../services/upload.js";
+import { moveMedia } from "../services/media-move.js";
+import { replaceMedia, storeUpload } from "../services/upload.js";
 
-const deleteSchema = z.object({ paths: z.array(z.string().min(1)).min(1).max(500) });
+/** A folder with all its files is one change. */
+const MAX_FILES = 10_000;
+const tooMany = `Mica changes at most ${MAX_FILES.toLocaleString("en")} files at once.`;
+const path = z.string().min(1);
+const deleteSchema = z.object({ paths: z.array(path).min(1).max(MAX_FILES, tooMany) });
+const moveSchema = z.object({ moves: z.array(z.object({ from: path, to: path })).min(1).max(MAX_FILES, tooMany) });
+/** What to say about a body that does not fit: too many files, or another form. */
+const refusal = (error: z.ZodError, expected: string) => badRequest(error.issues.some((issue) => issue.code === "too_big") ? tooMany : expected);
 
 /** The paths as a media field holds them, or a 400 for one that leaves the content root. */
 function cleanPaths(paths: string[]): string[] {
@@ -44,18 +52,32 @@ export function adminMediaRoutes(): Hono<Env> {
     return c.json(found);
   });
 
-  /** Where files are used, before a delete: `?path=a&path=b`. */
+  /** Where all files are used. A file has the positions of its users in `referrers`: many files have the same user. */
   app.get("/usage", async (c) => {
-    const { content } = c.get("ctx").services;
-    const paths = cleanPaths(c.req.queries("path") ?? []);
-    if (paths.length === 0) throw badRequest("Name at least one file.");
-    return c.json(await content.mediaUses(paths));
+    const { uses, alts, unreadable } = await c.get("ctx").services.content.mediaUses();
+    const positions = new Map([...new Set([...uses.values()].flatMap((users) => [...users]))].map((referrer, index) => [referrer, index]));
+    return c.json({
+      referrers: [...positions.keys()],
+      uses: Object.fromEntries([...uses].map(([file, users]) => [file, [...users].map((user) => positions.get(user)!)])),
+      alts: Object.fromEntries([...alts].map(([file, texts]) => [file, [...texts]])),
+      unreadable,
+    });
+  });
+
+  /** Moves or renames files, and corrects the paths where they are used. */
+  app.post("/move", async (c) => {
+    const ctx = c.get("ctx");
+    const parsed = moveSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) throw refusal(parsed.error, "Expected a list of moves, each with the old and the new path.");
+    const result = await moveMedia(ctx, parsed.data.moves);
+    ctx.logger.info("Moved media", { files: result.moved.length, first: result.moved[0], documents: result.documents, editor: editorOf(c) });
+    return c.json(result);
   });
 
   app.post("/delete", async (c) => {
     const ctx = c.get("ctx");
     const parsed = deleteSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) throw badRequest("Expected a list of file paths.");
+    if (!parsed.success) throw refusal(parsed.error, "Expected a list of file paths.");
     const paths = cleanPaths(parsed.data.paths);
     await deleteMedia(ctx, paths);
     ctx.logger.info("Deleted media", { paths, editor: editorOf(c) });
@@ -71,15 +93,24 @@ export function adminMediaRoutes(): Hono<Env> {
     const body = c.req.raw.body;
     if (!body) throw badRequest("No file was uploaded.");
 
+    const name = c.req.query("name") ?? "upload";
+    const length = Number(c.req.header("content-length"));
+    const size = Number.isFinite(length) ? { size: length } : {};
+    const replaces = c.req.query("replace");
+    if (replaces !== undefined) {
+      const file = await replaceMedia(ctx, replaces, { body, name, ...size });
+      ctx.logger.info("Replaced media", { path: replaces, by: file.path, editor: editorOf(c) });
+      return c.json({ items: [file] }, 201);
+    }
+
     const accept = acceptFromQuery(c.req.query("accept"));
     if (accept === null) throw badRequest("The upload names a file type that Mica does not know.");
     const folder = c.req.query("folder");
 
-    const length = Number(c.req.header("content-length"));
     const file = await storeUpload(ctx, {
       body,
-      name: c.req.query("name") ?? "upload",
-      ...(Number.isFinite(length) ? { size: length } : {}),
+      name,
+      ...size,
       ...(folder !== undefined ? { folder } : {}),
       accept,
     });

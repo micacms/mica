@@ -12,9 +12,11 @@ import {
   type ContentEntry,
   ContentPathError,
   declaresDocument,
+  documentLinks,
   defaultValues,
   DOCUMENT_EXTENSION,
   documentPath,
+  type DocumentLink,
   entryDataPath,
   entryFiles,
   entryFolder,
@@ -28,6 +30,7 @@ import {
   readReadableCollection,
   readCollectionEntry,
   readSingleton,
+  relinkMedia,
   relinkReferences,
   resolveIdField,
   resolveTitleField,
@@ -42,8 +45,8 @@ import {
 } from "@micacms/core/internal";
 
 import { ConflictError, FilesError, type ContentFiles, type FileChange } from "../workspace/files.js";
-import { fileUses, type Referrer } from "./links.js";
-import { linkingDocuments, moveFiles, relinkedFiles, renameInOrder, storedData } from "./id-change.js";
+import { fileUses, type FileUses, type Referrer } from "./links.js";
+import { linkingDocuments, moveFiles, referringDocuments, relinkedFiles, renameInOrder, storedData } from "./id-change.js";
 
 class ContentError extends FilesError {
   override name = "ContentError";
@@ -136,6 +139,15 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
       );
     }
     return result.data as Record<string, unknown>;
+  };
+
+  /** A field that this build does not know can use a file. */
+  const refuseUnknownUses = (): void => {
+    const [reason] = readOnly.values();
+    if (reason) throw new ReadOnlyError(`Mica cannot tell whether these files are used. ${reason}`);
+  };
+  const refuseUnreadable = (labels: string[]): never => {
+    throw new ReadOnlyError(`Mica cannot read ${labels.join(", ")}, so it cannot tell whether these files are used.`);
   };
 
   /**
@@ -319,10 +331,10 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
       const referrerRevisions: Record<string, string | null> = {};
       let relinked = 0;
       if (previousLinks(input, id)) {
-        const linking = (await linkingDocuments(site, workspace, readOnly, collectionName, input.id!)).filter(
+        const linking = (await referringDocuments(site, workspace, readOnly, collectionName, input.id!)).filter(
           ({ referrer }) => !(referrer.kind === "entry" && referrer.collection === collectionName && referrer.id === input.id),
         );
-        const relinks = await relinkedFiles(workspace, linking, collectionName, input.id!, id);
+        const relinks = await relinkedFiles(workspace, linking, (fields, value) => relinkReferences(fields, value, collectionName, input.id!, id));
         changes.push(...relinks.changes);
         Object.assign(referrerRevisions, relinks.revisions);
         relinked = relinks.documents;
@@ -422,19 +434,49 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
       return freeId(collectionName, toId(source), except);
     },
 
+    /** Where each media file is used: in a media field, or as an image or a link in rich text. */
+    async mediaUses(): Promise<FileUses> {
+      const found = await fileUses(site, workspace);
+      // A field that this build does not know can use a file too.
+      const partly = [...readOnly.keys()].map((key) => {
+        const [group, name] = key.split(".") as [string, string];
+        return (group === "singletons" ? site.singletons[name] : site.collections[name])?.label ?? name;
+      });
+      return { ...found, unreadable: [...new Set([...found.unreadable, ...partly])] };
+    },
+
+    /** `mediaUses` for a change of the files. It refuses when a use can be missing. */
+    async knownMediaUses(): Promise<FileUses> {
+      refuseUnknownUses();
+      const found = await fileUses(site, workspace);
+      if (found.unreadable.length > 0) refuseUnreadable(found.unreadable);
+      return found;
+    },
+
     /**
-     * Where each file is used: in a media field, or as an image or a link in rich
-     * text. A file that something uses is not deleted.
+     * The changes that give each document the new paths of moved media files, and the revisions they are based on. The
+     * caller writes them with the move.
      */
-    mediaUses(paths: string[]): Promise<{ uses: Record<string, Referrer[]>; unreadable: string[] }> {
-      return fileUses(site, workspace, paths);
+    async relinkMedia(moves: ReadonlyMap<string, string>): Promise<{ changes: FileChange[]; expect: Record<string, string | null>; documents: number }> {
+      refuseUnknownUses();
+      const unreadable: string[] = [];
+      const uses = (link: DocumentLink) => link.kind !== "relation" && link.path !== null && moves.has(`/${link.path}`);
+      const linking = await linkingDocuments(site, workspace, readOnly, uses, { unreadable: (def) => unreadable.push(def.label) });
+      if (unreadable.length > 0) refuseUnreadable(unreadable);
+      const { changes, revisions, documents } = await relinkedFiles(workspace, linking, (fields, data) => {
+        const next = relinkMedia(fields, data, moves);
+        // A form of a path that Mica finds and cannot write: a move would break it.
+        if (documentLinks(fields, next ?? data).some(uses)) throw new ContentError("Mica cannot change the path of this file in each text that uses it. Change the text first.");
+        return next;
+      });
+      return { changes, expect: revisions, documents };
     },
 
     /** Entries and settings pages that link to `id`: the warning before a delete or an ID change. */
     async findReferences(collectionName: string, id: string): Promise<Referrer[]> {
       requireCollection(collectionName);
       existingId(collectionName, id);
-      return (await linkingDocuments(site, workspace, readOnly, collectionName, id)).map((found) => found.referrer);
+      return (await referringDocuments(site, workspace, readOnly, collectionName, id)).map((found) => found.referrer);
     },
   };
 }

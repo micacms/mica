@@ -73,31 +73,37 @@ export async function scanSite(
   }
 }
 
-/**
- * Where each file is used, by its path as a media field holds it: in a media
- * field, or as an image or a link in rich text. `unreadable` names the collections and settings that could not be
- * read, where a use cannot be ruled out.
- */
-export async function fileUses(
-  model: Site,
-  source: ContentSource,
-  paths: string[],
-): Promise<{ uses: Record<string, Referrer[]>; unreadable: string[] }> {
-  const uses: Record<string, Referrer[]> = Object.fromEntries(paths.map((path) => [path, []]));
+export interface FileUses {
+  /** What uses each file, by its path as a media field holds it. A file that nothing uses has no entry. */
+  uses: Map<string, Set<Referrer>>;
+  /** The different alternative texts of each file. */
+  alts: Map<string, Set<string>>;
+  /** The collections and settings that could not be read, where a use cannot be ruled out. */
+  unreadable: string[];
+}
+
+/** Where the files are used: in a media field, or as an image or a link in rich text. One scan answers for all files. */
+export async function fileUses(model: Site, source: ContentSource): Promise<FileUses> {
+  const uses = new Map<string, Set<Referrer>>();
+  const alts = new Map<string, Set<string>>();
   const unreadable: string[] = [];
+  const add = <T>(map: Map<string, Set<T>>, path: string, value: T): void => {
+    const values = map.get(path) ?? new Set<T>();
+    map.set(path, values.add(value));
+  };
   await scanSite(
     model,
     source,
     ({ referrer, def, data }) => {
-      const found = new Set<string>();
       for (const link of documentLinks(def.fields, data)) {
-        if (link.kind !== "relation" && Object.hasOwn(uses, `/${link.path}`)) found.add(`/${link.path}`);
+        if (link.kind === "relation" || link.path === null) continue;
+        add(uses, `/${link.path}`, referrer);
+        if (link.kind !== "link" && link.alt) add(alts, `/${link.path}`, link.alt);
       }
-      for (const path of found) uses[path]!.push(referrer);
     },
     { unreadable: (def) => unreadable.push(def.label) },
   );
-  return { uses, unreadable };
+  return { uses, alts, unreadable };
 }
 
 /**

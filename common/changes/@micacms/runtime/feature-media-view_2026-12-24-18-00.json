@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: move and rename files of the media library, and replace a file. Mica corrects the paths in all fields and texts that use them. One request gives the uses of all files.",
+      "type": "minor",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}
