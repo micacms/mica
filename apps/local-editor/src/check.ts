@@ -8,6 +8,7 @@ import { existsSync } from "node:fs";
 import { relative } from "node:path";
 
 import {
+  BLOCK_KEY,
   type ContentSource,
   declaresDocument,
   DOCUMENT_EXTENSION,
@@ -31,6 +32,7 @@ import {
   type PathSegment,
   readCollectionEntry,
   ROW_KEY,
+  rowFields,
   readSingleton,
   resolveIdField,
   richTextLinks,
@@ -267,13 +269,13 @@ async function checkEntry(
   for (const item of await files.list(folder)) {
     if (item.type !== "file" || !item.name.endsWith(DOCUMENT_EXTENSION)) continue;
     const path = `${folder}/${item.name}`;
-    if (!declaresDocument(fields, documentPath(item.name))) {
+    if (!declaresDocument(fields, documentPath(item.name), raw)) {
       warning(path, "Not read: no rich-text field has this name. Mica keeps the file.");
       continue;
     }
     // A row of the file's name must exist: a key that a hand edit or a merge lost hides the text.
     if (!readsDocument(fields, raw, item.name)) {
-      warning(path, "Not read: the list has no such row. The next save in Mica deletes the file.");
+      warning(path, "Not read: the list has no such row, or its key is not valid. The next save in Mica deletes the file.");
       continue;
     }
     const text = (await files.read(path)) ?? "";
@@ -345,6 +347,14 @@ function unknownKeys(fields: FieldMap, raw: Record<string, unknown>, path: PathS
         if (!isRecord(row)) return;
         const own = keyed ? Object.fromEntries(Object.entries(row).filter(([name]) => name !== ROW_KEY)) : row;
         messages.push(...unknownKeys(field.fields, own, [...path, key, index], kept && keyed));
+      });
+    } else if (field.kind === "blocks" && Array.isArray(value)) {
+      value.forEach((item, index) => {
+        const inner = rowFields(field, item);
+        // Without a permitted block, the check of the values reports the item.
+        if (!inner || !isRecord(item)) return;
+        const own = Object.fromEntries(Object.entries(item).filter(([name]) => name !== ROW_KEY && name !== BLOCK_KEY));
+        messages.push(...unknownKeys(inner, own, [...path, key, index], kept));
       });
     }
   }

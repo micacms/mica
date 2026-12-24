@@ -21,8 +21,8 @@ Bento is last in the saved team order.
 
 The Contact page uses a generated city map of Porto Celeste, Valdoria, with
 street and district labels. It has no title and shows the wider harbour area.
-Its street plan is fictional. The map and directions use the page's extra
-sections.
+Its street plan is fictional. The map and directions are in a block of the
+page's parts.
 
 ## Run it
 
@@ -97,7 +97,8 @@ the file name says otherwise.
 | `select`                                                 | `projects.category`                                          | `projects/*/index.json`                                     | `src/components/ProjectCard.astro`                                |
 | `select` with `multiple`                                 | `events.format`                                              | `events/*/index.json`                                       | `src/pages/[...locale]/events/[id].astro`                                     |
 | `object`                                                 | `projects.location`, `events.venue`, `pages.seo`             | `projects/*/index.json`                                     | `src/pages/[...locale]/projects/[category]/[id].astro`                        |
-| `repeater`                                               | `projects.facts`, `pages.sections`, `navigation.main`        | `pages/services/index.json`                                 | `src/pages/[...locale]/[id].astro`                                         |
+| `repeater`                                               | `projects.facts`, `navigation.main`                          | `navigation/index.json`                                     | `src/components/SiteHeader.astro`                                         |
+| `blocks`                                                 | `pages.sections`, with the blocks in `src/mica.ts`           | `pages/services/index.json`                                 | `src/pages/[...locale]/[id].astro`                                         |
 | `relation`                                               | `news.author`, `news.relatedProject`                         | `news/*/index.json`                                         | `src/pages/[...locale]/news/[id].astro`                                       |
 | `relation` with `multiple`                               | `projects.team`, `events.speakers`                           | `events/*/index.json`                                       | `src/pages/[...locale]/events/[id].astro`                                     |
 | `media` with `alt: "required"`                           | `news.coverImage`, `team.portrait`                           | `news/we-are-hiring-a-junior-consultant/index.json`         | `src/pages/[...locale]/news/[id].astro`                                       |
@@ -123,7 +124,7 @@ the file name says otherwise.
 | Alt text                                 | every `media` field with `alt: "required"`; the `alt` is passed to `<Image>` in `src/pages/[...locale]/news/[id].astro`                                                       |
 | Astro images                             | `<Image {...coverImage} />` in `src/pages/[...locale]/news/[id].astro`, and the first gallery image in `src/pages/[...locale]/projects/[category]/[id].astro`                             |
 | Relation helper                          | `related` and `relatedAll` from `@micacms/astro/relations` in the news, project and event pages                                                                   |
-| Rich text in a repeater                  | `content/pages/services/sections.rjle54.text.en.mdoc`                                                                                                                     |
+| Rich text in a block                     | `content/pages/services/sections.rjle54.text.en.mdoc`                                                                                                                     |
 | A collection that Mica does not own      | `src/glossary/`, defined in `src/content.config.ts`                                                                                                               |
 | Page addresses (`url`)                   | every collection in `src/mica.ts`: with `MICA_SITE_URL`, an entry shows "Open on website", and the local editor shows "Preview" while `astro dev` runs        |
 | Reference data                           | `references.sectors` in `src/mica.ts`, from `src/reference/sectors.json`, which `src/content.config.ts` also reads as the Astro collection `sectors`                  |

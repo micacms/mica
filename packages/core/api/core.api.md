@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 // @public (undocumented)
-export type AnyField = TextField | TextareaField | RichTextField | NumberField | BooleanField | DateField | EmailField | UrlField | IdField | SelectField | ObjectField | RepeaterField | RelationField | MediaField | ColorField | LocationField | TagsField;
+export type AnyField = TextField | TextareaField | RichTextField | NumberField | BooleanField | DateField | EmailField | UrlField | IdField | SelectField | ObjectField | RepeaterField | BlocksField | RelationField | MediaField | ColorField | LocationField | TagsField;
 
 // @public (undocumented)
 export interface BaseField extends BaseFieldOptions {
@@ -39,6 +39,9 @@ export interface Block extends BlockOptions {
 export function block<O extends BlockOptions>(options: O): Omit<Block, "fields"> & O;
 
 // @public
+export const BLOCK_KEY = "_block";
+
+// @public
 export type BlockIcon = "audio" | "button" | "calendar" | "chart" | "code" | "columns" | "file" | "form" | "gallery" | "image" | "info" | "link" | "list" | "map" | "people" | "person" | "question" | "quote" | "star" | "table" | "text" | "video";
 
 // @public
@@ -55,6 +58,41 @@ export interface BlockOptions {
     thumbnailField?: string;
     titleField?: string;
 }
+
+// @public
+export function blocks<const N extends string>(options: BlocksOptions & {
+    blocks: N[];
+}): Omit<BlocksField, "blocks"> & {
+    blocks: N[];
+};
+
+// @public
+export interface BlocksField extends BaseField {
+    addLabel?: string;
+    blocks: string[];
+    definitions?: Record<string, Block>;
+    // (undocumented)
+    kind: "blocks";
+    max?: number;
+    min?: number;
+}
+
+// @public (undocumented)
+export type BlocksOptions = Omit<BlocksField, "kind" | "definitions">;
+
+// @public
+export type BlockValue<F, Img, B> = string extends keyof B ? {
+    _block: string;
+    [key: string]: unknown;
+} : F extends {
+    blocks: ReadonlyArray<infer N>;
+} ? {
+    [K in N & keyof B]: {
+        _block: K;
+    } & (B[K] extends {
+        fields: infer M extends FieldMap;
+    } ? InferFields<M, Img, false, B> : never);
+}[N & keyof B] : never;
 
 // @public
 export function boolean<O extends BooleanOptions>(options?: O): BooleanField & O;
@@ -194,10 +232,11 @@ export interface DateField extends BaseField {
 export type DateOptions = Omit<DateField, "kind">;
 
 // @public (undocumented)
-export function defineSite<C extends Record<string, Collection>, S extends Record<string, Singleton>>(options: Omit<SiteOptions, "collections" | "singletons"> & {
+export function defineSite<C extends Record<string, Collection>, S extends Record<string, Singleton>, B extends Record<string, Block> = Record<string, Block>>(options: Omit<SiteOptions, "collections" | "singletons" | "blocks"> & {
     collections: C;
     singletons?: S;
-}): Site<C, S>;
+    blocks?: B;
+}): Site<C, S, B>;
 
 // @public
 export interface DirectoryEntry {
@@ -273,7 +312,7 @@ export interface FieldIssue {
 }
 
 // @public
-export type FieldKind = "text" | "textarea" | "richText" | "number" | "boolean" | "date" | "email" | "url" | "id" | "select" | "object" | "repeater" | "relation" | "media" | "color" | "location" | "tags";
+export type FieldKind = "text" | "textarea" | "richText" | "number" | "boolean" | "date" | "email" | "url" | "id" | "select" | "object" | "repeater" | "blocks" | "relation" | "media" | "color" | "location" | "tags";
 
 // @public (undocumented)
 export type FieldMap = Record<string, AnyField>;
@@ -285,7 +324,7 @@ export function fieldsSchema(fields: FieldMap, options?: SchemaOptions): z.ZodOb
 // Warning: (ae-forgotten-export) The symbol "MediaOf" needs to be exported by the entry point index.d.ts
 //
 // @public
-export type FieldValue<F extends AnyField, Img = never> = F extends TextField ? string : F extends TextareaField ? string : F extends RichTextField ? string : F extends NumberField ? number : F extends BooleanField ? boolean : F extends DateField ? string : F extends EmailField ? string : F extends UrlField ? string : F extends IdField ? string : F extends SelectField ? Multiple<F, string> : F extends ColorField ? string : F extends LocationField ? LocationValue : F extends TagsField ? string[] : F extends MediaField ? Multiple<F, MediaOf<F, Img>> : F extends RelationField ? Multiple<F, string> : F extends ObjectField ? InferFields<F["fields"], Img> : F extends RepeaterField ? Array<InferFields<F["fields"], Img>> : never;
+export type FieldValue<F extends AnyField, Img = never, B = Record<string, Block>> = F extends TextField ? string : F extends TextareaField ? string : F extends RichTextField ? string : F extends NumberField ? number : F extends BooleanField ? boolean : F extends DateField ? string : F extends EmailField ? string : F extends UrlField ? string : F extends IdField ? string : F extends SelectField ? Multiple<F, string> : F extends ColorField ? string : F extends LocationField ? LocationValue : F extends TagsField ? string[] : F extends MediaField ? Multiple<F, MediaOf<F, Img>> : F extends RelationField ? Multiple<F, string> : F extends ObjectField ? InferFields<F["fields"], Img, false, B> : F extends RepeaterField ? Array<InferFields<F["fields"], Img, false, B>> : F extends BlocksField ? Array<BlockValue<F, Img, B>> : never;
 
 // @public (undocumented)
 export class FormatError extends Error {
@@ -310,41 +349,41 @@ export type IdOptions = Omit<IdField, "kind">;
 // @public
 export const INDEX_FILE = "index.json";
 
-// @public (undocumented)
-export type InferCollection<C extends Collection, Img = never> = InferFields<C["fields"], Img, true>;
+// @public
+export type InferCollection<C extends Collection, Img = never, B = Record<string, Block>> = InferFields<C["fields"], Img, true, B>;
 
 // Warning: (ae-forgotten-export) The symbol "LocalizedResult" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "NeverNull" needs to be exported by the entry point index.d.ts
 //
 // @public
-export type InferField<F extends AnyField, Img = never, Own extends boolean = false> = F extends {
+export type InferField<F extends AnyField, Img = never, Own extends boolean = false, B = Record<string, Block>> = F extends {
     kind: "object";
     localized: true | {
         fallback: false;
     };
     fields: infer M extends FieldMap;
-} ? LocalizedValue<FieldValue<M[keyof M], Img>> : F extends {
+} ? LocalizedValue<FieldValue<M[keyof M], Img, B>> : F extends {
     localized: true | {
         fallback: false;
     };
-} ? LocalizedValue<FieldValue<F, Img>, LocalizedResult<F, FieldValue<F, Img>>> : NeverNull<F, Own> extends true ? FieldValue<F, Img> : FieldValue<F, Img> | null;
+} ? LocalizedValue<FieldValue<F, Img, B>, LocalizedResult<F, FieldValue<F, Img, B>>> : NeverNull<F, Own> extends true ? FieldValue<F, Img, B> : FieldValue<F, Img, B> | null;
 
 // @public (undocumented)
-export type InferFields<M extends FieldMap, Img = never, Own extends boolean = false> = {
-    [K in keyof M]: InferField<M[K], Img, Own>;
+export type InferFields<M extends FieldMap, Img = never, Own extends boolean = false, B = Record<string, Block>> = {
+    [K in keyof M]: InferField<M[K], Img, Own, B>;
 };
 
 // @public (undocumented)
-export type InferSingleton<S extends Singleton, Img = never> = InferFields<S["fields"], Img>;
+export type InferSingleton<S extends Singleton, Img = never, B = Record<string, Block>> = InferFields<S["fields"], Img, false, B>;
 
 // @public
 export type InferSiteCollections<S extends Site> = {
-    [K in keyof S["collections"]]: InferCollection<S["collections"][K]>;
+    [K in keyof S["collections"]]: InferCollection<S["collections"][K], never, SiteBlocks<S>>;
 };
 
 // @public (undocumented)
 export type InferSiteSingletons<S extends Site> = {
-    [K in keyof S["singletons"]]: InferSingleton<S["singletons"][K]>;
+    [K in keyof S["singletons"]]: InferSingleton<S["singletons"][K], never, SiteBlocks<S>>;
 };
 
 // @public
@@ -753,8 +792,8 @@ export interface SingletonOptions {
 }
 
 // @public (undocumented)
-export interface Site<C extends Record<string, Collection> = Record<string, Collection>, S extends Record<string, Singleton> = Record<string, Singleton>> {
-    blocks?: Record<string, Block>;
+export interface Site<C extends Record<string, Collection> = Record<string, Collection>, S extends Record<string, Singleton> = Record<string, Singleton>, B extends Record<string, Block> = Record<string, Block>> {
+    blocks?: B;
     collections: C;
     defaultLocale?: string;
     fallback?: Record<string, string>;
@@ -768,6 +807,9 @@ export interface Site<C extends Record<string, Collection> = Record<string, Coll
     // (undocumented)
     singletons: S;
 }
+
+// @public
+export type SiteBlocks<S extends Site> = NonNullable<S["blocks"]>;
 
 // @public (undocumented)
 export interface SiteOptions {

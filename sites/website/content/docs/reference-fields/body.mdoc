@@ -12,7 +12,7 @@ Import the builders from `@micacms/core`. Each builder gives plain data, so the 
 | `hidden` | Mica keeps the value, but the editor does not show it. |
 | `group` | Fields with the same group show in one box. |
 | `width` | `"full"`, `"half"` or `"third"` of the form row. |
-| `localized` | A value for each locale of the site, stored as `{ "de": …, "en": … }`. `required` and `default` apply to the default locale. `{ fallback: false }` keeps a missing value empty on the website. Not for `object()`, `repeater()` and the ID of a collection. See [Localization](/docs/multilingual/). |
+| `localized` | A value for each locale of the site, stored as `{ "de": …, "en": … }`. `required` and `default` apply to the default locale. `{ fallback: false }` keeps a missing value empty on the website. Not for `object()`, `repeater()`, `blocks()` and the ID of a collection. See [Localization](/docs/multilingual/). |
 
 The build stops on an option that is not in these tables, for example a typo. A field with an option from a newer `@micacms/astro` is read-only in an older Mica until you upgrade it.
 
@@ -32,6 +32,7 @@ The build stops on an option that is not in these tables, for example a typo. A 
 | `select({ options })` | The `value` of the choice, or a list with `multiple`. | `options`: a list of `{ label, value }`. `multiple`, `default`. |
 | `object({ fields })` | An object with the given fields. | `fields`, `collapsible`, `collapsed`. |
 | `repeater({ fields })` | A list of objects. | `fields`, `min`, `max`, `itemLabel` (the key of the field that names a row: a text, or a single relation, which shows the title of its entry), `addLabel`. |
+| `blocks({ blocks })` | A list of blocks, whose fields can differ: `{ "_block": "quote", … }`. See [Blocks](#blocks). | `blocks`: a list of names from `blocks` of `defineSite()`. `min`, `max`, `addLabel`. |
 | `relation({ collection })` | The ID of an entry, or a list with `multiple`. For a reference set, the id of an item. | `collection`: a collection of the model, or a reference set. `multiple`. |
 | `media()` | An object with the path of a file: `{ path }`, or `{ path, alt }` with `alt`. A list of them with `multiple`. | `accept`: `"image"` (JPEG, PNG, GIF, WebP, AVIF), `"document"` (PDF), `"any"` (every type that Mica knows), or a list of `image`, `pdf`, `gpx`, `kml`, `geojson`, `zip` and `csv`. `multiple`, `max`, `alt`: `"required"` or `"optional"`. |
 | `color()` | A hex colour, for example `"#0f766e"`. | `presets`: colours to choose from. `default`. |
@@ -54,7 +55,7 @@ The first `id()` among the fields of a collection is the entry's ID. It is also 
 
 Each entry is a folder `<id>/` with `index.json`, the `.mdoc` files and the entry's media, and each singleton is a folder `<name>/` with the same files. See [Content model](/docs/content-model/).
 
-Each rich-text field has its own `.mdoc` file, named by the field's path: `body.mdoc`, `seo.intro.mdoc`, and `body.de.mdoc` for a localized field. In a `repeater()`, each row with rich text has a key, `_key`, in `index.json`, and the file names the row by its key: `sections.k3f9a2.body.mdoc`. Then a new order of the rows changes only `index.json`. Mica writes the key; do not change it. Your templates do not get it.
+Each rich-text field has its own `.mdoc` file, named by the field's path: `body.mdoc`, `seo.intro.mdoc`, and `body.de.mdoc` for a localized field. In a `repeater()`, each row with rich text has a key, `_key`, in `index.json`, and the file names the row by its key: `sections.k3f9a2.body.mdoc`. Then a new order of the rows changes only `index.json`. Each block of a `blocks()` field has such a key too: `parts.k7f3a9.text.mdoc`. Mica writes the key; do not change it. Your templates do not get it.
 
 ## Collections and singletons
 
@@ -107,11 +108,36 @@ export const site = defineSite({
       },
     }),
   },
-  collections: { /* … */ },
+  collections: {
+    pages: collection({
+      label: "Pages",
+      fields: {
+        title: text({ required: true }),
+        id: id({ from: "title" }),
+        parts: blocks({ label: "Page parts", blocks: ["quote"], max: 20 }),
+      },
+    }),
+  },
 });
 ```
 
-No field uses a block yet, so a block has no effect in the editor or on the website. For a list of parts with the same fields, use a `repeater()`.
+A `blocks()` field is a list of these blocks, in any order. Editors add blocks from a menu, and each block has a card with its own form. For a list of parts with the same fields, use a `repeater()`.
+
+A `blocks()` field goes in a collection, a singleton or an `object()`, not in a `repeater()` or in a block. A page has the same blocks in each language: localize the fields in the block.
+
+Mica gives your page the values, and you write a component for each block. `_block` is the name of the block, and TypeScript knows the fields that belong to it:
+
+```astro
+{page.data.parts.map((part) => (
+  <>
+    {part._block === "quote" && <Quote {...part} />}
+  </>
+))}
+```
+
+For a full example, see [Build a page from blocks](/docs/page-blocks/).
+
+When you remove a block from the model, Mica keeps the values of the pages that use it. Publish, `npx mica check` and the build report each of them until you remove it from the content or put the block back.
 
 The definition describes the card of the block in the editor as data, without CSS or HTML:
 

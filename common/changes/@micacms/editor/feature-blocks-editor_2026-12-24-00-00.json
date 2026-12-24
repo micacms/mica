@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: editors add, change, move, copy and remove the blocks of a `blocks()` field. A menu shows the permitted blocks, and each block has a card with its title, a summary and an image. A block that the field does not permit has a card without a form. The Publish page shows the new order of the blocks.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

@@ -15,6 +15,7 @@ import { FormatError, documentPath } from "./layout.js";
 import { withEmptyValues } from "./defaults.js";
 import { ROW_KEY } from "./row-key.js";
 import type { AnyField, FieldMap } from "./types.js";
+import { hasRows, rowFields } from "./walk.js";
 
 export interface EntryFiles {
   /** Contents of `index.json`. */
@@ -84,13 +85,14 @@ function place(
     return;
   }
 
-  if (field.kind === "repeater") {
+  if (hasRows(field)) {
     const [segment, ...tail] = rest;
     const rows = data[head];
     if (!Array.isArray(rows)) return;
 
     const row = rows.find((item) => item !== null && typeof item === "object" && (item as Record<string, unknown>)[ROW_KEY] === segment);
     if (row === null || typeof row !== "object" || Array.isArray(row)) return;
-    place(field.fields, row as Record<string, unknown>, tail, contents);
+    const inner = rowFields(field, row);
+    if (inner) place(inner, row as Record<string, unknown>, tail, contents);
   }
 }

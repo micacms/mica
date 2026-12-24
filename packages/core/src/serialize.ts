@@ -22,7 +22,7 @@
 import { documentName, type PathSegment } from "./layout.js";
 import { needsRowKey, ROW_KEY, rowKeys } from "./row-key.js";
 import type { AnyField, FieldMap } from "./types.js";
-import { isRecord } from "./walk.js";
+import { BLOCK_KEY, isRecord, rowFields } from "./walk.js";
 
 export interface SerializedEntry {
   /** Contents of `index.json`. */
@@ -104,6 +104,22 @@ function projectValue(
         storedRows.find((candidate) => candidate[ROW_KEY] === keys[index]) ?? {},
       ),
     }));
+  }
+
+  if (field.kind === "blocks") {
+    const items = Array.isArray(value) ? value : [];
+    const keys = rowKeys(items);
+    const storedItems = Array.isArray(stored) ? stored.map(asRecord) : [];
+    return items.map((item, index) => {
+      const row = asRecord(item);
+      const key = keys[index]!;
+      const before = storedItems.find((candidate) => candidate[ROW_KEY] === key && candidate[BLOCK_KEY] === row[BLOCK_KEY]);
+      const inner = rowFields(field, row);
+      // A block that the field does not permit: the item stays as it is in the file.
+      if (!inner) return { [ROW_KEY]: key, ...(before ?? row) };
+      const { [BLOCK_KEY]: name, ...rest } = before ?? row;
+      return { [ROW_KEY]: key, [BLOCK_KEY]: name, ...project(inner, row, [...path, key], documents, before ? rest : {}) };
+    });
   }
 
   if (field.kind === "media") {

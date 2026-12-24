@@ -186,76 +186,15 @@
           }
         },
         "sections": {
-          "kind": "repeater",
-          "label": "Extra sections",
-          "itemLabel": "heading",
-          "addLabel": "Add section",
-          "fields": {
-            "heading": {
-              "kind": "object",
-              "label": "Heading",
-              "localized": true,
-              "fields": {
-                "en": {
-                  "kind": "text",
-                  "label": "Heading (EN)",
-                  "required": true
-                },
-                "de": {
-                  "kind": "text",
-                  "label": "Heading (DE)"
-                },
-                "de-ch": {
-                  "kind": "text",
-                  "label": "Heading (DE-CH)"
-                }
-              }
-            },
-            "text": {
-              "kind": "object",
-              "label": "Text",
-              "localized": true,
-              "fields": {
-                "en": {
-                  "kind": "richText",
-                  "label": "Text (EN)"
-                },
-                "de": {
-                  "kind": "richText",
-                  "label": "Text (DE)"
-                },
-                "de-ch": {
-                  "kind": "richText",
-                  "label": "Text (DE-CH)"
-                }
-              }
-            },
-            "image": {
-              "kind": "media",
-              "label": "Image",
-              "accept": "image",
-              "alt": "required"
-            },
-            "layout": {
-              "kind": "select",
-              "label": "Layout",
-              "options": [
-                {
-                  "label": "Image right",
-                  "value": "image-right"
-                },
-                {
-                  "label": "Image left",
-                  "value": "image-left"
-                },
-                {
-                  "label": "Full width",
-                  "value": "full"
-                }
-              ],
-              "default": "image-right"
-            }
-          }
+          "kind": "blocks",
+          "label": "Page parts",
+          "description": "What the page shows below its content, in this order.",
+          "blocks": [
+            "imageText",
+            "quote",
+            "callToAction"
+          ],
+          "max": 20
         },
         "seo": {
           "kind": "object",
@@ -2965,6 +2904,255 @@
       "label": "Sectors",
       "file": "src/reference/sectors.json",
       "title": "name"
+    }
+  },
+  "blocks": {
+    "imageText": {
+      "type": "block",
+      "name": "imageText",
+      "label": "Image and text",
+      "description": "A text, with an image beside or below it.",
+      "icon": "image",
+      "titleField": "heading",
+      "summaryFields": [
+        "layout"
+      ],
+      "thumbnailField": "image",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            },
+            "de-ch": {
+              "kind": "text",
+              "label": "Heading (DE-CH)"
+            }
+          }
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "richText",
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "richText",
+              "label": "Text (DE)"
+            },
+            "de-ch": {
+              "kind": "richText",
+              "label": "Text (DE-CH)"
+            }
+          }
+        },
+        "image": {
+          "kind": "media",
+          "label": "Image",
+          "accept": "image",
+          "alt": "required"
+        },
+        "layout": {
+          "kind": "select",
+          "label": "Layout",
+          "options": [
+            {
+              "label": "Image right",
+              "value": "image-right"
+            },
+            {
+              "label": "Image left",
+              "value": "image-left"
+            },
+            {
+              "label": "Full width",
+              "value": "full"
+            }
+          ],
+          "default": "image-right"
+        }
+      }
+    },
+    "quote": {
+      "type": "block",
+      "name": "quote",
+      "label": "Quote",
+      "description": "What a client says about the work.",
+      "icon": "quote",
+      "titleField": "text",
+      "summaryFields": [
+        "name",
+        "company"
+      ],
+      "fields": {
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 2,
+              "maxLength": 300,
+              "label": "Text (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 2,
+              "maxLength": 300,
+              "label": "Text (DE)"
+            },
+            "de-ch": {
+              "kind": "textarea",
+              "rows": 2,
+              "maxLength": 300,
+              "label": "Text (DE-CH)"
+            }
+          }
+        },
+        "name": {
+          "kind": "object",
+          "label": "Name or role",
+          "width": "half",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Name or role (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Name or role (DE)"
+            },
+            "de-ch": {
+              "kind": "text",
+              "label": "Name or role (DE-CH)"
+            }
+          }
+        },
+        "company": {
+          "kind": "object",
+          "label": "Company",
+          "width": "half",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Company (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "Company (DE)"
+            },
+            "de-ch": {
+              "kind": "text",
+              "label": "Company (DE-CH)"
+            }
+          }
+        }
+      }
+    },
+    "callToAction": {
+      "type": "block",
+      "name": "callToAction",
+      "label": "Call to action",
+      "description": "A short text and a button.",
+      "icon": "button",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            },
+            "de-ch": {
+              "kind": "text",
+              "label": "Heading (DE-CH)"
+            }
+          }
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 2,
+              "maxLength": 200,
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 2,
+              "maxLength": 200,
+              "label": "Text (DE)"
+            },
+            "de-ch": {
+              "kind": "textarea",
+              "rows": 2,
+              "maxLength": 200,
+              "label": "Text (DE-CH)"
+            }
+          }
+        },
+        "link": {
+          "kind": "object",
+          "label": "Button",
+          "fields": {
+            "label": {
+              "kind": "object",
+              "label": "Text",
+              "description": "The text of the link.",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "text",
+                  "label": "Text (EN)",
+                  "required": true
+                },
+                "de": {
+                  "kind": "text",
+                  "label": "Text (DE)"
+                },
+                "de-ch": {
+                  "kind": "text",
+                  "label": "Text (DE-CH)"
+                }
+              }
+            },
+            "href": {
+              "kind": "text",
+              "label": "Link",
+              "required": true,
+              "description": "An address on this website, like /contact/."
+            }
+          }
+        }
+      }
     }
   }
 }

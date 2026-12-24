@@ -13,8 +13,10 @@ import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
+  BLOCK_KEY,
   entryFiles,
   entryFolder,
+  rowFields,
   serializeEntry,
   toId,
   validateFields,
@@ -263,6 +265,15 @@ function convert(field: AnyField, value: unknown, at: string, context: Context):
     case "repeater":
       return Array.isArray(value)
         ? value.map((row, index) => (isRecord(row) ? convertFields(field.fields, row, `${at}.${index}`, { ...context, map: {} }) : {}))
+        : [];
+    case "blocks":
+      // An item that names no permitted block goes on as it is, and the check of the entry reports it.
+      return Array.isArray(value)
+        ? value.map((item, index) => {
+            const inner = rowFields(field, item);
+            if (!inner || !isRecord(item)) return item;
+            return { [BLOCK_KEY]: item[BLOCK_KEY], ...convertFields(inner, item, `${at}.${index}`, { ...context, map: {} }) };
+          })
         : [];
     case "select":
       return field.multiple ? (Array.isArray(value) ? value : []) : (value ?? null);

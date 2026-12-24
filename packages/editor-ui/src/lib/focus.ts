@@ -38,9 +38,11 @@ export function focusField(path: string, root: ParentNode = document, options: {
     if (!wrapper) continue;
     // A relation's combobox, not a button of a chosen entry: Enter there would remove or move it.
     // A single relation with a value has no combobox: its first button, Edit or Change, changes nothing.
-    const control =
-      wrapper.querySelector<HTMLElement>('[role="combobox"]') ??
-      wrapper.querySelector<HTMLElement>(
+    // Not a control in a folded card: a hidden element cannot take the focus.
+    const visible = (selector: string) => [...wrapper.querySelectorAll<HTMLElement>(selector)].find((element) => element.checkVisibility());
+    const firstControl = () =>
+      visible('[role="combobox"]') ??
+      visible(
         'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"], button:not([disabled]):not([data-field-action])',
       ) ??
       wrapper;
@@ -53,6 +55,7 @@ export function focusField(path: string, root: ParentNode = document, options: {
     }
     // After the opened groups are on the page.
     void nextTick(() => {
+      const control = firstControl();
       if (options.block !== undefined && current === path) {
         const block = new CustomEvent(FOCUS_BLOCK, { detail: options.block, cancelable: true, bubbles: true });
         if (!control.dispatchEvent(block)) return;

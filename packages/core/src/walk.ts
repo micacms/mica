@@ -1,11 +1,31 @@
 /**
  * The one traversal of a document's values: every field of a field map with its
- * value, through objects and repeater rows. Links, media paths, rich text and
+ * value, through objects, repeater rows and blocks. Links, media paths, rich text and
  * `mica check` read a document with it, so they agree on what is nested where.
  */
 
-import type { AnyField, FieldMap } from "./types.js";
+import type { AnyField, BlocksField, FieldMap, RepeaterField } from "./types.js";
 import type { PathSegment } from "./layout.js";
+
+/** The property of an item of a `blocks()` field that names its block. As `_key`, a name that no field can have. */
+export const BLOCK_KEY = "_block";
+
+/** The field maps inside a field: of an object, of a repeater's rows, or of each permitted block. */
+export function innerFields(field: AnyField): FieldMap[] {
+  if (field.kind === "object" || field.kind === "repeater") return [field.fields];
+  if (field.kind === "blocks") return Object.values(field.definitions ?? {}).map((block) => block.fields);
+  return [];
+}
+
+/** Whether a field holds a list of rows with fields. */
+export const hasRows = (field: AnyField): field is RepeaterField | BlocksField => field.kind === "repeater" || field.kind === "blocks";
+
+/** The fields of one row; null for an item whose block the field does not permit. Mica keeps such an item as it is. */
+export function rowFields(field: RepeaterField | BlocksField, row: unknown): FieldMap | null {
+  if (field.kind === "repeater") return field.fields;
+  const name = isRecord(row) ? row[BLOCK_KEY] : undefined;
+  return typeof name === "string" && Object.hasOwn(field.definitions ?? {}, name) ? field.definitions![name]!.fields : null;
+}
 
 /** Calls `visit` for every field with its value, also an absent one; a container before its fields. `path` has a row's index. */
 export function walkFields(
@@ -19,15 +39,18 @@ export function walkFields(
     const path = [...at, key];
     visit(field, value, path);
     if (field.kind === "object" && isRecord(value)) walkFields(field.fields, value, visit, path);
-    if (field.kind === "repeater" && Array.isArray(value)) {
-      value.forEach((row, index) => isRecord(row) && walkFields(field.fields, row, visit, [...path, index]));
+    if (hasRows(field) && Array.isArray(value)) {
+      value.forEach((row, index) => {
+        const inner = rowFields(field, row);
+        if (inner && isRecord(row)) walkFields(inner, row, visit, [...path, index]);
+      });
     }
   }
 }
 
 /**
  * A copy of `data` where `map` gives the value of every field that is not an
- * object or a repeater, nested fields included. A key stays absent when `map`
+ * object or a list of rows, nested fields included. A key stays absent when `map`
  * gives back its absent value; keys that the model does not have stay as they are.
  */
 export function mapFields(
@@ -42,9 +65,12 @@ export function mapFields(
     const path = [...at, key];
     if (field.kind === "object") {
       if (isRecord(value)) result[key] = mapFields(field.fields, value, map, path);
-    } else if (field.kind === "repeater") {
+    } else if (hasRows(field)) {
       if (Array.isArray(value)) {
-        result[key] = value.map((row, index) => (isRecord(row) ? mapFields(field.fields, row, map, [...path, index]) : row));
+        result[key] = value.map((row, index) => {
+          const inner = rowFields(field, row);
+          return inner && isRecord(row) ? mapFields(inner, row, map, [...path, index]) : row;
+        });
       }
     } else {
       const next = map(field, value, path);

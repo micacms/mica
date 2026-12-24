@@ -12,6 +12,7 @@
 /* The model: field builders, collections, singletons, the site, and the types they infer. */
 export type * from "./types.js";
 export {
+  blocks,
   boolean,
   color,
   date,
@@ -29,6 +30,7 @@ export {
   text,
   textarea,
   url,
+  type BlocksOptions,
   type BooleanOptions,
   type ColorOptions,
   type CommonOptions,
@@ -73,6 +75,7 @@ export {
 export { serializeEntry, type SerializedEntry } from "./serialize.js";
 export { parseEntry, type EntryFiles } from "./parse.js";
 export { ROW_KEY } from "./row-key.js";
+export { BLOCK_KEY } from "./walk.js";
 
 /* Reading content. */
 export {

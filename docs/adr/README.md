@@ -47,6 +47,7 @@ Each record states a decision that is still true: its context, the decision and 
 - [49. Blocks: one definition for the blocks field and for rich text](0049-blocks.md)
 - [50. A place is a GeoJSON Feature](0050-a-place-is-a-geojson-feature.md)
 - [51. The model holds the blocks by name, and a block holds no blocks field](0051-blocks-in-the-model.md)
+- [52. The blocks field stores flat items, each with a key and the name of its block](0052-blocks-field.md)
 
 ## Plugins
 

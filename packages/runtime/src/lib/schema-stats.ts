@@ -73,16 +73,20 @@ export interface SchemaStats {
   relations: RelationEdge[];
 }
 
-/** The two kinds that carry a nested `fields` map. */
-function children(field: AnyField): FieldMap | null {
-  return field.kind === "object" || field.kind === "repeater" ? field.fields : null;
+/** The nested `fields` maps of a field, each with the path before its fields. */
+function children(field: AnyField, path: string): Array<[string, FieldMap]> {
+  if (field.kind === "object") return [[path, field.fields]];
+  if (field.kind === "repeater") return [[`${path}[]`, field.fields]];
+  if (field.kind === "blocks") return Object.entries(field.definitions ?? {}).map(([name, block]) => [`${path}[].${name}`, block.fields]);
+  return [];
 }
 
 /**
  * Depth-first walk over a field map, visiting nested fields too.
  *
  * `path` is what an editor would say out loud — `blocks[].heading` rather than
- * `blocks.fields.heading` — so it can be printed as-is.
+ * `blocks.fields.heading`, and `parts[].quote.name` for a field of a block —
+ * so it can be printed as-is.
  */
 function walk(
   fields: FieldMap,
@@ -94,10 +98,7 @@ function walk(
     const path = prefix ? `${prefix}.${key}` : key;
     visit(key, field, path, depth);
 
-    const nested = children(field);
-    if (nested) {
-      walk(nested, visit, field.kind === "repeater" ? `${path}[]` : path, depth + 1);
-    }
+    for (const [at, nested] of children(field, path)) walk(nested, visit, at, depth + 1);
   }
 }
 

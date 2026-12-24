@@ -7,7 +7,7 @@
 
 import type { AnyField, FieldMap, Localize, Site } from "./types.js";
 import type { FieldIssue } from "./validation.js";
-import { isRecord, walkFields } from "./walk.js";
+import { hasRows, innerFields, isRecord, rowFields, walkFields } from "./walk.js";
 
 /** Letters, digits and hyphens, such as `de`, `en-us` or `pt-BR`: a JSON key and a part of a file name. */
 const LOCALE_PATTERN = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
@@ -85,12 +85,14 @@ export function expandLocalized(fields: FieldMap, locales: SiteLocales | null, a
       const keys = Object.keys(field.fields);
       const inside = Object.values(field.fields);
       const stored = keys.length === locales!.locales.length && locales!.locales.every((locale) => keys.includes(locale));
-      if (!stored || inside.some((one) => one.kind === "object" || one.kind === "repeater" || (one.localized !== undefined && one.localized !== false))) {
+      if (!stored || inside.some((one) => one.kind === "object" || hasRows(one) || (one.localized !== undefined && one.localized !== false))) {
         throw new Error(`"${here}" is a localized object. Localize the fields inside it instead.`);
       }
       result[key] = field;
     } else if (localized && field.kind === "repeater") {
       throw new Error(`"${here}" is a localized repeater. Localize the fields of its rows instead.`);
+    } else if (localized && field.kind === "blocks") {
+      throw new Error(`"${here}" is a localized list of blocks. Localize the fields of the blocks instead.`);
     } else if (localized && field.kind === "id" && field.from !== undefined) {
       throw new Error(`"${here}" is a localized ID with \`from\`. A localized ID cannot follow another field: remove \`from\`.`);
     } else if (localized) {
@@ -166,8 +168,11 @@ function localizeFields(fields: FieldMap, data: Record<string, unknown>, locales
       result[key] = found === undefined ? (values[locale] ?? null) : values[found];
     } else if (field.kind === "object" && isRecord(value)) {
       result[key] = localizeFields(field.fields, value, locales, locale);
-    } else if (field.kind === "repeater" && Array.isArray(value)) {
-      result[key] = value.map((row) => (isRecord(row) ? localizeFields(field.fields, row, locales, locale) : row));
+    } else if (hasRows(field) && Array.isArray(value)) {
+      result[key] = value.map((row) => {
+        const inner = rowFields(field, row);
+        return inner && isRecord(row) ? localizeFields(inner, row, locales, locale) : row;
+      });
     }
   }
   return result;
@@ -216,7 +221,7 @@ export function localesOf(site: Pick<Site, "locales" | "defaultLocale" | "fallba
 /** Whether a model has a localized field, nested ones included. */
 export function hasLocalizedFields(fields: FieldMap): boolean {
   return Object.values(fields).some(
-    (field) => (field.kind === "object" && isLocalizedObject(field)) || ((field.kind === "object" || field.kind === "repeater") && hasLocalizedFields(field.fields)),
+    (field) => (field.kind === "object" && isLocalizedObject(field)) || innerFields(field).some(hasLocalizedFields),
   );
 }
 

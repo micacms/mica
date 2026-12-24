@@ -7,6 +7,7 @@
 import {
   type Collection,
   declaresDocument,
+  innerFields,
   DOCUMENT_EXTENSION,
   documentLinks,
   documentPath,
@@ -113,7 +114,7 @@ function linksTo(fields: FieldMap, collection: string): boolean {
   return Object.values(fields).some(
     (field) =>
       (field.kind === "relation" && field.collection === collection) ||
-      ((field.kind === "object" || field.kind === "repeater") && linksTo(field.fields, collection)),
+      innerFields(field).some((inner) => linksTo(inner, collection)),
   );
 }
 
@@ -141,11 +142,13 @@ export async function renameInOrder(files: ContentFiles, name: string, from: str
 
 /**
  * Copies the files of a renamed entry that the save does not write: its media,
- * and files that the model does not declare. The caller deletes the old folder.
+ * and files that the model does not declare. `data` is the `index.json` that the
+ * save writes. The caller deletes the old folder.
  */
 export async function moveFiles(
   files: ContentFiles,
   fields: FieldMap,
+  data: Record<string, unknown>,
   from: string,
   to: string,
   changes: FileChange[],
@@ -159,7 +162,7 @@ export async function moveFiles(
       }
       // Written by the save from the data: `index.json`, and the rich text that the model declares.
       if (relative === `/${INDEX_FILE}`) continue;
-      if (dir === "" && item.name.endsWith(DOCUMENT_EXTENSION) && declaresDocument(fields, documentPath(item.name))) continue;
+      if (dir === "" && item.name.endsWith(DOCUMENT_EXTENSION) && declaresDocument(fields, documentPath(item.name), data)) continue;
       changes.push({ type: "copy", from: `${from}${relative}`, path: `${to}${relative}` });
     }
   };

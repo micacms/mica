@@ -31,6 +31,7 @@
   "sections": [
     {
       "_key": "zzk3xj",
+      "_block": "imageText",
       "heading": {
         "en": "Who we work with",
         "de": "Mit wem wir arbeiten",
@@ -42,6 +43,7 @@
     },
     {
       "_key": "q2xss6",
+      "_block": "imageText",
       "heading": {
         "en": "Our studio",
         "de": "Unser Studio",

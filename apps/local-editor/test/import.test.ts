@@ -7,6 +7,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import {
+  block,
+  blocks,
   collection,
   createManifest,
   date,
@@ -103,6 +105,19 @@ describe("devalue", () => {
 });
 
 describe("mica import", () => {
+  it("converts the items of a blocks field, and reports a block that the field does not permit", async () => {
+    const pages = collection({ label: "Pages", fields: { title: text(), id: id(), parts: blocks({ blocks: ["event"] }) } });
+    write(`content/${MANIFEST_PATH}`, createManifest(defineSite({ collections: { pages }, blocks: { event: block({ label: "Event", fields: { on: date() } }) } }), "test"));
+    const parts = [{ _block: "event", on: new Date("2026-02-01T00:00:00Z") }, { _block: "video", clip: "x" }];
+    const from = store({ pages: [{ id: "home", data: { title: "Home", parts } }] });
+    const result = await importCollections({ root, project, store: from, map: {}, order: {} });
+    assert.match(result.problems.join("\n"), /the block "video" is not permitted here/);
+    const written = JSON.parse(readFileSync(path.join(root, "pages/home/index.json"), "utf8")).parts;
+    assert.match(written[0]._key, /^[a-z][a-z0-9]{3,15}$/);
+    assert.deepEqual({ ...written[0], _key: "" }, { _key: "", _block: "event", on: "2026-02-01" });
+    assert.equal(written[1].clip, "x");
+  });
+
   it("converts dates, references, images with alt text, the body and the order", async () => {
     const from = store({
       team: [{ id: "anna", data: { name: "Anna" }, filePath: "src/content/team/anna.md" }],

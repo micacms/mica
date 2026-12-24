@@ -76,8 +76,13 @@ Blocks: named sets of fields for the parts of a page. `defineSite({ blocks: {
 quote: block({ label: "Quote", icon: "quote", titleField: "text", fields: {
 text: textarea(), source: text() } }) } })`. `icon`, `titleField`,
 `summaryFields` (a list of field keys) and `thumbnailField` (a media field that
-accepts images) describe the block's card in the editor. No field can use a block
-yet: do not add blocks to a model. For a list of parts, use a `repeater()`.
+accepts images) describe the block's card in the editor. A `blocks()` field is a
+list of these blocks: `parts: blocks({ label: "Page parts", blocks: ["quote",
+"cta"] })`. It goes in a collection, a singleton or an `object()`, not in a
+`repeater()` or a block. For items that all have the same fields, use a
+`repeater()`. Write a component for each
+block and choose it by `_block`, which also narrows the type:
+`{page.data.parts.map((part) => <>{part._block === "quote" && <Quote {...part} />}</>)}`.
 
 Options of every field: `label`, `description`, `required`, `listed` (a column
 in the entry list; `"optional"` offers a column that each editor can add), `readonly`, `hidden`, `group`, `width` (`"full"`, `"half"`,
@@ -97,6 +102,7 @@ in the entry list; `"optional"` offers a column that each editor can add), `read
 | `select()` | string, or string[] with `multiple` | `options: [{ label, value }]` (required), `multiple`, `default` |
 | `object()` | object | `fields` (required), `collapsible`, `collapsed` |
 | `repeater()` | array of objects | `fields` (required), `min`, `max`, `itemLabel`, `addLabel` |
+| `blocks()` | array of `{ "_key", "_block": "quote", …values }` | `blocks` (required: names from the site's `blocks`), `min`, `max`, `addLabel` |
 | `relation()` | the ID of an entry | `collection` (required), `multiple` |
 | `media()` | `{ path }`, or `{ path, alt }` with `alt` | `accept: "image" \| "document" \| "any"`, `multiple`, `max`, `alt: "required" \| "optional"` |
 | `color()` | `"#rrggbb"` | `presets`, `default` |
@@ -132,7 +138,8 @@ content/
 - A rich-text field in an object gets a dotted file name: `seo.intro.mdoc`. In
   a repeater, each row with rich text has a key, `"_key"`, as its first value: a
   letter, then 3 to 15 letters or digits, different for each row of the list.
-  The file names the row by its key: `sections.k3f9a2.body.mdoc`.
+  The file names the row by its key: `sections.k3f9a2.body.mdoc`. Each
+  item of a `blocks()` field has a key too, with or without rich text.
 - An empty field is `null` in the JSON. An empty list is `[]`, an unset
   boolean is `false`, and an `object()` holds its empty fields.
 - Markdoc is Markdown plus `{% tags %}`. Raw HTML is not rendered: Markdoc
@@ -188,8 +195,8 @@ export async function writeOrder(collection, ids) {
 // });
 ```
 
-`serializeEntry` gives each repeater row with rich text a new key when the row
-has none. If the script writes an entry a second time, keep the keys: read the
+`serializeEntry` gives each repeater row with rich text, and each block, a new
+key when it has none. If the script writes an entry a second time, keep the keys: read the
 `_key` of each row from the entry's `index.json` and put it into the data.
 Otherwise the old `.mdoc` files of those rows stay behind.
 
@@ -270,8 +277,8 @@ export const site = defineSite({
   `@micacms/astro` gives the data in one locale. A missing value falls back to
   `fallback`, then to `defaultLocale`. `localized: { fallback: false }` keeps
   it empty.
-- An `object()`, a `repeater()` and a collection's ID field cannot be
-  localized. Localize the fields inside.
+- An `object()`, a `repeater()`, a `blocks()` and a collection's ID field cannot
+  be localized. Localize the fields inside.
 - Links in rich text: `renderRichText(text, data, { link })` gives each link
   the address in the page's locale, so editors write one address, such as
   `/team/`.

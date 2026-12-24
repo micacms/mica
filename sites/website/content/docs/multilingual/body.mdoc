@@ -50,7 +50,7 @@ The rules:
 
 - `required` and `default` apply to the default locale. A missing translation does not stop Save or Publish.
 - Mica never writes a fallback value into a file. The files hold only the translations that editors wrote.
-- An `object()`, a `repeater()` and the ID field of a collection cannot be localized. Localize the fields inside them.
+- An `object()`, a `repeater()`, a `blocks()` and the ID field of a collection cannot be localized. Localize the fields inside them.
 - A localized `id()` cannot have `from`. Editors write the ID of each language.
 - `localized: { fallback: false }` keeps a missing value empty on the website. Use it for text where the wrong language is worse than no text, such as legal text.
 - The ID of an entry is unique, because it is the name of its folder. A localized `id()` among the fields of a collection, such as a page name for each language, must be unique in each locale, with its fallback: `npx mica check` and Publish report a value that another entry has.

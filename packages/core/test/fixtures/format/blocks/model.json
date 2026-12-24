@@ -1,0 +1,117 @@
+{
+  "protocolVersion": 1,
+  "generatedBy": "fixture",
+  "locales": [
+    "de",
+    "en"
+  ],
+  "defaultLocale": "de",
+  "collections": {
+    "pages": {
+      "type": "collection",
+      "name": "pages",
+      "label": "Pages",
+      "fields": {
+        "title": {
+          "kind": "text",
+          "required": true
+        },
+        "id": {
+          "kind": "id",
+          "from": "title"
+        },
+        "parts": {
+          "kind": "blocks",
+          "label": "Page parts",
+          "blocks": [
+            "quote",
+            "imageText",
+            "teaser"
+          ],
+          "max": 20
+        },
+        "footer": {
+          "kind": "object",
+          "fields": {
+            "parts": {
+              "kind": "blocks",
+              "blocks": [
+                "teaser"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "singletons": {},
+  "blocks": {
+    "quote": {
+      "type": "block",
+      "name": "quote",
+      "label": "Quote",
+      "icon": "quote",
+      "fields": {
+        "text": {
+          "kind": "richText",
+          "required": true
+        },
+        "name": {
+          "kind": "text"
+        }
+      }
+    },
+    "imageText": {
+      "type": "block",
+      "name": "imageText",
+      "label": "Image with text",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "localized": true,
+          "fields": {
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)",
+              "required": true
+            },
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)"
+            }
+          }
+        },
+        "image": {
+          "kind": "media",
+          "accept": "image",
+          "alt": "optional"
+        },
+        "layout": {
+          "kind": "select",
+          "options": [
+            {
+              "label": "Image left",
+              "value": "left"
+            },
+            {
+              "label": "Image right",
+              "value": "right"
+            }
+          ]
+        }
+      }
+    },
+    "teaser": {
+      "type": "block",
+      "name": "teaser",
+      "label": "Teaser",
+      "fields": {
+        "page": {
+          "kind": "relation",
+          "collection": "pages"
+        }
+      }
+    }
+  }
+}

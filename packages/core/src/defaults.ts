@@ -10,6 +10,7 @@
 
 import { isRowKey, ROW_KEY } from "./row-key.js";
 import type { AnyField, FieldMap } from "./types.js";
+import { BLOCK_KEY, isRecord, rowFields } from "./walk.js";
 
 /** The value of a field that holds nothing. */
 function emptyValue(field: AnyField): unknown {
@@ -17,6 +18,7 @@ function emptyValue(field: AnyField): unknown {
     case "boolean":
       return false;
     case "repeater":
+    case "blocks":
     case "tags":
       return [];
     case "object":
@@ -97,6 +99,15 @@ export function withEmptyValues(
         const filled = withEmptyValues(field.fields, record);
         // The row's key names its rich-text files: it stays with the row.
         return isRowKey(record?.[ROW_KEY]) ? { [ROW_KEY]: record[ROW_KEY], ...filled } : filled;
+      });
+      continue;
+    }
+
+    if (field.kind === "blocks") {
+      result[key] = (Array.isArray(value) ? value : []).map((item: unknown) => {
+        const inner = rowFields(field, item);
+        if (!inner || !isRecord(item)) return item;
+        return { ...(isRowKey(item[ROW_KEY]) ? { [ROW_KEY]: item[ROW_KEY] } : {}), [BLOCK_KEY]: item[BLOCK_KEY], ...withEmptyValues(inner, item) };
       });
       continue;
     }

@@ -338,9 +338,9 @@ describe("what the model does not declare (#217)", () => {
   });
 
   it("names the rich-text files that the model declares, and no others", () => {
-    assert.equal(declaresDocument(fields, ["sections", "kone", "body"]), true);
-    assert.equal(declaresDocument(fields, ["sections", "kone", "heading"]), false);
-    assert.equal(declaresDocument(fields, ["summary"]), false);
+    assert.equal(declaresDocument(fields, ["sections", "kone", "body"], {}), true);
+    assert.equal(declaresDocument(fields, ["sections", "kone", "heading"], {}), false);
+    assert.equal(declaresDocument(fields, ["summary"], {}), false);
   });
 });
 
