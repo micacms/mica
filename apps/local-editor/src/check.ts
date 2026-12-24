@@ -21,6 +21,7 @@ import {
   entryFolder,
   type FieldMap,
   INDEX_FILE,
+  MEDIA_DIR,
   isRecord,
   isValidId,
   MANIFEST_PATH,
@@ -161,7 +162,20 @@ export async function checkContent(root: string): Promise<CheckReport> {
     translations(def.fields, data, name);
   }
 
+  await checkFolders(files, MEDIA_DIR, warning);
+
   return report;
+}
+
+/** Git and its hosts get slow with very many files in one folder, and GitHub does not show them all. */
+const MAX_FILES_IN_FOLDER = 1000;
+
+/** Warns about each folder of the media library with too many files. */
+async function checkFolders(files: ContentSource, folder: string, warning: (path: string, message: string) => void): Promise<void> {
+  const items = await files.list(folder);
+  const count = items.filter((item) => item.type === "file").length;
+  if (count > MAX_FILES_IN_FOLDER) warning(folder, `${count} files are in this folder. Use subfolders with at most ${MAX_FILES_IN_FOLDER} files each.`);
+  for (const item of items) if (item.type === "directory") await checkFolders(files, `${folder}/${item.name}`, warning);
 }
 
 interface EntryContext {
@@ -260,9 +274,9 @@ async function checkEntry(
   for (const message of unknownKeys(fields, raw, [])) warning(dataPath, message);
 
   // The images in rich text are checked below, from each file that the website reads.
-  for (const link of documentLinks(fields, data, folder)) {
+  for (const link of documentLinks(fields, data)) {
     if (link.kind === "media" && !existsUnder(root, link.path)) {
-      error(dataPath, `${link.field}: the file "${link.path}" does not exist under the content root.`);
+      error(dataPath, `${link.field}: the file "/${link.path}" does not exist.`);
     }
     if (link.kind === "relation" && ids.get(link.collection)?.has(link.id) === false) {
       error(dataPath, `${link.field}: there is no "${link.id}" in "${link.collection}".`);
@@ -292,12 +306,12 @@ async function checkEntry(
       for (const message of unknownKeys(block.fields, attributes, [block.name, index + 1])) warning(path, message);
     }
     for (const message of texts.flatMap(markdocWarnings)) warning(path, message);
-    for (const link of texts.flatMap((one) => richTextLinks(one, folder, ""))) {
+    for (const link of texts.flatMap((one) => richTextLinks(one, ""))) {
       if (link.kind !== "image" || (link.path !== null && existsUnder(root, link.path))) continue;
-      if (link.path === null) error(path, `The image "${link.target}" is outside the content root.`);
-      // A `/path` can be a file of the website, such as one in Astro's `public/` folder.
-      else if (link.target.startsWith("/")) warning(path, `The image "${link.target}" is not under the content root. It works on the website only if it is in public/, and the editor cannot show it.`);
-      else error(path, `The image "${link.target}" does not exist under the content root.`);
+      if (link.path !== null) error(path, `The image "/${link.path}" does not exist.`);
+      // Another `/path` can be a file of the website, such as one in Astro's `public/` folder.
+      else if (link.target.startsWith("/")) warning(path, `The image "${link.target}" is not in the media library. It works on the website only if it is in public/, and the editor cannot show it.`);
+      else error(path, `The image "${link.target}" is not in the media library. Its path must start with "/${MEDIA_DIR}/".`);
     }
   }
 }

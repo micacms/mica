@@ -106,7 +106,7 @@ async function uploadBody(
 
 const uploadInput = z.object({
   name: z.string().describe("The file name, such as team-photo.jpg."),
-  directory: z.string().optional().describe("An entry's media folder, such as projects/haus-a/media. Absent: the shared media folder."),
+  folder: z.string().optional().describe("The folder in the media library: `media/<collection>/<id>` for a file of an entry, such as media/projects/haus-a. Absent: the folder of this month."),
   content: z.string().optional().describe("The file's bytes, base64-encoded."),
   file: z.string().optional().describe("The path of the file on this machine."),
   accept: z
@@ -271,7 +271,7 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
     "list_media",
     {
       title: "List media",
-      description: "Every media file in the content: its path, which a media field stores as `{ \"path\": … }`, its type and its size.",
+      description: "Every file in the media library: its path, which a media field stores as `{ \"path\": … }`, its type and its size.",
       inputSchema: z.object({}),
       ...read,
     },
@@ -343,7 +343,7 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
     "delete_entry",
     {
       title: "Delete an entry",
-      description: "Deletes an entry with its rich text and media, as a draft. Publish refuses a deletion that would break a link: see find_references.",
+      description: "Deletes an entry with its rich text, as a draft. Its files stay in the media library. Publish refuses a deletion that would break a link: see find_references.",
       inputSchema: z.object({ collection: z.string(), id: z.string(), revision: z.string().describe("The revision from get_entry.") }),
       ...write,
       annotations: { destructiveHint: true },
@@ -376,19 +376,19 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
     {
       title: "Upload a file",
       description:
-        `Adds a file to the content, as a draft: an image, a PDF, or a GPX, KML, GeoJSON, ZIP or CSV file. A media field takes the result's \`path\` as \`{ "path": … }\`. ${options.localFiles ? "Give the file's path on this machine in `file`, or its bytes as base64 in `content`." : "Send its bytes as base64 in `content`."}`,
+        `Adds a file to the media library, as a draft: an image, a PDF, or a GPX, KML, GeoJSON, ZIP or CSV file. When the library has the same file already, the result is that file, with \`existing\`. A media field takes the result's \`path\` as \`{ "path": … }\`. ${options.localFiles ? "Give the file's path on this machine in `file`, or its bytes as base64 in `content`." : "Send its bytes as base64 in `content`."}`,
       // Without local files, `file` is not offered at all, and `uploadBody` refuses it.
       inputSchema: options.localFiles ? uploadInput : (uploadInput.omit({ file: true }) as unknown as typeof uploadInput),
       ...write,
     },
-    runWrite(async (input: { name: string; directory?: string | undefined; content?: string | undefined; file?: string | undefined; accept?: MediaAccept | undefined }) => {
+    runWrite(async (input: { name: string; folder?: string | undefined; content?: string | undefined; file?: string | undefined; accept?: MediaAccept | undefined }) => {
       const { body, size, close } = await uploadBody(input, options);
       try {
         return await storeUpload(ctx, {
           body,
           size,
           name: input.name,
-          ...(input.directory !== undefined ? { directory: input.directory } : {}),
+          ...(input.folder !== undefined ? { folder: input.folder } : {}),
           accept: input.accept ?? "any",
         });
       } finally {

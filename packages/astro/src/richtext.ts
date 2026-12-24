@@ -88,8 +88,8 @@ function decoded(path: string): string {
   }
 }
 
-/** A path from the entry's folder: one that `_mica.images` must know. */
-const isRelative = (src: string) => src !== "" && !src.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(src);
+/** A file of the media library, or a path without `/` that leads to no file: not an image of the web or of `public/`. */
+const needsFile = (src: string) => src.startsWith("/media/") || (src !== "" && !src.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(src));
 
 let astroGetImage: Promise<GetImage | null> | undefined;
 
@@ -124,7 +124,7 @@ async function imageAttributes(
   for (const src of new Set(sources.map(decoded))) {
     const image = byPath.get(src);
     if (!image) {
-      if (isRelative(src)) warnOnce(src, `An image in rich text has no file: "${src}". Pass the entry's data to renderRichText, so that it finds the entry's images.`);
+      if (needsFile(src)) warnOnce(src, `An image in rich text has no file: "${src}". Pass the entry's data to renderRichText, so that it finds the entry's images.`);
       continue;
     }
     const original = { src: image.src, ...(image.width ? { width: image.width } : {}), ...(image.height ? { height: image.height } : {}) };

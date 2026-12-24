@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Breaking: an upload goes into the media library, into a folder that Mica makes for the entry or the month, and the library keeps a file once: the same bytes give the file that is there. A change of an ID or the deletion of an entry leaves the media where they are.",
+      "type": "minor",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

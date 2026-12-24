@@ -5,24 +5,24 @@
  */
 
 import { isWebAddress, markdocImages, markdocTargets, resolveMarkdocTarget } from "./rich-text.js";
-import { mapTextBlocks, readTextBlocks, textBlockMedia, withoutTextBlocks } from "./text-blocks.js";
+import { mapTextBlocks, readTextBlocks, withoutTextBlocks } from "./text-blocks.js";
 import type { FieldMap } from "./types.js";
 import { isRecord, mapFields, walkFields } from "./walk.js";
 
 /**
- * One link of a document, with the dotted path of its field. `path` is from the
- * content root. An `image` in rich text has a null `path` when it leaves the
- * content root; a `link` in rich text is one only when it names a content path. `inText`: a file of a block in rich
- * text, whose path is written from the document's folder.
+ * One link of a document, with the dotted path of its field. `path` is the
+ * content path of a file, without the `/` that the content stores. An `image` in
+ * rich text has a null `path` when it is not in the media library; a `link` in
+ * rich text is one only when it is.
  */
 export type DocumentLink =
   | { kind: "relation"; field: string; collection: string; id: string }
-  | { kind: "media"; field: string; path: string; inText?: true }
+  | { kind: "media"; field: string; path: string }
   | { kind: "image"; field: string; target: string; path: string | null }
   | { kind: "link"; field: string; target: string; path: string };
 
-/** Every link of a document whose rich text reads relative paths from `folder`, nested fields included. */
-export function documentLinks(fields: FieldMap, data: Record<string, unknown>, folder: string): DocumentLink[] {
+/** Every link of a document, nested fields included. */
+export function documentLinks(fields: FieldMap, data: Record<string, unknown>): DocumentLink[] {
   const found: DocumentLink[] = [];
   walkFields(fields, data, (field, value, at) => {
     const here = at.join(".");
@@ -33,16 +33,14 @@ export function documentLinks(fields: FieldMap, data: Record<string, unknown>, f
         // A media value is `{ path, alt }`. A file at a provider has no path, and is no link.
         const target = field.kind === "media" ? (isRecord(item) ? item["path"] : undefined) : item;
         if (typeof target !== "string" || target === "") return;
-        found.push(field.kind === "relation" ? { kind: "relation", field: name, collection: field.collection, id: target } : { kind: "media", field: name, path: target });
+        found.push(field.kind === "relation" ? { kind: "relation", field: name, collection: field.collection, id: target } : { kind: "media", field: name, path: target.replace(/^\//, "") });
       });
     } else if (field.kind === "richText" && typeof value === "string") {
       const { blocks } = readTextBlocks(field, value);
       // A file that only the source of a tag names is in use too.
-      found.push(...richTextLinks(withoutTextBlocks(value, blocks.filter((block) => !block.lossy)), folder, here));
+      found.push(...richTextLinks(withoutTextBlocks(value, blocks.filter((block) => !block.lossy)), here));
       for (const [index, block] of blocks.entries()) {
-        for (const link of documentLinks(block.fields, textBlockMedia(block, folder), folder)) {
-          found.push({ ...link, field: `${here}.${index}.${link.field}`, ...(link.kind === "media" ? { inText: true } : {}) } as DocumentLink);
-        }
+        for (const link of documentLinks(block.fields, block.values)) found.push({ ...link, field: `${here}.${index}.${link.field}` });
       }
     }
   });
@@ -53,13 +51,13 @@ export function documentLinks(fields: FieldMap, data: Record<string, unknown>, f
  * The images and links of one rich-text value. A web address is none. Every
  * target counts as a link, also one in code: a file that the text names is in use.
  */
-export function richTextLinks(text: string, folder: string, field: string): DocumentLink[] {
+export function richTextLinks(text: string, field: string): DocumentLink[] {
   const images = markdocImages(text).filter((target) => !isWebAddress(target));
-  const found: DocumentLink[] = images.map((target) => ({ kind: "image", field, target, path: resolveMarkdocTarget(target, folder) }));
+  const found: DocumentLink[] = images.map((target) => ({ kind: "image", field, target, path: resolveMarkdocTarget(target) }));
   const imageTargets = new Set(images);
   for (const target of markdocTargets(text)) {
     if (imageTargets.has(target)) continue;
-    const path = resolveMarkdocTarget(target, folder);
+    const path = resolveMarkdocTarget(target);
     if (path !== null) found.push({ kind: "link", field, target, path });
   }
   return found;

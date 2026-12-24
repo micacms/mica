@@ -9,7 +9,7 @@
   "email": null,
   "phone": null,
   "portrait": {
-    "path": "media/portrait.jpg",
+    "path": "/media/team/bento/portrait.jpg",
     "alt": "Bento, a brown dachshund with a teal collar, sitting in the studio"
   },
   "bio": {

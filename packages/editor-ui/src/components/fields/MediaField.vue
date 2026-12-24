@@ -49,7 +49,7 @@ const field = computed(() => props.field as MediaField);
 const { inputId, label, error, describedBy, hintId, errorId, locked, lang } = useField(props);
 
 const pickerOpen = ref(false);
-/** The form's own `media/` folder; undefined outside an entry or settings form. */
+/** The folder of the form in the media library; undefined outside an entry or settings form. */
 const mediaFolder = inject(MEDIA_FOLDER, undefined);
 
 function toValue(raw: unknown): Value {
@@ -126,17 +126,12 @@ async function onDrop(event: DragEvent): Promise<void> {
   dropNote.value = null;
   const files = Array.from(event.dataTransfer?.files ?? []);
   if (files.length === 0 || !canDrop.value) return;
-  if (mediaFolder?.value === null) {
-    dropNote.value = "Give it a title or a valid ID first. Its files then get their own folder, and you can upload here. For a block in a text, also create it first.";
-    return;
-  }
   const room = field.value.multiple ? roomFor(values.value.length, field.value.max) : 1;
   const toSend = files.slice(0, room);
   uploads.clear();
-  const folder = mediaFolder?.value;
   const uploaded = await uploads.run(toSend, {
     ...(Array.isArray(field.value.accept) ? { accept: field.value.accept.join(",") } : field.value.accept ? { accept: field.value.accept } : {}),
-    ...(folder ? { directory: folder.path, newEntry: folder.isNew } : {}),
+    ...(mediaFolder ? { folder: mediaFolder.value } : {}),
   });
   addUploaded(uploaded, files.length - toSend.length);
 }

@@ -101,9 +101,9 @@ before(() => {
   for (const name of Object.keys(site.collections)) {
     for (let index = 0; index < ENTRIES[name]!; index++) {
       const idValue = `${name}-${index}`;
-      write(`${name}/${idValue}/index.json`, JSON.stringify({ title: `${name} ${index}`, id: idValue, cover: { path: "media/cover.png" } }));
+      write(`${name}/${idValue}/index.json`, JSON.stringify({ title: `${name} ${index}`, id: idValue, cover: { path: `/media/${name}/${idValue}/cover.png` } }));
       write(`${name}/${idValue}/body.mdoc`, `Text of ${name} ${index}.\n`);
-      write(`${name}/${idValue}/media/cover.png`, png);
+      write(`media/${name}/${idValue}/cover.png`, png);
     }
   }
   for (let index = 0; index < SHARED_IMAGES; index++) write(`media/image-${index}.png`, png);
@@ -156,7 +156,7 @@ describe("read budgets at the 1.0 target", () => {
   it("the media list reads no file", async () => {
     const { ms } = await measure(async () => {
       const response = await request("/api/admin/media");
-      // The shared images and one cover in each entry's folder.
+      // The images of the library, and one cover for each entry.
       const entries = Object.values(ENTRIES).reduce((sum, count) => sum + count, 0);
       assert.equal(((await response.json()) as { items: unknown[] }).items.length, SHARED_IMAGES + entries);
     });
@@ -226,14 +226,13 @@ describe("write budgets at the 1.0 target", () => {
 
   it("shows an ID change and checks a media deletion within budget", async () => {
     const entry = await ctx.services.content.get("news", "news-11");
-    // The media of the entry is copied on disk, not read.
     await measure(() => ctx.services.content.save("news", { id: "news-11", data: { ...entry!.data, id: "news-11-moved" } }));
     assert.deepEqual(log.readBinary, []);
     const status = await measure(pending);
     assert.ok(status.ms < 5_000, `status: ${status.ms} ms`);
     await publishAll("Move news 11");
 
-    const uses = await measure(() => ctx.services.content.mediaUses(["news/news-12/media/cover.png", "media/image-5.png"]));
+    const uses = await measure(() => ctx.services.content.mediaUses(["/media/news/news-12/cover.png", "/media/image-5.png"]));
     assert.equal(log.readBinary.length, 0);
     assert.ok(uses.ms < 5_000, `media uses: ${uses.ms} ms`);
   });
@@ -261,7 +260,7 @@ describe("memory at the 1.0 target", () => {
     const photo = new Uint8Array(20 * 1024 * 1024);
     photo.set(pngBytes());
     const response = await measure(async () => {
-      const answer = await request("/api/admin/media?name=large.png", { method: "POST", body: photo });
+      const answer = await request("/api/admin/media?name=large.png&folder=media", { method: "POST", body: photo });
       assert.equal(answer.status, 201, await answer.clone().text());
     });
     assert.deepEqual(log.readBinary, []);

@@ -16,6 +16,7 @@ import {
   BLOCK_KEY,
   entryFiles,
   entryFolder,
+  MEDIA_DIR,
   rowFields,
   serializeEntry,
   toId,
@@ -314,7 +315,7 @@ function toDate(value: unknown, where: string, context: Context, withTime: boole
   return withTime ? parsed.toISOString() : parsed.toISOString().slice(0, 10);
 }
 
-/** Copies a media file into the entry's `media/` folder, and gives the stored path. */
+/** Copies a media file into the entry's folder in the media library, and gives the stored path. */
 function copyMedia(value: unknown, where: string, context: Context): string | null {
   if (typeof value !== "string" || value === "") return null;
   const raw = value.startsWith(IMAGE_MARKER) ? value.slice(IMAGE_MARKER.length) : value;
@@ -332,8 +333,9 @@ function copyMedia(value: unknown, where: string, context: Context): string | nu
   const taken = new Set(context.copies.map((copy) => path.posix.basename(copy.to)));
   let name = path.basename(from);
   for (let n = 2; taken.has(name); n++) name = `${path.parse(from).name}-${n}${path.extname(from)}`;
-  context.copies.push({ from, to: `${context.base}/media/${name}` });
-  return `media/${name}`;
+  const to = `${MEDIA_DIR}/${context.base}/${name}`;
+  context.copies.push({ from, to });
+  return `/${to}`;
 }
 
 /** Collection name → its entries, from Astro's data store. */

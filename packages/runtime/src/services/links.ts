@@ -31,7 +31,7 @@ export interface SiteDocument {
   referrer: Referrer;
   def: Collection | Singleton;
   data: Record<string, unknown>;
-  /** The folder of its files, from which its rich text reads a relative path. */
+  /** The folder of its files. */
   folder: string;
 }
 
@@ -74,8 +74,8 @@ export async function scanSite(
 }
 
 /**
- * Where each file is used: in a media field, or as an image or a link in rich
- * text. `unreadable` names the collections and settings that could not be
+ * Where each file is used, by its path as a media field holds it: in a media
+ * field, or as an image or a link in rich text. `unreadable` names the collections and settings that could not be
  * read, where a use cannot be ruled out.
  */
 export async function fileUses(
@@ -88,21 +88,16 @@ export async function fileUses(
   await scanSite(
     model,
     source,
-    ({ referrer, def, data, folder }) => {
+    ({ referrer, def, data }) => {
       const found = new Set<string>();
-      for (const link of documentLinks(def.fields, data, folder)) {
-        if (link.kind !== "relation" && link.path !== null && Object.hasOwn(uses, link.path)) found.add(link.path);
+      for (const link of documentLinks(def.fields, data)) {
+        if (link.kind !== "relation" && Object.hasOwn(uses, `/${link.path}`)) found.add(`/${link.path}`);
       }
       for (const path of found) uses[path]!.push(referrer);
     },
     { unreadable: (def) => unreadable.push(def.label) },
   );
   return { uses, unreadable };
-}
-
-/** The folder of a data file, from which its rich text reads a relative path. */
-export function folderOf(dataPath: string): string {
-  return dataPath.slice(0, dataPath.lastIndexOf("/"));
 }
 
 /**
@@ -117,7 +112,7 @@ export function linkNeeds(
   created: ReadonlySet<string>,
 ): string[] {
   const needed = new Set<string>();
-  for (const link of documentLinks(fields, data, folderOf(dataPath))) {
+  for (const link of documentLinks(fields, data)) {
     const path = link.kind === "relation" ? entryDataPath(link.collection, link.id) : link.path;
     if (path !== null && path !== dataPath && created.has(path)) needed.add(path);
   }
@@ -150,7 +145,7 @@ export async function brokenByRemoval(
         removedEntries.set(`${owner.collection}/${gone}`, { collection: owner.collection, id: gone, ...(renamedTo ? { renamedTo } : {}) });
       }
     }
-    // A file can be a target, also the media of a removed entry; a cleared rich-text file or an order file cannot.
+    // A media file can be a target; a cleared rich-text file or an order file cannot.
     if (!change.path.endsWith(".json") && !change.path.endsWith(".mdoc")) removedFiles.add(change.path);
   });
   if (removedEntries.size === 0 && removedFiles.size === 0) return [];
@@ -163,9 +158,9 @@ export async function brokenByRemoval(
   await scanSite(
     model,
     source,
-    ({ referrer, def, data, folder }) => {
+    ({ referrer, def, data }) => {
       const label = referrer.kind === "entry" ? labelEntry(def as Collection, referrer.id, referrer.title) : def.label;
-      for (const link of documentLinks(def.fields, data, folder)) {
+      for (const link of documentLinks(def.fields, data)) {
         if (link.kind === "relation") {
           const target = `${link.collection}/${link.id}`;
           if (removedEntries.has(target)) note(target, label);

@@ -56,7 +56,7 @@ describe("toEdits", () => {
     const about = { kind: "entry", collection: "pages", id: "about", label: "Page: About" } as const;
     const settings = { kind: "singleton", name: "settings", label: "Settings" } as const;
     const order = { kind: "order", collection: "pages", label: "Pages: order" } as const;
-    const media = { kind: "media", label: "Shared media" } as const;
+    const media = { kind: "media", label: "Media" } as const;
 
     const edits = toEdits([
       { path: "pages/about/index.json", kind: "update", owner: about },
@@ -86,7 +86,7 @@ describe("toEdits", () => {
       { path: "pages/new/body.mdoc", kind: "create", owner: page("new"), savedAt: "2026-10-13T09:00:00.000Z" },
       { path: "pages/old.json", kind: "delete", owner: page("old"), savedAt: null },
       { path: "pages/about/index.json", kind: "update", owner: page("about") },
-      { path: "pages/about/media/a.png", kind: "create", owner: page("about") },
+      { path: "pages/about/data/map.svg", kind: "create", owner: page("about") },
     ]);
 
     assert.deepEqual(
@@ -97,7 +97,27 @@ describe("toEdits", () => {
         ["entry:pages/about", "changed", null],
       ],
     );
-    assert.equal(toEdits([{ path: "media/a.png", kind: "create", owner: { kind: "media", label: "Shared media" } }])[0]!.label, "Shared media: a.png");
+    assert.equal(toEdits([{ path: "media/a.png", kind: "create", owner: { kind: "media", label: "Media" } }])[0]!.label, "Media: a.png");
+  });
+
+  it("takes a new photo into the only edit that uses it, and keeps one that two edits use apart", () => {
+    const page = (id: string) => ({ kind: "entry", collection: "pages", id, label: `Page: ${id}` }) as const;
+    const media = { kind: "media", label: "Media" } as const;
+    const edits = toEdits([
+      { path: "media/pages/a/both.jpg", kind: "create", owner: media, revision: "r1" },
+      { path: "media/pages/a/own.jpg", kind: "create", owner: media, revision: "r2" },
+      { path: "media/unused.jpg", kind: "create", owner: media, revision: "r3" },
+      { path: "pages/a/index.json", kind: "update", owner: page("a"), revision: "r4", needs: ["media/pages/a/own.jpg", "media/pages/a/both.jpg"] },
+      { path: "pages/b/index.json", kind: "create", owner: page("b"), revision: "r5", needs: ["media/pages/a/both.jpg"] },
+    ]);
+    assert.deepEqual(edits.map(({ label, state, needs }) => [label, state, needs]), [
+      ["Page: a", "changed", ["file:media/pages/a/both.jpg"]],
+      ["Page: b", "new", ["file:media/pages/a/both.jpg"]],
+      ["Media: both.jpg", "new", []],
+      ["Media: unused.jpg", "new", []],
+    ]);
+    // The comparison shows the document only, so the photo goes with the revision of the list.
+    assert.deepEqual(reviewedPaths([edits[0]!], () => ({ "pages/a/index.json": "r4" })), { "pages/a/index.json": "r4", "media/pages/a/own.jpg": "r2" });
   });
 
   it("a URL change is a change, not a new entry", () => {
@@ -176,14 +196,14 @@ describe("toEdits", () => {
       { path: "pages/a.json", kind: "update", owner: page("a"), needs: ["pages/b.json", "media/x.png"] },
       { path: "pages/b.json", kind: "create", owner: page("b"), needs: ["pages/c.json"] },
       { path: "pages/c.json", kind: "create", owner: page("c") },
-      { path: "media/x.png", kind: "create", owner: { kind: "media", label: "Shared media" } },
+      { path: "media/x.png", kind: "create", owner: { kind: "media", label: "Media" } },
       { path: "pages/d.json", kind: "update", owner: page("d") },
     ]);
-    assert.deepEqual(edits[0]!.needs, ["entry:pages/b", "file:media/x.png"]);
+    assert.deepEqual(edits[0]!.needs, ["entry:pages/b"]);
 
-    assert.deepEqual([...withNeeds(["entry:pages/a"], edits)].sort(), ["entry:pages/a", "entry:pages/b", "entry:pages/c", "file:media/x.png"]);
+    assert.deepEqual([...withNeeds(["entry:pages/a"], edits)].sort(), ["entry:pages/a", "entry:pages/b", "entry:pages/c"]);
     const all = edits.map((edit) => edit.key);
-    assert.deepEqual([...withoutDependents(all, "entry:pages/c", edits)].sort(), ["entry:pages/d", "file:media/x.png"]);
+    assert.deepEqual([...withoutDependents(all, "entry:pages/c", edits)].sort(), ["entry:pages/d"]);
     assert.deepEqual([...blockedEdits(edits, new Map([["entry:pages/c", true]]))].sort(), ["entry:pages/a", "entry:pages/b", "entry:pages/c"]);
   });
 });

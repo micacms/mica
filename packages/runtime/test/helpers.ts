@@ -164,7 +164,8 @@ export async function createHarness(
 }
 
 /** A real 1×1 PNG, so content sniffing and dimension reading see valid bytes. */
-export function pngBytes(): Uint8Array {
+/** An image of one pixel. Another `text` gives other bytes: the library keeps one file for the same bytes. */
+export function pngBytes(text = ""): Uint8Array {
   const chunk = (type: string, data: Buffer): Buffer => {
     const length = Buffer.alloc(4);
     length.writeUInt32BE(data.length);
@@ -184,6 +185,7 @@ export function pngBytes(): Uint8Array {
     Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       chunk("IHDR", ihdr),
+      ...(text ? [chunk("tEXt", Buffer.from(`Comment\0${text}`))] : []),
       chunk("IDAT", deflateSync(Buffer.from([0x00, 0x00, 0x00, 0x00]))),
       chunk("IEND", Buffer.alloc(0)),
     ]),

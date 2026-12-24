@@ -1,13 +1,11 @@
 /**
  * Blocks in rich text (docs/adr/0053-blocks-in-rich-text.md). In the file, a block is a Markdoc tag between the
  * paragraphs: its attributes are the values of the block's fields, and the text between its tags is the value of the
- * block's rich-text field. A media value has its path as in `index.json`: from the entry's folder, or with `/` from the
- * content root.
+ * block's rich-text field. A media value has its path as in `index.json`: `/media/…`.
  */
 
 import Markdoc, { type Node as MarkdocNode } from "@markdoc/markdoc";
 
-import { resolveMedia } from "./media-paths.js";
 import { projectFields } from "./serialize.js";
 import type { FieldMap, RichTextField } from "./types.js";
 import { isRecord } from "./walk.js";
@@ -119,10 +117,6 @@ export function mapTextBlocks(field: RichTextField, text: string, map: (block: T
     return values ? writeTextBlock(block.name, block.fields, values).replaceAll("\n", lineEnd) : block.source;
   });
 }
-
-/** The values of a block with each file's path from the content root, as the other media values have it. `folder`: of the document. */
-export const textBlockMedia = (block: TextBlock, folder: string): Record<string, unknown> =>
-  resolveMedia(block.fields, block.values, folder);
 
 function replaceBlocks(text: string, blocks: readonly TextBlock[], replace: (block: TextBlock) => string): string {
   let result = "";

@@ -120,8 +120,9 @@ What cannot move as it is, with the options to propose:
 - Footnotes (`[^1]`). Markdoc shows them as text. Options: a normal paragraph
   or a link. Remove the `[^1]` markers from the text too.
 - Images in a body (`![](./photo.jpg)`). The editor shows an image on a line
-  of its own, with its file in the entry's `media/` folder (`media/photo.jpg`)
-  or the shared one (`/media/photo.jpg`): move the file and change the path.
+  of its own, with its file in the media library, `content/media/`: move the
+  file to `content/media/<collection>/<id>/photo.jpg` and change the path to
+  `/media/<collection>/<id>/photo.jpg`.
   An image inside a line of text makes the field read-only. Other options: a
   `media()` field or a `repeater()` with images. The pages pass the entry's
   data to `renderRichText`, which finds the images and lets Astro optimize them.
@@ -180,7 +181,7 @@ lowerCamelCase.
 every entry after its own loader and schema. Each field of the Mica model takes
 the value with the same name. The command converts it to the stored form: a
 date to `"YYYY-MM-DD"` in UTC, a reference to an ID, an `image()` path to a
-copy in the entry's `media/` folder, and the Markdown body to the rich-text
+copy in `content/media/<collection>/<id>/`, and the Markdown body to the rich-text
 field `body`. It makes each ID from the entry id, and writes the files the
 way the editor does.
 

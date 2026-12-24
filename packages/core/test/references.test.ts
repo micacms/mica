@@ -48,23 +48,23 @@ describe("documentLinks", () => {
       title: "Hello",
       author: "anna",
       reviewers: ["bob", ""],
-      cover: { path: "news/hello/media/a.jpg", alt: null },
-      seo: { image: { path: "media/og.png" } },
-      sections: [{ contact: "carla", photos: [{ path: "news/hello/media/b.jpg" }] }, { contact: null, photos: [] }],
-    }, "news/hello");
+      cover: { path: "/media/news/hello/a.jpg", alt: null },
+      seo: { image: { path: "/media/og.png" } },
+      sections: [{ contact: "carla", photos: [{ path: "/media/news/hello/b.jpg" }] }, { contact: null, photos: [] }],
+    });
 
     assert.deepEqual(found, [
       { kind: "relation", field: "author", collection: "team", id: "anna" },
       { kind: "relation", field: "reviewers.0", collection: "team", id: "bob" },
-      { kind: "media", field: "cover", path: "news/hello/media/a.jpg" },
+      { kind: "media", field: "cover", path: "media/news/hello/a.jpg" },
       { kind: "media", field: "seo.image", path: "media/og.png" },
       { kind: "relation", field: "sections.0.contact", collection: "team", id: "carla" },
-      { kind: "media", field: "sections.0.photos.0", path: "news/hello/media/b.jpg" },
+      { kind: "media", field: "sections.0.photos.0", path: "media/news/hello/b.jpg" },
     ]);
   });
 
   it("finds nothing in an empty payload", () => {
-    assert.deepEqual(documentLinks(fields, {}, "news/hello"), []);
+    assert.deepEqual(documentLinks(fields, {}), []);
   });
 });
 
@@ -101,13 +101,13 @@ describe("ownerOfPath", () => {
     singletons: { site: { type: "singleton", name: "", label: "Website", fields: { title: text() } } },
   });
 
-  it("names the entry, singleton, order or shared media of a file", () => {
+  it("names the entry, singleton, order or media of a file", () => {
     const entry = { kind: "entry", collection: "projects", id: "haus-a", label: "haus-a" };
     assert.deepEqual(ownerOfPath(site, "projects/haus-a/index.json"), entry);
-    assert.deepEqual(ownerOfPath(site, "projects/haus-a/media/a.jpg"), entry);
+    assert.deepEqual(ownerOfPath(site, "projects/haus-a/data/map.svg"), entry);
     assert.deepEqual(ownerOfPath(site, "site/index.json"), { kind: "singleton", name: "site", label: "Website" });
     assert.deepEqual(ownerOfPath(site, "projects/_order.json"), { kind: "order", collection: "projects", label: "Projects: order" });
-    assert.deepEqual(ownerOfPath(site, "media/logo.png"), { kind: "media", label: "Shared media" });
+    assert.deepEqual(ownerOfPath(site, "media/projects/haus-a/a.jpg"), { kind: "media", label: "Media" });
     assert.equal(ownerOfPath(site, "projects/notes.txt").kind, "other");
     assert.equal(ownerOfPath(site, "constructor/x/index.json").kind, "other");
   });
@@ -141,28 +141,27 @@ describe("relinkReferences", () => {
 describe("paths in rich text", () => {
   it("finds the images and links of every rich-text value, nested ones included", () => {
     const model = { body: richText(), sections: repeater({ fields: { text: richText() } }) };
-    const data = { body: "![A](media/a.jpg) [Site](https://example.com)", sections: [{ text: "[Prices](/media/prices.pdf) ![Out](../../../x.jpg)" }] };
-    assert.deepEqual(documentLinks(model, data, "news/hello"), [
-      { kind: "image", field: "body", target: "media/a.jpg", path: "news/hello/media/a.jpg" },
-      { kind: "image", field: "sections.0.text", target: "../../../x.jpg", path: null },
+    const data = { body: "![A](/media/news/a.jpg) [Site](https://example.com) [About](/about)", sections: [{ text: "[Prices](/media/prices.pdf) ![Out](media/x.jpg)" }] };
+    assert.deepEqual(documentLinks(model, data), [
+      { kind: "image", field: "body", target: "/media/news/a.jpg", path: "media/news/a.jpg" },
+      { kind: "image", field: "sections.0.text", target: "media/x.jpg", path: null },
       { kind: "link", field: "sections.0.text", target: "/media/prices.pdf", path: "media/prices.pdf" },
     ]);
-    assert.deepEqual(markdocTargets(data.sections[0]!.text), ["/media/prices.pdf", "../../../x.jpg"]);
+    assert.deepEqual(markdocTargets(data.sections[0]!.text), ["/media/prices.pdf", "media/x.jpg"]);
   });
 
   it("finds the images, and not the links", () => {
     assert.deepEqual(markdocImages("![A \\] b](media/a.jpg)\n\n[Link](/media/b.pdf) ![](</media/c.png>)"), ["media/a.jpg", "/media/c.png"]);
   });
 
-  it("reads a path from the document's folder, or from the content root with a slash", () => {
-    assert.equal(resolveMarkdocTarget("media/a.jpg", "news/hello"), "news/hello/media/a.jpg");
-    assert.equal(resolveMarkdocTarget("/media/logo.png", "news/hello"), "media/logo.png");
-    assert.equal(resolveMarkdocTarget("./media/../media/a%20b.jpg", "news/hello"), "news/hello/media/a b.jpg");
+  it("reads a path of the media library, also with encoded characters", () => {
+    assert.equal(resolveMarkdocTarget("/media/logo.png"), "media/logo.png");
+    assert.equal(resolveMarkdocTarget("/media/news/a%20b.jpg?w=1#top"), "media/news/a b.jpg");
   });
 
-  it("is not a content path for an address, an anchor, or a path above the content root", () => {
-    for (const target of ["https://example.com/a.jpg", "mailto:hi@example.com", "#top", "../../../etc/passwd"]) {
-      assert.equal(resolveMarkdocTarget(target, "news/hello"), null, target);
+  it("is no file of the library for an address, an anchor, a page, or another path", () => {
+    for (const target of ["https://example.com/a.jpg", "mailto:hi@example.com", "#top", "/about", "media/a.jpg", "/news/hello/a.jpg", "/media/../etc/passwd"]) {
+      assert.equal(resolveMarkdocTarget(target), null, target);
     }
   });
 });
@@ -175,21 +174,18 @@ describe("images in rich text, by the shared rule", () => {
 
   it("treats a protocol-relative address as one on the web", () => {
     assert.equal(isWebAddress("//cdn.example.com/a.png"), true);
-    assert.equal(resolveMarkdocTarget("//cdn.example.com/a.png", "news/x"), null);
+    assert.equal(resolveMarkdocTarget("//cdn.example.com/a.png"), null);
   });
 
-  it("finds the images that exist, and reports a missing relative one but not a missing /path", async () => {
+  it("finds the images that exist, and reports a path without the library but not a missing /path", async () => {
     const site = defineSite({ collections: { news: collection({ label: "News", fields: { id: id(), body: richText() } }) } });
-    const source = memorySource({ "news/x/index.json": "{}", "news/x/media/a.jpg": "jpg", "media/logo.png": "png" });
-    const body = "![A](media/a.jpg) ![L](/media/logo.png) ![P](/photo.jpg) ![G](media/gone.jpg) ![U](../../../up.jpg) ![W](https://example.com/w.png)";
+    const source = memorySource({ "news/x/index.json": "{}", "media/news/x/a.jpg": "jpg", "media/logo.png": "png" });
+    const body = "![A](/media/news/x/a.jpg) ![L](/media/logo.png) ![P](/photo.jpg) ![G](media/a.jpg) ![W](https://example.com/w.png)";
     const check = createReferenceCheck(site, source);
-    const { found, issues } = await check.richTextImages(site.collections.news!.fields, { body }, "news/x");
-    assert.deepEqual(found, [{ target: "media/a.jpg", path: "news/x/media/a.jpg" }, { target: "/media/logo.png", path: "media/logo.png" }]);
-    assert.deepEqual(issues.map((issue) => issue.message), [
-      'The image "media/gone.jpg" does not exist.',
-      'The image "../../../up.jpg" is outside the content root.',
-    ]);
-    assert.equal((await check.issues(site.collections.news!.fields, { body }, "news/x")).length, 2);
+    const { found, issues } = await check.richTextImages(site.collections.news!.fields, { body });
+    assert.deepEqual(found, [{ target: "/media/news/x/a.jpg", path: "media/news/x/a.jpg" }, { target: "/media/logo.png", path: "media/logo.png" }]);
+    assert.deepEqual(issues.map((issue) => issue.message), ['The image "media/a.jpg" is not in the media library. Its path must start with "/media/".']);
+    assert.equal((await check.issues(site.collections.news!.fields, { body }, { images: true })).length, 1);
     assert.equal((await check.issues(site.collections.news!.fields, { body })).length, 0);
   });
 });

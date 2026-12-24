@@ -18,7 +18,7 @@
   },
   "heroImage": {
     "en": {
-      "path": "media/workshop.jpg",
+      "path": "/media/pages/services/workshop.jpg",
       "alt": "Three consultants review process notes together around a meeting table"
     },
     "de": null,

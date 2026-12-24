@@ -64,8 +64,8 @@ beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), "mica-check-"));
   write(MANIFEST_PATH, createManifest(site, "test"));
   write("team/anna/index.json", { name: "Anna", id: "anna" });
-  write("news/hello/index.json", { title: "Hello", id: "hello", author: "anna", cover: { path: "media/cover.jpg" } });
-  write("news/hello/media/cover.jpg", "jpeg");
+  write("news/hello/index.json", { title: "Hello", id: "hello", author: "anna", cover: { path: "/media/news/hello/cover.jpg" } });
+  write("media/news/hello/cover.jpg", "jpeg");
   write("news/hello/body.mdoc", "Hello, **world**.\n");
   write("settings/index.json", { siteName: "Example" });
 });
@@ -144,11 +144,11 @@ describe("mica check", () => {
   });
 
   it("reports invalid fields, missing media and dangling relations", async () => {
-    write("news/hello/index.json", { id: "hello", author: "nobody", cover: { path: "media/gone.jpg" } });
+    write("news/hello/index.json", { id: "hello", author: "nobody", cover: { path: "/media/gone.jpg" } });
     const errors = problems(await checkContent(root), "error");
     assert.ok(errors.some((line) => line.startsWith("news/hello/index.json: title")), errors.join("\n"));
     assert.ok(errors.some((line) => line.includes('there is no "nobody" in "team"')), errors.join("\n"));
-    assert.ok(errors.some((line) => line.includes('"news/hello/media/gone.jpg" does not exist')), errors.join("\n"));
+    assert.ok(errors.some((line) => line.includes('"/media/gone.jpg" does not exist')), errors.join("\n"));
   });
 
   it("reports a media value that is a plain path, with the shape that it needs", async () => {
@@ -174,19 +174,24 @@ describe("mica check", () => {
     assert.deepEqual(problems(await checkContent(root), "error"), ['tours/ridge/index.json: summit: there is no "eiger" in "places".']);
   });
 
-  it("reports an image in rich text whose file is missing, and accepts one from the shared folder or the web", async () => {
+  it("reports an image in rich text that is not in the media library, and accepts one from the web", async () => {
     write("media/logo.png", "png");
     write(
       "news/hello/body.mdoc",
-      "![Cover](media/cover.jpg)\n\n![Logo](/media/logo.png)\n\n![Web](//cdn.example.com/a.png)\n\n![Gone](media/gone.jpg)\n\n" +
-        "![Public](/photo.jpg)\n\n![Up](../../../up.jpg)\n\n`![Code](media/code.jpg)`\n",
+      "![Cover](/media/news/hello/cover.jpg)\n\n![Logo](/media/logo.png)\n\n![Web](//cdn.example.com/a.png)\n\n![Old](media/cover.jpg)\n\n" +
+        "![Gone](/media/gone.jpg)\n\n![Public](/photo.jpg)\n\n`![Code](media/code.jpg)`\n",
     );
     const report = await checkContent(root);
     assert.deepEqual(problems(report, "error"), [
-      'news/hello/body.mdoc: The image "media/gone.jpg" does not exist under the content root.',
-      'news/hello/body.mdoc: The image "../../../up.jpg" is outside the content root.',
+      'news/hello/body.mdoc: The image "media/cover.jpg" is not in the media library. Its path must start with "/media/".',
+      'news/hello/body.mdoc: The image "/media/gone.jpg" does not exist.',
     ]);
-    assert.ok(problems(report, "warning").some((line) => line.includes('"/photo.jpg" is not under the content root')));
+    assert.ok(problems(report, "warning").some((line) => line.includes('"/photo.jpg" is not in the media library')));
+  });
+
+  it("warns about a folder with too many files", async () => {
+    for (let n = 0; n <= 1000; n++) write(`media/2026/12/photo-${n}.jpg`, "jpeg");
+    assert.deepEqual(problems(await checkContent(root), "warning"), ["media/2026/12: 1001 files are in this folder. Use subfolders with at most 1000 files each."]);
   });
 
   it("checks the file and the alt text of a media field with alt", async () => {
@@ -202,13 +207,13 @@ describe("mica check", () => {
     rmSync(path.join(root, "team"), { recursive: true });
     rmSync(path.join(root, "settings"), { recursive: true });
     rmSync(path.join(root, "news/hello/body.mdoc"));
-    write("news/hello/index.json", { title: "Hello", id: "hello", cover: { path: "media/cover.jpg", alt: "A cover" } });
+    write("news/hello/index.json", { title: "Hello", id: "hello", cover: { path: "/media/news/hello/cover.jpg", alt: "A cover" } });
     assert.deepEqual((await checkContent(root)).problems, []);
 
-    write("news/hello/index.json", { title: "Hello", id: "hello", cover: { path: "media/gone.jpg", alt: null } });
+    write("news/hello/index.json", { title: "Hello", id: "hello", cover: { path: "/media/gone.jpg", alt: null } });
     const errors = problems(await checkContent(root), "error");
     assert.ok(errors.some((line) => line.includes("cover.alt: cover needs alt text.")), errors.join("\n"));
-    assert.ok(errors.some((line) => line.includes('"news/hello/media/gone.jpg" does not exist')), errors.join("\n"));
+    assert.ok(errors.some((line) => line.includes('"/media/gone.jpg" does not exist')), errors.join("\n"));
   });
 
   it("warns about an ID field that does not match the entry's name, and accepts an empty one", async () => {

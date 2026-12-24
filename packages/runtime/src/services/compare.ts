@@ -3,13 +3,11 @@
 import {
   type Collection,
   type ContentSource,
-  entryFolder,
   entryTitle,
   isValidId,
   readCollection,
   readCollectionEntry,
   readSingleton,
-  relativizeMedia,
   type Site,
 } from "@micacms/core/internal";
 
@@ -43,15 +41,9 @@ export async function compareSources(
     for (const id of [target.id, from]) {
       if (!isValidId(id)) throw badRequest(`"${id}" is not an ID.`);
     }
-    const old = await readCollectionEntry(published, def, target.collection, from);
-    const after = await readCollectionEntry(staged, def, target.collection, target.id);
-    if (from === target.id) return { before: old, after };
-
-    // A rename: compare the on-disk form, where colocated media paths do not
-    // name the entry's folder.
     return {
-      before: old && onDisk(def, target.collection, from, old),
-      after: after && onDisk(def, target.collection, target.id, after),
+      before: await readCollectionEntry(published, def, target.collection, from),
+      after: await readCollectionEntry(staged, def, target.collection, target.id),
     };
   }
 
@@ -64,14 +56,4 @@ export async function compareSources(
   };
 
   return { before: await ordering(published), after: await ordering(staged) };
-}
-
-/** Entry data with media paths as the files store them: relative to the entry's folder. */
-export function onDisk(
-  def: Collection,
-  collection: string,
-  id: string,
-  data: Record<string, unknown>,
-): Record<string, unknown> {
-  return relativizeMedia(def.fields, data, entryFolder(collection, id));
 }

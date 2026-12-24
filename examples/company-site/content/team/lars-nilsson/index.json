@@ -9,7 +9,7 @@
   "email": "lars.nilsson@harborlane.example",
   "phone": "+990 40 555 0146",
   "portrait": {
-    "path": "media/portrait.jpg",
+    "path": "/media/team/lars-nilsson/portrait.jpg",
     "alt": "Lars Nilsson, public sector consultant, wearing glasses and a grey overshirt"
   },
   "bio": {

@@ -3,7 +3,7 @@
   "id": "hello-world",
   "publishDate": "2026-10-14",
   "cover": {
-    "path": "media/cover.jpg",
+    "path": "/media/posts/hello-world/cover.jpg",
     "alt": "A desk by a window"
   },
   "tags": [

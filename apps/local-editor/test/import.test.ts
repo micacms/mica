@@ -151,12 +151,12 @@ describe("mica import", () => {
       updated: null,
       seo: { title: null },
       author: "anna",
-      cover: { path: "media/photo.jpg", alt: "A photo" },
-      thumbnail: { path: "media/photo-2.jpg" },
+      cover: { path: "/media/blog/2026-second-post/photo.jpg", alt: "A photo" },
+      thumbnail: { path: "/media/blog/2026-second-post/photo-2.jpg" },
       topics: ["astro", "web"],
     });
     assert.deepEqual(JSON.parse(readFileSync(path.join(root, "blog/first/index.json"), "utf8")).topics, ["news", "mica"]);
-    assert.ok(existsSync(path.join(root, "blog/2026-second-post/media/photo.jpg")));
+    assert.ok(existsSync(path.join(root, "media/blog/2026-second-post/photo.jpg")));
     assert.equal(readFileSync(path.join(root, "blog/2026-second-post/body.mdoc"), "utf8"), "# Second\n\nText.\n");
     assert.deepEqual(JSON.parse(readFileSync(path.join(root, "blog/_order.json"), "utf8")), ["first", "2026-second-post"]);
     assert.equal(JSON.parse(readFileSync(path.join(root, "settings/index.json"), "utf8")).siteName, "Example");

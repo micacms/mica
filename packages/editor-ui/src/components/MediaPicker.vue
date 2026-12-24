@@ -20,8 +20,8 @@ import { X } from "@lucide/vue";
 
 import { acceptedFileTypes, MEDIA_FILE_TYPES, mediaFileTypeOf, type MediaAccept } from "@micacms/core/internal";
 
-import { api, messageOf, type MediaItem } from "@/api";
-import { SHARED_MEDIA, type MediaFolder } from "@/lib/media-folder";
+import { api, messageOf, type MediaItem, type UploadedItem } from "@/api";
+import { folderLabel, isInFolder } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
 import PagerNav from "@/components/PagerNav.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
@@ -37,12 +37,8 @@ const props = withDefaults(
     multiple?: boolean;
     /** Paths already chosen by the field, shown as ticked. */
     selected?: string[];
-    /**
-     * The form's own `media/` folder: uploads go there, and the picker offers its
-     * files and the shared ones, never another entry's. Null while a new entry has
-     * no ID. Undefined outside a form.
-     */
-    folder?: MediaFolder | null;
+    /** The folder of the form in the library: uploads go there, and its files come first. */
+    folder?: string;
   }>(),
   { accept: "any", multiple: false, selected: () => [] },
 );
@@ -85,15 +81,26 @@ const acceptText = computed(() => {
 const items = computed(() => {
   const term = search.value.trim().toLowerCase();
 
-  return all.value.filter((item) => {
-    if (props.folder !== undefined && !item.path.startsWith(`${SHARED_MEDIA}/`) && !(props.folder && item.path.startsWith(`${props.folder.path}/`))) {
-      return false;
-    }
+  const found = all.value.filter((item) => {
     if (acceptedTypes.value && !acceptedTypes.value.some((type) => type === mediaFileTypeOf(item.mimeType))) return false;
     // Over the whole path, so `projects/bleicherweg` finds a file by the entry
     // it belongs to and not only by its own name.
     return !term || item.path.toLowerCase().includes(term);
   });
+  // The files of this form first: they are what the editor most often looks for.
+  return [...found.filter(isOwn), ...found.filter((item) => !isOwn(item))];
+});
+
+const isOwn = (item: MediaItem): boolean => props.folder !== undefined && isInFolder(item.path, props.folder);
+
+/** The files of the page in their groups. Without files of this form, the library needs no heading. */
+const groups = computed(() => {
+  const own = paged.value.items.filter(isOwn);
+  const others = paged.value.items.filter((item) => !isOwn(item));
+  return [
+    { title: "From this page", items: own },
+    { title: items.value.some(isOwn) ? "All other files" : null, items: others },
+  ].filter((group) => group.items.length > 0);
 });
 
 const emptyTitle = computed(() => (search.value ? `Nothing matches "${search.value}".` : "No files yet."));
@@ -163,7 +170,7 @@ async function upload(files: FileList | File[] | null): Promise<void> {
     uploads.clear();
     const uploaded = await uploads.run(props.multiple ? list : list.slice(0, 1), {
       ...(Array.isArray(props.accept) ? { accept: props.accept.join(",") } : props.accept ? { accept: props.accept } : {}),
-      ...(props.folder ? { directory: props.folder.path, newEntry: props.folder.isNew } : {}),
+      ...(props.folder ? { folder: props.folder } : {}),
     });
     await afterUpload(uploaded);
   } finally {
@@ -176,7 +183,7 @@ async function retry(): Promise<void> {
 }
 
 /** A single field takes the file at once; a list ticks the new files, in their order. */
-async function afterUpload(uploaded: MediaItem[]): Promise<void> {
+async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
   if (uploaded.length === 0) return;
   if (!props.multiple) {
     emit("choose", [uploaded[0]!]);
@@ -185,7 +192,8 @@ async function afterUpload(uploaded: MediaItem[]): Promise<void> {
   }
   await load();
   picked.value = [...picked.value, ...uploaded.map((item) => item.path).filter((path) => !picked.value.includes(path))];
-  if (uploads.failed.value.length === 0) toast.success(`Uploaded ${uploaded.length} file${uploaded.length === 1 ? "" : "s"}.`);
+  const added = uploaded.filter((item) => !item.existing).length;
+  if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
 }
 
 function onDrop(event: DragEvent): void {
@@ -201,13 +209,6 @@ function onKeydown(event: KeyboardEvent): void {
 
 const formatSize = (bytes: number): string =>
   bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
-/** The directory a file sits in, which is how an editor recognises it. */
-const folderOf = (path: string): string => {
-  const parts = path.split("/");
-  parts.pop();
-  return parts.join("/") || "/";
-};
 </script>
 
 <template>
@@ -250,11 +251,7 @@ const folderOf = (path: string): string => {
           @dragleave.prevent="dragging = false"
           @drop.prevent="onDrop"
         >
-          <p v-if="folder === null" class="mb-4 rounded-md border border-line bg-subtle px-4 py-3 text-sm text-muted">
-            Give it a title or a valid ID first. Its files then get their own folder, and you can upload here. For a block in a text, also create it first.
-          </p>
           <label
-            v-else
             class="focus-within-ring mb-4 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong bg-canvas/50 px-4 py-6 text-center transition hover:border-ink/40"
           >
             <input
@@ -269,10 +266,7 @@ const folderOf = (path: string): string => {
             <span class="text-sm font-medium">
               {{ uploading ? "Uploading…" : "Drop files here, or choose from your device" }}
             </span>
-            <span class="text-xs text-muted">
-              {{ acceptText }}
-              {{ folder ? "· stored with this content" : "· shared by all content" }}
-            </span>
+            <span class="text-xs text-muted">{{ acceptText }}</span>
           </label>
           <UploadList :states="uploads.states.value" :busy="uploads.busy.value" class="-mt-2 mb-4" @retry="retry" @dismiss="uploads.clear()" />
 
@@ -282,50 +276,55 @@ const folderOf = (path: string): string => {
 
           <StatusNotice v-else-if="items.length === 0" kind="empty" :title="emptyTitle" />
 
-          <ul v-else class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-            <li v-for="item in paged.items" :key="item.path">
-              <button
-                type="button"
-                :aria-pressed="picked.includes(item.path) || selected.includes(item.path)"
-                :class="[
-                  'group block w-full overflow-hidden rounded-lg border text-left transition',
-                  picked.includes(item.path)
-                    ? 'border-accent ring-2 ring-accent/25'
-                    : selected.includes(item.path)
-                      ? 'border-accent/50'
-                      : 'border-line hover:border-accent/40',
-                ]"
-                @click="toggle(item)"
-              >
-                <span class="media-backdrop block aspect-4/3">
-                  <img
-                    v-if="isImage(item)"
-                    :src="api.media.url(item.path)"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    class="h-full w-full object-cover"
-                  />
-                  <span
-                    v-else
-                    class="flex h-full w-full items-center justify-center text-xs font-medium uppercase text-muted"
+          <template v-else>
+            <section v-for="group in groups" :key="group.title ?? ''" class="mb-5 last:mb-0">
+              <h3 v-if="group.title" class="mb-2 text-sm font-semibold">{{ group.title }}</h3>
+              <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+                <li v-for="item in group.items" :key="item.path">
+                  <button
+                    type="button"
+                    :aria-pressed="picked.includes(item.path) || selected.includes(item.path)"
+                    :class="[
+                      'group block w-full overflow-hidden rounded-lg border text-left transition',
+                      picked.includes(item.path)
+                        ? 'border-accent ring-2 ring-accent/25'
+                        : selected.includes(item.path)
+                          ? 'border-accent/50'
+                          : 'border-line hover:border-accent/40',
+                    ]"
+                    @click="toggle(item)"
                   >
-                    {{ item.filename.split(".").at(-1) }}
-                  </span>
-                </span>
+                    <span class="media-backdrop block aspect-4/3">
+                      <img
+                        v-if="isImage(item)"
+                        :src="api.media.url(item.path)"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover"
+                      />
+                      <span
+                        v-else
+                        class="flex h-full w-full items-center justify-center text-xs font-medium uppercase text-muted"
+                      >
+                        {{ item.filename.split(".").at(-1) }}
+                      </span>
+                    </span>
 
-                <span class="block px-2 py-1.5">
-                  <span class="block truncate text-xs font-medium">{{ item.filename }}</span>
-                  <span class="block truncate text-[11px] text-muted" :title="item.path">
-                    {{ folderOf(item.path) }}
-                  </span>
-                  <span class="block text-[11px] text-muted">
-                    {{ item.width ? `${item.width}×${item.height} · ` : "" }}{{ formatSize(item.size) }}
-                  </span>
-                </span>
-              </button>
-            </li>
-          </ul>
+                    <span class="block px-2 py-1.5">
+                      <span class="block truncate text-xs font-medium">{{ item.filename }}</span>
+                      <span v-if="!isOwn(item) && folderLabel(item.path)" class="block truncate text-[11px] text-muted" :title="item.path">
+                        {{ folderLabel(item.path) }}
+                      </span>
+                      <span class="block text-[11px] text-muted">
+                        {{ item.width ? `${item.width}×${item.height} · ` : "" }}{{ formatSize(item.size) }}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+          </template>
           <PagerNav v-if="!loading && !loadError && items.length > 0" :paged="paged" :total="items.length" class="mt-3 px-0" @go="page = $event" />
         </div>
 

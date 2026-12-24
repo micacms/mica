@@ -30,8 +30,8 @@ import {
   unknownFieldParts,
   resolveIdField,
   MANIFEST_PATH,
-  isValidId,
   MEDIA_DIR,
+  isValidId,
   readCollection,
   readCollectionEntry,
   readSingleton,
@@ -262,21 +262,26 @@ export function micaCollections<S extends Site>(
     return { inContent, inProject };
   };
 
+  /** The collections whose last check found a problem, such as a missing file. */
+  const incomplete = new Set<string>();
+
   /** Warns about broken relations and missing files, or fails the build with `strict`. */
   /** The images of a document's rich text whose files exist, for `image()`. */
   const imagesOf = async (check: ReferenceCheck, fields: FieldMap, data: Record<string, unknown>, dataFile: string) =>
-    richTextImageSources((await check.richTextImages(fields, data, posix.dirname(dataFile))).found, dataFile);
+    richTextImageSources((await check.richTextImages(fields, data)).found, dataFile);
 
   const checkReferences = async (
     context: LoaderContext,
+    name: string,
     check: ReferenceCheck,
-    documents: Array<{ label: string; fields: FieldMap; data: Record<string, unknown>; folder: string }>,
+    documents: Array<{ label: string; fields: FieldMap; data: Record<string, unknown> }>,
   ): Promise<void> => {
     const problems: string[] = [];
-    for (const { label, fields, data, folder } of documents) {
-      for (const issue of await check.issues(fields, data, folder)) problems.push(`${label}: ${issue.path}: ${issue.message}`);
+    for (const { label, fields, data } of documents) {
+      for (const issue of await check.issues(fields, data, { images: true })) problems.push(`${label}: ${issue.path}: ${issue.message}`);
     }
     if (problems.length === 0) return;
+    incomplete.add(name);
     if (options.strict) throw new Error(`Broken references:\n  ${problems.join("\n  ")}`);
     for (const problem of problems) context.logger.warn(problem);
   };
@@ -326,8 +331,10 @@ export function micaCollections<S extends Site>(
 
     // A collection or a singleton lives in `<root>/<name>/`. Nothing outside
     // it can concern this loader — which is what keeps one collection's save
-    // from re-reading every other one.
+    // from re-reading every other one. Only a file that the last read missed
+    // can: a pull can write an entry before its image.
     const prefix = join(base, name);
+    const library = join(base, MEDIA_DIR) + sep;
     const mine = (path: string): boolean => path.startsWith(prefix + sep);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -339,8 +346,11 @@ export function micaCollections<S extends Site>(
     const onChange = (path: string): void => {
       // The manifest is this package's own output; reloading content because
       // the model was written is a loop waiting to happen.
-      if (path.endsWith(MANIFEST_PATH) || !mine(path)) return;
-      changed.add(relative(prefix, path));
+      if (path.endsWith(MANIFEST_PATH)) return;
+      if (mine(path)) changed.add(relative(prefix, path));
+      // The empty path reads the whole collection.
+      else if (path.startsWith(library) && incomplete.delete(name)) changed.add("");
+      else return;
 
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
@@ -377,7 +387,6 @@ export function micaCollections<S extends Site>(
       label: `${name}/${entry.id}`,
       fields: def.fields,
       data: entry.data,
-      folder: entryFolder(name, entry.id),
     });
 
     const parse = async (context: LoaderContext, check: ReferenceCheck, entry: ContentEntry, position: number) => {
@@ -431,7 +440,7 @@ export function micaCollections<S extends Site>(
         positions: new Map(sorted.map((entry, position) => [entry.id, position])),
         parsed,
       };
-      await checkReferences(context, check, sorted.map(documentOf));
+      await checkReferences(context, name, check, sorted.map(documentOf));
       context.logger.info(`Loaded ${entries.length} ${entries.length === 1 ? "entry" : "entries"} of "${def.label}"`);
     };
 
@@ -439,8 +448,7 @@ export function micaCollections<S extends Site>(
      * After a change in dev. A save changes the data and the rich text of one
      * entry: only that entry is read and parsed again, and the others whose
      * place in the order moved get their new position. Anything else reads the
-     * whole collection: a new, deleted or renamed entry, the order file, or a
-     * media file, which another entry can show too.
+     * whole collection: a new, deleted or renamed entry, or the order file.
      */
     const reload = async (context: LoaderContext, paths: string[]): Promise<void> => {
       const ids = new Set<string>();
@@ -448,7 +456,7 @@ export function micaCollections<S extends Site>(
         // A save's temporary file: its rename to the real name is a change of its own.
         if (TEMPORARY_FILE.test(path)) continue;
         const [id, ...inside] = path.split(sep);
-        if (!id || inside.length === 0 || !isValidId(id) || inside[0] === MEDIA_DIR) return readAll(context);
+        if (!id || inside.length === 0 || !isValidId(id)) return readAll(context);
         ids.add(id);
       }
       if (ids.size === 0) return;
@@ -496,7 +504,7 @@ export function micaCollections<S extends Site>(
         state.positions.set(id, position);
       }
 
-      await checkReferences(context, check, [...read.values()].map(documentOf));
+      await checkReferences(context, name, check, [...read.values()].map(documentOf));
       context.logger.info(`Read ${read.size} of ${sorted.length} entries of "${def.label}" again`);
     };
 
@@ -539,7 +547,7 @@ export function micaCollections<S extends Site>(
             }
 
             const file = entryFile(context, name);
-            await checkReferences(context, check, [{ label: name, fields: def.fields, data, folder: entryFolder(name) }]);
+            await checkReferences(context, name, check, [{ label: name, fields: def.fields, data }]);
             const images = await imagesOf(check, def.fields, data, file.inContent);
             const parsed = await draftTolerant(context, name, () =>
               context.parseData({

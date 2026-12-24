@@ -10,7 +10,7 @@ export const VALUE_FORMATS: Record<FieldKind, string> = {
   text: "One line of text.",
   textarea: "Text. It can contain line breaks, but no formatting.",
   richText:
-    'Markdoc: Markdown, and `{% tag %}` tags that the website declares. Never HTML. A field with `blocks` permits these blocks of the model, each as a tag on lines of its own between the paragraphs: `{% quote text="It works." images=[{path: "media/a.jpg", alt: "A"}] /%}`. The value of the block\'s `richText` field goes between the tags: `{% callout tone="info" %}`, the text, `{% /callout %}`. A path is from the entry\'s folder, or with `/` from the content root. A localized field of the block has one plain value.',
+    'Markdoc: Markdown, and `{% tag %}` tags that the website declares. Never HTML. A field with `blocks` permits these blocks of the model, each as a tag on lines of its own between the paragraphs: `{% quote text="It works." images=[{path: "/media/a.jpg", alt: "A"}] /%}`. The value of the block\'s `richText` field goes between the tags: `{% callout tone="info" %}`, the text, `{% /callout %}`. A localized field of the block has one plain value.',
   number: "A number. `integer` means a whole number.",
   boolean: "true or false. Never null.",
   date: "A date as YYYY-MM-DD. With `includeTime`, an ISO 8601 timestamp with an offset.",
@@ -25,7 +25,7 @@ export const VALUE_FORMATS: Record<FieldKind, string> = {
   relation:
     "The ID of an entry in `collection`, or the id of an item when `collection` names a reference set (`find_reference_items`). With `multiple`, a list.",
   media:
-    "An object `{ path }`, with the path of a file relative to the content root, from `list_media` or `upload_media`. With `alt`, `{ path, alt }`. With `multiple`, a list of these objects.",
+    "An object `{ path }`, with the path of a file in the media library, such as `/media/projects/haus-a/front.jpg`, from `list_media` or `upload_media`. With `alt`, `{ path, alt }`. With `multiple`, a list of these objects.",
   color: "A hex colour such as #1a2b3c.",
   location:
     'A GeoJSON Feature with a Point: `{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [8.5417, 47.3769] }, "properties": {} }`. The longitude is first, then the latitude. A field with a map can also store `zoom` in `properties`, from 0 to 22. Keep the other `properties`.',

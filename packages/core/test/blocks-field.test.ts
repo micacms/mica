@@ -195,8 +195,8 @@ describe("the places that read every value", () => {
     for (const path of ["parts.0.heading.de", "parts.0.layout", "parts.1.text", "footer.parts.0.page"]) assert.ok(paths.includes(path), path);
     assert.equal(paths.includes("parts.1.heading"), false);
 
-    const links = documentLinks(fields, home(), "pages/home").map((link) => (link.kind === "relation" ? link.id : link.path));
-    assert.deepEqual(links, ["/media/house.jpg", "about"]);
+    const links = documentLinks(fields, home()).map((link) => (link.kind === "relation" ? link.id : link.path));
+    assert.deepEqual(links, ["media/house.jpg", "about"]);
     const relinked = relinkReferences(fields, home(), "pages", "about", "about-us") as { footer: { parts: object[] } };
     assert.deepEqual(relinked.footer.parts[0], { _key: "k2m8x4", _block: "teaser", page: "about-us" });
   });

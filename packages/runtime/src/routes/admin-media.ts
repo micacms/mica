@@ -17,10 +17,10 @@ import { storeUpload } from "../services/upload.js";
 
 const deleteSchema = z.object({ paths: z.array(z.string().min(1)).min(1).max(500) });
 
-/** Content paths, or a 400 for one that leaves the content root. */
+/** The paths as a media field holds them, or a 400 for one that leaves the content root. */
 function cleanPaths(paths: string[]): string[] {
   try {
-    return [...new Set(paths.map((path) => contentPath(path)))];
+    return [...new Set(paths.map((path) => `/${contentPath(path)}`))];
   } catch (error) {
     if (error instanceof ContentPathError) throw badRequest(error.message);
     throw error;
@@ -73,17 +73,15 @@ export function adminMediaRoutes(): Hono<Env> {
 
     const accept = acceptFromQuery(c.req.query("accept"));
     if (accept === null) throw badRequest("The upload names a file type that Mica does not know.");
-    // An entry's own `media/` directory or the shared one; the media service refuses anything else.
-    const directory = c.req.query("directory");
+    const folder = c.req.query("folder");
 
     const length = Number(c.req.header("content-length"));
     const file = await storeUpload(ctx, {
       body,
       name: c.req.query("name") ?? "upload",
       ...(Number.isFinite(length) ? { size: length } : {}),
-      ...(directory !== undefined ? { directory } : {}),
+      ...(folder !== undefined ? { folder } : {}),
       accept,
-      newEntry: c.req.query("newEntry") === "true",
     });
 
     return c.json({ items: [file] }, 201);

@@ -105,8 +105,7 @@ describe("saving an entry", () => {
         title: "Haus A",
         year: 2024,
         description: "Body text.",
-        // Root-relative, as `get` and an upload return it.
-        cover: { path: "projects/haus-a/media/photo.jpg" },
+        cover: { path: "/media/projects/haus-a/photo.jpg" },
       },
     });
 
@@ -114,60 +113,22 @@ describe("saving an entry", () => {
     assert.equal(entry?.data.title, "Haus A");
     assert.equal(entry?.data.year, 2024);
     assert.equal(entry?.data.description, "Body text.");
-    assert.deepEqual(entry?.data.cover, { path: "projects/haus-a/media/photo.jpg" });
+    assert.deepEqual(entry?.data.cover, { path: "/media/projects/haus-a/photo.jpg" });
   });
 
-  it("stores a colocated media path relative to the entry", async () => {
-    await store.save("projects", {
-      data: { title: "Haus A", year: 2024, cover: { path: "projects/haus-a/media/photo.jpg" } },
-    });
+  it("stores a media path as it is, also over repeated saves", async () => {
+    const cover = { path: "/media/projects/haus-a/photo.jpg" };
+    await store.save("projects", { data: { title: "Haus A", year: 2024, cover } });
+    const first = await read("projects/haus-a/index.json");
+    assert.deepEqual(JSON.parse(first).cover, cover);
 
-    const onDisk = JSON.parse(await read("projects/haus-a/index.json"));
-    assert.deepEqual(onDisk.cover, { path: "media/photo.jpg" });
+    const current = await store.get("projects", "haus-a");
+    await store.save("projects", { data: { ...current!.data }, id: "haus-a" });
+    assert.equal(await read("projects/haus-a/index.json"), first);
   });
 
-  it("does not accumulate the entry directory over repeated saves", async () => {
-    await store.save("projects", {
-      data: { title: "Haus A", year: 2024, cover: { path: "projects/haus-a/media/photo.jpg" } },
-    });
-
-    // Saving what `get` returned must not bury the media path one directory deeper each time.
-    for (let round = 0; round < 3; round += 1) {
-      const current = await store.get("projects", "haus-a");
-      await store.save("projects", { data: { ...current!.data }, id: "haus-a" });
-    }
-
-    const entry = await store.get("projects", "haus-a");
-    assert.deepEqual(entry?.data.cover, { path: "projects/haus-a/media/photo.jpg" });
-  });
-
-  it("stores a media value with alt text relative to the entry, and reads it back", async () => {
-    const withAlt = defineSite({
-      collections: {
-        projects: collection({
-          label: "Projects",
-          fields: { title: text(), id: id({ from: "title" }), cover: media({ alt: "required" }) },
-        }),
-      },
-    });
-    const altStore = createContentStore(withAlt, contentFiles({ root }));
-    const cover = { path: "projects/haus-a/media/photo.jpg", alt: "The house from the street" };
-    await altStore.save("projects", { data: { title: "Haus A", cover } });
-
-    assert.deepEqual(JSON.parse(await read("projects/haus-a/index.json")).cover, {
-      path: "media/photo.jpg",
-      alt: "The house from the street",
-    });
-    assert.deepEqual((await altStore.get("projects", "haus-a"))?.data.cover, cover);
-  });
-
-  it("keeps a media path from outside the entry pointing where it did", async () => {
-    await store.save("projects", {
-      data: { title: "Haus A", year: 2024, cover: { path: "media/shared-logo.svg" } },
-    });
-
-    const entry = await store.get("projects", "haus-a");
-    assert.deepEqual(entry?.data.cover, { path: "media/shared-logo.svg" });
+  it("refuses a path that is not in the media library", async () => {
+    await assert.rejects(() => store.save("projects", { data: { title: "Haus A", cover: { path: "media/photo.jpg" } } }), ValidationError);
   });
 
   it("refuses a payload the model rejects, and names the fields", async () => {
@@ -206,15 +167,11 @@ describe("saving an entry", () => {
 });
 
 describe("renaming an entry", () => {
-  it("moves the directory, and its media with it", async () => {
+  it("moves the folder with the data of the website in it, and leaves the media where they are", async () => {
     await store.save("projects", { data: { title: "Haus A", description: "Body." } });
 
-    // Stands in for an upload.
-    await contentFiles({ root }).apply({
-      changes: [
-        { type: "write", path: "projects/haus-a/media/photo.jpg", contents: "bytes" },
-      ],
-    });
+    // Such as a map that a script of the website draws.
+    await contentFiles({ root }).apply({ changes: [{ type: "write", path: "projects/haus-a/data/map.svg", contents: "map" }] });
 
     const revision = await store.revisionOf("projects", "haus-a");
     const saved = await store.save("projects", {
@@ -223,7 +180,7 @@ describe("renaming an entry", () => {
         title: "Haus B",
         id: "haus-b",
         description: "Body.",
-        cover: { path: "projects/haus-a/media/photo.jpg" },
+        cover: { path: "/media/projects/haus-a/photo.jpg" },
       },
       expectedRevision: revision,
     });
@@ -231,9 +188,8 @@ describe("renaming an entry", () => {
     assert.equal(saved.id, "haus-b");
     assert.equal(saved.renamed, true);
     assert.deepEqual(await files("projects"), ["haus-b"]);
-    assert.equal(await read("projects/haus-b/media/photo.jpg"), "bytes");
-    // The reference follows the file instead of naming the deleted directory.
-    assert.deepEqual(JSON.parse(await read("projects/haus-b/index.json")).cover, { path: "media/photo.jpg" });
+    assert.equal(await read("projects/haus-b/data/map.svg"), "map");
+    assert.deepEqual(JSON.parse(await read("projects/haus-b/index.json")).cover, { path: "/media/projects/haus-a/photo.jpg" });
     assert.equal(await read("projects/haus-b/description.mdoc"), "Body.\n");
   });
 });
@@ -283,22 +239,12 @@ describe("concurrency", () => {
     assert.equal(await readFile(join(root, "projects/haus-a", body!), "utf8"), "New body from the website\n");
   });
 
-  it("accepts a save after an upload into the entry's media folder, also with an ID change", async () => {
+  it("accepts a save after the website changed its own data beside the entry", async () => {
     await store.save("projects", { data: { title: "Haus A" } });
     const opened = await store.revisionOf("projects", "haus-a");
-
-    // The editor uploads into the open entry's folder, then saves the form.
-    await contentFiles({ root }).apply({
-      changes: [{ type: "write", path: "projects/haus-a/media/photo.jpg", contents: "bytes" }],
-    });
+    await contentFiles({ root }).apply({ changes: [{ type: "write", path: "projects/haus-a/data/weather.json", contents: "{}" }] });
     assert.equal(await store.revisionOf("projects", "haus-a"), opened);
-
-    await store.save("projects", {
-      id: "haus-a",
-      data: { title: "Haus A", id: "haus-b", cover: { path: "projects/haus-a/media/photo.jpg" } },
-      expectedRevision: opened,
-    });
-    assert.equal(await read("projects/haus-b/media/photo.jpg"), "bytes");
+    await store.save("projects", { id: "haus-a", data: { title: "Haus A", id: "haus-a", year: 2024 }, expectedRevision: opened });
   });
 
   it("refuses a create that would overwrite an entry added in the meantime", async () => {

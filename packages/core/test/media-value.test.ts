@@ -12,7 +12,6 @@ import {
   media,
   memorySource,
   readCollection,
-  relativizeMedia,
   serializeEntry,
   id,
   text,
@@ -51,39 +50,41 @@ const external = {
 
 describe("a media value", () => {
   it("accepts a path with alt text, and refuses a required one without it", () => {
-    assert.equal(validateFields(fields, { cover: { path: "media/a.jpg", alt: "A house" } }).ok, true);
+    assert.equal(validateFields(fields, { cover: { path: "/media/a.jpg", alt: "A house" } }).ok, true);
 
-    const missing = validateFields(fields, { cover: { path: "media/a.jpg", alt: "  " } });
+    const missing = validateFields(fields, { cover: { path: "/media/a.jpg", alt: "  " } });
     assert.equal(missing.ok, false);
     assert.deepEqual(!missing.ok && missing.issues, [{ path: "cover.alt", message: "cover needs alt text." }]);
   });
 
   it("lets a draft leave the alt text empty", () => {
-    const draft = validateFields(fields, { cover: { path: "media/a.jpg" } }, { enforceRequired: false });
-    assert.deepEqual(draft.ok && draft.data["cover"], { path: "media/a.jpg", alt: null });
+    const draft = validateFields(fields, { cover: { path: "/media/a.jpg" } }, { enforceRequired: false });
+    assert.deepEqual(draft.ok && draft.data["cover"], { path: "/media/a.jpg", alt: null });
   });
 
   it("is an object also in a field that asks for no alt text", () => {
-    const result = validateFields(fields, { file: { path: "media/a.pdf" } });
-    assert.deepEqual(result.ok && result.data["file"], { path: "media/a.pdf", alt: null });
+    const result = validateFields(fields, { file: { path: "/media/a.pdf" } });
+    assert.deepEqual(result.ok && result.data["file"], { path: "/media/a.pdf", alt: null });
   });
 
   it("refuses a plain path, with the shape in the message", () => {
-    const result = validateFields(fields, { file: "media/a.pdf", gallery: ["media/a.jpg"] }, { enforceRequired: false });
+    const result = validateFields(fields, { file: "/media/a.pdf", gallery: ["/media/a.jpg"] }, { enforceRequired: false });
     assert.deepEqual(!result.ok && result.issues, [
       { path: "gallery.0", message: 'gallery must be a file: { "path": "…" }.' },
       { path: "file", message: 'file must be a file: { "path": "…" }.' },
     ]);
   });
 
-  it("refuses a path that leaves the content root", () => {
-    const result = validateFields(fields, { file: { path: "../secret.pdf" } }, { enforceRequired: false });
-    assert.deepEqual(!result.ok && result.issues, [{ path: "file.path", message: "file must be a file inside the content root." }]);
+  it("refuses a path that is not in the media library", () => {
+    for (const path of ["media/a.pdf", "/projects/haus/media/a.pdf", "/media/../secret.pdf", "/media//a.pdf", "/media/", "../secret.pdf"]) {
+      const result = validateFields(fields, { file: { path } }, { enforceRequired: false });
+      assert.deepEqual(!result.ok && result.issues, [{ path: "file.path", message: 'file must be a file in the media library, such as "/media/house.jpg".' }], path);
+    }
   });
 
   it("keeps the properties, and drops a key that is not part of the value", () => {
-    const result = validateFields(fields, { file: { path: "media/a.pdf", properties: { pages: 4 }, other: 1 } }, { enforceRequired: false });
-    assert.deepEqual(result.ok && result.data["file"], { path: "media/a.pdf", alt: null, properties: { pages: 4 } });
+    const result = validateFields(fields, { file: { path: "/media/a.pdf", properties: { pages: 4 }, other: 1 } }, { enforceRequired: false });
+    assert.deepEqual(result.ok && result.data["file"], { path: "/media/a.pdf", alt: null, properties: { pages: 4 } });
   });
 
   it("refuses a file at a provider that Mica does not know, and names what it lacks", () => {
@@ -102,14 +103,14 @@ describe("a media value", () => {
 
   it("writes the keys in a fixed order, and the alt text only where it is asked for or present", () => {
     const { data } = serializeEntry(fields, {
-      cover: { alt: "A house", path: "media/a.jpg" },
-      gallery: [{ properties: { credit: "Ada" }, alt: null, path: "media/b.jpg" }],
-      file: { alt: null, properties: {}, path: "media/plan.pdf" },
+      cover: { alt: "A house", path: "/media/a.jpg" },
+      gallery: [{ properties: { credit: "Ada" }, alt: null, path: "/media/b.jpg" }],
+      file: { alt: null, properties: {}, path: "/media/plan.pdf" },
     });
     const stored = JSON.parse(data) as Record<string, unknown>;
-    assert.equal(JSON.stringify(stored["cover"]), '{"path":"media/a.jpg","alt":"A house"}');
-    assert.equal(JSON.stringify(stored["gallery"]), '[{"path":"media/b.jpg","alt":null,"properties":{"credit":"Ada"}}]');
-    assert.equal(JSON.stringify(stored["file"]), '{"path":"media/plan.pdf"}');
+    assert.equal(JSON.stringify(stored["cover"]), '{"path":"/media/a.jpg","alt":"A house"}');
+    assert.equal(JSON.stringify(stored["gallery"]), '[{"path":"/media/b.jpg","alt":null,"properties":{"credit":"Ada"}}]');
+    assert.equal(JSON.stringify(stored["file"]), '{"path":"/media/plan.pdf"}');
   });
 
   it("writes a file at a provider in a fixed order", () => {
@@ -120,33 +121,18 @@ describe("a media value", () => {
     );
   });
 
-  it("resolves only the path against the entry, and turns it back on save", async () => {
+  it("comes from a read as the file has it", async () => {
     const site = defineSite({ collections: { projects: collection({ label: "Projects", fields }) } });
-    const source = memorySource({
-      "projects/haus/index.json": JSON.stringify({
-        title: "Haus",
-        id: "haus",
-        cover: { path: "media/a.jpg", alt: "A house" },
-        gallery: [{ path: "/shared/b.jpg", alt: null }, external],
-        file: { path: "media/plan.pdf" },
-      }),
-    });
-
-    const [entry] = await readCollection(source, site.collections["projects"]!, "projects");
-    assert.deepEqual(entry!.data["cover"], { path: "projects/haus/media/a.jpg", alt: "A house" });
-    assert.deepEqual(entry!.data["gallery"], [{ path: "shared/b.jpg", alt: null }, external]);
-    assert.deepEqual(entry!.data["file"], { path: "projects/haus/media/plan.pdf" });
-
-    const back = relativizeMedia(fields, entry!.data, "projects/haus");
-    assert.deepEqual(back["cover"], { path: "media/a.jpg", alt: "A house" });
-    assert.deepEqual(back["gallery"], [{ path: "/shared/b.jpg", alt: null }, external]);
+    const stored = { title: "Haus", id: "haus", cover: { path: "/media/projects/haus/a.jpg", alt: "A house" }, gallery: [external], file: null };
+    const [entry] = await readCollection(memorySource({ "projects/haus/index.json": JSON.stringify(stored) }), site.collections["projects"]!, "projects");
+    assert.deepEqual(entry!.data, stored);
   });
 
   it("counts a file in the content repository as a link, and a file at a provider as none", () => {
-    const links = documentLinks(fields, { cover: external, gallery: [{ path: "shared/b.jpg", alt: null }], file: { path: "x/plan.pdf" } }, "x");
+    const links = documentLinks(fields, { cover: external, gallery: [{ path: "/media/b.jpg", alt: null }], file: { path: "/media/x/plan.pdf" } });
     assert.deepEqual(links, [
-      { kind: "media", field: "gallery.0", path: "shared/b.jpg" },
-      { kind: "media", field: "file", path: "x/plan.pdf" },
+      { kind: "media", field: "gallery.0", path: "media/b.jpg" },
+      { kind: "media", field: "file", path: "media/x/plan.pdf" },
     ]);
   });
 });
@@ -157,11 +143,11 @@ describe("an image that the site framework resolves", () => {
   const images = { cover: media({ accept: "image", alt: "required" }), logo: media({ accept: "image" }), file: media() };
 
   it("gives { src, alt } for an image, with \"\" for no alt text; other media stay stored values", () => {
-    const result = validateFields(images, { cover: { path: "./media/a.jpg", alt: "A house" }, logo: { path: "./logo.png" }, file: { path: "media/a.pdf" } }, { image });
+    const result = validateFields(images, { cover: { path: "./media/a.jpg", alt: "A house" }, logo: { path: "./logo.png" }, file: { path: "/media/a.pdf" } }, { image });
     assert.ok(result.ok);
     assert.deepEqual(result.data["cover"], { src: { resolved: "./media/a.jpg" }, alt: "A house" });
     assert.deepEqual(result.data["logo"], { src: { resolved: "./logo.png" }, alt: "" });
-    assert.deepEqual(result.data["file"], { path: "media/a.pdf", alt: null });
+    assert.deepEqual(result.data["file"], { path: "/media/a.pdf", alt: null });
   });
 
   it("still refuses a required image without alt text", () => {

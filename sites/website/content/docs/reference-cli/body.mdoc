@@ -51,7 +51,7 @@ Adds Mica to the Astro project in the current directory. It writes a starter mod
 npx mica check [content dir]
 ```
 
-Checks every entry against the model: fields that do not validate, missing media, relations to entries that do not exist, and files that Mica does not read. For a relation to a [reference set](/docs/reference-data/), it checks each id against the index in `.mica/references/`, and it names a set that has no index. It prints each problem. It exits with 0 when there is no error, 1 when there is one, and 78 when it cannot read the model.
+Checks every entry against the model: fields that do not validate, missing media, relations to entries that do not exist, files that Mica does not read, and media folders with more than 1,000 files. For a relation to a [reference set](/docs/reference-data/), it checks each id against the index in `.mica/references/`, and it names a set that has no index. It prints each problem. It exits with 0 when there is no error, 1 when there is one, and 78 when it cannot read the model.
 
 | Option | Effect |
 | --- | --- |

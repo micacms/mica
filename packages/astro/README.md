@@ -72,21 +72,20 @@ hands a loader exactly what they require:
   loader watches its own directory and coalesces the burst of writes that saving
   one entry produces (`debounceMs`, 100 ms by default). A save reads and parses
   only the entries that it changed; the others that move in the order get their
-  new `_mica.position`. A new, deleted or renamed entry, a media file, which
-  another entry can show, or a change to the order, reads the whole collection
-  again.
+  new `_mica.position`. A new, deleted or renamed entry, or a
+  change to the order, reads the whole collection again.
 
 Image fields reach Astro as Astro images: a `media({ accept: "image" })` field
 is `{ src, alt }`, where `src` is `ImageMetadata`, optimised like Astro's own
 `image()` — `<Image {...entry.data.cover} />` needs no helper. Other media,
-such as PDF, GPX or ZIP files, are `{ path, alt }` with a path from the content
-root. To read one at build time, `mediaFile(site, path)` gives the file on disk:
+such as PDF, GPX or ZIP files, are `{ path, alt }` with the path in the
+media library, such as `/media/tours/ridge/track.gpx`. To read one at build time, `mediaFile(site, path)` gives the file on disk:
 
 ```ts
 import { readFile } from "node:fs/promises";
 import { mediaFile } from "@micacms/astro";
 
-const track = await readFile(mediaFile(site, tour.data.track), "utf8");
+const track = await readFile(mediaFile(site, tour.data.track.path), "utf8");
 ```
 
 ## Components
@@ -183,7 +182,8 @@ there. But a check such as `{html && …}` is then always true.
 
 `setup/` holds the guides that https://mica.build/setup.md sends a coding
 agent to: a new or empty Astro project, and a project with content
-collections. They ship with the package, so they match the installed version.
+collections. `setup/media-library.md` moves the files of a site that has them
+beside its entries into the media library. The guides ship with the package, so they match the installed version.
 
 ## Install
 

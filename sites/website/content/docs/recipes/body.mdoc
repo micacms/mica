@@ -117,7 +117,7 @@ The value is GeoJSON, which has the longitude first. A map library that reads Ge
 
 ## Read a file at build time
 
-An image reaches Astro as an image. Another file, such as a GPX track, reaches Astro as `{ path, alt }`, with a path from the content root. `mediaFile` gives the file on disk:
+An image reaches Astro as an image. Another file, such as a GPX track, reaches Astro as `{ path, alt }`, with its path in the media library. `mediaFile` gives the file on disk:
 
 ```ts
 import { readFile } from "node:fs/promises";

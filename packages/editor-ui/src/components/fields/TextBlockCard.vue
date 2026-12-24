@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * A block in a rich text: the card and the form of a `blocks()` field, as a node of the editor's document. The node
- * keeps the values as the tag has them; the form gets each path from the content root. Tiptap gives it no events of
- * the card (`stopEvent`), so the card moves with its arrows, not by a drag.
+ * keeps the values as the tag has them. Tiptap gives it no events of the card (`stopEvent`), so the card moves with its
+ * arrows, not by a drag.
  */
 
-import { computed, inject, nextTick, provide, ref, toRaw } from "vue";
+import { computed, inject, nextTick, ref, toRaw } from "vue";
 import { nodeViewProps, NodeViewWrapper } from "@tiptap/vue-3";
 
-import { BLOCK_KEY, relativizeMedia, resolveMedia } from "@micacms/core/internal";
+import { BLOCK_KEY } from "@micacms/core/internal";
 
 import BlockTile from "./BlockTile.vue";
 import FieldList from "./FieldList.vue";
@@ -17,7 +17,6 @@ import { provideFieldTranslations, provideTextLanguage } from "@/composables/use
 import { announce } from "@/lib/announce";
 import { blockCard } from "@/lib/blocks";
 import { REVEAL_FIELD } from "@/lib/focus";
-import { MEDIA_FOLDER } from "@/lib/media-folder";
 import { copyTextBlock, moveTextBlock, removeTextBlock, TEXT_BLOCKS, textBlockPlace } from "@/lib/text-blocks";
 
 const props = defineProps(nodeViewProps);
@@ -28,14 +27,8 @@ const block = computed(() => text.field.value.definitions?.[name.value]);
 const place = computed(() => textBlockPlace(text.document.value ?? props.editor.state.doc, props.getPos() ?? 0));
 const path = computed(() => `${text.path.value}.${place.value.index}`);
 
-/** Without a folder, for a new entry, each path starts at the content root. */
-const folder = computed(() => text.folder.value ?? "");
-/** What the form gave last, for the values in the node: the rows of a list are known by their objects, which a copy loses. */
-let given: { stored: unknown; folder: string; values: Record<string, unknown> } | null = null;
-const values = computed(() => {
-  const stored = toRaw(props.node.attrs["values"] as Record<string, unknown>);
-  return given?.stored === stored && given.folder === folder.value ? given.values : resolveMedia(block.value?.fields ?? {}, stored, folder.value);
-});
+/** The rows of a list are known by their objects, so the form gets the node's own values. */
+const values = computed(() => toRaw(props.node.attrs["values"] as Record<string, unknown>));
 const card = computed(() => blockCard(text.field.value, { ...values.value, [BLOCK_KEY]: name.value }, text.titleOf));
 /** The name of the card for its buttons: blocks without a title have the same one, so they get their number. */
 const label = computed(() => (card.value.title === block.value?.label ? `${card.value.title} ${place.value.index + 1}` : card.value.title));
@@ -45,10 +38,8 @@ const hasIssue = computed(() => text.issues.value.some((issue) => issue.path.sta
 const locked = computed(() => text.locked.value);
 
 function update(next: Record<string, unknown>): void {
-  const stored = relativizeMedia(block.value!.fields, next, folder.value);
-  given = { stored, folder: folder.value, values: next };
   // The tag is written again.
-  props.updateAttributes({ values: stored, source: null });
+  props.updateAttributes({ values: next, source: null });
 }
 
 async function move(direction: -1 | 1): Promise<void> {
@@ -89,9 +80,6 @@ function remove(): void {
 // The text itself has the languages, not a field in it.
 provideFieldTranslations(computed(() => null));
 provideTextLanguage(text.lang);
-// The path in a tag is from the entry's folder, whose name can change until the entry is created.
-const mediaFolder = inject(MEDIA_FOLDER, undefined);
-if (mediaFolder) provide(MEDIA_FOLDER, computed(() => (mediaFolder.value?.isNew ? null : mediaFolder.value)));
 </script>
 
 <template>

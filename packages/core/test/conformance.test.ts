@@ -17,7 +17,6 @@ import {
   readCollection,
   readManifest,
   readSingleton,
-  relativizeMedia,
   serializeEntry,
   type FieldMap,
 } from "../src/internal.js";
@@ -37,7 +36,7 @@ function filesUnder(dir: string): string[] {
 /** Writes an entry back and compares it with the files in its folder. */
 function assertRoundTrip(content: string, fields: FieldMap, folder: string, data: Record<string, unknown>): void {
   const stored = JSON.parse(readFileSync(join(content, folder, INDEX_FILE), "utf8")) as Record<string, unknown>;
-  const written = serializeEntry(fields, relativizeMedia(fields, data, folder), stored);
+  const written = serializeEntry(fields, data, stored);
   assert.equal(written.data, readFileSync(join(content, folder, INDEX_FILE), "utf8"), `${folder}/${INDEX_FILE}`);
 
   const onDisk = readdirSync(join(content, folder)).filter((name) => name.endsWith(".mdoc"));

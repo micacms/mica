@@ -281,7 +281,7 @@ describe("tables and images", () => {
     "a table": "| Option | Default |\n| --- | --- |\n| `root` | **./content** |\n| [Link](/docs/) | a \\| b |\n",
     "a table with an empty cell": "| A | B |\n| --- | --- |\n| 1 |  |\n",
     "an image on its own line": "Before.\n\n![A house by the sea](media/house.jpg)\n\nAfter.\n",
-    "an image from the shared folder": "![Logo](/media/logo.png)\n",
+    "an image from a subfolder": "![Logo](/media/site/logo.png)\n",
   };
 
   for (const [name, source] of Object.entries(samples)) {

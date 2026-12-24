@@ -9,7 +9,7 @@
   "email": "mateo.fernandez@harborlane.example",
   "phone": "+990 40 555 0144",
   "portrait": {
-    "path": "media/portrait.jpg",
+    "path": "/media/team/mateo-fernandez/portrait.jpg",
     "alt": "Mateo Fernández, operations consultant, in a blue shirt"
   },
   "bio": {

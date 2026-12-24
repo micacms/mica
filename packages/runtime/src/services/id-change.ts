@@ -1,7 +1,7 @@
 /**
  * What a save does when an entry's ID changes: its files move to the new
  * folder, the order keeps its place, and on request the relations in other
- * documents follow the new ID. A new entry's uploads move in the same way.
+ * documents follow the new ID. Its media stay where they are in the library.
  */
 
 import {
@@ -17,7 +17,6 @@ import {
   ORDER_FILE,
   readCollectionEntry,
   readSingleton,
-  relativizeMedia,
   relinkReferences,
   serializeEntry,
   type Singleton,
@@ -49,7 +48,7 @@ export async function linkingDocuments(
     site,
     files,
     ({ referrer, def, data, folder }) => {
-      const points = documentLinks(def.fields, data, folder).some(
+      const points = documentLinks(def.fields, data).some(
         (link) => link.kind === "relation" && link.collection === collection && link.id === id,
       );
       if (!points) return;
@@ -73,7 +72,7 @@ export async function linkingDocuments(
  * The files of each linking document, with its relations to `from` now
  * pointing at `to`, and the revision that each file had before the read: a
  * save in between makes the write refuse, not overwrite it. The data file
- * changes, and a rich text with such a relation in a block; media stay. A
+ * changes, and a rich text with such a relation in a block. A
  * read-only document is left alone. `documents`: how many of them change.
  */
 export async function relinkedFiles(
@@ -98,7 +97,7 @@ export async function relinkedFiles(
     if (!next) continue;
     count += 1;
     const stored = await storedData(files, found.folder);
-    const serialize = (data: Record<string, unknown>) => serializeEntry(found.fields, relativizeMedia(found.fields, data, found.folder), stored);
+    const serialize = (data: Record<string, unknown>) => serializeEntry(found.fields, data, stored);
     const old = serialize(current);
     const { data: contents, documents } = serialize(next);
     const changed = Object.entries(documents).filter(([name, text]) => text !== old.documents[name]);
@@ -153,8 +152,8 @@ export async function renameInOrder(files: ContentFiles, name: string, from: str
 }
 
 /**
- * Copies the files of a renamed entry that the save does not write: its media,
- * and files that the model does not declare. `data` is the `index.json` that the
+ * Copies the files of a renamed entry that the save does not write: the ones
+ * that the model does not declare, such as data that the website generates. `data` is the `index.json` that the
  * save writes. The caller deletes the old folder.
  */
 export async function moveFiles(
@@ -179,38 +178,4 @@ export async function moveFiles(
     }
   };
   await walk("");
-}
-
-/**
- * Files that a new entry uses from `<collection>/<other ID>/media/`:
- * uploads made before the ID was final. Each gets a free name in the
- * entry's own `media/` folder. From a folder where no entry lives they move;
- * from another entry's folder (a colleague saved that ID first) they are
- * copied, because that entry may use them too.
- */
-export async function stagedUploads(
-  files: ContentFiles,
-  def: Collection,
-  collection: string,
-  data: Record<string, unknown>,
-  base: string,
-): Promise<Array<{ from: string; to: string; keep: boolean }>> {
-  const moves: Array<{ from: string; to: string; keep: boolean }> = [];
-  const taken = new Set((await files.list(`${base}/media`)).map((item) => item.name));
-  for (const link of documentLinks(def.fields, data, base)) {
-    // A path in rich text stays as it is written, as the path of an image there does.
-    if (link.kind !== "media" || link.inText) continue;
-    const match = /^([^/]+)\/([^/]+)\/media\/([^/]+)$/.exec(link.path);
-    if (!match || match[1] !== collection || `${collection}/${match[2]}` === base) continue;
-    if (moves.some((move) => move.from === link.path)) continue;
-    const keep = (await files.read(entryDataPath(collection, match[2]!))) !== null;
-    if ((await files.stat(link.path)) === null) continue;
-    const extension = match[3]!.includes(".") ? match[3]!.slice(match[3]!.lastIndexOf(".")) : "";
-    const stem = match[3]!.slice(0, match[3]!.length - extension.length);
-    let name = match[3]!;
-    for (let n = 2; taken.has(name); n += 1) name = `${stem}-${n}${extension}`;
-    taken.add(name);
-    moves.push({ from: link.path, to: `${base}/media/${name}`, keep });
-  }
-  return moves;
 }

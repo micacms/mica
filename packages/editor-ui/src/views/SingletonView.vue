@@ -8,7 +8,7 @@
 
 import { computed, onMounted, provide, ref } from "vue";
 
-import { withEmptyValues } from "@micacms/core/internal";
+import { uploadFolder, withEmptyValues } from "@micacms/core/internal";
 
 import { api, type SingletonDetail } from "@/api";
 import AdviceSummary from "@/components/AdviceSummary.vue";
@@ -40,10 +40,9 @@ import { useToast } from "@/stores/toast";
 const props = defineProps<{ name: string; embedded?: boolean; focus?: string }>();
 const formElement = ref<HTMLFormElement | null>(null);
 
-// Settings keep their media in their own folder, as an entry does.
 provide(
   MEDIA_FOLDER,
-  computed(() => ({ path: `${props.name}/media`, isNew: false })),
+  computed(() => uploadFolder(props.name)),
 );
 
 const schema = useSchema();

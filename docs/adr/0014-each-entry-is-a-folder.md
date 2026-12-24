@@ -1,6 +1,6 @@
 # 14. Each entry is a folder, and its ID is the folder name
 
-**Status:** Accepted
+**Status:** Accepted. The place of the media is replaced by [54](0054-one-media-library.md).
 
 ## Context
 

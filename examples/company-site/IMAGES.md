@@ -7,8 +7,8 @@ not show real staff, offices or client projects.
 The files are compressed JPEG images, at most 1280 pixels wide, and the
 portraits are 768 × 1024 pixels. This keeps the repository small. Astro makes the
 responsive website images during the build. Each image has alt text in its
-content entry. The studio, service desk and workspace images are stored in
-`content/media/`. The other files are stored with their entries.
+content entry. The files are in the media library,
+`content/media/`, in folders with the names of the entries.
 
 ## Prompts
 
@@ -25,7 +25,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `pages/contact/media/entrance.jpg`
+### `media/pages/contact/entrance.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -35,7 +35,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `pages/services/media/workshop.jpg`
+### `media/pages/services/workshop.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -55,7 +55,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `projects/erp-selection-for-a-regional-retailer/media/retail.jpg`
+### `media/projects/erp-selection-for-a-regional-retailer/retail.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -65,7 +65,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `projects/erp-selection-for-a-regional-retailer/media/vendor-review.jpg`
+### `media/projects/erp-selection-for-a-regional-retailer/vendor-review.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -75,7 +75,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `projects/order-to-cash-review/media/dispatch.jpg`
+### `media/projects/order-to-cash-review/dispatch.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -95,7 +95,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `projects/warehouse-reporting-dashboards/media/warehouse.jpg`
+### `media/projects/warehouse-reporting-dashboards/warehouse.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -105,7 +105,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `projects/succession-plan-for-a-family-manufacturer/media/manufacturer.jpg`
+### `media/projects/succession-plan-for-a-family-manufacturer/manufacturer.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -115,7 +115,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `projects/pricing-review-for-a-logistics-group/media/port.jpg`
+### `media/projects/pricing-review-for-a-logistics-group/port.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -125,7 +125,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `news/our-2026-sme-operations-benchmark/media/research.jpg`
+### `media/news/our-2026-sme-operations-benchmark/research.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -135,7 +135,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `news/we-are-hiring-a-junior-consultant/media/mentoring.jpg`
+### `media/news/we-are-hiring-a-junior-consultant/mentoring.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -145,7 +145,7 @@ Style: cohesive restrained editorial photography, realistic textures, soft natur
 Constraints: fictional setting, no text overlays, no legible text, no logos, no watermark, no collage.
 ```
 
-### `team/amara-okafor/media/portrait.jpg`
+### `media/team/amara-okafor/portrait.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -155,7 +155,7 @@ Style: consistent professional editorial portrait photography, natural skin text
 Constraints: wholly fictional person, not a celebrity or real person's likeness, single person, no text, no logos, no watermark, no collage.
 ```
 
-### `team/mateo-fernandez/media/portrait.jpg`
+### `media/team/mateo-fernandez/portrait.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -165,7 +165,7 @@ Style: consistent professional editorial portrait photography, natural skin text
 Constraints: wholly fictional person, not a celebrity or real person's likeness, single person, no text, no logos, no watermark, no collage.
 ```
 
-### `team/priya-raman/media/portrait.jpg`
+### `media/team/priya-raman/portrait.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -175,7 +175,7 @@ Style: consistent professional editorial portrait photography, natural skin text
 Constraints: wholly fictional person, not a celebrity or real person's likeness, single person, no text, no logos, no watermark, no collage.
 ```
 
-### `team/lars-nilsson/media/portrait.jpg`
+### `media/team/lars-nilsson/portrait.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -186,7 +186,7 @@ Constraints: wholly fictional person, not a celebrity or real person's likeness,
 ```
 
 
-### `team/sofia-martins/media/portrait.jpg`
+### `media/team/sofia-martins/portrait.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -197,7 +197,7 @@ Style: match the reference with professional editorial portrait photography, nat
 Constraints: wholly fictional new person, not the person in the reference, single person, no text, no logos, no watermark, no collage.
 ```
 
-### `team/bento/media/portrait.jpg`
+### `media/team/bento/portrait.jpg`
 
 ```text
 Use case: photorealistic-natural
@@ -209,7 +209,7 @@ Constraints: single dachshund, no people, no costume, no human pose, no text, no
 ```
 
 
-### `pages/contact/media/city-map.jpg`
+### `media/pages/contact/city-map.jpg`
 
 ```text
 Use case: infographic-diagram

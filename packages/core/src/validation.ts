@@ -10,22 +10,12 @@
 import { z } from "zod";
 
 import type { AnyField, BlocksField, FieldMap, RichTextField } from "./types.js";
+import { isMediaPath } from "./layout.js";
 import { textPattern } from "./pattern.js";
 import { isValidId } from "./to-id.js";
 import { needsRowKey, ROW_KEY } from "./row-key.js";
-import { contentPath } from "./source.js";
-import { readTextBlocks, textBlockMedia } from "./text-blocks.js";
+import { readTextBlocks } from "./text-blocks.js";
 import { BLOCK_KEY, isRecord } from "./walk.js";
-
-/** Whether a path from the content root stays inside it. */
-function insideContentRoot(path: string): boolean {
-  try {
-    contentPath(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export interface SchemaOptions {
   /**
@@ -207,7 +197,7 @@ export function blockItem(field: Pick<BlocksField, "definitions">, name: string,
 function checkTextBlocks(field: RichTextField, text: string, name: string, options: SchemaOptions, context: z.RefinementCtx): void {
   const { blocks, problems } = readTextBlocks(field, text);
   for (const [index, block] of blocks.entries()) {
-    const result = fieldsSchema(block.fields, { enforceRequired: options.enforceRequired ?? true }).safeParse(textBlockMedia(block, ""));
+    const result = fieldsSchema(block.fields, { enforceRequired: options.enforceRequired ?? true }).safeParse(block.values);
     for (const issue of result.error?.issues ?? []) context.addIssue({ code: "custom", path: [index, ...issue.path], message: issue.message });
   }
   if (options.enforceRequired === false) return;
@@ -318,8 +308,8 @@ function innerSchema(
         z
           .string({ error: `${name} must be a file path.` })
           .min(1, { error: `${name} must be a file path.` })
-          // A `..` from a hand edit would point the website's build at a file outside the content root.
-          .refine(insideContentRoot, { error: `${name} must be a file inside the content root.` });
+          // Also refuses a `..` from a hand edit, which would point the website's build at a file outside the content root.
+          .refine(isMediaPath, { error: `${name} must be a file in the media library, such as "/media/house.jpg".` });
       const one = mediaValue(field.alt, name, options, path, image !== undefined);
       if (!field.multiple) return one;
       let list = z.array(one, { error: `${name} must be a list of files.` });

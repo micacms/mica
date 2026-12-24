@@ -105,17 +105,17 @@ describe("images in rich text", () => {
 
   it("finds an image whose path has a space or a letter outside ASCII", async () => {
     const data = entry([
-      { path: "media/team photo.jpg", src: { src: "/_astro/a.jpg" } },
-      { path: "media/zürich.jpg", src: { src: "/_astro/b.jpg" } },
+      { path: "/media/team photo.jpg", src: { src: "/_astro/a.jpg" } },
+      { path: "/media/zürich.jpg", src: { src: "/_astro/b.jpg" } },
     ]);
-    const html = await renderRichText("![A](<media/team photo.jpg>)\n\n![B](media/zürich.jpg)", data);
+    const html = await renderRichText("![A](</media/team photo.jpg>)\n\n![B](/media/zürich.jpg)", data);
     assert.match(html, /src="\/_astro\/a\.jpg"/);
     assert.match(html, /src="\/_astro\/b\.jpg"/);
   });
 
   it("writes the original's address, width and height without optimizing, and leaves other images as they are", async () => {
-    const data = entry([{ path: "media/plan.png", src: { src: "/_astro/plan.hash.png", width: 800, height: 600 } }]);
-    const html = await renderRichText("![A plan](media/plan.png)\n\n![Web](https://example.com/a.png)", data, { optimize: false });
+    const data = entry([{ path: "/media/plan.png", src: { src: "/_astro/plan.hash.png", width: 800, height: 600 } }]);
+    const html = await renderRichText("![A plan](/media/plan.png)\n\n![Web](https://example.com/a.png)", data, { optimize: false });
     assert.equal(
       html,
       '<article><p><img src="/_astro/plan.hash.png" alt="A plan" width="800" height="600" loading="lazy" decoding="async"></p><p><img src="https://example.com/a.png" alt="Web"></p></article>',
@@ -128,8 +128,8 @@ describe("images in rich text", () => {
       asked.push(options);
       return { src: "/_astro/plan.1200.webp", srcSet: { attribute: "/_astro/plan.480.webp 480w, /_astro/plan.1200.webp 1200w" }, attributes: { width: 1200, height: 900 } };
     };
-    const data = entry([{ path: "media/plan.png", src: { src: "/_astro/plan.png", width: 1300, height: 975 } }]);
-    const html = await renderRichText("![A plan](media/plan.png)\n\n![Again](media/plan.png)", data, { getImage });
+    const data = entry([{ path: "/media/plan.png", src: { src: "/_astro/plan.png", width: 1300, height: 975 } }]);
+    const html = await renderRichText("![A plan](/media/plan.png)\n\n![Again](/media/plan.png)", data, { getImage });
 
     assert.equal(asked.length, 1, "one call for an image that the text shows twice");
     assert.deepEqual((asked[0] as { widths: number[] }).widths, [480, 800, 1200]);
@@ -137,7 +137,7 @@ describe("images in rich text", () => {
   });
 
   it("keeps the original outside an Astro build", async () => {
-    const data = entry([{ path: "media/plan.png", src: { src: "/_astro/plan.png", width: 800, height: 600 } }]);
-    assert.match(await renderRichText("![A plan](media/plan.png)", data), /src="\/_astro\/plan\.png"/);
+    const data = entry([{ path: "/media/plan.png", src: { src: "/_astro/plan.png", width: 800, height: 600 } }]);
+    assert.match(await renderRichText("![A plan](/media/plan.png)", data), /src="\/_astro\/plan\.png"/);
   });
 });

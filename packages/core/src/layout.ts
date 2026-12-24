@@ -1,20 +1,22 @@
 /**
  * How a collection entry or a singleton is laid out in the repository: a
- * folder with `index.json`, its rich text and its media.
+ * folder with `index.json` and its rich text. The files that fields use are in
+ * one media library.
  *
  *   projects/                       collection
  *   └── buchholzstrasse/            entry
  *       ├── index.json              structured fields
- *       ├── description.mdoc        one rich-text field
- *       └── media/                  colocated media
- *           └── exterior.jpg
+ *       └── description.mdoc        one rich-text field
  *
  *   site/                           singleton
  *   └── index.json
  *
- *   media/                          shared media
+ *   media/                          media library
+ *   └── projects/buchholzstrasse/   what was uploaded from this entry
+ *       └── exterior.jpg
  */
 
+import { contentPath } from "./source.js";
 import type { FieldMap } from "./types.js";
 import { isRecord, rowFields } from "./walk.js";
 
@@ -25,8 +27,18 @@ export class FormatError extends Error {
 /** File name holding the structured fields of an entry. */
 export const INDEX_FILE = "index.json";
 
-/** Directory holding media colocated with an entry, and the shared media folder at the content root. */
+/** The folder of the media library, at the content root. */
 export const MEDIA_DIR = "media";
+
+/** Whether a value is the path of a file in the media library, `/media/projects/house.jpg`: the one form that content stores. */
+export function isMediaPath(value: string): boolean {
+  if (!value.startsWith(`/${MEDIA_DIR}/`)) return false;
+  try {
+    return contentPath(value) === value.slice(1);
+  } catch {
+    return false;
+  }
+}
 
 /** Extension of a rich-text sidecar. */
 export const DOCUMENT_EXTENSION = ".mdoc";
@@ -95,11 +107,12 @@ export function entryDataPath(name: string, id?: string): string {
   return `${entryFolder(name, id)}/${INDEX_FILE}`;
 }
 
-/**
- * Every file of an entry, keyed by path relative to the content root. Media is
- * not included: it is written and moved by the media pipeline, not by the
- * serializer, which only records the paths that reference it.
- */
+/** The folder for uploads from an entry or a singleton. Without an ID yet, an entry's uploads go into the collection's folder. */
+export function uploadFolder(name: string, id?: string): string {
+  return `${MEDIA_DIR}/${entryFolder(name, id)}`;
+}
+
+/** Every file of an entry that Mica writes, keyed by path relative to the content root. */
 export function entryFiles(
   folder: string,
   serialized: { data: string; documents: Record<string, string> },

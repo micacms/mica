@@ -13,7 +13,7 @@ export type PathOwner =
   | { kind: "media"; label: string }
   | { kind: "other"; label: string };
 
-/** The entry, singleton, order or shared media that the file at `path`, from the content root, belongs to. */
+/** The entry, singleton, order or media that the file at `path`, from the content root, belongs to. */
 export function ownerOfPath(model: Site, path: string): PathOwner {
   const segments = path.split("/");
   const head = segments[0] ?? "";
@@ -31,7 +31,7 @@ export function ownerOfPath(model: Site, path: string): PathOwner {
   const singleton = Object.hasOwn(model.singletons, head) ? model.singletons[head] : undefined;
   if (singleton && segments.length > 1) return { kind: "singleton", name: head, label: singleton.label };
 
-  if (head === MEDIA_DIR) return { kind: "media", label: "Shared media" };
+  if (head === MEDIA_DIR) return { kind: "media", label: "Media" };
 
   return { kind: "other", label: path };
 }

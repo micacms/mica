@@ -3,9 +3,10 @@
  *
  * A *file change* is one path that Publish writes or deletes — what the server
  * lists and what Publish and Discard act on. An *edit* is one thing an editor
- * recognises: an entry, a singleton, a collection's order, one shared media file.
+ * recognises: an entry, a singleton, a collection's order, one media file.
  * One edit is often several file changes (an entry is `index.json` plus its
- * documents and media; an ID change deletes one folder and creates another).
+ * documents and the new media that only it uses; an ID change deletes one folder
+ * and creates another).
  *
  * Everything an editor reads counts edits — never file changes.
  */
@@ -28,19 +29,30 @@ export interface Edit {
   needs: string[];
 }
 
-/** Groups file changes into edits, by the group the server named for each file: Publish never splits one. */
+/**
+ * Groups file changes into edits, by the group the server named for each file: Publish never splits one. A new media
+ * file that only one edit uses is a part of that edit: an editor adds a photo to an entry, not a file to the website.
+ */
 export function toEdits(fileChanges: FileChange[]): Edit[] {
   const byKey = new Map<string, Edit>();
 
-  for (const change of fileChanges) {
+  const users = new Map<string, Set<string>>();
+  for (const change of fileChanges) for (const path of change.needs ?? []) users.set(path, (users.get(path) ?? new Set()).add(change.group));
+  const groupOf = (change: FileChange): string => {
+    const by = users.get(change.path);
+    return change.owner.kind === "media" && by?.size === 1 ? [...by][0]! : change.group;
+  };
+
+  // The media last: another file of an edit gives it its name.
+  for (const change of [...fileChanges].sort((a, b) => Number(a.owner.kind === "media") - Number(b.owner.kind === "media"))) {
     const owner = change.owner;
-    const key = change.group;
+    const key = groupOf(change);
 
     let edit = byKey.get(key);
     if (!edit) {
       edit = {
         key,
-        // A shared media file is its own edit, so that it can be published or discarded alone.
+        // A media file that no other edit takes is its own edit, so that it can be published or discarded alone.
         label: owner.kind === "media" ? `${owner.label}: ${change.path.split("/").at(-1)}` : owner.label,
         // A rename's edit can start with a deleted file of the old ID.
         link:
@@ -86,7 +98,9 @@ export function toEdits(fileChanges: FileChange[]): Edit[] {
 
 /** Whole-edit words: only creations is new, only deletions is removed. */
 function stateOf(edit: Edit): Edit["state"] {
-  const kinds = new Set(edit.fileChanges.map((change) => change.kind));
+  // A photo that is new in an entry does not make the entry new.
+  const own = edit.fileChanges.filter((change) => change.owner.kind !== "media");
+  const kinds = new Set((own.length > 0 ? own : edit.fileChanges).map((change) => change.kind));
   if (edit.target?.kind === "entry" && edit.target.from) return "changed";
   if (kinds.size === 1 && kinds.has("create")) return "new";
   if (kinds.size === 1 && kinds.has("delete")) return "removed";
@@ -162,7 +176,8 @@ export function reviewedPaths(
       const revisions = edit.target ? shown(edit) : undefined;
       return edit.fileChanges.map((change) => [
         change.path,
-        revisions ? (change.path in revisions ? revisions[change.path]! : UNSEEN) : (change.revision ?? null),
+        // The comparison is of the document: the list has the revision of its new media.
+        revisions && change.owner.kind !== "media" ? (change.path in revisions ? revisions[change.path]! : UNSEEN) : (change.revision ?? null),
       ]);
     }),
   );

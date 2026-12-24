@@ -8,7 +8,7 @@ import { mediaFile } from "../src/index.js";
 
 describe("mediaFile", () => {
   it("resolves a media path in the content root", () => {
-    assert.equal(mediaFile({ root: "/srv/site/content" }, "tours/ridge/media/track.gpx"), "/srv/site/content/tours/ridge/media/track.gpx");
+    assert.equal(mediaFile({ root: "/srv/site/content" }, "/media/tours/ridge/track.gpx"), "/srv/site/content/media/tours/ridge/track.gpx");
     assert.equal(mediaFile({ root: "/srv/site/content" }, "/media/prices.csv"), "/srv/site/content/media/prices.csv");
   });
 

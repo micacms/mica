@@ -6,14 +6,25 @@
 
 import { computed, ref } from "vue";
 
-import { api, messageOf, type MediaItem } from "@/api";
+import { api, messageOf, type UploadedItem } from "@/api";
 import { uploadEach, type UploadState } from "@/lib/uploads";
 import { useStaging } from "@/stores/staging";
+import { useToast } from "@/stores/toast";
 
 export interface UploadTarget {
   accept?: string;
-  directory?: string;
-  newEntry?: boolean;
+  folder?: string;
+}
+
+/** Says that the library had some of the files already, so that the editor knows why no new file appears. */
+function sayExisting(done: UploadedItem[]): void {
+  const existing = done.filter((item) => item.existing);
+  if (existing.length === 0) return;
+  const [first] = existing;
+  useToast().info(
+    existing.length === 1 ? "This file is already in the media library." : `${existing.length} files are already in the media library.`,
+    existing.length === 1 ? `Mica uses "${first!.path.replace("/media/", "")}" and stores no copy.` : "Mica uses them and stores no copies.",
+  );
 }
 
 export function useUploads() {
@@ -24,7 +35,7 @@ export function useUploads() {
 
   const sent = computed(() => states.value.filter((state) => state.status === "done" || state.status === "failed").length);
 
-  async function run(files: readonly File[], to: UploadTarget = {}): Promise<MediaItem[]> {
+  async function run(files: readonly File[], to: UploadTarget = {}): Promise<UploadedItem[]> {
     if (files.length === 0 || busy.value) return [];
     target = to;
     busy.value = true;
@@ -38,6 +49,7 @@ export function useUploads() {
       failed.value = result.failed;
       // An upload is a pending change of its own, even before the form is saved.
       if (result.done.length > 0) void useStaging().refresh();
+      sayExisting(result.done);
       return result.done;
     } finally {
       busy.value = false;
@@ -45,7 +57,7 @@ export function useUploads() {
   }
 
   /** Sends the failed files again, to the same place. */
-  const retry = (): Promise<MediaItem[]> => run(failed.value, target);
+  const retry = (): Promise<UploadedItem[]> => run(failed.value, target);
 
   function clear(): void {
     states.value = [];

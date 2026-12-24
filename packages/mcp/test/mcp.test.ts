@@ -209,18 +209,20 @@ describe("the MCP tools", () => {
     assert.match(result.value, /"issues"/);
   });
 
-  it("uploads base64 into an entry's media folder", async () => {
-    const result = await h.call("upload_media", { name: "Cover.png", directory: "posts/hello/media", content: PNG, accept: "image" });
+  it("uploads base64 into the folder of an entry, and gives the same file for the same bytes", async () => {
+    const result = await h.call("upload_media", { name: "Cover.png", folder: "media/posts/hello", content: PNG, accept: "image" });
     assert.equal(result.error, false, result.value);
-    assert.equal(result.value.path, "posts/hello/media/cover.png");
+    assert.equal(result.value.path, "/media/posts/hello/cover.png");
     assert.equal(result.value.width, 1);
+    const again = await h.call("upload_media", { name: "Other.png", content: PNG });
+    assert.deepEqual([again.value.path, again.value.existing], ["/media/posts/hello/cover.png", true]);
   });
 
   it("uploads a GPX track for a field that takes a list of types, and refuses an image there", async () => {
     const gpx = Buffer.from('<?xml version="1.0"?><gpx version="1.1" creator="test"></gpx>').toString("base64");
-    const track = await h.call("upload_media", { name: "Ridge.gpx", content: gpx, accept: ["gpx", "kml"] });
+    const track = await h.call("upload_media", { name: "Ridge.gpx", folder: "media", content: gpx, accept: ["gpx", "kml"] });
     assert.equal(track.error, false, track.value);
-    assert.equal(track.value.path, "media/ridge.gpx");
+    assert.equal(track.value.path, "/media/ridge.gpx");
     const image = await h.call("upload_media", { name: "Cover.png", content: PNG, accept: ["gpx"] });
     assert.equal(image.error, true);
     assert.match(image.value, /GPX tracks/);
@@ -317,9 +319,9 @@ describe("local files and publish", () => {
   it("reads a file on this machine for a local agent", async () => {
     const file = join(h.root, "outside.png");
     writeFileSync(file, Buffer.from(PNG, "base64"));
-    const result = await h.call("upload_media", { name: "photo.png", file });
+    const result = await h.call("upload_media", { name: "photo.png", folder: "media", file });
     assert.equal(result.error, false, result.value);
-    assert.equal(result.value.path, "media/photo.png");
+    assert.equal(result.value.path, "/media/photo.png");
   });
 
   it("publishes the reviewed drafts as one commit", async () => {
