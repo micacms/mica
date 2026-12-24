@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The changes for the media library name the guide for the update to 0.17.",
+      "type": "none",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

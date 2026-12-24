@@ -672,5 +672,5 @@ each relation.
 ## 10. Versions of this format
 
 This is version 1. A change that makes a reader of version 1 misread content
-is a new major version of Mica. Before 1.0, Mica changed the format without a
-migration.
+is a new major version of Mica. Before 1.0, a minor version can change the
+format.

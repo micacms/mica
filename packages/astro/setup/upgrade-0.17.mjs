@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Moves the files that content uses into the media library, `media/` at the content root, and changes their paths:
+ * Changes the content of a site from Mica 0.16 to the format of 0.17 (`upgrade-0.17.md`):
  *
- *   node node_modules/@micacms/astro/setup/media-library.mjs <content root>           shows what would change
- *   node node_modules/@micacms/astro/setup/media-library.mjs <content root> --write   changes it
+ *   node node_modules/@micacms/astro/setup/upgrade-0.17.mjs <content root>           shows what would change
+ *   node node_modules/@micacms/astro/setup/upgrade-0.17.mjs <content root> --write   changes it
  *
- * `tours/elbrus/media/top.jpg` becomes `media/tours/elbrus/top.jpg`. A file that no content names stays where it is.
- * A media field that holds only a path becomes `{ "path": "…" }`.
+ * Files that content uses go into the media library, `media/` at the content root: `tours/elbrus/media/top.jpg` becomes
+ * `media/tours/elbrus/top.jpg`. A file that no content names stays where it is.
+ * A media field that holds only a path becomes `{ "path": "…" }`, and a place of `{ lat, lng }` a GeoJSON Feature.
  * Files with the same bytes become one file. A line that starts with `twice` names a list that then has a file two
  * times. A second run finds nothing to do, and a run after one that stopped goes on: the old files go last.
  */
@@ -47,15 +48,19 @@ function fileOf(target, folder) {
   return other && existsSync(join(root, path)) ? other : null;
 }
 
-/** The keys of the media fields in the model, at any depth. */
+/** The keys of the media fields and of the places in the model, at any depth. */
 const mediaKeys = new Set();
+const placeKeys = new Set();
+const model = JSON.parse(readFileSync(join(root, ".mica/schema.json"), "utf8"));
+const locales = new Set(model.locales ?? []);
 (function collect(node) {
   if (node === null || typeof node !== "object") return;
   for (const [key, value] of Object.entries(node)) {
     if (value?.kind === "media") mediaKeys.add(key);
+    if (value?.kind === "coordinates" || value?.kind === "location") placeKeys.add(key);
     collect(value);
   }
-})(JSON.parse(readFileSync(join(root, ".mica/schema.json"), "utf8")));
+})(model);
 
 /** The new path of each used file, the new files of the library, and its file for each content. */
 const moved = new Map();
@@ -97,6 +102,7 @@ const encodePath = (path) => encodeURI(path).replace(/[()#?]/g, (character) => `
 
 let changed = 0;
 let paths = 0;
+let places = 0;
 const texts = all.filter((path) => (path.endsWith("/index.json") || path.endsWith(".mdoc")) && !path.startsWith("media/"));
 const writes = [];
 for (const file of texts) {
@@ -114,19 +120,30 @@ for (const file of texts) {
     paths++;
     return encode(`/${newPath(path)}`);
   };
-  /** `inMedia`: below the key of a media field, where a text can be a path. */
-  const swapIn = (value, inMedia) => {
+  /** `inMedia` and `inPlace`: below the key of such a field, also in a language of it. */
+  const swapIn = (value, inMedia, inPlace) => {
     if (typeof value === "string") return inMedia && fileOf(value, folder) ? { path: swap(value, same, same) } : value;
-    if (Array.isArray(value)) return value.map((item) => swapIn(item, inMedia));
+    if (Array.isArray(value)) return value.map((item) => swapIn(item, inMedia, inPlace));
     if (value === null || typeof value !== "object") return value;
+    if (inPlace && typeof value.lat === "number" && typeof value.lng === "number") {
+      places++;
+      const { lat, lng, ...properties } = value;
+      // GeoJSON has the longitude first.
+      return { type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties };
+    }
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, key === "path" && typeof item === "string" ? swap(item, same, same) : swapIn(item, mediaKeys.has(key))]),
+      Object.entries(value).map(([key, item]) => {
+        if (key === "path" && typeof item === "string") return [key, swap(item, same, same)];
+        // The value of one language of a localized field.
+        const inside = locales.has(key);
+        return [key, swapIn(item, mediaKeys.has(key) || (inside && inMedia), placeKeys.has(key) || (inside && inPlace))];
+      }),
     );
   };
   let after = before;
   if (file.endsWith(".json")) {
     const data = JSON.parse(before);
-    const next = JSON.stringify(swapIn(data, false), null, 2);
+    const next = JSON.stringify(swapIn(data, false, false), null, 2);
     // A file without a change keeps its bytes.
     if (next !== JSON.stringify(data, null, 2)) after = `${next}\n`;
   } else {
@@ -187,7 +204,7 @@ else {
 const merged = moves.filter((move) => !isMove(move)).length;
 const left = all.filter((path) => path.includes("/media/") && !path.startsWith("media/") && !moved.has(path));
 console.log(
-  `${write ? "Changed" : "Would change"} ${paths} paths in ${changed} files, and ${write ? "moved" : "would move"} ${moves.length} files` +
+  `${write ? "Changed" : "Would change"} ${paths} paths and ${places} places in ${changed} files, and ${write ? "moved" : "would move"} ${moves.length} files` +
     `${merged > 0 ? `, ${merged} of them the same as another one` : ""}. ` +
     `Files beside entries that no content names, and that stay: ${left.length}.`,
 );
