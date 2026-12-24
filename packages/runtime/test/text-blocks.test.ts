@@ -18,7 +18,7 @@ const site = defineSite({
   },
   blocks: { person: block({ label: "Person", fields: { who: relation({ collection: "team" }), photo: media(), text: richText() } }) },
 });
-const BODY = 'Our *team*:\n\n{% person\n   who="anna"\n   photo={path: "media/a.jpg"} %}\nHello\n{% /person %}\n\n* A list with a star.\n';
+const BODY = 'Our *team*:\n\n{% person\n   who="anna"\n   photo={path: "/media/pages/home/a.jpg"} %}\nHello\n{% /person %}\n\n* A list with a star.\n';
 
 let root = "";
 let store: ContentStore;
@@ -32,7 +32,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "mica-text-blocks-"));
   write("team/anna/index.json", '{ "name": "Anna", "id": "anna" }');
   write("pages/home/index.json", '{ "title": "Home", "id": "home" }');
-  write("pages/home/media/a.jpg", "jpeg");
+  write("media/pages/home/a.jpg", "jpeg");
   write("pages/home/body.mdoc", BODY);
   write("pages/home/notes.mdoc", "Not   changed\n\n\n");
   store = createContentStore(site, contentFiles({ root }));
@@ -51,7 +51,7 @@ describe("blocks in rich text", () => {
     const { data } = (await store.get("pages", "home"))!;
     await store.save("pages", { id: "home", data: { ...data, id: "start" } });
     assert.equal(body("start"), BODY);
-    assert.equal(readFileSync(join(root, "pages/start/media/a.jpg"), "utf8"), "jpeg");
+    assert.equal(readFileSync(join(root, "media/pages/home/a.jpg"), "utf8"), "jpeg");
   });
 
   it("refuse a value of another type, also in a draft", async () => {

@@ -61,7 +61,7 @@ describe("mica check on blocks in rich text", () => {
     rmSync(root, { recursive: true, force: true });
     cpSync(path.join(TEXT_FIXTURE, "content"), root, { recursive: true });
     write(MANIFEST_PATH, readFileSync(path.join(TEXT_FIXTURE, "model.json"), "utf8"));
-    write("posts/hello/media/anna.jpg", "jpeg");
+    write("media/posts/hello/anna.jpg", "jpeg");
   });
 
   it("finds no problem in the example", async () => {
@@ -71,10 +71,10 @@ describe("mica check on blocks in rich text", () => {
   it("names a wrong value, a missing file, a value without a field, a misplaced block and another tag", async () => {
     write(
       "posts/hello/body.mdoc",
-      '{% quote text="![a](b.jpg)" photo={path: "media/gone.jpg"} source="x" /%}\n\n{% callout tone="loud" /%}\n\n- {% quote text="B" /%}\n\n{% video src="a" /%}\n',
+      '{% quote text="![a](b.jpg)" photo={path: "/media/gone.jpg"} source="x" /%}\n\n{% callout tone="loud" /%}\n\n- {% quote text="B" /%}\n\n{% video src="a" /%}\n',
     );
     const found = (await problems()).join("\n");
-    assert.match(found, /error posts\/hello\/index\.json: body\.0\.photo: the file "posts\/hello\/media\/gone\.jpg" does not exist/);
+    assert.match(found, /error posts\/hello\/index\.json: body\.0\.photo: the file "\/media\/gone\.jpg" does not exist/);
     assert.doesNotMatch(found, /b\.jpg/);
     assert.match(found, /error posts\/hello\/index\.json: body\.1\.tone: tone must be one of: info, warning/);
     assert.match(found, /error posts\/hello\/index\.json: body: .*"quote" must be on lines of its own/);

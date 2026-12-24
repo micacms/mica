@@ -9,7 +9,7 @@
   "email": "priya.raman@harborlane.example",
   "phone": "+990 40 555 0145",
   "portrait": {
-    "path": "media/portrait.jpg",
+    "path": "/media/team/priya-raman/portrait.jpg",
     "alt": "Priya Raman, data consultant, in a teal blouse"
   },
   "bio": {

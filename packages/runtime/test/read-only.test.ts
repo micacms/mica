@@ -92,50 +92,18 @@ describe("a field kind this build does not know", () => {
     }
   });
 
-  it("refuses an upload into a read-only collection's entry", async () => {
-    const response = await harness.request(uploadPath("photo.png", { directory: "gallery/summer/media" }), { method: "POST", body: pngBytes() });
+  it("refuses to delete a file, because a field that it does not know can use it", async () => {
+    const upload = await harness.request(uploadPath("photo.png"), { method: "POST", body: pngBytes() });
+    assert.equal(upload.status, 201);
+    const { path } = ((await upload.json()) as { items: Array<{ path: string }> }).items[0]!;
+    const response = await harness.request("/api/admin/media/delete", json("POST", { paths: [path] }));
     assert.equal(response.status, 409);
+    assert.match(((await response.json()) as { error: { message: string } }).error.message, /cannot tell whether these files are used/);
   });
 
   it("still saves in the other collections", async () => {
     const response = await harness.request("/api/admin/collections/news/entries", json("POST", { data: { title: "Hello" } }));
     assert.equal(response.status, 201);
-  });
-});
-
-describe("a collection whose new field kind keeps files beside the entry", () => {
-  const folders = checkSchema({
-    protocolVersion: 1,
-    generatedBy: "@micacms/astro",
-    collections: {
-      albums: {
-        type: "collection",
-        label: "Albums",
-        fields: { title: { kind: "text" }, id: { kind: "id", from: "title" }, pictures: { kind: "photoGrid" } },
-      },
-    },
-    singletons: {},
-  });
-  let harness: TestHarness;
-
-  before(async () => {
-    harness = await createHarness({}, { site: folders });
-    mkdirSync(join(harness.contentRoot, "albums/summer"), { recursive: true });
-    writeFileSync(join(harness.contentRoot, "albums/summer/index.json"), JSON.stringify({ title: "Summer", id: "summer" }));
-  });
-
-  after(() => harness.close());
-
-  it("reads the entries from their folders", async () => {
-    const list = (await (await harness.request("/api/admin/collections/albums/entries")).json()) as {
-      items: Array<{ id: string }>;
-    };
-    assert.deepEqual(list.items.map((item) => item.id), ["summer"]);
-  });
-
-  it("refuses an upload with a leading slash into a read-only collection", async () => {
-    const response = await harness.request(uploadPath("photo.png", { directory: "/albums/summer/media" }), { method: "POST", body: pngBytes() });
-    assert.equal(response.status, 409);
   });
 });
 

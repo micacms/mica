@@ -90,7 +90,7 @@ export {
   type SelectionCheck,
   type WorkingTreeStagingDeps,
 } from "./services/staging.js";
-export { formatBytes, type MediaFile, type MediaService } from "./services/media.js";
+export { formatBytes, type MediaFile, type MediaService, type UploadedFile } from "./services/media.js";
 export type { Advice, DocumentAdvice } from "./services/advice.js";
 export { publishChanges } from "./services/publish.js";
 export { MODEL_UNREADABLE, refuseWhileModelUnreadable } from "./services/model-guard.js";

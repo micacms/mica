@@ -54,7 +54,7 @@ const files: Record<string, string> = {
     title: "Haus A",
     id: "haus-a",
     year: 2024,
-    cover: { path: "media/exterior.jpg" },
+    cover: { path: "/media/projects/haus-a/exterior.jpg" },
   }),
   "projects/haus-a/description.mdoc": "# Haus A\n\nA housing project.\n",
   "projects/haus-b/index.json": JSON.stringify({
@@ -246,26 +246,12 @@ describe("collections", () => {
     assert.equal(context.entries.get("bea-frei")?.name, "Bea Frei");
   });
 
-  it("resolves a colocated media path against the content root", async () => {
+  it("gives the path of a file that is not for image() as the content has it", async () => {
     const collections = build();
     const context = createContext(collections.projects.schema);
     await collections.projects.loader.load(context);
 
-    assert.deepEqual(context.entries.get("haus-a")?.cover, { path: "projects/haus-a/media/exterior.jpg", alt: null });
-  });
-
-  it("treats a leading slash as a path from the content root", async () => {
-    const collections = build({
-      "projects/haus-a/index.json": JSON.stringify({
-        title: "Haus A",
-        id: "haus-a",
-        cover: { path: "/shared/logo.svg" },
-      }),
-    });
-    const context = createContext(collections.projects.schema);
-    await collections.projects.loader.load(context);
-
-    assert.deepEqual(context.entries.get("haus-a")?.cover, { path: "shared/logo.svg", alt: null });
+    assert.deepEqual(context.entries.get("haus-a")?.cover, { path: "/media/projects/haus-a/exterior.jpg", alt: null });
   });
 
   it("attaches entry metadata under _mica", async () => {
@@ -295,20 +281,20 @@ describe("collections", () => {
   it("gives the images of the rich text to image(), as paths from the entry's file", async () => {
     const collections = build({
       "projects/haus-a/description.mdoc":
-        "![Plan](media/plan.png)\n\n![Logo](/shared/logo.png)\n\n![Web](https://example.com/a.png)\n\n![Public](/photo.jpg)\n\n![Gone](media/gone.png)\n",
-      "projects/haus-a/media/plan.png": "png",
-      "shared/logo.png": "png",
+        "![Plan](/media/projects/haus-a/plan.png)\n\n![Logo](/media/logo.png)\n\n![Web](https://example.com/a.png)\n\n![Public](/photo.jpg)\n\n![Gone](media/plan.png)\n",
+      "media/projects/haus-a/plan.png": "png",
+      "media/logo.png": "png",
     });
     const context = createContext(collections.projects.schema);
     await collections.projects.loader.load(context);
 
-    // Only files that exist go to image(); a missing /path may be in public/, a missing relative one is a problem.
+    // Only files that exist go to image(); a missing /path may be in public/, another path is a problem.
     assert.deepEqual((context.entries.get("haus-a")?._mica as { images: unknown }).images, [
-      { path: "media/plan.png", src: "./media/plan.png" },
-      { path: "/shared/logo.png", src: "../../shared/logo.png" },
+      { path: "/media/projects/haus-a/plan.png", src: "../../media/projects/haus-a/plan.png" },
+      { path: "/media/logo.png", src: "../../media/logo.png" },
     ]);
     assert.deepEqual(context.logs.filter((line) => line.includes("image")), [
-      'warn: projects/haus-a: description: The image "media/gone.png" does not exist.',
+      'warn: projects/haus-a: description: The image "media/plan.png" is not in the media library. Its path must start with "/media/".',
     ]);
   });
 
@@ -386,11 +372,11 @@ describe("collections", () => {
     await collections.projects.loader.load(context);
     assert.equal(context.entries.size, 2);
     assert.ok(
-      context.logs.includes('warn: projects/haus-a: cover: The file "projects/haus-a/media/exterior.jpg" does not exist.'),
+      context.logs.includes('warn: projects/haus-a: cover: The file "/media/projects/haus-a/exterior.jpg" does not exist.'),
       context.logs.join("\n"),
     );
 
-    const present = build({ "projects/haus-a/media/exterior.jpg": "jpeg" });
+    const present = build({ "media/projects/haus-a/exterior.jpg": "jpeg" });
     const quiet = createContext(present.projects.schema);
     await present.projects.loader.load(quiet);
     assert.ok(!quiet.logs.some((line) => line.startsWith("warn:")), quiet.logs.join("\n"));

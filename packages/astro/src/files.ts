@@ -1,6 +1,6 @@
 /**
- * Files that are not images reach Astro as paths from the content root, as
- * the editor stored them. A page reads such a file at build time, for example
+ * Files that are not images reach Astro as the paths that the content stores,
+ * such as `/media/tours/track.gpx`. A page reads such a file at build time, for example
  * a GPX track, through `mediaFile`.
  */
 

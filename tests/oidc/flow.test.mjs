@@ -423,8 +423,8 @@ describe("Git LFS (the seed gives *.png to LFS)", () => {
     assert.equal(published.status, 200, await published.clone().text());
     assert.equal((await published.json()).state, "published");
 
-    assert.match(await committedBlob(`content/${path}`), /^version https:\/\/git-lfs\.github\.com\/spec\/v1\n/);
-    assert.deepEqual(await servedFile(`content/${path}`), image);
+    assert.match(await committedBlob(`content${path}`), /^version https:\/\/git-lfs\.github\.com\/spec\/v1\n/);
+    assert.deepEqual(await servedFile(`content${path}`), image);
   });
 
   it("brings an image that the website adds to LFS into Mica with a sync", async () => {

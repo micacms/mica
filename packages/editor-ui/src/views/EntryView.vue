@@ -13,7 +13,7 @@
 import { computed, onMounted, provide, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
-import { defaultValues, isValidId, pagePlaceholders, singleValue } from "@micacms/core/internal";
+import { defaultValues, isValidId, pagePlaceholders, singleValue, uploadFolder } from "@micacms/core/internal";
 
 import { api, messageOf, type EntryDetail, type Referrer, type SavedEntry } from "@/api";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
@@ -129,13 +129,10 @@ const movedPage = computed(() =>
   movedPageOf(definition.value?.url, { id: props.id ?? "", data: saved.value }, { id: newId.value, data: values.value }, addressLocale.value),
 );
 
-// Uploads go into the entry's folder: the saved ID's, or for a new entry a valid ID in the form.
+// The saved ID's folder in the media library, or for a new entry the one of a valid ID in the form.
 provide(
   MEDIA_FOLDER,
-  computed(() => {
-    if (props.id) return { path: `${props.collection}/${props.id}/media`, isNew: false };
-    return isValidId(newId.value) ? { path: `${props.collection}/${newId.value}/media`, isNew: true } : null;
-  }),
+  computed(() => uploadFolder(props.collection, props.id ?? (isValidId(newId.value) ? newId.value : undefined))),
 );
 
 // The saved version opened again: the links start over.

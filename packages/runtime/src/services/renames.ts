@@ -19,8 +19,6 @@ import {
 } from "@micacms/core/internal";
 
 import type { ChangeOwner } from "./changes.js";
-import { onDisk } from "./compare.js";
-import { folderOf } from "./links.js";
 
 /** Content share that two versions of an entry need to count as one moved entry, as in Git. */
 const RENAME_SIMILARITY = 0.5;
@@ -71,7 +69,7 @@ export async function detectRenames(
       if (!old) continue;
       for (const to of created) {
         if (before.get(to)) continue;
-        const score = similarity(def, onDisk(def, name, from, old), onDisk(def, name, to, after.get(to)!));
+        const score = similarity(def, old, after.get(to)!);
         if (score >= RENAME_SIMILARITY) candidates.push({ from, to, score });
       }
     }
@@ -138,7 +136,7 @@ export async function followRenamedLinks(
       const linkedBefore =
         before &&
         fields &&
-        documentLinks(fields, before, folderOf(document)).some(
+        documentLinks(fields, before).some(
           (link) => link.kind === "relation" && link.collection === target.collection && link.id === target.renamedFrom,
         );
       if (linkedBefore) needsByPath.set(path, [...new Set([...(needsByPath.get(path) ?? []), document])]);

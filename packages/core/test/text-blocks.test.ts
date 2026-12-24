@@ -216,21 +216,21 @@ describe("the values in a rich text", () => {
     assert.deepEqual(issues(value), [
       "body.0.tone: tone must be one of: info.",
       "body.1.name: Who is required.",
-      "body.2.images.0.path: images must be a file inside the content root.",
+      'body.2.images.0.path: images must be a file in the media library, such as "/media/house.jpg".',
     ]);
     assert.deepEqual(issues('{% quote text="a" /%}', { enforceRequired: false }), []);
-    assert.deepEqual(issues('{% gallery images=[{path: "media/a.jpg", alt: "x"}, {path: "/shared/b.jpg", alt: "y"}] /%}'), []);
+    assert.deepEqual(issues('{% gallery images=[{path: "/media/a.jpg", alt: "x"}, {path: "/media/x/b.jpg", alt: "y"}] /%}'), []);
   });
 
-  const linked = 'See [the list](/shared/list.pdf).\n\n{% gallery\n   images=[{path: "media/a.jpg", alt: "x"}, {path: "/shared/b.jpg", alt: "y"}]\n   person="anna" /%}\n\n{% callout %}\n![c](media/c.jpg)\n{% /callout %}\n';
+  const linked = 'See [the list](/media/list.pdf).\n\n{% gallery\n   images=[{path: "/media/a.jpg", alt: "x"}, {path: "/media/x/b.jpg", alt: "y"}]\n   person="anna" /%}\n\n{% callout %}\n![c](/media/c.jpg)\n{% /callout %}\n';
 
-  it("have links, with a file's path from the document's folder", () => {
-    assert.deepEqual(documentLinks({ body }, { body: linked }, "pages/home"), [
-      { kind: "link", field: "body", target: "/shared/list.pdf", path: "shared/list.pdf" },
-      { kind: "media", field: "body.0.images.0", path: "pages/home/media/a.jpg", inText: true },
-      { kind: "media", field: "body.0.images.1", path: "shared/b.jpg", inText: true },
+  it("have links, with the path of each file", () => {
+    assert.deepEqual(documentLinks({ body }, { body: linked }), [
+      { kind: "link", field: "body", target: "/media/list.pdf", path: "media/list.pdf" },
+      { kind: "media", field: "body.0.images.0", path: "media/a.jpg" },
+      { kind: "media", field: "body.0.images.1", path: "media/x/b.jpg" },
       { kind: "relation", field: "body.0.person", collection: "pages", id: "anna" },
-      { kind: "image", field: "body.1.text", target: "media/c.jpg", path: "pages/home/media/c.jpg" },
+      { kind: "image", field: "body.1.text", target: "/media/c.jpg", path: "media/c.jpg" },
     ]);
   });
 

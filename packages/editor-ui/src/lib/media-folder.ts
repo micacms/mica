@@ -1,18 +1,15 @@
 /**
- * Where an upload from a form goes: the entry's or the settings page's own
- * `media/` folder. Not provided outside a form, so the Media view uploads into
- * the shared `media/` folder. Null while a new entry has no ID yet.
+ * Where an upload from a form goes: the folder of its entry or settings page in
+ * the media library, such as `media/projects/haus-a`. Not provided outside a
+ * form: the server then takes the folder of this month.
  */
 
 import type { ComputedRef, InjectionKey } from "vue";
 
-export const MEDIA_FOLDER: InjectionKey<ComputedRef<MediaFolder | null>> = Symbol("media folder");
+export const MEDIA_FOLDER: InjectionKey<ComputedRef<string>> = Symbol("media folder");
 
-/** `isNew`: the form is a new entry, so the server refuses a folder that a saved entry has. */
-export interface MediaFolder {
-  path: string;
-  isNew: boolean;
-}
+/** The folder of a file in the words of the library: `projects/haus-a`, or nothing for a file at its top. */
+export const folderLabel = (path: string): string => path.split("/").slice(2, -1).join("/");
 
-/** The shared folder at the content root. */
-export const SHARED_MEDIA = "media";
+/** Whether the file is in `folder` itself: `/media/projects/haus-a/front.jpg` in `media/projects/haus-a`. */
+export const isInFolder = (path: string, folder: string): boolean => path.slice(1, path.lastIndexOf("/")) === folder;

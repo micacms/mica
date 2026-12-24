@@ -28,6 +28,7 @@ import {
   referenceSet,
   singleton,
   id,
+  richText,
   text,
 } from "@micacms/core/internal";
 
@@ -473,19 +474,30 @@ describe("reloading in dev", () => {
     }
   });
 
-  it("reads the whole collection again when a media file changes, which another entry can show", async () => {
+  it("reads an entry again when an image of its text arrives after it", async () => {
+    const withText = defineSite({
+      root: "./content",
+      collections: { projects: collection({ label: "Projects", fields: { title: text(), id: id(), body: richText() } }) },
+    });
     const dir = await project();
-    await writeEntry(dir, "projects/haus-b/index.json", { title: "Haus B", id: "haus-b" });
+    await writeFile(join(dir, "content", "projects", "haus-a", "body.mdoc"), "![A](/media/late.png)\n", "utf8");
     const watcher = createWatcher();
+    const images = (context: ReturnType<typeof createContext>) => (context.entries.get("haus-a")?.["_mica"] as { images: unknown[] }).images;
 
     try {
       const context = createContext(dir, watcher);
-      await micaCollections(site, { debounceMs: 5 }).projects.loader.load(context);
-      context.parsed.length = 0;
+      await micaCollections(withText, { debounceMs: 5 }).projects.loader.load(context);
+      assert.equal(images(context).length, 0);
 
-      watcher.emit("unlink", join(dir, "content", "projects", "haus-a", "media", "cover.png"));
-      await waitFor(() => context.parsed.length === 2, "the reload");
-      assert.deepEqual([...context.parsed].sort(), ["haus-a", "haus-b"]);
+      await writeEntry(dir, "media/late.png", {});
+      watcher.emit("add", join(dir, "content", "media", "late.png"));
+      await waitFor(() => images(context).length === 1, "the reload");
+
+      // Nothing is missing now, so another file of the library concerns no entry.
+      context.parsed.length = 0;
+      watcher.emit("add", join(dir, "content", "media", "other.png"));
+      await new Promise((done) => setTimeout(done, 40));
+      assert.deepEqual(context.parsed, []);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

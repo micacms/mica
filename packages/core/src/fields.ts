@@ -229,7 +229,7 @@ export function relation<O extends RelationOptions>(options: O): RelationField &
 
 export type MediaOptions = Omit<MediaField, "kind">;
 
-/** A file in the content repository: in the entry's own `media/` folder, or in the shared one. */
+/** A file in the media library, `media/` at the content root. */
 export function media<O extends MediaOptions>(options?: O): MediaField & O {
   return make("media", options) as MediaField & O;
 }

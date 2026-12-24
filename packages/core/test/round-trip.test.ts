@@ -25,9 +25,7 @@ import {
   object,
   parseEntry,
   relation,
-  relativizeMedia,
   repeater,
-  resolveMedia,
   richText,
   select,
   serializeEntry,
@@ -182,33 +180,6 @@ describe("the format round trip (property)", () => {
         const written = JSON.parse(serializeEntry(fields, data, { [name]: kept }).data) as Record<string, unknown>;
         assert.deepStrictEqual(written[name], JSON.parse(JSON.stringify(kept)));
         assert.equal(Object.keys(written).at(-1), name);
-      }),
-    );
-  });
-});
-
-describe("media paths (property)", () => {
-  const fields: FieldMap = { cover: media(), gallery: media({ multiple: true }), image: media({ alt: "required" }) };
-  const base = fc.stringMatching(/^[a-z]{1,6}\/[a-z0-9-]{1,8}$/);
-  const fromRoot = fc.stringMatching(/^[a-z0-9_-]{1,8}(\/[a-z0-9_-]{1,8}){0,2}\.jpg$/);
-
-  it("a path from the content root survives the trip to the file and back", () => {
-    fc.assert(
-      fc.property(base, fromRoot, fc.array(fromRoot, { maxLength: 3 }), fromRoot, (folder, cover, gallery, image) => {
-        const data = { cover: { path: cover }, gallery: gallery.map((path) => ({ path })), image: { path: image, alt: "Alt" } };
-        assert.deepStrictEqual(resolveMedia(fields, relativizeMedia(fields, data, folder), folder), data);
-      }),
-    );
-  });
-
-  it("a file in the entry's folder is written next to the entry, and any other from the root", () => {
-    fc.assert(
-      fc.property(base, fromRoot, (folder, file) => {
-        const own = relativizeMedia(fields, { cover: { path: `${folder}/${file}` } }, folder);
-        assert.deepEqual(own["cover"], { path: file });
-        // Longer than any first segment of `base`, so it is never the entry's folder.
-        const shared = relativizeMedia(fields, { cover: { path: `sharedfiles/${file}` } }, folder);
-        assert.deepEqual(shared["cover"], { path: `/sharedfiles/${file}` });
       }),
     );
   });

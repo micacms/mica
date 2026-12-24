@@ -62,12 +62,12 @@ describe("references at Publish", () => {
     const source = memorySource({
       ...files,
       "media/team.jpg": "jpg",
-      "news/hello/body.mdoc": "![The team](/media/team.jpg)\n\n![Gone](media/gone.jpg)\n",
+      "news/hello/body.mdoc": "![The team](/media/team.jpg)\n\n![Gone](/media/gone.jpg)\n\n![Old](media/team.jpg)\n\n![Public](/photo.jpg)\n",
     });
     const result = await analyseChanges(model, source, [update("news/hello/index.json"), { path: "media/team.jpg", kind: "create" }]);
     const byPath = new Map(result.changes.map((change) => [change.path, change.needs]));
     assert.deepEqual(byPath.get("news/hello/index.json"), ["media/team.jpg"]);
-    assert.deepEqual(messages(result), ['Article: Hello: body: The image "media/gone.jpg" does not exist.']);
+    assert.deepEqual(messages(result), ['Article: Hello: body: The image "/media/gone.jpg" does not exist.', 'Article: Hello: body: The image "media/team.jpg" is not in the media library. Its path must start with "/media/".']);
   });
 
   it("publishes an ID change together with the links that follow it, both ways", async () => {
@@ -118,7 +118,7 @@ describe("references at Publish", () => {
         title: "Hello",
         id: "hello",
         author: "nobody",
-        cover: { path: "media/gone.jpg" },
+        cover: { path: "/media/news/gone.jpg" },
         sections: [{ contact: "carla" }],
       }),
     });
@@ -126,7 +126,7 @@ describe("references at Publish", () => {
     assert.equal(result.validation.ok, false);
     assert.deepEqual(messages(result), [
       'Article: Hello: author: Links to "nobody" in Team, which does not exist.',
-      'Article: Hello: cover: The file "news/hello/media/gone.jpg" does not exist.',
+      'Article: Hello: cover: The file "/media/news/gone.jpg" does not exist.',
       'Article: Hello: sections.0.contact: Links to "carla" in Team, which does not exist.',
     ]);
   });
@@ -165,7 +165,7 @@ describe("references at Publish", () => {
     const source = memorySource({
       ...rest,
       "news/hello/index.json": JSON.stringify({ title: "Hello", id: "hello", author: "anna", sections: [] }),
-      "news/hello/body.mdoc": "Download the [price list](../../media/prices.pdf).\n",
+      "news/hello/body.mdoc": "Download the [price list](/media/prices.pdf).\n",
     });
     const result = await analyseChanges(model, source, [remove("media/prices.pdf")]);
     assert.deepEqual(messages(result), [
@@ -173,14 +173,14 @@ describe("references at Publish", () => {
     ]);
   });
 
-  it("refuses to delete an entry whose media another entry still shows (#224)", async () => {
+  it("refuses to delete the media of a deleted entry that another entry still shows (#224)", async () => {
     const source = memorySource({
       "team/anna/index.json": JSON.stringify({ name: "Anna", id: "anna" }),
-      "news/hello/index.json": JSON.stringify({ title: "Hello", id: "hello", cover: { path: "/team/gone/media/photo.jpg" }, sections: [] }),
+      "news/hello/index.json": JSON.stringify({ title: "Hello", id: "hello", cover: { path: "/media/team/gone/photo.jpg" }, sections: [] }),
     });
-    const result = await analyseChanges(model, source, [remove("team/gone/index.json"), remove("team/gone/media/photo.jpg")]);
+    const result = await analyseChanges(model, source, [remove("team/gone/index.json"), remove("media/team/gone/photo.jpg")]);
     assert.deepEqual(messages(result), [
-      "team/gone/media/photo.jpg: Still linked from Article: Hello. Remove those links first, or publish them together.",
+      "media/team/gone/photo.jpg: Still linked from Article: Hello. Remove those links first, or publish them together.",
     ]);
   });
 

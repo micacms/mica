@@ -6,11 +6,11 @@
 
 import { posix } from "node:path";
 
-import { BLOCK_KEY, type Block, contentPath, type FieldMap, innerFields, isRecord, mapFields, readTextBlocks, textBlockMedia, validateFields, walkFields } from "@micacms/core/internal";
+import { BLOCK_KEY, type Block, contentPath, type FieldMap, innerFields, isRecord, mapFields, readTextBlocks, validateFields, walkFields } from "@micacms/core/internal";
 
 /**
- * Rewrites the paths of `media({ accept: "image" })` fields, which the reader
- * gives from the content root, to paths from the entry's data file.
+ * Rewrites the paths of `media({ accept: "image" })` fields, such as
+ * `/media/house.jpg`, to paths from the entry's data file.
  */
 export function imagePathsFromEntry(
   fields: FieldMap,
@@ -21,9 +21,7 @@ export function imagePathsFromEntry(
   const relative = (path: unknown): unknown => {
     if (typeof path !== "string" || path === "") return path;
     // Astro's `image()` reads any path it is given: a `..` must not reach it.
-    contentPath(path);
-    const result = posix.relative(from, path);
-    return result.startsWith(".") ? result : `./${result}`;
+    return posix.relative(from, contentPath(path));
   };
   // A file at a provider has no path.
   const one = (value: unknown): unknown =>
@@ -46,10 +44,7 @@ export function richTextImageSources(
 ): Array<{ path: string; src: string }> {
   const folder = posix.dirname(dataFile);
   const sources = new Map<string, string>();
-  for (const { target, path } of found) {
-    const relative = posix.relative(folder, path);
-    sources.set(target, relative.startsWith(".") ? relative : `./${relative}`);
-  }
+  for (const { target, path } of found) sources.set(target, posix.relative(folder, path));
   return [...sources].map(([path, src]) => ({ path, src }));
 }
 
@@ -66,8 +61,7 @@ export function richTextBlocks(fields: FieldMap, data: Record<string, unknown>, 
   walkFields(fields, data, (field, text) => {
     if (field.kind !== "richText" || typeof text !== "string") return;
     for (const block of readTextBlocks(field, text).blocks) {
-      const values = textBlockMedia(block, posix.dirname(dataFile));
-      if (validateFields(block.fields, values).ok) found.set(block.source, { [BLOCK_KEY]: block.name, ...imagePathsFromEntry(block.fields, values, dataFile) });
+      if (validateFields(block.fields, block.values).ok) found.set(block.source, { [BLOCK_KEY]: block.name, ...imagePathsFromEntry(block.fields, block.values, dataFile) });
     }
   });
   return [...found].map(([source, block]) => ({ source, block }));

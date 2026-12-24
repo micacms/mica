@@ -16,23 +16,23 @@ const fields = {
 };
 
 describe("imagePathsFromEntry", () => {
-  it("rewrites image paths from the content root to the entry's file, and leaves other media alone", () => {
+  it("rewrites image paths to paths from the entry's file, and leaves other media alone", () => {
     const data = imagePathsFromEntry(
       fields,
       {
         title: "Haus",
-        cover: { path: "projects/haus/media/a.jpg", alt: "A house" },
-        gallery: [{ path: "projects/haus/media/b.jpg" }, { path: "shared/c.jpg" }],
-        file: { path: "projects/haus/media/plan.pdf" },
-        seo: { image: { path: "projects/haus/media/og.png" } },
+        cover: { path: "/media/projects/haus/a.jpg", alt: "A house" },
+        gallery: [{ path: "/media/projects/haus/b.jpg" }, { path: "/media/c.jpg" }],
+        file: { path: "/media/projects/haus/plan.pdf" },
+        seo: { image: { path: "/media/projects/haus/og.png" } },
       },
       "projects/haus/index.json",
     );
 
-    assert.deepEqual(data["cover"], { path: "./media/a.jpg", alt: "A house" });
-    assert.deepEqual(data["gallery"], [{ path: "./media/b.jpg" }, { path: "../../shared/c.jpg" }]);
-    assert.deepEqual(data["file"], { path: "projects/haus/media/plan.pdf" });
-    assert.deepEqual(data["seo"], { image: { path: "./media/og.png" } });
+    assert.deepEqual(data["cover"], { path: "../../media/projects/haus/a.jpg", alt: "A house" });
+    assert.deepEqual(data["gallery"], [{ path: "../../media/projects/haus/b.jpg" }, { path: "../../media/c.jpg" }]);
+    assert.deepEqual(data["file"], { path: "/media/projects/haus/plan.pdf" });
+    assert.deepEqual(data["seo"], { image: { path: "../../media/projects/haus/og.png" } });
   });
 
   it("leaves empty values as they are", () => {

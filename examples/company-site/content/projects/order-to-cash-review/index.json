@@ -60,7 +60,7 @@
   ],
   "gallery": [
     {
-      "path": "media/dispatch.jpg",
+      "path": "/media/projects/order-to-cash-review/dispatch.jpg",
       "alt": "Two colleagues check packing slips beside parcels in a dispatch area"
     }
   ],
@@ -71,10 +71,10 @@
   "sector": "G",
   "downloads": [
     {
-      "path": "media/order-to-cash-case-study.pdf"
+      "path": "/media/projects/order-to-cash-review/order-to-cash-case-study.pdf"
     },
     {
-      "path": "media/order-to-cash-figures.csv"
+      "path": "/media/projects/order-to-cash-review/order-to-cash-figures.csv"
     }
   ],
   "featured": true

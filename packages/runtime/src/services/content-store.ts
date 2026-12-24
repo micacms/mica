@@ -23,14 +23,11 @@ import {
   type FieldMap,
   INDEX_FILE,
   isValidId,
-  mapMedia,
-  MEDIA_DIR,
   ORDER_FILE,
   readCollection,
   readReadableCollection,
   readCollectionEntry,
   readSingleton,
-  relativizeMedia,
   relinkReferences,
   resolveIdField,
   resolveTitleField,
@@ -46,7 +43,7 @@ import {
 
 import { ConflictError, FilesError, type ContentFiles, type FileChange } from "../workspace/files.js";
 import { fileUses, type Referrer } from "./links.js";
-import { linkingDocuments, moveFiles, relinkedFiles, renameInOrder, stagedUploads, storedData } from "./id-change.js";
+import { linkingDocuments, moveFiles, relinkedFiles, renameInOrder, storedData } from "./id-change.js";
 
 class ContentError extends FilesError {
   override name = "ContentError";
@@ -179,11 +176,10 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
   const documentRevision = async (folder: string, files: ContentFiles = workspace): Promise<string | null> =>
     hashFiles(folder, await documentFiles(folder, files));
 
-  /** The hash of an entry's files. Its uploads are not content: an upload while the form is open is no conflict. */
+  /** The hash of an entry's files. Data of the website beside them is not content: a change to it while the form is open is no conflict. */
   const hashFiles = (folder: string, files: Map<string, string> | null): string | null => {
     if (files === null) return null;
-    const media = `${folder}/${MEDIA_DIR}/`;
-    const parts = [...files].filter(([path]) => !path.startsWith(media)).map(([path, revision]) => `${path}\u0000${revision}`);
+    const parts = [...files].filter(([path]) => path === `${folder}/${INDEX_FILE}` || path.endsWith(DOCUMENT_EXTENSION)).map(([path, revision]) => `${path}\u0000${revision}`);
     return createHash("sha256").update(parts.sort().join("\n")).digest("hex").slice(0, 16);
   };
 
@@ -294,25 +290,13 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
 
       data[idKey] = id;
       const base = entryFolder(collectionName, id);
-      // A new entry's uploads went into the folder of the ID it had then.
-      const staged = input.id === undefined ? await stagedUploads(workspace, def, collectionName, data, base) : [];
-      if (staged.length > 0) {
-        const moved = new Map(staged.map((item) => [item.from, item.to]));
-        Object.assign(data, mapMedia(def.fields, data, (value) => (typeof value === "string" ? (moved.get(value) ?? value) : value)));
-      }
       // An entry that links to itself follows its own new ID.
       const own = previousLinks(input, id) ? relinkReferences(def.fields, data, collectionName, input.id!, id) : null;
       if (own) Object.assign(data, own);
 
       const previousBase = input.id && input.id !== id ? entryFolder(collectionName, input.id) : null;
 
-      // The editor uses root-relative media paths; store them relative to the
-      // entry (the old directory on a rename).
-      const serialized = serializeEntry(
-        def.fields,
-        relativizeMedia(def.fields, data, previousBase ?? base),
-        await storedData(workspace, previousBase ?? base),
-      );
+      const serialized = serializeEntry(def.fields, data, await storedData(workspace, previousBase ?? base));
       const files = entryFiles(base, serialized);
 
       const changes: FileChange[] = Object.entries(files).map(([path, contents]) => ({
@@ -320,10 +304,6 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
         path,
         contents,
       }));
-      for (const item of staged) {
-        changes.push({ type: "copy", from: item.from, path: item.to });
-        if (!item.keep) changes.push({ type: "delete", path: item.from });
-      }
 
       if (previousBase) {
         // The copies first: they read from the old folder.
@@ -391,7 +371,7 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
       const data = validate(def, payload, `The "${def.label}" settings`);
 
       const base = entryFolder(name);
-      const serialized = serializeEntry(def.fields, relativizeMedia(def.fields, data, base), await storedData(workspace, base));
+      const serialized = serializeEntry(def.fields, data, await storedData(workspace, base));
 
       const changes: FileChange[] = Object.entries(entryFiles(base, serialized)).map(
         ([path, contents]) => ({ type: "write", path, contents }),

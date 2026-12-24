@@ -717,7 +717,7 @@ describe("content", () => {
     await create({ title: "Where Am I", year: 2024, summary: "# Here" });
     const { body } = await get("where-am-i");
 
-    // A directory: `projects` has rich text and media beside the entry.
+    // A directory: `projects` has rich text beside `index.json`.
     assert.equal(body.path, "projects/where-am-i");
   });
 
@@ -777,6 +777,8 @@ describe("media", () => {
 
   const upload = (name: string, bytes: Uint8Array, query: Record<string, string> = {}) =>
     harness.request(uploadPath(name, query), { method: "POST", body: bytes });
+  /** The folder of an upload that names none. */
+  const month = `/media/${new Date().toISOString().slice(0, 7).replace("-", "/")}`;
 
   it("commits an upload into the repository", async () => {
     const response = await upload("Pixel Image.png", pngBytes());
@@ -789,7 +791,7 @@ describe("media", () => {
     const item = body.items[0]!;
     assert.equal(item.mimeType, "image/png");
     assert.equal(item.width, 1);
-    assert.equal(item.path, "media/pixel-image.png");
+    assert.equal(item.path, `${month}/pixel-image.png`);
     assert.ok(existsSync(join(harness.contentRoot, item.path)));
   });
 
@@ -801,31 +803,52 @@ describe("media", () => {
   });
 
   it("does not let one upload overwrite another with the same name", async () => {
-    const first = await upload("same.png", pngBytes());
-    const second = await upload("same.png", pngBytes());
+    const first = await upload("same.png", pngBytes("one"));
+    const second = await upload("same.png", pngBytes("two"));
 
     const a = (await first.json()) as { items: Array<{ path: string }> };
     const b = (await second.json()) as { items: Array<{ path: string }> };
 
-    assert.equal(a.items[0]!.path, "media/same.png");
-    assert.equal(b.items[0]!.path, "media/same-2.png");
+    assert.equal(a.items[0]!.path, `${month}/same.png`);
+    assert.equal(b.items[0]!.path, `${month}/same-2.png`);
   });
 
-  it("places an upload beside the entry that will reference it", async () => {
-    const response = await upload("cover.png", pngBytes(), { directory: "projects/haus-a/media" });
+  it("keeps each of two uploads that arrive together, and one file for the same bytes", async () => {
+    const send = async (name: string, text: string) =>
+      ((await (await upload(name, pngBytes(text), { folder: "media/together" })).json()) as { items: Array<{ path: string }> }).items[0]!.path;
+    const different = await Promise.all([1, 2, 3, 4].map((n) => send("image.png", `image ${n}`)));
+    assert.equal(new Set(different).size, 4);
+    const same = await Promise.all([1, 2, 3, 4].map((n) => send(`copy-${n}.png`, "copies")));
+    assert.equal(new Set(same).size, 1);
+    assert.equal(readdirSync(join(harness.contentRoot, "media/together")).length, 5);
+  });
+
+  it("gives the file that has the same bytes, and stores no second one", async () => {
+    const send = async (name: string, folder: string) =>
+      ((await (await upload(name, pngBytes("twice"), { folder })).json()) as { items: Array<{ path: string; existing?: true; width: number }> }).items[0]!;
+    const first = await send("harbour.png", "media/projects/haus-a");
+    assert.equal(first.existing, undefined);
+    const second = await send("copy-of-harbour.png", "media/news/hello");
+    assert.deepEqual([second.path, second.existing, second.width], ["/media/projects/haus-a/harbour.png", true, 1]);
+    assert.equal(existsSync(join(harness.contentRoot, "media/news/hello/copy-of-harbour.png")), false);
+    assert.deepEqual(readdirSync(join(harness.contentRoot, "media/projects/haus-a")), ["harbour.png"]);
+  });
+
+  it("places an upload into the folder of its entry", async () => {
+    const response = await upload("cover.png", pngBytes("cover"), { folder: "media/projects/haus-a" });
     const body = (await response.json()) as { items: Array<{ path: string }> };
 
-    assert.equal(body.items[0]!.path, "projects/haus-a/media/cover.png");
+    assert.equal(body.items[0]!.path, "/media/projects/haus-a/cover.png");
   });
 
-  it("refuses a directory that leaves the content root", async () => {
-    assert.equal((await upload("escape.png", pngBytes(), { directory: "../../escaped" })).status, 400);
+  it("refuses an upload folder that leaves the content root", async () => {
+    assert.equal((await upload("escape.png", pngBytes(), { folder: "../../escaped" })).status, 400);
     assert.equal(existsSync(join(harness.contentRoot, "../../escaped")), false);
   });
 
-  it("refuses an upload directory that is not a media folder", async () => {
-    for (const directory of ["projects/haus-a", "", "media/../projects"]) {
-      assert.equal((await upload("stray.png", pngBytes(), { directory })).status, 400, directory);
+  it("refuses an upload folder outside the media library", async () => {
+    for (const folder of ["projects/haus-a", "projects/haus-a/media", "", "media/../projects"]) {
+      assert.equal((await upload("stray.png", pngBytes(), { folder })).status, 400, folder);
     }
   });
 
@@ -870,7 +893,7 @@ describe("media", () => {
   });
 
   it("serves a file sandboxed, and anything but an image as a download", async () => {
-    await upload("shown.png", pngBytes());
+    await upload("shown.png", pngBytes("shown"), { folder: "media" });
     const image = await harness.request("/api/admin/media/file/media/shown.png");
     assert.equal(image.status, 200);
     assert.equal(image.headers.get("content-security-policy"), "sandbox; default-src 'none'");
@@ -895,7 +918,7 @@ describe("media", () => {
     try {
       const name = `outside-${process.pid}.txt`;
       for (const path of [`..%2F${name}`, `media%2F..%2F..%2F${name}`, `%2e%2e/${name}`, `..%5C${name}`, "%E0%A4%A"]) {
-        const response = await harness.request(`/api/admin/media/file/${path}`);
+        const response = await harness.request(`/api/admin/media/file${path}`);
         assert.notEqual(response.status, 200, path);
         assert.doesNotMatch(await response.text(), /secret/, path);
       }
@@ -908,16 +931,16 @@ describe("media", () => {
   });
 
   it("lists what the repository holds", async () => {
-    await upload("listed.png", pngBytes());
+    await upload("listed.png", pngBytes("listed"), { folder: "media" });
 
     const response = await harness.request("/api/admin/media");
     const body = (await response.json()) as { items: Array<{ path: string }> };
 
-    assert.ok(body.items.some((item) => item.path === "media/listed.png"));
+    assert.ok(body.items.some((item) => item.path === "/media/listed.png"));
   });
 
   it("serves a file to a signed-in editor", async () => {
-    await upload("served.png", pngBytes());
+    await upload("served.png", pngBytes("served"), { folder: "media" });
 
     const response = await harness.request("/api/admin/media/file/media/served.png");
     assert.equal(response.status, 200);
@@ -985,7 +1008,7 @@ describe("file types beside images", () => {
 
   it("serves a file that is not an image as a download in a sandbox", async () => {
     const item = await typeOf(await upload("served.gpx", text(gpx)));
-    const response = await harness.request(`/api/admin/media/file/${item.path}`);
+    const response = await harness.request(`/api/admin/media/file${item.path}`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), "application/gpx+xml");
     assert.equal(response.headers.get("content-disposition"), "attachment");
@@ -994,7 +1017,7 @@ describe("file types beside images", () => {
   });
 });
 
-describe("media in an entry's folder, and media delete", () => {
+describe("the use of media, and media delete", () => {
   let harness: TestHarness;
   before(async () => {
     harness = await createHarness();
@@ -1003,23 +1026,19 @@ describe("media in an entry's folder, and media delete", () => {
 
   const json = (path: string, method: string, body: unknown) =>
     harness.request(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const uploadTo = async (directory: string, name: string): Promise<string> => {
-    const response = await harness.request(uploadPath(name, { directory }), { method: "POST", body: pngBytes() });
+  const uploadTo = async (folder: string, name: string): Promise<string> => {
+    const response = await harness.request(uploadPath(name, { folder }), { method: "POST", body: pngBytes(name) });
     assert.equal(response.status, 201);
     return ((await response.json()) as { items: Array<{ path: string }> }).items[0]!.path;
   };
 
-  it("moves the uploads of a new entry into its folder when its URL changed before the first save", async () => {
-    const staged = await uploadTo("projects/first-title/media", "front.png");
-    assert.equal(staged, "projects/first-title/media/front.png");
-
-    const created = await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Final title", cover: { path: staged } } });
+  it("stores the path of an upload as the upload gave it, also when a new entry gets another ID", async () => {
+    const path = await uploadTo("media/projects/first-title", "front.png");
+    const created = await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Final title", cover: { path } } });
     assert.equal(created.status, 201);
-
-    assert.ok(existsSync(join(harness.contentRoot, "projects/final-title/media/front.png")));
-    assert.ok(!existsSync(join(harness.contentRoot, staged)));
     const stored = JSON.parse(readFileSync(join(harness.contentRoot, "projects/final-title/index.json"), "utf8"));
-    assert.deepEqual(stored.cover, { path: "media/front.png" });
+    assert.deepEqual(stored.cover, { path: "/media/projects/first-title/front.png" });
+    assert.ok(existsSync(join(harness.contentRoot, path)));
   });
 
   it("gives one file's dimensions, and answers 304 for an unchanged file", async () => {
@@ -1030,21 +1049,15 @@ describe("media in an entry's folder, and media delete", () => {
     const info = (await (await harness.request(`/api/admin/media/info?path=${path}`)).json()) as { width: number; height: number };
     assert.deepEqual([info.width, info.height], [1, 1]);
 
-    const first = await harness.request(`/api/admin/media/file/${path}`);
+    const first = await harness.request(`/api/admin/media/file${path}`);
     const etag = first.headers.get("etag");
     assert.ok(etag);
-    const again = await harness.request(`/api/admin/media/file/${path}`, { headers: { "if-none-match": etag } });
+    const again = await harness.request(`/api/admin/media/file${path}`, { headers: { "if-none-match": etag } });
     assert.equal(again.status, 304);
   });
 
-  it("keeps a new entry's URL when its uploads went into the folder of that URL", async () => {
-    const staged = await uploadTo("projects/same-title/media", "front.png");
-    const created = await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Same title", cover: { path: staged } } });
-    assert.equal(((await created.json()) as { id: string }).id, "same-title");
-  });
-
   it("does not count a folder that a discard left empty, nor treat its URL as taken", async () => {
-    mkdirSync(join(harness.contentRoot, "projects/left-behind/media"), { recursive: true });
+    mkdirSync(join(harness.contentRoot, "projects/left-behind"), { recursive: true });
     const before = (await (await harness.request("/api/admin/overview")).json()) as { collections: Array<{ name: string; total: number }> };
     const created = await json("/api/admin/collections/projects/entries", "POST", { data: { title: "Left behind" } });
     assert.equal(((await created.json()) as { id: string }).id, "left-behind");
@@ -1086,7 +1099,7 @@ describe("media in an entry's folder, and media delete", () => {
   });
 
   it("deletes only media files, not an entry's data or the model", async () => {
-    for (const path of ["projects/final-title/index.json", ".mica/schema.json"]) {
+    for (const path of ["projects/final-title/index.json", "projects/final-title/map.svg", ".mica/schema.json"]) {
       const response = await json("/api/admin/media/delete", "POST", { paths: [path] });
       assert.equal(response.status, 400, path);
     }
@@ -1097,18 +1110,12 @@ describe("media in an entry's folder, and media delete", () => {
     const one = await uploadTo("media", "ref.png");
     const two = await uploadTo("media", "tag.png");
     await json("/api/admin/collections/projects/entries", "POST", {
-      data: { title: "Markdoc uses", summary: `See [the plan][p].\n\n[p]: /${one}\n\n{% figure src="/${two}" /%}` },
+      data: { title: "Markdoc uses", summary: `See [the plan][p].\n\n[p]: ${one}\n\n{% figure src="${two}" /%}` },
     });
     const usage = await harness.request(`/api/admin/media/usage?path=${one}&path=${two}`);
     const { uses } = (await usage.json()) as { uses: Record<string, Array<{ title: string }>> };
     assert.deepEqual(uses[one]!.map((item) => item.title), ["Markdoc uses"]);
     assert.deepEqual(uses[two]!.map((item) => item.title), ["Markdoc uses"]);
-  });
-
-  it("refuses a new entry's upload into the folder of a saved entry", async () => {
-    const query = { directory: "projects/final-title/media", newEntry: "true" };
-    const response = await harness.request(uploadPath("x.png", query), { method: "POST", body: pngBytes() });
-    assert.equal(response.status, 409);
   });
 
   it("refuses a path outside the content root", async () => {

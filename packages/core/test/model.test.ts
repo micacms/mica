@@ -269,7 +269,7 @@ describe("defineSite", () => {
     );
   });
 
-  // The shared media folder sits beside the folders of the collections and singletons.
+  // The media library sits beside the folders of the collections and singletons.
   it("rejects a collection or a singleton named media", () => {
     const fields = { title: text(), id: id() };
     assert.throws(() => defineSite({ collections: { media: collection({ label: "Media", fields }) } }), /"media" is reserved/);
@@ -368,10 +368,10 @@ describe("defineSite", () => {
 describe("media paths (#213, N15)", () => {
   it("must stay inside the content root", () => {
     const fields = { cover: media() };
-    assert.equal(validateFields(fields, { cover: { path: "news/a/media/x.jpg" } }).ok, true);
+    assert.equal(validateFields(fields, { cover: { path: "/media/news/a/x.jpg" } }).ok, true);
     const outside = validateFields(fields, { cover: { path: "../../etc/passwd" } });
     assert.equal(outside.ok, false);
-    assert.match(outside.ok ? "" : outside.issues[0]!.message, /inside the content root/);
+    assert.match(outside.ok ? "" : outside.issues[0]!.message, /in the media library/);
   });
 });
 

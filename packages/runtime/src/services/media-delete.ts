@@ -3,21 +3,21 @@
  * something uses one of the files.
  */
 
-import { MEDIA_DIR } from "@micacms/core/internal";
+import { contentPath, isMediaPath } from "@micacms/core/internal";
 
 import type { RuntimeContext } from "../context.js";
 import { ApiError, badRequest, notFound } from "../lib/errors.js";
 import type { Referrer } from "./links.js";
-import { refuseReadOnlyFolder } from "./model-guard.js";
 
-/** Deletes the files at `paths`, content paths in a `media/` folder, or none of them. */
+/** Deletes the files at `paths`, each as a media field holds it, or none of them. */
 export async function deleteMedia(ctx: RuntimeContext, paths: string[]): Promise<void> {
-  // A file in a `media/` folder, as an upload writes it. Nothing else is deleted here.
   for (const path of paths) {
-    if (path.split("/").at(-2) !== MEDIA_DIR) throw badRequest(`"${path}" is not a media file.`);
+    if (!isMediaPath(path)) throw badRequest(`"${path}" is not a media file.`);
   }
+  // A field that this build does not know can use the file.
+  const [readOnly] = ctx.site.readOnly.values();
+  if (readOnly) throw new ApiError("conflict", `Mica cannot tell whether these files are used. ${readOnly}`);
   for (const path of paths) {
-    refuseReadOnlyFolder(ctx, path);
     if ((await ctx.services.media.read(path)) === null) throw notFound(`There is no file "${path}".`);
   }
 
@@ -28,7 +28,7 @@ export async function deleteMedia(ctx: RuntimeContext, paths: string[]): Promise
   const used = paths.filter((path) => (uses[path] ?? []).length > 0);
   if (used.length > 0) throw new ApiError("conflict", used.map((path) => describeUses(path, uses[path]!)).join(" "));
 
-  await ctx.site.contentRepository.apply({ changes: paths.map((path) => ({ type: "delete" as const, path })) });
+  await ctx.site.contentRepository.apply({ changes: paths.map((path) => ({ type: "delete" as const, path: contentPath(path) })) });
 }
 
 function describeUses(path: string, referrers: Referrer[]): string {

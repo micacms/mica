@@ -184,7 +184,7 @@ describe("localize", () => {
     title: { de: "Über uns", en: "About us", fr: null },
     body: { de: "Text.", en: null, fr: null },
     legal: { de: "AGB", en: null, fr: null },
-    image: { path: "media/a.png" },
+    image: { path: "/media/a.png" },
     sections: [{ heading: { de: "Eins", en: "One", fr: "Un" } }],
   };
 
@@ -195,7 +195,7 @@ describe("localize", () => {
       title: "Über uns",
       body: "Text.",
       legal: "AGB",
-      image: { path: "media/a.png" },
+      image: { path: "/media/a.png" },
       sections: [{ heading: "Eins" }],
     });
   });

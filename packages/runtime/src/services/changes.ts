@@ -25,7 +25,7 @@ import {
 
 import type { SyncStatus, VolumeSpace } from "../workspace/policy.js";
 import type { DetachedHead, UnpushedCommits } from "../workspace/tree.js";
-import { brokenByRemoval, folderOf, labelEntry, linkNeeds } from "./links.js";
+import { brokenByRemoval, labelEntry, linkNeeds } from "./links.js";
 import { detectRenames, followRenamedLinks } from "./renames.js";
 
 /**
@@ -323,7 +323,7 @@ export async function analyseChanges(
       const result = validateFields(def.fields, data);
       const issues = [
         ...(result.ok ? [] : result.issues),
-        ...(await targets.issues(def.fields, data, folderOf(entryData))),
+        ...(await targets.issues(def.fields, data, { images: true })),
         ...(await duplicates(owner.collection, def, owner.id, data)),
       ];
       if (issues.length > 0) {
@@ -350,7 +350,7 @@ export async function analyseChanges(
           publishedOf.set(dataFile, () => readSingleton(published, def, name).catch(() => null));
         }
         const result = validateFields(def.fields, data);
-        const issues = [...(result.ok ? [] : result.issues), ...(await targets.issues(def.fields, data, folderOf(dataFile)))];
+        const issues = [...(result.ok ? [] : result.issues), ...(await targets.issues(def.fields, data, { images: true }))];
         if (issues.length > 0) problems.push({ path: dataFile, label: def.label, issues });
       } catch (error) {
         problems.push({

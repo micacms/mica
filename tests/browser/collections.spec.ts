@@ -52,23 +52,25 @@ test("an editor creates an entry with an image, changes its ID, discards another
   const name = `Browser Tester ${stamp}`;
   const id = `moved-${stamp}`;
   const folder = `content/team/${id}`;
+  // The folder of the ID that the entry had at the upload.
+  const image = `media/team/browser-tester-${stamp}/portrait-${stamp}.png`;
   const taglineBefore = (JSON.parse(await publishedFile(request, "content/general/index.json")) as { tagline: unknown }).tagline;
 
   await signIn(page);
 
-  // Create: a name first, so that the entry has a folder for its image.
+  // Create. The bytes are new ones: the media library keeps one file for the same bytes.
   await page.goto("/admin/collections/team");
   await page.getByRole("link", { name: "New team member" }).click();
   await page.getByRole("textbox", { name: "Name (required)" }).fill(name);
   await page.getByLabel("Portrait").click();
   const picker = page.getByRole("dialog", { name: "Media" });
-  await picker.locator("input[type=file]").setInputFiles({ name: `portrait-${stamp}.png`, mimeType: "image/png", buffer: PNG });
+  await picker.locator("input[type=file]").setInputFiles({ name: `portrait-${stamp}.png`, mimeType: "image/png", buffer: Buffer.concat([PNG, Buffer.from(stamp)]) });
   await expect(picker).toBeHidden();
   await page.getByLabel("Alt text").fill("A test portrait");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();
 
-  // Change the ID: it waits for its button, and the entry and its image move together.
+  // Change the ID: it waits for its button, and the entry moves, and its image stays in the media library.
   await page.getByLabel("ID", { exact: true }).fill(id);
   await page.getByRole("button", { name: "Change ID" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/collections/team/${id}$`));
@@ -94,17 +96,17 @@ test("an editor creates an entry with an image, changes its ID, discards another
   await publish(page, `Add ${name}`);
   expect(JSON.parse(await publishedFile(request, `${folder}/index.json`))).toMatchObject({
     name,
-    portrait: { path: `media/portrait-${stamp}.png`, alt: "A test portrait" },
+    portrait: { path: `/${image}`, alt: "A test portrait" },
   });
-  expect(await published(request, `${folder}/media/portrait-${stamp}.png`)).toBe(true);
+  expect(await published(request, `content/${image}`)).toBe(true);
   expect((JSON.parse(await publishedFile(request, "content/general/index.json")) as { tagline: unknown }).tagline).toEqual(taglineBefore);
 
-  // Delete it, with its image, and publish the deletion.
+  // Delete it and publish the deletion.
   await page.goto(`/admin/collections/team/${id}`);
   await page.getByRole("button", { name: "Delete this team member" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/collections\/team$/);
   await publish(page, `Remove ${name}`);
   expect(await published(request, `${folder}/index.json`)).toBe(false);
-  expect(await published(request, `${folder}/media/portrait-${stamp}.png`)).toBe(false);
+  expect(await published(request, `content/${image}`)).toBe(true);
 });

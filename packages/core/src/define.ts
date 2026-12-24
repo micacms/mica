@@ -129,7 +129,7 @@ const NAME_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
 /**
  * Names that would collide with the structure of the protocol manifest, which
  * keys collections and singletons by name alongside its own metadata, or with
- * the shared media folder beside their folders. Rejected here rather than
+ * the media library beside their folders. Rejected here rather than
  * producing a confusing shadowing later.
  */
 const RESERVED_NAMES = new Set([

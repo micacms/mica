@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Media library — a view of the files in the content repository.
+ * Media library — the files that the content uses, in their folders.
  *
  * See what is there, add to it, and delete what nothing uses. A delete is
  * refused while an entry or a settings page uses the file, in a field or in
@@ -13,15 +13,15 @@
  *   - **Rename.** A media file is referenced by its path, so moving one is a
  *     change to every entry that points at it.
  *
- * Files are grouped by directory, which is meaningful here: an entry's images
- * sit beside the entry. A large library shows one page of files at a time, so
+ * Files are grouped by folder, which is meaningful here: an upload from an entry
+ * is in the folder with its name. A large library shows one page of files at a time, so
  * that the browser loads only the images of that page.
  */
 
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { api, messageOf, type MediaItem, type Referrer } from "@/api";
+import { api, messageOf, type MediaItem, type Referrer, type UploadedItem } from "@/api";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import PagerNav from "@/components/PagerNav.vue";
@@ -30,6 +30,7 @@ import UploadList from "@/components/UploadList.vue";
 import { useUploads } from "@/composables/useUploads";
 import { useSchema } from "@/stores/schema";
 import { formatBytes } from "@/lib/format";
+import { folderLabel } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
@@ -149,13 +150,6 @@ async function remove(): Promise<void> {
 
 const isImage = (item: MediaItem): boolean => item.mimeType.startsWith("image/");
 
-/** The directory a file sits in; `media` is the shared one. */
-const folderOf = (path: string): string => {
-  const parts = path.split("/");
-  parts.pop();
-  return parts.join("/") || "/";
-};
-
 /** In folder order, so that a page holds whole folders where it can. */
 const matching = computed(() => {
   const term = search.value.trim().toLowerCase();
@@ -165,7 +159,7 @@ const matching = computed(() => {
         (show.value === "all" || (show.value === "images") === isImage(item)) &&
         (!term || item.path.toLowerCase().includes(term)),
     )
-    .sort((a, b) => folderOf(a.path).localeCompare(folderOf(b.path)) || a.path.localeCompare(b.path));
+    .sort((a, b) => folderLabel(a.path).localeCompare(folderLabel(b.path)) || a.path.localeCompare(b.path));
 });
 
 const MEDIA_PAGE_SIZE = 60;
@@ -188,7 +182,7 @@ const paged = computed(() => pageOf(matching.value, pageNumber.value, MEDIA_PAGE
 const folders = computed(() => {
   const groups = new Map<string, MediaItem[]>();
   for (const item of paged.value.items) {
-    const folder = folderOf(item.path);
+    const folder = folderLabel(item.path);
     const group = groups.get(folder);
     if (group) group.push(item);
     else groups.set(folder, [item]);
@@ -234,9 +228,10 @@ async function retry(): Promise<void> {
   await afterUpload(await uploads.retry());
 }
 
-async function afterUpload(uploaded: MediaItem[]): Promise<void> {
+async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
   if (uploaded.length === 0) return;
-  if (uploads.failed.value.length === 0) toast.success(`Uploaded ${uploaded.length} file${uploaded.length === 1 ? "" : "s"}.`);
+  const added = uploaded.filter((item) => !item.existing).length;
+  if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
   await load();
   selected.value = items.value.find((item) => item.path === uploaded[0]?.path) ?? null;
 }
@@ -328,7 +323,7 @@ async function copyPath(path: string): Promise<void> {
     <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-6">
         <section v-for="[folder, files] in folders" :key="folder">
-          <h2 class="mb-2 font-mono text-xs text-muted">{{ folder }}</h2>
+          <h2 class="mb-2 font-mono text-xs text-muted">{{ folder || "media" }}</h2>
 
           <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <li v-for="item in files" :key="item.path" class="relative">

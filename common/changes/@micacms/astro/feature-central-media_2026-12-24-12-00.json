@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Breaking: images and files come from the media library, `media/` at the content root. The `path` of a file that is not an image now starts with `/media/`. New: `setup/media-library.md` and a script move the files of an existing site and change their paths.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

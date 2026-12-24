@@ -59,9 +59,9 @@ describe("validateSelection", () => {
 
 describe("groupOf", () => {
   it("keeps an entry's files together, and gives every other file its own key", () => {
-    assert.equal(groupOf({ kind: "entry", collection: "projects", id: "a", label: "a" }, "projects/a/media/x.png"), "entry:projects/a");
+    assert.equal(groupOf({ kind: "entry", collection: "projects", id: "a", label: "a" }, "projects/a/data/x.svg"), "entry:projects/a");
     assert.equal(groupOf({ kind: "singleton", name: "site", label: "Site" }, "site/index.json"), "singleton:site");
     assert.equal(groupOf({ kind: "order", collection: "projects", label: "Projects: order" }, "projects/_order.json"), "order:projects");
-    assert.equal(groupOf({ kind: "media", label: "Shared media" }, "media/a.png"), "file:media/a.png");
+    assert.equal(groupOf({ kind: "media", label: "Media" }, "media/a.png"), "file:media/a.png");
   });
 });

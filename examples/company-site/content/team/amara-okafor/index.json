@@ -9,7 +9,7 @@
   "email": "amara.okafor@harborlane.example",
   "phone": "+990 40 555 0143",
   "portrait": {
-    "path": "media/portrait.jpg",
+    "path": "/media/team/amara-okafor/portrait.jpg",
     "alt": "Amara Okafor, managing partner, in a navy jacket"
   },
   "bio": {

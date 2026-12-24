@@ -23,7 +23,7 @@ import { NodeSelection, Selection } from "@tiptap/pm/state";
 
 import { EditorContent, useEditor, VueNodeViewRenderer } from "@tiptap/vue-3";
 
-import { defaultValues, isWebAddress, relativizeMedia, richTextFeatures, type RichTextFeature, type RichTextField } from "@micacms/core/internal";
+import { defaultValues, isMediaPath, richTextFeatures, type RichTextFeature, type RichTextField } from "@micacms/core/internal";
 
 import BlockMenu from "./BlockMenu.vue";
 import FieldAdvice from "./FieldAdvice.vue";
@@ -80,14 +80,10 @@ function textboxAttributes(): Record<string, string> {
   return attributes;
 }
 
-/** The folder of the entry, such as `news/hello`, where its `media/` folder is. Null for a new entry without an ID. */
 const mediaFolder = inject(MEDIA_FOLDER, undefined);
-const pickerFolder = computed(() => mediaFolder?.value ?? null);
-const entryFolder = computed(() => pickerFolder.value?.path.replace(/\/media$/, "") ?? null);
 
-/** The preview address of a path as rich text stores it: from the entry's folder, or from the content root with `/`. */
+/** The preview address of an image of the media library; null for another one. */
 function imageUrl(src: string): string | null {
-  if (isWebAddress(src)) return null;
   let path: string;
   try {
     // Markdown keeps a space or a letter outside ASCII percent-encoded; `api.media.url` encodes it once.
@@ -95,15 +91,8 @@ function imageUrl(src: string): string | null {
   } catch {
     path = src;
   }
-  if (path.startsWith("/")) return api.media.url(path.slice(1));
-  return entryFolder.value ? api.media.url(`${entryFolder.value}/${path}`) : null;
+  return isMediaPath(path) ? api.media.url(path) : null;
 }
-
-/** Why the image button is off, or null when it works. */
-const imageBlocked = computed(() => {
-  if (!pickerFolder.value || pickerFolder.value.isNew) return "Save the entry once, then add images.";
-  return null;
-});
 
 /* Blocks of the site: each is a card in the text, with its form. */
 
@@ -114,7 +103,6 @@ provide(TEXT_BLOCKS, {
   path: computed(() => props.path),
   issues: computed(() => props.issues ?? []),
   locked,
-  folder: entryFolder,
   lang,
   document: current,
   titleOf: useBlockTitles(() => field.value),
@@ -125,8 +113,7 @@ async function addBlock(name: string): Promise<void> {
   const instance = editor.value;
   const block = field.value.definitions?.[name];
   if (!instance || !block) return;
-  const values = relativizeMedia(block.fields, defaultValues(block.fields), entryFolder.value ?? "");
-  const { transaction, position } = insertTextBlock(instance.state, { name, values });
+  const { transaction, position } = insertTextBlock(instance.state, { name, values: defaultValues(block.fields) });
   instance.view.dispatch(transaction);
   await nextTick();
   focusTextBlock(position);
@@ -338,10 +325,7 @@ function chooseImage(): void {
 function onImageChosen(items: MediaItem[]): void {
   const item = items[0];
   if (!item) return;
-  // The entry's own files are stored from its folder, so the path stays right when its ID changes.
-  const folder = entryFolder.value;
-  const src = folder && item.path.startsWith(`${folder}/`) ? item.path.slice(folder.length + 1) : `/${item.path}`;
-  imageDialog.value = { open: true, src, alt: "", error: null, editing: false };
+  imageDialog.value = { open: true, src: item.path, alt: "", error: null, editing: false };
 }
 
 function applyImage(): void {
@@ -479,9 +463,7 @@ const buttons = computed<ToolbarButton[]>(() => {
       glyph: "▣",
       isActive: () => false,
       blocked: () =>
-        instance.isActive("image")
-          ? null
-          : (imageBlocked.value ?? (instance.isActive("table") || instance.isActive("listItem") ? "Place the cursor outside a table or a list." : null)),
+        !instance.isActive("image") && (instance.isActive("table") || instance.isActive("listItem")) ? "Place the cursor outside a table or a list." : null,
       run: chooseImage,
     },
   ];
@@ -587,7 +569,7 @@ const buttons = computed<ToolbarButton[]>(() => {
     <MediaPicker
       :open="pickerOpen"
       accept="image"
-      :folder="pickerFolder"
+      :folder="mediaFolder"
       @close="pickerOpen = false"
       @choose="onImageChosen"
     />

@@ -18,6 +18,7 @@ import type {
   EntryDetail,
   EntrySummary,
   MediaFile,
+  UploadedFile,
   Overview,
   PreviewStatus,
   ProblemLine,
@@ -70,6 +71,7 @@ export type PublishOutcome = PublishResult;
 
 /** A file in the content repository. */
 export type MediaItem = MediaFile;
+export type UploadedItem = UploadedFile;
 
 const BASE = "/api";
 const HEALTH_TIMEOUT_MS = 5_000;
@@ -390,16 +392,13 @@ export const api = {
   media: {
     list: () => request<{ items: MediaItem[] }>("/admin/media"),
     /** One file. `uploadEach` of `@/lib/uploads` sends many, one after another. */
-    uploadOne: async (file: File, options: { accept?: string; directory?: string; newEntry?: boolean } = {}) => {
+    uploadOne: async (file: File, options: { accept?: string; folder?: string } = {}) => {
       const query = {
         name: file.name,
         accept: options.accept,
-        // Where the file goes in the repository. An entry's own `media/`
-        // directory keeps the entry self-contained and its rename cheap.
-        directory: options.directory,
-        newEntry: options.newEntry ? "true" : undefined,
+        folder: options.folder,
       };
-      const result = await request<{ items: MediaItem[] }>("/admin/media", { method: "POST", body: file, query });
+      const result = await request<{ items: UploadedItem[] }>("/admin/media", { method: "POST", body: file, query });
       return result.items[0]!;
     },
     /** One file with its dimensions; the list leaves them out, so that the server reads no file for it. */
@@ -412,6 +411,6 @@ export const api = {
       request<{ deleted: string[] }>("/admin/media/delete", { method: "POST", body: { paths } }),
     /** Absolute URL for previewing a repository file inside the admin. */
     url: (path: string) =>
-      `${BASE}/admin/media/file/${path.split("/").map(encodeURIComponent).join("/")}`,
+      `${BASE}/admin/media/file/${path.replace(/^\//, "").split("/").map(encodeURIComponent).join("/")}`,
   },
 };

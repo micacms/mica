@@ -1,15 +1,17 @@
 /**
  * Media uploads. Every upload is checked here for size and for its real content
- * type, read from the bytes. An upload is a file in the content repository; its
- * name has lower-case letters, digits and hyphens, and is unique in its own
- * directory. No whole file is held in memory: an upload streams to disk, and a
- * read is a stream or the file's head.
+ * type, read from the bytes. An upload is a file in the media library, `media/`
+ * at the content root; its name has lower-case letters, digits and hyphens, and
+ * is unique in its folder. The library never gets the same bytes twice. No whole
+ * file is held in memory: an upload streams to disk, and a read is a stream or
+ * the file's head.
  */
 
 import path from "node:path";
 
 import { acceptLabel, contentPath, ContentPathError, MEDIA_DIR, MEDIA_FILE_TYPES, mediaFileTypeOf, toId, type MediaAccept } from "@micacms/core/internal";
 import { HEAD_BYTES, TooLargeError, type ContentFiles, type FileChange } from "../workspace/files.js";
+import { createMutex } from "../workspace/locks.js";
 import { imageSize } from "image-size";
 
 import { ApiError, badRequest } from "../lib/errors.js";
@@ -21,8 +23,25 @@ export interface MediaServiceDeps {
 }
 
 export interface MediaFile {
-  /** Path relative to the content root: the value a `media()` field holds. */
+  /** The path as a `media()` field holds it: `/media/projects/house.jpg`. */
   path: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+}
+
+/** An upload. `existing`: the library had a file with the same bytes, which is used in its place. */
+export interface UploadedFile extends MediaFile {
+  existing?: true;
+}
+
+/** An upload in its temporary file, checked, and without a place in the library. */
+interface ReceivedUpload {
+  temporary: string;
+  directory: string;
+  /** The wanted name. */
   filename: string;
   mimeType: string;
   size: number;
@@ -41,6 +60,8 @@ export function createMediaService(deps: MediaServiceDeps) {
         ? `The file is larger than the limit of ${formatBytes(maxBytes)}.`
         : `The file is ${formatBytes(size)}. The limit is ${formatBytes(maxBytes)}.`,
     );
+  /** Two uploads at the same time must not get the same name, and must find each other's bytes. */
+  const placing = createMutex();
   const dimensionCache = new Map<string, { mimeType: string; width: number | null; height: number | null }>();
 
   /** A name that is unique in `directory`. Only there can a collision overwrite a file. */
@@ -57,6 +78,32 @@ export function createMediaService(deps: MediaServiceDeps) {
     return candidate;
   };
 
+  /**
+   * The file of the library with the same bytes as `path`. Only files of the same size are read. A file that Git LFS
+   * did not download has the size of its placeholder, so it is not found.
+   */
+  const sameFile = async (path: string, size: number, mimeType: string): Promise<MediaFile | null> => {
+    const candidates = (await list()).filter((file) => file.size === size && file.mimeType === mimeType);
+    if (candidates.length === 0) return null;
+    const revision = await files.revision(path);
+    for (const file of candidates) if ((await files.revision(file.path.slice(1))) === revision) return file;
+    return null;
+  };
+
+  /**
+   * Every file of the media library, from directory listings and `stat`: no
+   * file is read (#75). The type comes from the name, which the upload chose
+   * from the bytes; the dimensions come from `info`, for one file.
+   */
+  const list = async (): Promise<MediaFile[]> => {
+    const found: MediaFile[] = [];
+    await walkMedia(files, MEDIA_DIR, async (path, filename, mimeType) => {
+      const info = await files.stat(path);
+      if (info) found.push({ path: `/${path}`, filename, mimeType, size: info.size, width: null, height: null });
+    });
+    return found.sort((a, b) => a.path.localeCompare(b.path));
+  };
+
   /** Removes the temporary file of an upload that is not applied. */
   const discard = async (temporary: string): Promise<void> => {
     await files.apply({ changes: [{ type: "delete", path: temporary }] }).catch(() => {});
@@ -65,8 +112,8 @@ export function createMediaService(deps: MediaServiceDeps) {
   return {
     /**
      * Writes an upload to a temporary file in its folder, and checks its size
-     * and its type from the first bytes. Returns the changes that put it in
-     * place; the caller applies them, or calls `discard`.
+     * and its type from the first bytes. The caller then calls `place`, or
+     * `discard`.
      */
     async receive(input: {
       body: ReadableStream<Uint8Array>;
@@ -74,11 +121,11 @@ export function createMediaService(deps: MediaServiceDeps) {
       name: string;
       /** From Content-Length, to refuse a large file before it arrives. */
       size?: number;
-      /** Directory to place the file in, relative to the content root. */
-      directory?: string;
+      /** The folder in the library, such as `media/projects/haus-a`. Without one, the folder of this month. */
+      folder?: string;
       accept?: MediaAccept;
-    }): Promise<{ file: MediaFile; changes: FileChange[]; temporary: string }> {
-      const directory = uploadDirectory(input.directory ?? MEDIA_DIR);
+    }): Promise<ReceivedUpload> {
+      const directory = uploadDirectory(input.folder ?? monthFolder(new Date()));
       if (input.size !== undefined && input.size > maxBytes) throw tooLarge(input.size);
 
       const temporary = `${directory}/upload.mica-${process.pid}-${uploads++}`;
@@ -112,21 +159,13 @@ export function createMediaService(deps: MediaServiceDeps) {
           );
         }
 
-        const filename = await uniqueName(directory, safeName(input.name, detected.extension));
-        const path = `${directory}/${filename}`;
         return {
           temporary,
-          changes: [
-            { type: "copy", from: temporary, path },
-            { type: "delete", path: temporary },
-          ],
-          file: {
-            path,
-            filename,
-            mimeType: detected.mimeType,
-            size: received.size,
-            ...dimensions(received.head, detected.mimeType),
-          },
+          directory,
+          filename: safeName(input.name, detected.extension),
+          mimeType: detected.mimeType,
+          size: received.size,
+          ...dimensions(received.head, detected.mimeType),
         };
       } catch (error) {
         await discard(temporary);
@@ -134,26 +173,32 @@ export function createMediaService(deps: MediaServiceDeps) {
       }
     },
 
-    discard,
-
-    /**
-     * Every media file in the repository, from directory listings and `stat`:
-     * no file is read (#75). The type comes from the name, which the upload
-     * chose from the bytes; the dimensions come from `info`, for one file.
-     */
-    async list(): Promise<MediaFile[]> {
-      const found: MediaFile[] = [];
-      await walkMedia(files, "", async (path, filename, mimeType) => {
-        const info = await files.stat(path);
-        if (info) found.push({ path, filename, mimeType, size: info.size, width: null, height: null });
+    /** Gives a received upload its place in the library, one upload after another. `apply` writes the changes. */
+    place({ temporary, directory, filename: wanted, ...facts }: ReceivedUpload, apply: (changes: FileChange[]) => Promise<unknown>): Promise<UploadedFile> {
+      return placing.run(async () => {
+        const existing = await sameFile(temporary, facts.size, facts.mimeType);
+        if (existing) {
+          await apply([{ type: "delete", path: temporary }]);
+          return { ...existing, ...facts, existing: true };
+        }
+        const filename = await uniqueName(directory, wanted);
+        const path = `${directory}/${filename}`;
+        await apply([
+          { type: "copy", from: temporary, path },
+          { type: "delete", path: temporary },
+        ]);
+        return { path: `/${path}`, filename, ...facts };
       });
-      return found.sort((a, b) => a.path.localeCompare(b.path));
     },
 
-    /** How many media files the repository has, from directory listings only: no `stat`, for the dashboard. */
+    discard,
+
+    list,
+
+    /** How many files the media library has, from directory listings only: no `stat`, for the dashboard. */
     async count(): Promise<number> {
       let total = 0;
-      await walkMedia(files, "", () => void total++);
+      await walkMedia(files, MEDIA_DIR, () => void total++);
       return total;
     },
 
@@ -174,7 +219,7 @@ export function createMediaService(deps: MediaServiceDeps) {
         if (dimensionCache.size >= 2_000) dimensionCache.clear();
         dimensionCache.set(key, cached);
       }
-      return { path, filename: path.split("/").at(-1)!, size: info.size, ...cached };
+      return { path: `/${path}`, filename: path.split("/").at(-1)!, size: info.size, ...cached };
     },
 
     /** Size and last change, for the file route's ETag. */
@@ -199,20 +244,21 @@ export function createMediaService(deps: MediaServiceDeps) {
 
 export type MediaService = ReturnType<typeof createMediaService>;
 
-/** An upload goes into a `media/` folder inside the content root, and nowhere else. */
-function uploadDirectory(directory: string): string {
+/** An upload goes into the media library, and nowhere else. */
+function uploadDirectory(folder: string): string {
   let clean: string;
   try {
-    clean = contentPath(directory);
+    clean = contentPath(folder);
   } catch (error) {
     if (error instanceof ContentPathError) throw badRequest(error.message);
     throw error;
   }
-  if (clean.split("/").at(-1) !== MEDIA_DIR) {
-    throw badRequest(`Uploads go into a "${MEDIA_DIR}" folder, not "${directory}".`);
-  }
+  if (clean.split("/")[0] !== MEDIA_DIR) throw badRequest(`Uploads go into the "${MEDIA_DIR}" folder, not into "${folder}".`);
   return clean;
 }
+
+/** The folder of an upload that belongs to no entry: `media/2026/12`. No folder then gets all files. */
+const monthFolder = (date: Date): string => `${MEDIA_DIR}/${date.toISOString().slice(0, 7).replace("-", "/")}`;
 
 /** A file name of lower-case letters, digits and hyphens: safe as a path segment and as part of a URL. */
 function safeName(original: string, extension: string): string {
@@ -321,7 +367,7 @@ async function walkMedia(
   const items = await files.list(directory);
   await Promise.all(
     items.map(async (item) => {
-      const child = directory === "" ? item.name : `${directory}/${item.name}`;
+      const child = `${directory}/${item.name}`;
       if (item.type === "directory") return walkMedia(files, child, found);
       if (!isMediaName(item.name)) return;
       const mimeType = listedType(item.name);

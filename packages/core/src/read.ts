@@ -17,7 +17,6 @@ import { documentLinks, type DocumentLink } from "./links.js";
 import type { Collection, FieldMap, Singleton, Site } from "./types.js";
 import type { FieldIssue } from "./validation.js";
 import type { ContentSource } from "./source.js";
-import { resolveMedia } from "./media-paths.js";
 import { isRecord } from "./walk.js";
 
 /**
@@ -267,7 +266,7 @@ async function readEntry(source: ContentSource, fields: FieldMap, folder: string
     throw error;
   }
 
-  return resolveMedia(fields, parsed, folder);
+  return parsed;
 }
 
 async function readDocuments(
@@ -334,11 +333,11 @@ export function createReferenceCheck(
     return (await directories.get(directory)!).has(path.slice(slash + 1));
   };
 
-  /** A missing `/path` image is no problem: it can be a file of the website, such as one in Astro's `public/` folder. */
+  /** Another `/path` is no problem: it can be a file of the website, such as one in Astro's `public/` folder. */
   const imageIssue = async (link: Extract<DocumentLink, { kind: "image" }>): Promise<FieldIssue | null> => {
-    if (link.path === null) return { path: link.field, message: `The image "${link.target}" is outside the content root.` };
-    if ((await fileExists(link.path)) || link.target.startsWith("/")) return null;
-    return { path: link.field, message: `The image "${link.target}" does not exist.` };
+    if (link.path !== null) return (await fileExists(link.path)) ? null : { path: link.field, message: `The image "/${link.path}" does not exist.` };
+    if (link.target.startsWith("/")) return null;
+    return { path: link.field, message: `The image "${link.target}" is not in the media library. Its path must start with "/media/".` };
   };
 
   const relationIssue = async (link: Extract<DocumentLink, { kind: "relation" }>): Promise<FieldIssue | null> => {
@@ -354,28 +353,28 @@ export function createReferenceCheck(
   };
 
   return {
-    /** The images of the document's rich text, read from `folder`: those whose file exists, and the problems. */
-    async richTextImages(fields: FieldMap, data: Record<string, unknown>, folder: string) {
+    /** The images of the document's rich text: those whose file exists, and the problems. */
+    async richTextImages(fields: FieldMap, data: Record<string, unknown>) {
       const found: Array<{ target: string; path: string }> = [];
       const issues: FieldIssue[] = [];
-      for (const link of documentLinks(fields, data, folder)) {
+      for (const link of documentLinks(fields, data)) {
         if (link.kind !== "image") continue;
         const issue = await imageIssue(link);
         if (issue) issues.push(issue);
-        else if (link.path !== null && (await fileExists(link.path))) found.push({ target: link.target, path: link.path });
+        else if (link.path !== null) found.push({ target: link.target, path: link.path });
       }
       return { found, issues };
     },
 
     /**
      * One issue for each broken relation and missing file, at the field's path.
-     * With `folder`, the folder of the document, also each missing image in rich text.
+     * With `images`, also each image in rich text that is missing, or that is not in the media library.
      * A link in rich text is not checked: `/about` can be a page of the website.
      */
-    async issues(fields: FieldMap, data: Record<string, unknown>, folder?: string): Promise<FieldIssue[]> {
-      const links = documentLinks(fields, data, folder ?? "");
+    async issues(fields: FieldMap, data: Record<string, unknown>, { images = false } = {}): Promise<FieldIssue[]> {
+      const links = documentLinks(fields, data);
       const issues: FieldIssue[] = [];
-      if (folder !== undefined) {
+      if (images) {
         for (const link of links) {
           const issue = link.kind === "image" ? await imageIssue(link) : null;
           if (issue) issues.push(issue);
@@ -386,7 +385,7 @@ export function createReferenceCheck(
           const issue = await relationIssue(link);
           if (issue) issues.push(issue);
         } else if (link.kind === "media" && !(await fileExists(link.path))) {
-          issues.push({ path: link.field, message: `The file "${link.path}" does not exist.` });
+          issues.push({ path: link.field, message: `The file "/${link.path}" does not exist.` });
         }
       }
       return issues;

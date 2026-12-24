@@ -15,8 +15,6 @@ export interface TextBlocks {
   path: Readonly<Ref<string>>;
   issues: Readonly<Ref<FieldIssue[]>>;
   locked: Readonly<Ref<boolean>>;
-  /** The folder of the entry; null for a new entry without an ID. */
-  folder: Readonly<Ref<string | null>>;
   /** The language of the text, for the values in its blocks. */
   lang: ComputedRef<string | undefined>;
   /** The document after each change: a card finds its place in it. Null before the first change. */

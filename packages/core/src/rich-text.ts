@@ -1,10 +1,10 @@
 /**
- * Links and images inside rich text. Markdoc stores a path as the editor wrote
- * it: from the document's folder, such as `media/house.jpg`, or from the
- * content root with `/`. The server, the Astro loader and `mica check` read the
- * paths with these same rules.
+ * Links and images inside rich text. A file of the media library has the path
+ * that a media field has: `/media/house.jpg`. The server, the Astro loader and
+ * `mica check` read the paths with these same rules.
  */
 
+import { isMediaPath } from "./layout.js";
 import type { RichTextFeature, RichTextToolbar } from "./types.js";
 
 /** The features of each toolbar preset. */
@@ -21,9 +21,9 @@ export function richTextFeatures(toolbar: RichTextToolbar | undefined): readonly
 }
 
 /**
- * The targets of the images and links in Markdoc: `![alt](media/x.jpg)`,
- * `[Price list](/media/prices.pdf)`, a reference `[x]: media/x.jpg`, and a tag
- * attribute such as `{% figure src="media/x.jpg" %}`.
+ * The targets of the images and links in Markdoc: `![alt](/media/x.jpg)`,
+ * `[Price list](/media/prices.pdf)`, a reference `[x]: /media/x.jpg`, and a tag
+ * attribute such as `{% figure src="/media/x.jpg" %}`.
  */
 export function markdocTargets(text: string): string[] {
   const inline = [...text.matchAll(/\]\(\s*<?([^)\s>]+)/g)].map((match) => match[1]!);
@@ -39,7 +39,7 @@ function withoutCode(text: string): string {
   return text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "").replace(/`[^`\n]*`/g, "");
 }
 
-/** The paths of the images in Markdoc, `![alt](media/x.jpg)` or `![alt](<media/x y.jpg>)`, as written. Code is left out. */
+/** The paths of the images in Markdoc, `![alt](/media/x.jpg)` or `![alt](</media/x y.jpg>)`, as written. Code is left out. */
 export function markdocImages(text: string): string[] {
   return [...withoutCode(text).matchAll(/!\[(?:[^\]\\]|\\.)*\]\(\s*(?:<([^>\n]+)>|([^)\s]+))/g)].map((match) => (match[1] ?? match[2])!);
 }
@@ -69,27 +69,14 @@ export function isWebAddress(target: string): boolean {
   return /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//") || target.startsWith("#");
 }
 
-/** A rich-text target as a content path: from the content root with `/`, else from the document's folder. */
-export function resolveMarkdocTarget(target: string, folder: string): string | null {
-  if (isWebAddress(target)) return null;
+/** A rich-text target as the content path of a file in the media library, or null for any other target. */
+export function resolveMarkdocTarget(target: string): string | null {
+  if (!target.startsWith("/") || isWebAddress(target)) return null;
   let decoded: string;
   try {
     decoded = decodeURI(target.split(/[?#]/)[0]!);
   } catch {
     return null;
   }
-  const joined = decoded.startsWith("/") ? decoded.slice(1) : folder === "" ? decoded : `${folder}/${decoded}`;
-  const normal = normalize(joined);
-  return normal.startsWith("..") ? null : normal;
-}
-
-/** `a/./b/../c` as `a/c`, without `node:path`: this module also runs in the browser. */
-function normalize(path: string): string {
-  const parts: string[] = [];
-  for (const part of path.split("/")) {
-    if (part === "" || part === ".") continue;
-    if (part === ".." && parts.length > 0 && parts.at(-1) !== "..") parts.pop();
-    else parts.push(part);
-  }
-  return parts.join("/");
+  return isMediaPath(decoded) ? decoded.slice(1) : null;
 }

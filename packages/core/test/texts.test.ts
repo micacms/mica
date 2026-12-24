@@ -15,7 +15,7 @@ describe("markdocProse", () => {
   });
 
   it("leaves out images, tags, code blocks and addresses", () => {
-    const source = '![A huose](media/x.jpg)\n\n{% figure src="a.jpg" /%}\n\n```js\nconst wrld = 1;\n```\n\n[x]: https://example.com\n\nEnd';
+    const source = '![A huose](/media/x.jpg)\n\n{% figure src="a.jpg" /%}\n\n```js\nconst wrld = 1;\n```\n\n[x]: https://example.com\n\nEnd';
     assert.equal(markdocProse(source).length, source.length);
     assert.deepEqual(words(source), ["End"]);
   });

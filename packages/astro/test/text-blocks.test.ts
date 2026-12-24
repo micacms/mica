@@ -22,7 +22,7 @@ const TEXT = read("posts/hello/body.mdoc");
 type Post = { body: string } & Required<RichTextSource>;
 
 async function load(body = TEXT): Promise<Post> {
-  const files = { "posts/hello/index.json": read("posts/hello/index.json"), "posts/hello/body.mdoc": body, "posts/hello/media/anna.jpg": "jpeg" };
+  const files = { "posts/hello/index.json": read("posts/hello/index.json"), "posts/hello/body.mdoc": body, "media/posts/hello/anna.jpg": "jpeg" };
   const posts = micaCollections(site, { source: memorySource(files) })["posts"]!;
   let found: Post | undefined;
   // Astro's `image()` gives metadata; here the path, so that the test sees where it points.
@@ -42,7 +42,7 @@ describe("blocks in rich text on the website", () => {
   it("have the values of each field, with the image that Astro made", async () => {
     const { _mica } = await load();
     assert.deepEqual(_mica.blocks!.map(({ block }) => block), [
-      { _block: "quote", text: 'They built our house in "ten" months.\nWe would do it again.', name: "Anna Vogt", photo: { src: "./media/anna.jpg", alt: "" } },
+      { _block: "quote", text: 'They built our house in "ten" months.\nWe would do it again.', name: "Anna Vogt", photo: { src: "../../media/posts/hello/anna.jpg", alt: "" } },
       { _block: "callout", tone: "info", text: "Book a time **before** you visit." },
     ]);
   });

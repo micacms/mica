@@ -278,7 +278,7 @@ export type MediaAccept = "image" | "document" | "any" | MediaFileType[];
 
 /** A file in the content repository, as validation gives it. A stored value can leave out `alt`: it is then `null`. */
 export interface MediaFileValue {
-  /** The path of the file: from the entry's folder, or from the content root with a leading slash. */
+  /** The path of the file in the media library, such as `/media/tours/ridge/top.jpg`. */
   path: string;
   alt: string | null;
   /** Data of the site. Mica keeps it and does not read it. */
