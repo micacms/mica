@@ -551,7 +551,7 @@ async function copyPath(path: string): Promise<void> {
                 <span class="media-backdrop block aspect-4/3">
                   <img
                     v-if="isImage(item)"
-                    :src="api.media.url(item.path)"
+                    :src="api.media.url(item.path, 'small')"
                     alt=""
                     loading="lazy"
                     class="h-full w-full object-cover"
@@ -596,7 +596,7 @@ async function copyPath(path: string): Promise<void> {
         <div class="media-backdrop mt-3 overflow-hidden rounded-lg border border-line">
           <img
             v-if="isImage(selected)"
-            :src="api.media.url(selected.path)"
+            :src="api.media.url(selected.path, 'small')"
             alt=""
             class="max-h-48 w-full object-contain"
           />

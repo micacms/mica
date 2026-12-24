@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New: the editor shows small previews in place of the full photos, so the media library, the picker and the forms open much faster. The picker can show one folder. On a small screen, the details of a file open over the list.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

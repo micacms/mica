@@ -60,7 +60,7 @@ services:
       - /tmp
     cap_drop:
       - ALL
-    mem_limit: 512m
+    mem_limit: 768m
 
     healthcheck:
       # Liveness only: a repository outage must not restart the container.

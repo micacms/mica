@@ -119,7 +119,7 @@ export const site = defineSite({
 - `languages` gives the dictionary package of each language but English. A text in another language is not checked.
 - `dictionary` is the collection with the words of the site. Without it, an editor cannot add a word.
 
-The check reads the text, textarea and rich text fields. It leaves out code, web addresses, email addresses and words of fewer than 4 letters. A dictionary takes about 150 MB of memory for each language, from the first text in that language. The Compose file limits Mica to 512 MB: raise `mem_limit` before you permit the spell check, for example to `1g` for two languages. The dictionary packages have their own licenses: the German one is LGPL-3.0, for example.
+The check reads the text, textarea and rich text fields. It leaves out code, web addresses, email addresses and words of fewer than 4 letters. A dictionary takes about 150 MB of memory for each language, from the first text in that language. The Compose file limits Mica to 768 MB: raise `mem_limit` before you permit the spell check, for example to `1200m` for two languages. The dictionary packages have their own licenses: the German one is LGPL-3.0, for example.
 
 ## What an editor sees
 

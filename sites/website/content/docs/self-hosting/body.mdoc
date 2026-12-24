@@ -423,7 +423,7 @@ cosign verify ghcr.io/micacms/mica:<version> \
 docker buildx imagetools inspect ghcr.io/micacms/mica:<version> --format '{{ json .SBOM }}'
 ```
 
-The compose file hardens the container: a read-only root file system, `/tmp` in memory, no Linux capabilities, `no-new-privileges`, and a 512 MB memory limit. Only the `/data` volume is writable.
+The compose file hardens the container: a read-only root file system, `/tmp` in memory, no Linux capabilities, `no-new-privileges`, and a 768 MB memory limit. The largest part of the memory is for making the small previews of images that the editor shows. Mica makes them at the upload, and in the background for the images that are there already. They are in the folder `image-previews` of the volume, with up to 200 MB for 5,000 photos. A backup does not need this folder: Mica makes it again. Only the `/data` volume is writable.
 
 Git in the image has settings for a large repository with many images and for a slow network. You cannot change them:
 

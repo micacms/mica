@@ -296,6 +296,7 @@ async function serve(): Promise<void> {
         }
       : { preview: previewOff }),
 
+    previewDirectory: join(layout.dataDir, "image-previews"),
     onShutdown: () => {
       auth.loginLimiter.stop();
       gate?.close();
@@ -312,6 +313,7 @@ async function serve(): Promise<void> {
   // The preview waits for this after a start, so that it copies the newest website once (ADR 39).
   workspace.start(() => void lease?.synced());
   void checkWrite(workspace, logger, clean);
+  ctx.services.imagePreviews.prepare();
 
   logger.info("Mica started", {
     url: config.MICA_PUBLIC_URL,

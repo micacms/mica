@@ -14,6 +14,7 @@ import { acceptFromQuery, isImageType } from "../lib/file-type.js";
 import { editorOf, type Env } from "../http.js";
 import { deleteMedia } from "../services/media-delete.js";
 import { moveMedia } from "../services/media-move.js";
+import { previewSize } from "../services/image-previews.js";
 import { replaceMedia, storeUpload } from "../services/upload.js";
 
 /** A folder with all its files is one change. */
@@ -39,7 +40,9 @@ export function adminMediaRoutes(): Hono<Env> {
   const app = new Hono<Env>();
 
   app.get("/", async (c) => {
-    const { media } = c.get("ctx").services;
+    const { media, imagePreviews } = c.get("ctx").services;
+    // Files can arrive through Git at any time, such as with a sync.
+    imagePreviews.prepare();
     return c.json({ items: await media.list() });
   });
 
@@ -119,11 +122,12 @@ export function adminMediaRoutes(): Hono<Env> {
   });
 
   /**
-   * Serves a file to the editor, behind the admin gate. The site build reads
-   * the repository, not this route.
+   * Serves a file to the editor, behind the admin gate, and with `?preview=small`
+   * or `large` a smaller version of an image. The site build reads the
+   * repository, not this route.
    */
   app.get("/file/*", async (c) => {
-    const { media } = c.get("ctx").services;
+    const { media, imagePreviews } = c.get("ctx").services;
     // Only the route's own prefix: a collection named `file` has `…/file/…` in its paths too.
     const mediaPath = c.req.path.slice(c.req.path.indexOf("/file/") + "/file/".length);
 
@@ -137,11 +141,22 @@ export function adminMediaRoutes(): Hono<Env> {
     // A weak validator from size and last change: an unchanged file is not sent again.
     const info = await media.stat(decoded);
     if (!info) throw notFound("No such file.");
-    const etag = `W/"${info.size.toString(36)}-${Date.parse(info.modifiedAt).toString(36)}"`;
     // The 304's headers replace the stored ones, so the sandbox goes with it.
-    if (c.req.header("if-none-match") === etag) {
-      return c.body(null, 304, { etag, "cache-control": "private, no-cache", "content-security-policy": "sandbox; default-src 'none'" });
+    const headers = (etag: string) => ({ etag, "cache-control": "private, no-cache", "content-security-policy": "sandbox; default-src 'none'" });
+    const known = c.req.header("if-none-match");
+
+    const size = previewSize(c.req.query("preview"));
+    if (size) {
+      const etag = imagePreviews.etag(decoded, info, size);
+      if (known === etag) return c.body(null, 304, headers(etag));
+      const preview = await imagePreviews.get(decoded, info, size, c.req.raw.signal);
+      if (preview) return c.body(new Uint8Array(preview), 200, { "content-type": "image/webp", ...headers(etag) });
+      // The browser left while it waited: nobody would close a file that is opened now.
+      if (c.req.raw.signal.aborted) return c.body(null, 408);
     }
+
+    const etag = `W/"${info.size.toString(36)}-${Date.parse(info.modifiedAt).toString(36)}"`;
+    if (known === etag) return c.body(null, 304, headers(etag));
 
     const found = await media.read(decoded);
     if (!found) throw notFound("No such file.");
@@ -149,10 +164,8 @@ export function adminMediaRoutes(): Hono<Env> {
     return c.body(found.stream, 200, {
       // Text without a charset is decoded by guessing; the repository's text is UTF-8.
       "content-type": found.mimeType.startsWith("text/") ? `${found.mimeType}; charset=utf-8` : found.mimeType,
-      "cache-control": "private, no-cache",
-      etag,
       // A file opened directly runs nothing and reaches nothing on this origin.
-      "content-security-policy": "sandbox; default-src 'none'",
+      ...headers(etag),
       // An image is shown as a preview; anything else is downloaded, never rendered here.
       ...(isImageType(found.mimeType) ? {} : { "content-disposition": "attachment" }),
     });

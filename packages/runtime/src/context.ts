@@ -16,6 +16,7 @@ import { createRateLimiter, type RateLimiter } from "./lib/rate-limit.js";
 import { pluginsOff, type LoadedPlugins, type PluginLoader } from "./plugins.js";
 import { loadSchema, SchemaError } from "./schema.js";
 import { createMediaService, type MediaService } from "./services/media.js";
+import { createImagePreviews, type ImagePreviews } from "./services/image-previews.js";
 import type { ContentStagingService } from "./services/changes.js";
 import { createContentStore, type ContentStore } from "./services/content-store.js";
 import { createWorkingTreeStagingService } from "./services/staging.js";
@@ -77,10 +78,13 @@ export interface RuntimeContext {
   services: {
     content: ContentStore;
     media: MediaService;
+    imagePreviews: ImagePreviews;
     staging: ContentStagingService;
   };
   limiters: {
     api: RateLimiter;
+    /** The files and previews that the editor shows. */
+    files: RateLimiter;
   };
   operational(): OperationalInfo;
   health: RuntimeHealth;
@@ -131,6 +135,8 @@ export interface CreateRuntimeContextOptions {
   previewFrames?: readonly string[];
   /** See `RuntimeContext.previewHandover`. */
   previewHandover?: ((c: Context<Env>) => string) | undefined;
+  /** The cache folder for the small previews of images, outside the repository. Without it, Mica keeps none. */
+  previewDirectory?: string;
   onShutdown?: () => void | Promise<void>;
 }
 
@@ -182,12 +188,11 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
   };
 
   // Routes read `ctx.services` on each request, so a reload replaces these in place.
+  const media = createMediaService({ files: site.contentRepository, maxBytes: config.MICA_MAX_UPLOAD_BYTES });
   const services = {
     ...forModel(model, options.readOnly, schemaRevision),
-    media: createMediaService({
-      files: site.contentRepository,
-      maxBytes: config.MICA_MAX_UPLOAD_BYTES,
-    }),
+    media,
+    imagePreviews: createImagePreviews({ media, logger, directory: options.previewDirectory }),
   };
 
   let checkedAt = 0;
@@ -221,6 +226,8 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
   const limiters = {
     // Generous: it stops runaway scripts, it does not shape traffic.
     api: createRateLimiter({ limit: 600, windowMs: 60_000 }),
+    // One page of the media library has 60 images.
+    files: createRateLimiter({ limit: 6_000, windowMs: 60_000 }),
   };
 
   return {
@@ -240,6 +247,8 @@ export function createRuntimeContext(options: CreateRuntimeContextOptions): Runt
 
     async shutdown() {
       limiters.api.stop();
+      limiters.files.stop();
+      await services.imagePreviews.stop();
       await options.onShutdown?.();
     },
   };

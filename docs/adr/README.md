@@ -50,6 +50,7 @@ Each record states a decision that is still true: its context, the decision and 
 - [52. The blocks field stores flat items, each with a key and the name of its block](0052-blocks-field.md)
 - [53. A block in rich text is a Markdoc tag with its values as attributes](0053-blocks-in-rich-text.md)
 - [54. All media are in one library with folders](0054-one-media-library.md)
+- [55. The editor shows small previews, prepared before an editor needs them](0055-image-previews-in-the-editor.md)
 
 ## Plugins
 

@@ -97,7 +97,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 512m
+    mem_limit: 768m
     # A package in the plugin folder, as an image of your own adds it (sites/website/content/docs/plugins).
     volumes:
       - ./mica-plugin-sample:/opt/mica/plugins/node_modules/mica-plugin-sample:ro

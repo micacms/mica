@@ -120,7 +120,7 @@ export async function createHarness(
     /** Default: what `readOnlyParts` finds in the site. */
     readOnly?: ReadonlyMap<string, string>;
     logger?: Logger;
-    preview?: Pick<CreateRuntimeContextOptions, "preview" | "previewFrames" | "previewHandover">;
+    preview?: Pick<CreateRuntimeContextOptions, "preview" | "previewFrames" | "previewHandover" | "previewDirectory">;
     plugins?: CreateRuntimeContextOptions["plugins"];
   } = {},
 ): Promise<TestHarness> {

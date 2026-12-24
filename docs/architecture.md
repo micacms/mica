@@ -172,7 +172,9 @@ content written unescaped into a `<script>` element, lets an editor run script.
 
 **Media are in one library**, `media/` at the content root, with a folder for
 each entry or month. Each field can use each file, and an upload of a file that
-is there gives that file ([54](adr/0054-one-media-library.md)). **Order is a file**, so moving one entry, however far, is one
+is there gives that file ([54](adr/0054-one-media-library.md)). The editor shows
+small previews of images, which Mica prepares and keeps in a cache folder outside Git
+([55](adr/0055-image-previews-in-the-editor.md)). **Order is a file**, so moving one entry, however far, is one
 save and a one-line diff rather than a rewrite of every entry in the collection.
 
 ### Saved and Published are different words

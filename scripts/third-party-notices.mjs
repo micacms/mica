@@ -79,6 +79,12 @@ export function readPackage(folder) {
     const holder = typeof author === "string" ? author : (author?.name ?? `the authors of ${name}`);
     texts.push(`(No license file in the package; the ${license} text, with the author from its package.json.)\n\n${template(holder)}`);
   }
+  // A package under the LGPL names the libraries in it only in its README.
+  const readme = path.join(folder, "README.md");
+  if (/LGPL/.test(license) && existsSync(readme)) {
+    const section = /^## Licensing\n[\s\S]*?(?=^## |$(?![\s\S]))/m.exec(readFileSync(readme, "utf8"));
+    if (section) texts.push(section[0].trim());
+  }
   return { name, version, license: typeof license === "string" ? license : "see the license text", texts };
 }
 

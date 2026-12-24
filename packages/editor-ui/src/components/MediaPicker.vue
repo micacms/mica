@@ -353,7 +353,7 @@ const formatSize = (bytes: number): string =>
                     <span class="media-backdrop block aspect-4/3">
                       <img
                         v-if="isImage(item)"
-                        :src="api.media.url(item.path)"
+                        :src="api.media.url(item.path, 'small')"
                         alt=""
                         loading="lazy"
                         decoding="async"

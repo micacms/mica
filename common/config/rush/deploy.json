@@ -15,5 +15,15 @@
   // Symlinks are recreated inside the image by create-links.js rather than
   // copied out of the build stage, so nothing depends on Docker preserving
   // absolute link targets across COPY --from.
-  "linkCreation": "script"
+  "linkCreation": "script",
+
+  // The native build of sharp is for the machine that builds the image, not for
+  // each platform of the image. Without it, sharp takes its WebAssembly build
+  // (.pnpmfile.cjs).
+  "dependencySettings": [
+    { "dependencyName": "@img/sharp-linuxmusl-x64", "dependencyVersionRange": "*", "patternsToExclude": ["**/*.node"] },
+    { "dependencyName": "@img/sharp-linuxmusl-arm64", "dependencyVersionRange": "*", "patternsToExclude": ["**/*.node"] },
+    { "dependencyName": "@img/sharp-libvips-linuxmusl-x64", "dependencyVersionRange": "*", "patternsToExclude": ["lib/**"] },
+    { "dependencyName": "@img/sharp-libvips-linuxmusl-arm64", "dependencyVersionRange": "*", "patternsToExclude": ["lib/**"] }
+  ]
 }

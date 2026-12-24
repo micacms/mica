@@ -11,7 +11,7 @@ defineProps<{ icon?: BlockIcon; thumbnail?: string | null }>();
 <template>
   <img
     v-if="thumbnail"
-    :src="api.media.url(thumbnail)"
+    :src="api.media.url(thumbnail, 'small')"
     alt=""
     loading="lazy"
     decoding="async"

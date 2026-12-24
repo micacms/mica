@@ -423,8 +423,10 @@ export const api = {
     /** Deletes files that nothing uses. The delete waits on the Publish page like any change. */
     remove: (paths: string[]) =>
       request<{ deleted: string[] }>("/admin/media/delete", { method: "POST", body: { paths } }),
-    /** Absolute URL for previewing a repository file inside the admin. */
-    url: (path: string) =>
-      `${BASE}/admin/media/file/${path.replace(/^\//, "").split("/").map(encodeURIComponent).join("/")}${versions.has(path) ? `?v=${versions.get(path)}` : ""}`,
+    /** The address of a file inside the admin. With a size, of a smaller version when the file is an image: `small` for a tile, `large` for a text. */
+    url: (path: string, preview?: "small" | "large") => {
+      const query = new URLSearchParams({ ...(versions.has(path) ? { v: String(versions.get(path)) } : {}), ...(preview ? { preview } : {}) }).toString();
+      return `${BASE}/admin/media/file/${path.replace(/^\//, "").split("/").map(encodeURIComponent).join("/")}${query ? `?${query}` : ""}`;
+    },
   },
 };

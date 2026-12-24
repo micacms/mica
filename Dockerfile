@@ -9,8 +9,8 @@
 # repeatable; Dependabot moves both digests together.
 #
 # Install and build run on the build machine for every target platform: the
-# server's dependencies are plain JavaScript, so their output is the same on
-# amd64 and arm64. The build stage refuses a native module below.
+# server's dependencies are JavaScript or WebAssembly, so their output is the
+# same on amd64 and arm64. The build stage refuses a native module below.
 FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS deps
 
 WORKDIR /app
@@ -67,6 +67,11 @@ RUN node scripts/third-party-notices.mjs /deploy > /deploy/THIRD_PARTY_NOTICES.t
 
 # A native module would be built for the build machine, not for the target.
 RUN if find /deploy -name '*.node' | grep .; then echo "A native module is in the image; build it per platform." >&2; exit 1; fi
+
+# sharp must find its WebAssembly build, or the editor has no image previews.
+RUN cd /deploy && node create-links.js create && cd packages/runtime \
+ && node -e "const sharp = require('sharp'); if (!sharp.versions.emscripten) throw new Error('Not the WebAssembly build of sharp'); sharp({ create: { width: 8, height: 8, channels: 3, background: 'red' } }).webp().toBuffer()" \
+ && cd /deploy && node create-links.js remove
 
 # ---------------------------------------------------------------- preview
 # The live preview's image (ADR 38): `docker build --target preview .`. It runs
@@ -140,8 +145,11 @@ COPY --from=build /deploy ./
 RUN node create-links.js create
 
 # The system software has its notices too: apk knows each package's license.
-COPY scripts/licenses/GPL-2.0.txt /app/licenses/GPL-2.0.txt
-RUN { printf '\n%s\n%s\n%s\n\n' \
+# The LGPL text of the libraries in sharp refers to the GPL-3.0 text.
+COPY scripts/licenses/ /app/licenses/
+RUN { printf '\n%s\n%s\n\n%s\n%s\n%s\n\n' \
+      "The LGPL-3.0 and GPL-3.0 texts for the libraries in sharp are in /app/licenses. The sources of these" \
+      "libraries and their build are at https://github.com/lovell/sharp-libvips." \
       "System software in the image. Node.js is MIT, with the licenses of its bundled parts at" \
       "https://github.com/nodejs/node/blob/v24.x/LICENSE. The Alpine Linux packages and their licenses" \
       "follow; their sources are at https://gitlab.alpinelinux.org/alpine/aports, and the GPL-2.0 text is in /app/licenses/GPL-2.0.txt."; \
