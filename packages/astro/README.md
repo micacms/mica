@@ -108,6 +108,22 @@ MapLibre loads when the map comes near the screen. Until then, and without
 JavaScript, the element holds a link to the place on OpenStreetMap. The
 visitor's browser loads the style and the tiles from the tile host.
 
+`<RichText>` shows a rich text whose field permits blocks. Give it a component
+for each block. The component gets the values of the block as props, as for an
+item of a `blocks()` field, and `from`:
+
+```astro
+---
+import RichText from "@micacms/astro/components/RichText.astro";
+import Quote from "../components/Quote.astro";
+---
+
+<RichText text={page.data.body} from={page.data} blocks={{ quote: Quote }} />
+```
+
+The other props go to the `<article>` around the text. `options` are the
+options of `renderRichText`.
+
 The loaders also check references: a relation to a missing entry, or a missing
 file of a media field that is not an image, is a warning in the build log.
 `strict: true` makes it fail the build. A missing image file always fails the

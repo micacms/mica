@@ -165,6 +165,9 @@ field has such a key. A row or a block without a key gets a new one when it is f
 **Markdoc, not HTML.** A `.mdoc` file is readable in a diff, carries no styling
 decisions that belong to the website, and cannot inject script into a build:
 Markdoc escapes raw HTML and renders an undeclared `{% tag %}` as nothing.
+A rich-text field can permit blocks between its paragraphs: each is a tag with
+its values as attributes, and `<RichText>` shows it with a component of the
+website ([53](adr/0053-blocks-in-rich-text.md)).
 The website's templates still decide: a field that holds a script address, or
 content written unescaped into a `<script>` element, lets an editor run script.
 

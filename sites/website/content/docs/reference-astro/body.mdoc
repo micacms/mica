@@ -29,12 +29,13 @@ For a reference set of the model, the loader also writes its index to `<content 
 
 ## The data of an entry
 
-`entry.id` is the ID, which is also the folder or file name in the repository. Each entry of a collection has `data._mica`. It holds two keys:
+`entry.id` is the ID, which is also the folder or file name in the repository. Each entry of a collection has `data._mica`. It holds three keys:
 
 | Key | Meaning |
 | --- | --- |
 | `position` | The place in the collection's order, the order that the editor shows: the `defaultSort` of the collection, else the order in `_order.json` when there is one, then the other IDs in the order of their characters (UTF-16 code units), the same on every computer. |
 | `images` | The images of the entry's rich text whose files are in the content, as `{ path, src }`: the path as the text writes it, and the image that Astro made. A singleton has `data._mica.images` too. `renderRichText` reads them, so you rarely use them yourself. |
+| `blocks` | The blocks in the entry's rich text, as `{ source, block }`: the tag as written, and its values with their images. A singleton has them too. `<RichText>` reads them. |
 
 `_mica` has no `id` or `collection`. Use `entry.id` and the name of the collection. There are no dates in `_mica`, because in Git a date is commit data. Add a `date()` field when editors must see or set a date.
 
@@ -83,6 +84,7 @@ A `richText()` field is Markdoc, in a `.mdoc` file beside the entry. The functio
 | --- | --- |
 | `await renderRichText(source, entry.data, options?)` | An HTML string. An empty source gives `""`. It is async. |
 | `await transformRichText(source, entry.data, options?)` | Markdoc's render tree, to render with your own components. |
+| `<RichText text={source} from={entry.data} blocks={…} />` | The text with a component for each block. For a field with the option `blocks`. |
 | `validateRichText(source, options?)` | Markdoc's list of problems, for a strict build. `renderRichText` does not stop at a problem. |
 
 The second argument is the data of the entry or the singleton. `renderRichText` finds its images in `_mica.images`, and Astro's image service makes them smaller: a `srcset` and `sizes` in 480, 800, 1200 and 1600 px as WebP, up to the width of the original. The site needs `sharp`, as for `<Image>`. An image with a `/path` that is not in the content, for example one in `public/`, keeps its path.
@@ -92,6 +94,8 @@ The second argument is the data of the entry or the singleton. `renderRichText` 
 | `config` | A Markdoc configuration. Add your own tags there; a tag that the configuration does not declare gives no output. |
 | `optimize` | `false` writes the original files with their width and height. An object sets `widths`, `sizes` and `format` (`"webp"`, `"avif"`, `"png"` or `"jpeg"`). |
 | `link` | A function that gives each link its address, for example with the page's locale: `/team/` becomes `/de/team/`. Editors then write one address for all languages. |
+
+`RichText` is a component: `import RichText from "@micacms/astro/components/RichText.astro"`. `blocks` names the component of each block: `{ quote: Quote }`. The component gets the values of the block as props, and `from`. `options` are the options of the table above, and the other props go to the `<article>` around the text. The build stops at a block without a component. `renderRichText` gives a string, so it leaves the blocks out, with a warning. See [Build a page from blocks](/docs/page-blocks/).
 
 Markdoc refuses `javascript:` and `data:` links in its own nodes, but not in a tag or node that you add: check every URL attribute of your own tags, so that an editor cannot add a script link. Raw HTML in the source is not rendered. See [Recipes](/docs/recipes/) for a custom tag.
 
