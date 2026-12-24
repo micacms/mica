@@ -23,6 +23,7 @@ import {
   markdocImages,
   markdocTargets,
   media,
+  moveMarkdocTargets,
   object,
   relation,
   relinkMedia,
@@ -277,6 +278,14 @@ describe("relinkMedia", () => {
       const body = `![A](${path}) and [B](${path}).`;
       assert.deepEqual(documentLinks(model, { body }).map((link) => link.kind !== "relation" && link.path), [path.slice(1)], path);
       assert.deepEqual(relinkMedia(model, { body }, new Map([[path, "/media/c.png"]])), { body: "![A](/media/c.png) and [B](/media/c.png)." });
+    }
+  });
+
+  it("reads a long text with many starts of a target in a short time", () => {
+    for (const part of ['\\"/media/', '"/media/', "](<", "](a(b"]) {
+      const start = performance.now();
+      moveMarkdocTargets(`"/media/${part.repeat(50_000)}`, new Map([["/media/a.png", "/media/b.png"]]));
+      assert.ok(performance.now() - start < 1_000, part);
     }
   });
 

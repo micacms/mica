@@ -21,12 +21,12 @@ export function richTextFeatures(toolbar: RichTextToolbar | undefined): readonly
 }
 
 /** A target in one of its two forms: `<a target>`, or one without spaces, where brackets come in pairs. */
-const TARGET = String.raw`(?:<([^>\n]+)>|((?:[^\s()]|\([^\s()]*\))+))`;
+const TARGET = String.raw`(?:<([^<>\n]+)>|((?:[^\s()]|\([^\s()]*\))+))`;
 /** `](target)`, and `[name]: target`: what comes before the target, and the target. */
 const INLINE = new RegExp(String.raw`(\]\(\s*)${TARGET}`, "g");
-const REFERENCE = /^(\s{0,3}\[[^\]]+\]:\s*)(?:<([^>\n]+)>|(\S+))/gm;
-/** A path of the library in quotes, wherever a tag has it: in an attribute, a list or an object. */
-const QUOTED = /"(\/media\/(?:[^"\\\n]|\\.)*)"/g;
+const REFERENCE = /^(\s{0,3}\[[^\]]+\]:\s*)(?:<([^<>\n]+)>|(\S+))/gm;
+/** A path of the library in quotes, wherever a tag has it: in an attribute, a list or an object. An escaped quote starts none. */
+const QUOTED = /(?<!\\)"(\/media\/(?:[^"\\\n]|\\.)*)"/g;
 const unquoted = (source: string): string => source.replace(/\\(.)/g, "$1");
 
 /**
