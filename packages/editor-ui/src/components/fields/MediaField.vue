@@ -76,7 +76,7 @@ const items = computed(() =>
     ...value,
     key: keyOf(value),
     filename: nameOf(value),
-    url: api.media.url(value.path),
+    url: api.media.url(value.path, "small"),
     // From the extension: the picker knows the real type, but a field rendering
     // a saved path has only the path.
     isImage: /\.(jpe?g|png|webp|avif|gif)$/i.test(value.path),

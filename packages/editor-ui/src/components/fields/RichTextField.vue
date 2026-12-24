@@ -92,7 +92,7 @@ function imageUrl(src: string): string | null {
   } catch {
     path = src;
   }
-  return isMediaPath(path) ? api.media.url(path) : null;
+  return isMediaPath(path) ? api.media.url(path, "large") : null;
 }
 
 /* Blocks of the site: each is a card in the text, with its form. */

@@ -1,7 +1,7 @@
 /**
  * The local editor's process entry point: the developer's checkout, the
- * auth-neutral runtime and the Host allowlist. It writes nothing outside the
- * content directory and installs no auth code that can be misconfigured.
+ * auth-neutral runtime and the Host allowlist. Outside the content directory, it
+ * writes only a cache of image previews, and it installs no auth code that can be misconfigured.
  */
 
 import { MANIFEST_PATH } from "@micacms/core/internal";
@@ -29,6 +29,7 @@ import { editorUiDist } from "./admin-dir.js";
 import { developerPolicy } from "./developer.js";
 import { startedDevServer } from "./astro-dev.js";
 import { devServerPreview } from "./preview.js";
+import { previewDirectory } from "./preview-directory.js";
 import { portInUse, startupBanner, supportsColor } from "./banner.js";
 import { loadConfig } from "./config.js";
 import { hostGuard } from "./guards.js";
@@ -95,6 +96,7 @@ async function main(): Promise<void> {
     preview: devServerPreview(config.contentRoot, { started: startedDevServer }),
     // The dev server's port can change on each start; the marker accepts only localhost.
     previewFrames: ["http://localhost:*"],
+    previewDirectory: previewDirectory(config.contentRoot),
   });
 
   const app = createApp(ctx, {
@@ -114,6 +116,7 @@ async function main(): Promise<void> {
     logger,
 
     onListening() {
+      ctx.services.imagePreviews.prepare();
       // A person at a terminal gets a short banner; a log collector gets every field.
       if (config.MICA_CLI) {
         const useColor = supportsColor(process.stdout, process.env);

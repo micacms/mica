@@ -224,7 +224,8 @@ export function errorHandler(): ErrorHandler<Env> {
 export function rateLimit(): MiddlewareHandler<Env> {
   return async (c, next) => {
     const { limiters } = c.get("ctx");
-    const result = limiters.api.check(clientIp(c));
+    const limiter = c.req.path.startsWith("/api/admin/media/file/") ? limiters.files : limiters.api;
+    const result = limiter.check(clientIp(c));
 
     if (!result.allowed) {
       throw new ApiError("rate_limited", "Too many requests. Please slow down.", {

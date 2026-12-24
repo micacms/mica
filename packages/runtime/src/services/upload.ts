@@ -39,7 +39,10 @@ export async function replaceMedia(ctx: RuntimeContext, file: string, input: Pic
 async function store(ctx: RuntimeContext, input: UploadInput, replaces?: string): Promise<UploadedFile> {
   const received = await ctx.services.media.receive(input);
   try {
-    return await ctx.services.media.place(received, applyMedia(ctx), replaces);
+    const file = await ctx.services.media.place(received, applyMedia(ctx), replaces);
+    // The upload does not wait for the preview, and does not fail without it.
+    void ctx.services.imagePreviews.add(file.path).catch(() => {});
+    return file;
   } catch (error) {
     await ctx.services.media.discard(received.temporary);
     throw error;
