@@ -70,7 +70,7 @@ function onFocusOut(event: FocusEvent): void {
           <BlockTile :icon="block.icon" />
           <span class="min-w-0">
             <span class="block truncate text-sm font-medium">{{ block.label }}</span>
-            <span v-if="block.description" class="block truncate text-xs text-muted">{{ block.description }}</span>
+            <span v-if="block.description" class="block text-xs text-muted">{{ block.description }}</span>
           </span>
         </button>
       </li>
