@@ -150,15 +150,14 @@ describe("the folder of the previews", () => {
     const [old] = names();
     rmSync(join(harness.contentRoot, "media/photo.jpg"));
     for (const name of ["one.jpg", "two.jpg"]) writeFileSync(join(harness.contentRoot, "media", name), await photo(900, 600).jpeg({ quality: 90 }).toBuffer());
-    await list();
-    await until(() => names().length === 2 && !names().includes(old!));
+    // Asked again: a run that already goes on does not see these files.
+    await until(() => (list(), names().length === 2 && !names().includes(old!)));
   });
 
   it("does not try an image again that has no preview", async () => {
     const damaged = join(harness.contentRoot, "media/damaged.jpg");
     writeFileSync(damaged, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(100_000)]));
-    await list();
-    await until(() => names().length === 3);
+    await until(() => (list(), names().length === 3));
     assert.equal(names().filter((name) => readFileSync(join(cache, name)).length === 0).length, 1);
     assert.equal((await harness.request("/api/admin/media/file/media/damaged.jpg?preview=small")).headers.get("content-type"), "image/jpeg");
     rmSync(damaged);
