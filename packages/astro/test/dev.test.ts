@@ -482,7 +482,8 @@ describe("reloading in dev", () => {
     const dir = await project();
     await writeFile(join(dir, "content", "projects", "haus-a", "body.mdoc"), "![A](/media/late.png)\n", "utf8");
     const watcher = createWatcher();
-    const images = (context: ReturnType<typeof createContext>) => (context.entries.get("haus-a")?.["_mica"] as { images: unknown[] }).images;
+    // A reload clears the store first, so the entry can be absent for a moment.
+    const images = (context: ReturnType<typeof createContext>) => (context.entries.get("haus-a")?.["_mica"] as { images: unknown[] } | undefined)?.images ?? [];
 
     try {
       const context = createContext(dir, watcher);
