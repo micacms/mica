@@ -335,7 +335,7 @@ defineExpose({ atRisk: doc.atRisk });
 
         <KeptChangesNotice v-if="kept.offered.value" :at="kept.offered.value.at" @restore="kept.restore()" @forget="kept.forget()" />
         <IssueSummary :issues="issues" />
-        <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" />
+        <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" :values="values" />
 
         <div v-if="idChanging" role="status" class="mb-5 rounded-md border border-line bg-subtle p-4">
           <p v-if="newId" class="text-sm font-medium">The ID changes from “{{ id }}” to “{{ newId }}” when you choose Change ID</p>

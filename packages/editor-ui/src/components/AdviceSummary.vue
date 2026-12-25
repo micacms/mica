@@ -7,10 +7,10 @@ import type { FieldMap } from "@micacms/core/internal";
 
 import type { FormAdvice } from "@/composables/useAdvice";
 import { toCheck } from "@/lib/advice";
-import { placeLabel } from "@/lib/field-labels";
+import { blockLabelAt, placeLabel } from "@/lib/field-labels";
 import { focusField, formRootOf } from "@/lib/focus";
 
-const props = defineProps<{ advice: FormAdvice; fields: FieldMap }>();
+const props = defineProps<{ advice: FormAdvice; fields: FieldMap; values: Record<string, unknown> }>();
 
 const root = ref<HTMLElement | null>(null);
 const count = computed(() => props.advice.items.value.length);
@@ -18,7 +18,11 @@ const failed = computed(() => props.advice.failed.value);
 const places = computed(() => {
   const counts = new Map<string, number>();
   for (const { path } of props.advice.items.value) counts.set(path, (counts.get(path) ?? 0) + 1);
-  return [...counts].map(([path, number]) => ({ path, number, label: placeLabel(props.fields, path) }));
+  return [...counts].map(([path, number]) => {
+    const label = placeLabel(props.fields, path);
+    const block = blockLabelAt(props.fields, props.values, path);
+    return { path, number, label: block ? `${label} in ${block}` : label };
+  });
 });
 </script>
 

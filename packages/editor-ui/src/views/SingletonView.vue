@@ -154,7 +154,7 @@ defineExpose({ atRisk: doc.atRisk });
 
         <KeptChangesNotice v-if="kept.offered.value" :at="kept.offered.value.at" @restore="kept.restore()" @forget="kept.forget()" />
         <IssueSummary :issues="issues" />
-        <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" />
+        <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" :values="values" />
 
         <form ref="formElement" novalidate @reveal-field="revealLocale" @submit.prevent="doc.autosave()" @focusout="doc.onLeave">
           <FieldList
