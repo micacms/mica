@@ -109,12 +109,14 @@ export function adminMediaRoutes(): Hono<Env> {
     const accept = acceptFromQuery(c.req.query("accept"));
     if (accept === null) throw badRequest("The upload names a file type that Mica does not know.");
     const folder = c.req.query("folder");
+    const ownFolder = c.req.query("ownFolder");
 
     const file = await storeUpload(ctx, {
       body,
       name,
       ...size,
       ...(folder !== undefined ? { folder } : {}),
+      ...(ownFolder !== undefined ? { ownFolder } : {}),
       accept,
     });
 

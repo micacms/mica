@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, before, describe, it } from "node:test";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 
 import { collection, createManifest, defineSite, location, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, select, serializeReferenceIndex, id, singleton, text, type FieldMap } from "@micacms/core/internal";
 import { Hono } from "hono";
@@ -767,6 +767,36 @@ describe("content", () => {
   });
 });
 
+describe("the place of a new file", () => {
+  let harness: TestHarness;
+  beforeEach(async () => {
+    harness = await createHarness();
+  });
+  afterEach(() => harness.close());
+
+  const place = async (name: string, query: Record<string, string> = {}): Promise<string> => {
+    const response = await harness.request(uploadPath(name, query), { method: "POST", body: pngBytes(name) });
+    return ((await response.json()) as { items: Array<{ path: string }> }).items[0]!.path;
+  };
+  const own = { ownFolder: "media/projects/haus-a" };
+
+  it("is the main folder, also for a form, when the library has no folder for the collection", async () => {
+    assert.equal(await place("first.png"), "/media/first.png");
+    assert.equal(await place("second.png", own), "/media/second.png");
+    assert.equal(await place("chosen.png", { folder: "media/photos", ...own }), "/media/photos/chosen.png");
+    // Git does not keep an empty folder.
+    mkdirSync(join(harness.contentRoot, "media/projects/haus-b"), { recursive: true });
+    assert.equal(await place("third.png", own), "/media/third.png");
+  });
+
+  it("is the folder of the form when the library has a folder for the collection", async () => {
+    assert.equal(await place("other.png", { folder: "media/projects/haus-b" }), "/media/projects/haus-b/other.png");
+    assert.equal(await place("own.png", own), "/media/projects/haus-a/own.png");
+    assert.equal(await place("news.png", { ownFolder: "media/news/hello" }), "/media/news.png");
+    assert.equal(await place("outside.png"), "/media/outside.png");
+  });
+});
+
 describe("media", () => {
   let harness: TestHarness;
 
@@ -777,8 +807,6 @@ describe("media", () => {
 
   const upload = (name: string, bytes: Uint8Array, query: Record<string, string> = {}) =>
     harness.request(uploadPath(name, query), { method: "POST", body: bytes });
-  /** The folder of an upload that names none. */
-  const month = `/media/${new Date().toISOString().slice(0, 7).replace("-", "/")}`;
 
   it("commits an upload into the repository", async () => {
     const response = await upload("Pixel Image.png", pngBytes());
@@ -791,7 +819,7 @@ describe("media", () => {
     const item = body.items[0]!;
     assert.equal(item.mimeType, "image/png");
     assert.equal(item.width, 1);
-    assert.equal(item.path, `${month}/pixel-image.png`);
+    assert.equal(item.path, "/media/pixel-image.png");
     assert.ok(existsSync(join(harness.contentRoot, item.path)));
   });
 
@@ -809,8 +837,8 @@ describe("media", () => {
     const a = (await first.json()) as { items: Array<{ path: string }> };
     const b = (await second.json()) as { items: Array<{ path: string }> };
 
-    assert.equal(a.items[0]!.path, `${month}/same.png`);
-    assert.equal(b.items[0]!.path, `${month}/same-2.png`);
+    assert.equal(a.items[0]!.path, "/media/same.png");
+    assert.equal(b.items[0]!.path, "/media/same-2.png");
   });
 
   it("keeps each of two uploads that arrive together, and one file for the same bytes", async () => {

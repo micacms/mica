@@ -17,8 +17,10 @@ export interface UploadInput {
   name: string;
   /** The announced size, to refuse a large file before it arrives. */
   size?: number;
-  /** The folder in the media library, such as `media/projects/haus-a`. Without one, the folder of this month. */
+  /** The folder in the media library that somebody chose, such as `media/projects/haus-a`. Without one, Mica chooses. */
   folder?: string;
+  /** The folder of the entry or settings page that the file is for: used when the library has folders for its kind. */
+  ownFolder?: string;
   accept?: MediaAccept;
 }
 

@@ -7,7 +7,7 @@ import type { FieldMap } from "@micacms/core/internal";
 
 import type { FormAdvice } from "@/composables/useAdvice";
 import { toCheck } from "@/lib/advice";
-import { blockLabelAt, placeLabel } from "@/lib/field-labels";
+import { placeAround, placeLabel } from "@/lib/field-labels";
 import { focusField, formRootOf } from "@/lib/focus";
 
 const props = defineProps<{ advice: FormAdvice; fields: FieldMap; values: Record<string, unknown> }>();
@@ -18,10 +18,13 @@ const failed = computed(() => props.advice.failed.value);
 const places = computed(() => {
   const counts = new Map<string, number>();
   for (const { path } of props.advice.items.value) counts.set(path, (counts.get(path) ?? 0) + 1);
-  return [...counts].map(([path, number]) => {
-    const label = placeLabel(props.fields, path);
-    const block = blockLabelAt(props.fields, props.values, path);
-    return { path, number, label: block ? `${label} in ${block}` : label };
+  const labels = [...counts.keys()].map((path) => placeLabel(props.fields, path));
+  return [...counts].map(([path, number], index) => {
+    const label = labels[index]!;
+    const { block, group } = placeAround(props.fields, props.values, path);
+    // A group is named only where two fields have the same label.
+    const around = block ?? (labels.indexOf(label) === labels.lastIndexOf(label) ? null : group);
+    return { path, number, label: around ? `${label} in ${around}` : label };
   });
 });
 </script>

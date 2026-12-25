@@ -1,7 +1,7 @@
 /**
  * Folders of the media library. `MEDIA_FOLDER` is where an upload from a form goes: the folder of its entry or
- * settings page, such as `media/projects/haus-a`. Not provided outside a form: the server then takes the folder of
- * this month.
+ * settings page, such as `media/projects/haus-a`, when the library has a folder for the collection. Not provided
+ * outside a form.
  *
  * The Media view names a folder without `media/`: `projects/haus-a`, and "" for the top of the library.
  */
@@ -23,6 +23,13 @@ export const pathIn = (folder: string, name: string): string => ["/media", folde
 
 /** Whether the file is in the folder or in one below it. Every file is below the top. */
 export const isBelow = (path: string, folder: string): boolean => folder === "" || path.startsWith(`/media/${folder}/`);
+
+/** The name that an editor typed for a file, without the extension that the file keeps: "Salon.jpg" is `Salon` for a `.jpeg`. */
+export function withoutExtension(typed: string, extension: string): string {
+  const same = /^\.jpe?g$/i.test(extension) ? [".jpg", ".jpeg"] : [extension.toLowerCase()];
+  const found = same.find((end) => end && typed.toLowerCase().endsWith(end));
+  return found ? typed.slice(0, -found.length) : typed;
+}
 
 /** The folders directly in `folder`, with the number of files in and below each. */
 export function foldersIn(paths: readonly string[], folder: string): Array<{ folder: string; name: string; count: number }> {

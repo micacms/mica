@@ -170,8 +170,8 @@ website ([53](adr/0053-blocks-in-rich-text.md)).
 The website's templates still decide: a field that holds a script address, or
 content written unescaped into a `<script>` element, lets an editor run script.
 
-**Media are in one library**, `media/` at the content root, with a folder for
-each entry or month. Each field can use each file, and an upload of a file that
+**Media are in one library**, `media/` at the content root, with folders where
+the site wants them. Each field can use each file, and an upload of a file that
 is there gives that file ([54](adr/0054-one-media-library.md)). The editor shows
 small previews of images, which Mica prepares and keeps in a cache folder outside Git
 ([55](adr/0055-image-previews-in-the-editor.md)). **Order is a file**, so moving one entry, however far, is one

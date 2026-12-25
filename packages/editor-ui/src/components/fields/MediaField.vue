@@ -132,7 +132,7 @@ async function onDrop(event: DragEvent): Promise<void> {
   uploads.clear();
   const uploaded = await uploads.run(toSend, {
     ...(Array.isArray(field.value.accept) ? { accept: field.value.accept.join(",") } : field.value.accept ? { accept: field.value.accept } : {}),
-    ...(mediaFolder ? { folder: mediaFolder.value } : {}),
+    ...(mediaFolder ? { ownFolder: mediaFolder.value } : {}),
   });
   addUploaded(uploaded, files.length - toSend.length);
 }

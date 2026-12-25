@@ -397,11 +397,12 @@ export const api = {
   media: {
     list: () => request<{ items: MediaItem[] }>("/admin/media"),
     /** One file. `uploadEach` of `@/lib/uploads` sends many, one after another. */
-    uploadOne: async (file: File, options: { accept?: string; folder?: string } = {}) => {
+    uploadOne: async (file: File, options: { accept?: string; folder?: string; ownFolder?: string } = {}) => {
       const query = {
         name: file.name,
         accept: options.accept,
         folder: options.folder,
+        ownFolder: options.ownFolder,
       };
       const result = await request<{ items: UploadedItem[] }>("/admin/media", { method: "POST", body: file, query });
       return result.items[0]!;

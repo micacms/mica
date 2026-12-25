@@ -106,7 +106,7 @@ async function uploadBody(
 
 const uploadInput = z.object({
   name: z.string().describe("The file name, such as team-photo.jpg."),
-  folder: z.string().optional().describe("The folder in the media library: `media/<collection>/<id>` for a file of an entry, such as media/projects/haus-a. Absent: the folder of this month."),
+  folder: z.string().optional().describe("The folder in the media library. Leave it out for the main folder. Use `media/<collection>/<id>`, such as media/projects/haus-a, only when `list_media` shows a folder for that collection."),
   content: z.string().optional().describe("The file's bytes, base64-encoded."),
   file: z.string().optional().describe("The path of the file on this machine."),
   accept: z

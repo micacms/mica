@@ -122,7 +122,8 @@ export function createPreviewGate(options: PreviewGateOptions): PreviewGate {
       // The browser left: that is no fault of the dev server.
       if (response.destroyed || response.writableEnded) return;
       options.logger.warn("The preview's dev server does not answer", { upstream: options.upstream, error: error.message });
-      if (!response.headersSent) end(response, 502, "The preview's dev server does not answer.");
+      // A page that loads while the dev server starts again has no script of Vite to load it later: the browser tries again.
+      if (!response.headersSent) end(response, 502, "The preview is not ready. This page loads again by itself.", { refresh: "2" });
       else response.destroy();
     });
     response.on("close", () => outgoing.destroy());

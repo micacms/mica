@@ -4,6 +4,7 @@
  *
  *   node node_modules/@micacms/astro/setup/upgrade-0.17.mjs <content root>           shows what would change
  *   node node_modules/@micacms/astro/setup/upgrade-0.17.mjs <content root> --write   changes it
+ *   … --flat   puts the files directly into `media/`, without folders: for a site with fewer than 100 files
  *
  * Files that content uses go into the media library, `media/` at the content root: `tours/elbrus/media/top.jpg` becomes
  * `media/tours/elbrus/top.jpg`. A file that no content names stays where it is.
@@ -20,6 +21,7 @@ import { argv, exit } from "node:process";
 
 const root = argv[2] && resolve(argv[2]);
 const write = argv.includes("--write");
+const flat = argv.includes("--flat");
 if (!root || !existsSync(join(root, ".mica/schema.json"))) {
   console.error("Give the content root: the folder that has .mica/schema.json.");
   exit(1);
@@ -75,6 +77,18 @@ for (const path of all.filter((one) => one.startsWith("media/"))) {
   byContent.set(contentOf(path), path);
 }
 
+/** The path of a file without the folder `media` in the entry, because the library is that folder now. */
+const partsOf = (path) => path.split("/").filter((part, index, parts) => part !== "media" || index === parts.length - 1);
+/** Names that more than one entry uses for its file, with `--flat`: each file then gets the ID of its entry, `ridge-cover.jpg`. */
+const shared = new Set();
+function wantedPath(path) {
+  const parts = partsOf(path);
+  if (!flat) return posix.join("media", ...parts);
+  // Without the collection. A file of a singleton has the name of the singleton in its place.
+  const name = shared.has(keyOf(parts.at(-1))) ? (parts.length > 2 ? parts.slice(1) : parts).join("-") : parts.at(-1);
+  return posix.join("media", name);
+}
+
 function newPath(path) {
   if (moved.has(path)) return moved.get(path);
   let to = path;
@@ -82,9 +96,7 @@ function newPath(path) {
     const content = contentOf(path);
     to = byContent.get(content);
     if (!to) {
-      // Without the folder `media` in the entry: the library is that folder now.
-      const parts = path.split("/").filter((part, index, parts) => part !== "media" || index === parts.length - 1);
-      const wanted = posix.join("media", ...parts);
+      const wanted = wantedPath(path);
       const extension = posix.extname(wanted);
       to = wanted;
       for (let n = 2; taken.has(keyOf(to)); n++) to = `${wanted.slice(0, wanted.length - extension.length)}-${n}${extension}`;
@@ -171,7 +183,15 @@ texts.forEach(change);
 paths = places = 0;
 // The shortest name goes first, so that files with the same bytes get it: `top.jpg`, not `top-copy.jpg`.
 const nameLength = (path) => posix.basename(path).length;
-for (const path of [...used].sort((a, b) => nameLength(a) - nameLength(b) || (a < b ? -1 : 1))) newPath(path);
+const sorted = [...used].sort((a, b) => nameLength(a) - nameLength(b) || (a < b ? -1 : 1));
+const contentByName = new Map();
+for (const path of sorted.filter((one) => !one.startsWith("media/"))) {
+  const name = keyOf(posix.basename(path));
+  const content = contentOf(path);
+  if ((contentByName.get(name) ?? content) !== content) shared.add(name);
+  contentByName.set(name, content);
+}
+for (const path of sorted) newPath(path);
 pathFor = newPath;
 const writes = [];
 for (const file of texts) {
@@ -217,6 +237,9 @@ else {
   }
 }
 
+if (!write && !flat && used.size > 0 && used.size < 100 && ![...taken].some((path) => !created.has(path) && path.split("/").length > 2)) {
+  console.log(`A library of ${used.size} files needs no folders: --flat puts them directly into media/.`);
+}
 const merged = moves.filter((move) => !isMove(move)).length;
 const left = all.filter((path) => path.includes("/media/") && !path.startsWith("media/") && !moved.has(path));
 console.log(
