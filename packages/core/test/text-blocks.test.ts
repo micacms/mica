@@ -18,6 +18,7 @@ import {
   documentTexts,
   id,
   mapTextBlocks,
+  otherTags,
   media,
   number,
   object,
@@ -256,4 +257,21 @@ it("the fixture has the blocks of its text", () => {
   const source = readFileSync(join(folder, "content/posts/hello/body.mdoc"), "utf8");
   assert.deepEqual(readTextBlocks(field, source).blocks.map(({ name }) => name), ["quote", "callout"]);
   assert.equal(mapTextBlocks(field, source, ({ values }) => values), source);
+});
+
+describe("the other tags of a rich text", () => {
+  const { definitions } = defineSite({
+    collections: { posts: collection({ label: "Posts", fields: { title: text(), id: id({ from: "title" }), body: richText({ blocks: ["quote"] }) } }) },
+    blocks: { quote: block({ label: "Quote", fields: { text: text() } }) },
+  }).collections.posts.fields.body;
+  const field = { kind: "richText", definitions } as const;
+
+  it("names each tag once that is no permitted block, at any depth", () => {
+    assert.deepEqual(otherTags(field, '{% quote text="A" /%}\n\n{% note %}\n- One {% badge /%}\n{% /note %}\n\n{% note /%}\n'), ["note", "badge"]);
+  });
+
+  it("leaves out code, and the tags that Markdoc has itself", () => {
+    assert.deepEqual(otherTags(field, "```\n{% note /%}\n```\n\n{% if true %}\nHi\n{% /if %}\n"), []);
+    assert.deepEqual(otherTags(field, "No tag here."), []);
+  });
 });

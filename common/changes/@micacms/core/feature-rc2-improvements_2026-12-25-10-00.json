@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`otherTags` in the internal entry point names the tags in a text that are not a permitted block.",
+      "type": "none",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

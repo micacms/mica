@@ -95,6 +95,22 @@ export function readTextBlocks(field: RichTextField, text: string): { blocks: Te
   return { blocks, problems };
 }
 
+/** The names of the tags in a rich text that are not a permitted block: the website shows them only if it declares them. */
+export function otherTags(field: RichTextField, text: string): string[] {
+  if (!text.includes("{%")) return [];
+  let document: MarkdocNode;
+  try {
+    document = Markdoc.parse(text);
+  } catch {
+    // `readTextBlocks` says what is wrong.
+    return [];
+  }
+  // A tag in a code block is code.
+  const tagsIn = (node: MarkdocNode): string[] => (node.type === "fence" ? [] : [...(isTag(node) ? [node.tag!] : []), ...node.children.flatMap(tagsIn)]);
+  const names = tagsIn(document);
+  return [...new Set(names)].filter((name) => !Object.hasOwn(field.definitions ?? {}, name) && !Object.hasOwn(Markdoc.tags, name));
+}
+
 /** Whether a value has no Markdoc variable and no function, also in a list or an object. */
 const isPlain = (value: unknown): boolean =>
   typeof value !== "object" || value === null || (!Markdoc.Ast.isAst(value) && Object.values(value).every(isPlain));

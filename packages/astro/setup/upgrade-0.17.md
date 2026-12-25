@@ -15,6 +15,9 @@ Version 0.17 changes four things that a project must follow:
 | A place | `coordinates()`, stored as `{ lat, lng }` | `location()`, stored as a GeoJSON Feature |
 
 A script changes the content. You change the model, the code and the settings.
+Version 0.17 also has new features, such as blocks and plugins. The site needs
+none of them for the update: step 8 shows them.
+
 The commands use `content` as the content root, and npm. Use the project's own
 folder and package manager if they are others.
 
@@ -45,7 +48,8 @@ node node_modules/@micacms/astro/setup/upgrade-0.17.mjs content
 It prints:
 
 - `move`: a file goes to a new place;
-- `merge`: a file has the same bytes as another one, and is replaced by it;
+- `merge`: a file has the same bytes as another one, and is replaced by it. The
+  file with the shortest name stays;
 - the number of paths and of places that change;
 - the number of files beside entries that no content names. They stay where they
   are, and Mica does not show them. If no code uses them either, tell the user.
@@ -102,9 +106,19 @@ A field with the option `alt` is `{ src, alt }` or `{ path, alt }` in both
 versions. `<LocationMap>`, `mapView` and `mediaFile` take the new values without
 a change.
 
-The type check does not find a path in a text. Search the code for these too, and
-tell the user what you find: `/media/`, `import.meta.glob`, `readFile`,
-`path.join`, and scripts that write files into `content/`.
+**The type check does not find everything, and the rest fails without an error:**
+an image is missing, a list is empty, or a place is `NaN`. Search all packages of
+the project, also scripts, tests and command-line tools, and tell the user what
+you find:
+
+- Code that reads the content files itself, and not with `getCollection()`:
+  `index.json`, `JSON.parse`, `readFile`, `import.meta.glob`. It gets the new
+  forms, and its type is often `any` or `unknown`.
+- A place in its old form: `.lat`, `.lng`, and each name of a place field.
+- A path in a text: `/media/`, `path.join`, and scripts that write files into
+  `content/`.
+- Sample data in tests. With the old form in it, the tests pass and the website
+  is wrong. Change the sample data first.
 
 - Code that reads a file that a **field** names must take the path from the
   field. In a route such as `src/pages/files/[...path].ts`, a parameter has no
@@ -146,7 +160,8 @@ npx astro build
   in the media library" must be in `public/`. If it warns that a folder has more
   than 1,000 files, propose subfolders to the user.
 - Compare the new build with the copy from step 1: the same pages, and the same
-  number of images on some pages with many images. The names of the images in
+  number of images on some pages with many images. Compare also what code makes
+  from the content files, such as share images, JSON files, feeds and maps. The names of the images in
   `_astro/` can differ. Look at a page with a gallery, one with an image in its
   text, one with a map, and one with a file to download.
 - `git status` after `git add -A` shows the files as renamed. If it shows new
@@ -163,5 +178,51 @@ the image. Then ask the user to open one entry with a gallery and one with a
 place, and to tell the editors that they can work again. The first start prepares
 the previews of all images in the background, for some minutes on a large site.
 
-Your last message is the report: what you changed, which decisions the user made,
-which addresses changed, and the results of the checks.
+Then report to the user: what you changed, which decisions the user made, which
+addresses changed, and the results of the checks.
+
+## 8. Show the new features
+
+Do this after the update works. Tell the user in a few sentences what is new,
+and name the places in this site where it helps. Add a feature only when the
+user asks for it, in a change of its own.
+
+These work without a change of the site: folders in the Media view, a move or a
+new name of a file that corrects each page that uses it, the list of the places
+that use a file, and small previews of images.
+
+### Blocks
+
+Editors put a page together from parts that you define, such as a quote, an image
+with text, or a call to action. Look for these places in the site:
+
+| In the site now | With 0.17 |
+| --- | --- |
+| A page with many optional fields, or a `select()` that chooses the kind of a section | A `blocks()` field: a list of parts whose fields can differ |
+| A `repeater()` whose rows do not all use the same fields | A `blocks()` field. The content changes too: each row in `index.json` gets a `_block` with the name of its block |
+| An article that needs a quote or a callout between its paragraphs | `richText({ blocks: ["quote"] })`, shown with `<RichText>` in place of `renderRichText` |
+
+Keep a `repeater()` when all its items have the same fields. For each block, the
+site needs a definition in `blocks` of `defineSite()` and a component. The
+options are in `node_modules/@micacms/astro/setup/reference.md`, and
+[Build a page from blocks](https://mica.build/docs/page-blocks/) has a full
+example.
+
+### Plugins (experimental)
+
+A plugin is an npm package that adds a feature to Mica. The first one is a spell
+check, `@micacms/plugin-spellcheck`: the editor underlines the words that no
+dictionary has, and proposes others. It never stops a save or Publish.
+
+Tell the user this before they decide:
+
+- The plugin contract can change in a minor version. Pin the exact version.
+- A plugin runs with the rights of Mica, which include its tokens and secrets.
+  Install only a plugin that the user trusts.
+- The local editor needs only the package in the project and its name in
+  `plugins` of `defineSite()`. A self-hosted Mica also needs an image of its own
+  with the plugin in it, and `MICA_PLUGINS`.
+- The spell check needs about 150 MB of memory for each language. Raise
+  `mem_limit` for it, for example to `1200m` for two languages.
+
+[Plugins](https://mica.build/docs/plugins/) has the steps and the options.

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { block, blocks, collection, createManifest, defineSite, MANIFEST_PATH, media, PROTOCOL_VERSION, referenceIndexPath, referenceSet, richText, serializeReferenceIndex, singleton, id, text, type Site } from "@micacms/core/internal";
+import { block, blocks, collection, createManifest, defineSite, MANIFEST_PATH, media, PROTOCOL_VERSION, referenceIndexPath, referenceSet, relation, richText, serializeReferenceIndex, singleton, id, text, type Site } from "@micacms/core/internal";
 import { contentFiles, createApp, createLogger, createRuntimeContext, MODEL_UNREADABLE, type Env, type OwnerPolicy, type RuntimeContext } from "@micacms/runtime";
 import type { MiddlewareHandler } from "hono";
 
@@ -267,6 +267,47 @@ describe("the MCP tools", () => {
   it("refuses a page on another site", async () => {
     const response = await h.rpc("tools/list", {}, { origin: "https://evil.example" });
     assert.equal(response.status, 403);
+  });
+});
+
+describe("a half-finished draft", () => {
+  const notes = defineSite({
+    collections: {
+      notes: collection({
+        label: "Notes",
+        fields: {
+          title: text({ label: "Title", required: true }),
+          id: id({ from: "title" }),
+          body: richText({ blocks: ["quote"] }),
+          related: relation({ collection: "notes" }),
+          parts: blocks({ blocks: ["quote"] }),
+        },
+      }),
+    },
+    singletons: { about: singleton({ label: "About", fields: { body: richText() } }) },
+    blocks: { quote: block({ label: "Quote", fields: { text: text({ label: "Text", required: true }) } }) },
+  });
+  let h: Harness;
+  before(() => {
+    h = harness({}, notes);
+  });
+  after(() => h.close());
+
+  it("says what stops the publication of a draft, and names a tag that is no block", async () => {
+    const body = '{% note /%}\n\n{% quote /%}\n\n{% nope %}\nHi\n{% /nope %}';
+    const saved = await h.call("save_entry", { collection: "notes", data: { title: "Blocks", body, related: "gone", parts: [{ _block: "nope" }] } });
+    assert.equal(saved.error, false, String(saved.value));
+    assert.deepEqual(saved.value.problems.map((issue: { path: string }) => issue.path).sort(), ["body.0.text", "parts.0", "related"]);
+    assert.deepEqual(saved.value.warnings.map((issue: { message: string }) => issue.message.split(" ")[0]), ['"note"', '"nope"']);
+
+    const good = await h.call("save_entry", { collection: "notes", data: { title: "Good", body: '{% quote text="Hi" /%}' } });
+    assert.deepEqual([good.value.problems, good.value.warnings], [undefined, undefined]);
+  });
+
+  it("does so for a singleton too", async () => {
+    const saved = await h.call("save_singleton", { name: "about", data: { body: "![No](/media/no.png)" }, revision: null });
+    assert.equal(saved.error, false, String(saved.value));
+    assert.deepEqual(saved.value.problems.map((issue: { path: string }) => issue.path), ["body"]);
   });
 });
 

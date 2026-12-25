@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "A save through MCP answers with the problems that stop the publication of the draft, and names a tag in a text that is no block.",
+      "type": "minor",
+      "packageName": "@micacms/mcp"
+    }
+  ],
+  "packageName": "@micacms/mcp",
+  "email": "alexander@muedespacher.ch"
+}

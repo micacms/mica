@@ -23,11 +23,12 @@ interface Options {
   language: string;
   languages: Record<string, string>;
   dictionary?: string;
+  names?: Record<string, string>;
 }
 
 export const issues: PluginIssuesHook = async (request) => {
   const options = request.options as unknown as Options;
-  const words = siteWords(request, options.dictionary);
+  const words = [...siteWords(request, options.dictionary), ...siteNames(request, options.names)];
   const found: PluginIssue[] = [];
   for (const { path, text, locale = options.language } of request.texts) {
     const dictionary = dictionaryOf(locale, options.languages);
@@ -44,7 +45,8 @@ export const issues: PluginIssuesHook = async (request) => {
         path,
         range: { start: issue.offset, end: issue.offset + issue.text.length },
         message: "This word is not in the dictionary.",
-        suggestions: issue.suggestions ?? [],
+        // cspell can propose the word itself, from another form of it.
+        suggestions: (issue.suggestions ?? []).filter((word) => word !== issue.text),
         ...(options.dictionary ? { add: { label: "Add to the dictionary", collection: options.dictionary, data: { word: issue.text } } } : {}),
       });
     }
@@ -56,6 +58,17 @@ export const issues: PluginIssuesHook = async (request) => {
 function siteWords({ collections }: PluginIssuesRequest, dictionary: string | undefined): string[] {
   const entries = dictionary ? (collections[dictionary] ?? []) : [];
   return entries.flatMap(({ data }) => (typeof data["word"] === "string" ? data["word"].split(/\s+/).filter(Boolean) : []));
+}
+
+/** The words in the names of the site's entries, in all languages of a localized field. */
+function siteNames({ collections }: PluginIssuesRequest, names: Record<string, string> = {}): string[] {
+  const texts = Object.entries(names).flatMap(([collection, field]) =>
+    (collections[collection] ?? []).flatMap(({ data }) => {
+      const value = data[field];
+      return value !== null && typeof value === "object" ? Object.values(value) : [value];
+    }),
+  );
+  return [...new Set(texts.flatMap((text) => (typeof text === "string" ? (text.match(/[\p{L}\p{M}]+/gu) ?? []) : [])))];
 }
 
 /** The dictionary package of a language: its own, else that of the language without a region. Null: the text is not checked. */

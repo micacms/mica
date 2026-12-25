@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The guide for the update to 0.17 also shows blocks and plugins.",
+      "type": "none",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

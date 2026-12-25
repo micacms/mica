@@ -77,6 +77,19 @@ describe("the script for the update to 0.17", () => {
     assert.match(output, /that no content names, and that stay: 1\./);
   });
 
+  it("gives files with the same bytes the shortest of their names", () => {
+    write("activities/hiking/media/5ik9sevph_lake.jpg", "lake");
+    write("activities/hiking/index.json", json({ cover: "media/5ik9sevph_lake.jpg" }));
+    write("tours/lake/media/lake.jpg", "lake");
+    write("tours/lake/index.json", json({ cover: "media/lake.jpg" }));
+    // Shorter, but no content names it.
+    write("tours/lake/media/l.jpg", "lake");
+    assert.match(run("--write"), /that stay: 2\./);
+    for (const file of ["activities/hiking/index.json", "tours/lake/index.json"]) assert.equal(JSON.parse(read(file)).cover.path, "/media/tours/lake/lake.jpg");
+    assert.ok(!existsSync(join(root, "activities/hiking/media/5ik9sevph_lake.jpg")));
+    assert.equal(read("tours/lake/media/l.jpg"), "lake");
+  });
+
   it("keeps two files whose names differ only in the case", () => {
     write("media/tours/ridge/TOP.jpg", "another photo");
     run("--write");

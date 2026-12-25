@@ -8,8 +8,9 @@
  * Files that content uses go into the media library, `media/` at the content root: `tours/elbrus/media/top.jpg` becomes
  * `media/tours/elbrus/top.jpg`. A file that no content names stays where it is.
  * A media field that holds only a path becomes `{ "path": "…" }`, and a place of `{ lat, lng }` a GeoJSON Feature.
- * Files with the same bytes become one file. A line that starts with `twice` names a list that then has a file two
- * times. A second run finds nothing to do, and a run after one that stopped goes on: the old files go last.
+ * Files with the same bytes become one file, with the shortest of their names. A line that starts with `twice` names a
+ * list that then has a file two times. A second run finds nothing to do, and a run after one that stopped goes on: the
+ * old files go last.
  */
 
 import { createHash } from "node:crypto";
@@ -103,9 +104,12 @@ const encodePath = (path) => encodeURI(path).replace(/[()#?]/g, (character) => `
 let changed = 0;
 let paths = 0;
 let places = 0;
+const used = new Set();
+/** What gives a file its new path. The first round only finds the files that content names. */
+let pathFor = (path) => (used.add(path), path);
 const texts = all.filter((path) => (path.endsWith("/index.json") || path.endsWith(".mdoc")) && !path.startsWith("media/"));
-const writes = [];
-for (const file of texts) {
+/** A text file as it is, and as it must be. */
+function change(file) {
   const folder = posix.dirname(file);
   const before = readFileSync(join(root, file), "utf8");
   const swap = (target, decode, encode) => {
@@ -116,9 +120,9 @@ for (const file of texts) {
       return target;
     }
     const path = fileOf(plain, folder);
-    if (!path || plain === `/${newPath(path)}`) return target;
+    if (!path || plain === `/${pathFor(path)}`) return target;
     paths++;
-    return encode(`/${newPath(path)}`);
+    return encode(`/${pathFor(path)}`);
   };
   /** `inMedia` and `inPlace`: below the key of such a field, also in a language of it. */
   const swapIn = (value, inMedia, inPlace) => {
@@ -160,6 +164,18 @@ for (const file of texts) {
     after = after.replace(/(\]\(\s*<|^\s{0,3}\[[^\]\n]+\]:\s*<)([^>\n]+)/gm, address);
     after = after.replace(/(\]\(\s*|^\s{0,3}\[[^\]\n]+\]:\s*)((?:[^()\s<>]|\([^()\s<>]*\))+)/gm, address);
   }
+  return [before, after];
+}
+
+texts.forEach(change);
+paths = places = 0;
+// The shortest name goes first, so that files with the same bytes get it: `top.jpg`, not `top-copy.jpg`.
+const nameLength = (path) => posix.basename(path).length;
+for (const path of [...used].sort((a, b) => nameLength(a) - nameLength(b) || (a < b ? -1 : 1))) newPath(path);
+pathFor = newPath;
+const writes = [];
+for (const file of texts) {
+  const [before, after] = change(file);
   if (after !== before) {
     changed++;
     writes.push([file, after]);
