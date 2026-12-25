@@ -13,7 +13,10 @@ import { useToast } from "@/stores/toast";
 
 export interface UploadTarget {
   accept?: string;
+  /** The folder that the editor opened. */
   folder?: string;
+  /** The folder of the form. Mica takes it when the library has a folder for the collection. */
+  ownFolder?: string;
 }
 
 /** Says that the library had some of the files already, so that the editor knows why no new file appears. */

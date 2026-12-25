@@ -18,7 +18,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 import { Folder, X } from "@lucide/vue";
 
-import { acceptedFileTypes, MEDIA_FILE_TYPES, mediaFileTypeOf, type MediaAccept } from "@micacms/core/internal";
+import { acceptedFileTypes, folderForUpload, MEDIA_DIR, MEDIA_FILE_TYPES, mediaFileTypeOf, type MediaAccept } from "@micacms/core/internal";
 
 import { api, messageOf, type MediaItem, type UploadedItem } from "@/api";
 import { folderLabel, foldersIn, isBelow, isInFolder } from "@/lib/media-folder";
@@ -39,7 +39,7 @@ const props = withDefaults(
     multiple?: boolean;
     /** Paths already chosen by the field, shown as ticked. */
     selected?: string[];
-    /** The folder of the form in the library: uploads go there, and its files come first. */
+    /** The folder of the form in the library: its files come first. Uploads go there when no folder is open and the library has a folder for the collection. */
     folder?: string;
   }>(),
   { accept: "any", multiple: false, selected: () => [] },
@@ -92,6 +92,8 @@ async function goTo(folder: string): Promise<void> {
   await nextTick();
   (folderName.value[0] ?? searchInput.value)?.focus();
 }
+/** Where an upload goes, as the server decides it, without `media/`; "" for the main folder. */
+const uploadsTo = computed(() => openFolder.value || folderForUpload(all.value.map((item) => item.path), props.folder).split("/").slice(1).join("/"));
 const subfolders = computed(() => foldersIn(usable.value.map((item) => item.path), openFolder.value));
 const trail = computed(() => {
   const parts = openFolder.value.split("/").filter(Boolean);
@@ -196,7 +198,7 @@ async function upload(files: FileList | File[] | null): Promise<void> {
     uploads.clear();
     const uploaded = await uploads.run(props.multiple ? list : list.slice(0, 1), {
       ...(Array.isArray(props.accept) ? { accept: props.accept.join(",") } : props.accept ? { accept: props.accept } : {}),
-      ...(props.folder ? { folder: props.folder } : {}),
+      ...(openFolder.value ? { folder: `${MEDIA_DIR}/${openFolder.value}` } : props.folder ? { ownFolder: props.folder } : {}),
     });
     await afterUpload(uploaded);
   } finally {
@@ -217,8 +219,8 @@ async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
     return;
   }
   await load();
-  // The new files can be in another folder than the open one.
-  openFolder.value = "";
+  // A file that was in the library before can be in another folder than the open one.
+  if (!uploaded.every((item) => isBelow(item.path, openFolder.value))) openFolder.value = "";
   search.value = "";
   picked.value = [...picked.value, ...uploaded.map((item) => item.path).filter((path) => !picked.value.includes(path))];
   const added = uploaded.filter((item) => !item.existing).length;
@@ -300,6 +302,7 @@ const formatSize = (bytes: number): string =>
               {{ uploading ? "Uploading…" : "Drop files here, or choose from your device" }}
             </span>
             <span class="text-xs text-muted">{{ acceptText }}</span>
+            <span v-if="!loading && !loadError" class="text-xs text-muted">{{ uploadsTo ? `New files go into the folder “${uploadsTo}”.` : "New files go into the main folder." }}</span>
           </label>
           <UploadList :states="uploads.states.value" :busy="uploads.busy.value" class="-mt-2 mb-4" @retry="retry" @dismiss="uploads.clear()" />
 

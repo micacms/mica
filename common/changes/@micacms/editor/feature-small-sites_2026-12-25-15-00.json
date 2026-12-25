@@ -1,0 +1,26 @@
+{
+  "changes": [
+    {
+      "comment": "The window to choose a file says where new files go, and puts them into the folder that is open.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "mica import puts all files directly into media/ with --flat.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "The Media page shows a picture on each folder. A new name of a file can have its extension.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "The list of things to check names the group of a field where two fields have the same label.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

@@ -511,10 +511,11 @@ They built our house in **ten months**.
 
 - Each file that a field uses is in the **media library**: the folder `media/`
   at the content root, with folders in it.
-- An upload from an entry goes into `media/<collection>/<id>/`, and one from a
-  singleton into `media/<singleton>/`. An upload without either goes into
-  `media/<year>/<month>/`. This is only the place of a new file: any field can
-  use any file, and a change of an ID does not move media.
+- A new file goes directly into `media/`, or into the folder that the editor
+  opened. When the library has a folder for the collection or the singleton,
+  an upload from a form goes into `media/<collection>/<id>/` or
+  `media/<singleton>/`. This is only the place of a new file: any field can use
+  any file, and a change of an ID does not move media.
 - A name of a file SHOULD be lower case, with `-` between words. A folder SHOULD
   have at most 1,000 files.
 - A writer SHOULD NOT store a file whose bytes the library already has.

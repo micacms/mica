@@ -9,7 +9,7 @@
 
 import path from "node:path";
 
-import { acceptLabel, contentPath, ContentPathError, MEDIA_DIR, MEDIA_FILE_TYPES, mediaFileTypeOf, toId, type MediaAccept } from "@micacms/core/internal";
+import { acceptLabel, contentPath, ContentPathError, folderForUpload, MEDIA_DIR, MEDIA_FILE_TYPES, mediaFileTypeOf, toId, type MediaAccept } from "@micacms/core/internal";
 import { HEAD_BYTES, TooLargeError, type ContentFiles, type FileChange } from "../workspace/files.js";
 import { createMutex } from "../workspace/locks.js";
 import { imageSize } from "image-size";
@@ -144,11 +144,13 @@ export function createMediaService(deps: MediaServiceDeps) {
       name: string;
       /** From Content-Length, to refuse a large file before it arrives. */
       size?: number;
-      /** The folder in the library, such as `media/projects/haus-a`. Without one, the folder of this month. */
+      /** The folder in the library that somebody chose, such as `media/projects/haus-a`. Without one, Mica chooses. */
       folder?: string;
+      /** The folder of the entry or settings page that the file is for: see `folderForUpload`. */
+      ownFolder?: string;
       accept?: MediaAccept;
     }): Promise<ReceivedUpload> {
-      const directory = await libraryFolder(input.folder ?? monthFolder(new Date()));
+      const directory = await libraryFolder(input.folder ?? folderForUpload((await list()).map((file) => file.path), input.ownFolder));
       if (input.size !== undefined && input.size > maxBytes) throw tooLarge(input.size);
 
       const temporary = `${directory}/upload.mica-${process.pid}-${uploads++}`;
@@ -326,9 +328,6 @@ function uploadDirectory(folder: string): string {
   if (clean.split("/")[0] !== MEDIA_DIR) throw badRequest(`Uploads go into the "${MEDIA_DIR}" folder, not into "${folder}".`);
   return clean;
 }
-
-/** The folder of an upload that belongs to no entry: `media/2026/12`. No folder then gets all files. */
-const monthFolder = (date: Date): string => `${MEDIA_DIR}/${date.toISOString().slice(0, 7).replace("-", "/")}`;
 
 /** A file name of lower-case letters, digits and hyphens: safe as a path segment and as part of a URL. */
 function safeName(original: string, extension: string): string {

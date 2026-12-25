@@ -112,6 +112,15 @@ export function uploadFolder(name: string, id?: string): string {
   return `${MEDIA_DIR}/${entryFolder(name, id)}`;
 }
 
+/**
+ * The folder for a new file when nobody chose one. `own` is the `uploadFolder` of the form: it counts only when the
+ * library, with the files `paths`, has a folder for this collection or singleton. Else the file goes into the library itself.
+ */
+export function folderForUpload(paths: readonly string[], own?: string): string {
+  const section = own?.split("/")[1];
+  return own && section && paths.some((path) => path.startsWith(`/${MEDIA_DIR}/${section}/`)) ? own : MEDIA_DIR;
+}
+
 /** Every file of an entry that Mica writes, keyed by path relative to the content root. */
 export function entryFiles(
   folder: string,
