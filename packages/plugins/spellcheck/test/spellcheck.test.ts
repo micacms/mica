@@ -83,6 +83,14 @@ describe("the issues hook", () => {
     assert.ok(suggestions.every((word) => /^\p{Lu}/u.test(word)), suggestions.join());
   });
 
+  it("marks a word with capital letters in it as one word", async () => {
+    const found = await check([{ path: "title", text: "Schreib per WhatsApp oder OpenStreetMap." }], { language: "de", languages: GERMAN, dictionary: "words" });
+    assert.deepEqual(found.map((issue) => [issue.range, issue.suggestions, issue.add?.data]), [
+      [{ start: 12, end: 20 }, [], { word: "WhatsApp" }],
+      [{ start: 26, end: 39 }, [], { word: "OpenStreetMap" }],
+    ]);
+  });
+
   it("checks each text in its own language, and leaves out one without a dictionary", async () => {
     const found = await check(
       [

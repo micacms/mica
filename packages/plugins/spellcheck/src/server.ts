@@ -43,18 +43,33 @@ export const issues: PluginIssuesHook = async (request) => {
     );
     const problem = result.errors?.[0];
     if (problem) throw problem;
+    let checked = 0;
     for (const issue of result.issues) {
+      const range = wordAround(text, issue.offset, issue.offset + issue.text.length);
+      // Another part of the same word.
+      if (range.start < checked) continue;
+      checked = range.end;
+      const word = text.slice(range.start, range.end);
       found.push({
         path,
-        range: { start: issue.offset, end: issue.offset + issue.text.length },
+        range,
         message: "This word is not in the dictionary.",
-        suggestions: suggestionsFor(issue.text, issue.suggestions ?? []),
-        ...(options.dictionary ? { add: { label: "Add to the dictionary", collection: options.dictionary, data: { word: issue.text } } } : {}),
+        // What can replace a part cannot replace the word.
+        suggestions: word === issue.text ? suggestionsFor(word, issue.suggestions ?? []) : [],
+        ...(options.dictionary ? { add: { label: "Add to the dictionary", collection: options.dictionary, data: { word } } } : {}),
       });
     }
   }
   return found;
 };
+
+/** The whole word around a part of it: cspell reads "WhatsApp" as "Whats" and "App", as in program code. */
+function wordAround(text: string, start: number, end: number): { start: number; end: number } {
+  return {
+    start: start - /[\p{L}\p{M}]*$/u.exec(text.slice(0, start))![0].length,
+    end: end + /^[\p{L}\p{M}]*/u.exec(text.slice(end))![0].length,
+  };
+}
 
 /** What can replace a word: with its capital letter, each word once, and not the word itself, which cspell can propose from another form of it. */
 function suggestionsFor(word: string, proposed: readonly string[]): string[] {
