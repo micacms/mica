@@ -2,12 +2,12 @@
   "productName": "Mica",
   "tagline": "Content editing for Astro, kept in Git",
   "description": "Mica gives your Astro website forms, a live preview and Publish. Content stays as JSON and Markdoc in Git, and Astro builds static pages. No database.",
-  "currentVersion": "0.16.4",
+  "currentVersion": "0.17.0",
   "githubUrl": "https://github.com/micacms/mica",
   "npmUrl": "https://www.npmjs.com/package/@micacms/editor",
   "announcement": {
-    "text": "Mica 0.16.4: lists to sort, filter and shape",
-    "href": "https://github.com/micacms/mica/releases/tag/v0.16.4"
+    "text": "Mica 0.17: pages from blocks, one media library",
+    "href": "https://github.com/micacms/mica/releases/tag/v0.17.0"
   },
   "status": {
     "label": "experimental",
