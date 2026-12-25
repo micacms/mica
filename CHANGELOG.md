@@ -10,6 +10,44 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.17.0-rc.3] — 2026-12-25
+
+The third release candidate of 0.17, with what a trial on a small site showed. A
+site on `0.17.0-rc.1` or `0.17.0-rc.2` needs only the new version, and its files
+stay where they are. For a site on 0.16, read the notes of `0.17.0-rc.1` below
+first, and use the guide
+[Update a site from Mica 0.16 to 0.17](https://github.com/micacms/mica/blob/v0.17.0-rc.3/packages/astro/setup/upgrade-0.17.md).
+
+On npm, the candidate has the tag `next`: name the exact version to install it.
+
+### Added
+
+- **A site can keep its media without folders.** The script for the update to
+  0.17 and `mica import` have the option `--flat`, which puts all files directly
+  into `media/` (`@micacms/astro`, `@micacms/editor`).
+- **The window to choose a file says where new files go**, and puts them into the
+  folder that is open.
+- **The Media page shows a picture on each folder.**
+
+### Changed
+
+- **A new file goes directly into `media/`.** It goes into the folder that is
+  open, or into the folder of its entry when the library has a folder for that
+  collection. Mica makes no folders by month.
+- **The list of things to check** names the block or the group of a field.
+- **The rich text toolbar** shows icons of one style on all buttons, and the menu
+  of the blocks shows each description in full.
+- The spell check proposes each word once, with the capital letter of the marked
+  word (`@micacms/plugin-spellcheck`).
+
+### Fixed
+
+- The live preview loads again by itself when its page opened while the website
+  started again after a change of a template.
+- The spell check marks a word such as "WhatsApp" as one word
+  (`@micacms/plugin-spellcheck`).
+- A new name of a file can have its extension: Mica does not add it twice.
+
 ## [0.17.0-rc.2] — 2026-12-25
 
 The second release candidate of 0.17, with what a trial on a large site showed.
