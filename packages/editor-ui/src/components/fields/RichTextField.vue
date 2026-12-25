@@ -17,7 +17,8 @@
  * runs when the typing pauses, on blur, and before the form saves or leaves.
  */
 
-import { computed, inject, nextTick, onBeforeUnmount, provide, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, provide, ref, shallowRef, useTemplateRef, watch, type Component } from "vue";
+import { Heading2, Heading3, ListOrdered } from "@lucide/vue";
 import type { Node as DocumentNode } from "@tiptap/pm/model";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
 
@@ -367,7 +368,8 @@ const tableActions = computed(() => {
 interface ToolbarButton {
   feature: RichTextFeature;
   label: string;
-  glyph: string;
+  /** One character, or an icon: a visible text of more characters must be in the accessible name. */
+  glyph: string | Component;
   isActive: () => boolean;
   /** Why the button is off here, or null. */
   blocked?: () => string | null;
@@ -403,14 +405,14 @@ const buttons = computed<ToolbarButton[]>(() => {
     {
       feature: "heading",
       label: "Heading",
-      glyph: "H2",
+      glyph: Heading2,
       isActive: () => instance.isActive("heading", { level: 2 }),
       run: () => instance.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
       feature: "heading",
       label: "Subheading",
-      glyph: "H3",
+      glyph: Heading3,
       isActive: () => instance.isActive("heading", { level: 3 }),
       run: () => instance.chain().focus().toggleHeading({ level: 3 }).run(),
     },
@@ -424,7 +426,7 @@ const buttons = computed<ToolbarButton[]>(() => {
     {
       feature: "orderedList",
       label: "Numbered list",
-      glyph: "1.",
+      glyph: ListOrdered,
       isActive: () => instance.isActive("orderedList"),
       run: () => instance.chain().focus().toggleOrderedList().run(),
     },
@@ -531,7 +533,8 @@ const buttons = computed<ToolbarButton[]>(() => {
               ]"
               @click="button.run()"
             >
-              {{ button.glyph }}
+              <template v-if="typeof button.glyph === 'string'">{{ button.glyph }}</template>
+              <component :is="button.glyph" v-else :size="14" class="mx-auto" aria-hidden="true" />
             </button>
           </div>
 
