@@ -19,6 +19,9 @@ const ENGLISH_MISTAKES = { package: "@cspell/dict-en-common-misspellings", dicti
 /** An address is not a word: cspell knows these patterns only with its default settings, which have many more dictionaries. */
 const NOT_WORDS = ["/\\b(?:https?|mailto|tel):\\S+/g", "/\\bwww\\.\\S+/g", "/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g", "/\\b[\\w-]+(?:\\.[\\w-]+)*\\.[a-z]{2,}\\b/g"];
 
+/** More are proposed by cspell, because some differ only in their capital letters. */
+const MAX_SUGGESTIONS = 3;
+
 interface Options {
   language: string;
   languages: Record<string, string>;
@@ -35,7 +38,7 @@ export const issues: PluginIssuesHook = async (request) => {
     if (!dictionary) continue;
     const result = await spellCheckDocument(
       { uri: "mem:///text.txt", text, languageId: "plaintext", locale },
-      { generateSuggestions: true, numSuggestions: 3, noConfigSearch: true },
+      { generateSuggestions: true, numSuggestions: 2 * MAX_SUGGESTIONS, noConfigSearch: true },
       { ...(await settingsOf(dictionary)), language: locale, words },
     );
     const problem = result.errors?.[0];
@@ -45,14 +48,25 @@ export const issues: PluginIssuesHook = async (request) => {
         path,
         range: { start: issue.offset, end: issue.offset + issue.text.length },
         message: "This word is not in the dictionary.",
-        // cspell can propose the word itself, from another form of it.
-        suggestions: (issue.suggestions ?? []).filter((word) => word !== issue.text),
+        suggestions: suggestionsFor(issue.text, issue.suggestions ?? []),
         ...(options.dictionary ? { add: { label: "Add to the dictionary", collection: options.dictionary, data: { word: issue.text } } } : {}),
       });
     }
   }
   return found;
 };
+
+/** What can replace a word: with its capital letter, each word once, and not the word itself, which cspell can propose from another form of it. */
+function suggestionsFor(word: string, proposed: readonly string[]): string[] {
+  const capital = /^\p{Lu}/u.test(word);
+  const found = new Map<string, string>();
+  for (const one of proposed) {
+    const key = one.toLowerCase();
+    const suggestion = capital && one === key ? one.charAt(0).toUpperCase() + one.slice(1) : one;
+    if (suggestion !== word && !found.has(key)) found.set(key, suggestion);
+  }
+  return [...found.values()].slice(0, MAX_SUGGESTIONS);
+}
 
 /** The words that the site's editors added. An entry can hold a name of two words: each one counts. */
 function siteWords({ collections }: PluginIssuesRequest, dictionary: string | undefined): string[] {
