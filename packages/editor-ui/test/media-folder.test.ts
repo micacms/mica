@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { allFolders, foldersIn, isBelow, pathIn, toFolder } from "../src/lib/media-folder.ts";
+import { allFolders, foldersIn, isBelow, pathIn, toFolder, withoutExtension } from "../src/lib/media-folder.ts";
 
 const PATHS = ["/media/logo.svg", "/media/tours/ridge/a.jpg", "/media/tours/ridge/b.jpg", "/media/tours/c.jpg", "/media/tours-old/d.jpg"];
 
@@ -28,6 +28,18 @@ describe("the folders of the library", () => {
   it("builds the path of a file at the top and in a folder", () => {
     assert.equal(pathIn("", "a.jpg"), "/media/a.jpg");
     assert.equal(pathIn("tours/ridge", "a.jpg"), "/media/tours/ridge/a.jpg");
+  });
+});
+
+describe("withoutExtension", () => {
+  it("leaves out the extension that the file has", () => {
+    assert.equal(withoutExtension("salon.jpeg", ".jpeg"), "salon");
+    assert.equal(withoutExtension("Salon.JPG", ".jpeg"), "Salon");
+    assert.equal(withoutExtension("plan.pdf", ".PDF"), "plan");
+  });
+
+  it("keeps every other name", () => {
+    for (const [name, extension] of [["salon", ".jpg"], ["dr.meier", ".jpg"], ["plan.pdf", ".jpg"], ["readme", ""]] as const) assert.equal(withoutExtension(name, extension), name);
   });
 });
 

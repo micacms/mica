@@ -31,7 +31,7 @@ import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
 import { useUploads } from "@/composables/useUploads";
 import { formatBytes } from "@/lib/format";
-import { allFolders, folderLabel, foldersIn, isBelow, pathIn, toFolder } from "@/lib/media-folder";
+import { allFolders, folderLabel, foldersIn, isBelow, pathIn, toFolder, withoutExtension } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
 import { describeReferrer, referrerRoute } from "@/lib/referrers";
 import { useMediaUses } from "@/stores/media-uses";
@@ -168,7 +168,12 @@ const folderNames = computed(() => allFolders(items.value.map((item) => item.pat
 const inFolder = computed(() => items.value.filter((item) => isBelow(item.path, folder.value)));
 /** A search and "Not used" show files from the folders below too. */
 const looksBelow = computed(() => search.value.trim() !== "" || show.value === "unused");
-const subfolders = computed(() => (looksBelow.value ? [] : foldersIn(items.value.map((item) => item.path), folder.value)));
+const subfolders = computed(() =>
+  (looksBelow.value ? [] : foldersIn(items.value.map((item) => item.path), folder.value)).map((item) => ({
+    ...item,
+    image: items.value.find((file) => isImage(file) && isBelow(file.path, item.folder))?.path,
+  })),
+);
 
 const shown = (item: MediaItem): boolean => {
   if (show.value === "all") return true;
@@ -271,11 +276,12 @@ async function applyNaming(): Promise<void> {
   const typed = dialog.value.trim();
 
   if (dialog.kind === "rename") {
-    const name = toId(typed);
-    if (!name) return refuse("Use letters and digits in the name.");
     const from = dialog.paths[0]!;
+    const wanted = withoutExtension(typed, extensionOf(from));
+    const name = toId(wanted);
+    if (!name) return refuse("Use letters and digits in the name.");
     const current = nameOf(from).slice(0, -extensionOf(from).length || undefined);
-    if (typed === current) return void (naming.value = null);
+    if (wanted === current) return void (naming.value = null);
     if (name === current.toLowerCase()) return refuse("The new name is the same, without its capital letters. Write another name.");
     const to = pathIn(folderLabel(from), `${name}${extensionOf(from).toLowerCase()}`);
     if (items.value.some((item) => item.path.toLowerCase() === to.toLowerCase())) return refuse(`This folder has a file "${nameOf(to)}" already.`);
@@ -398,7 +404,7 @@ async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
   const added = uploaded.filter((item) => !item.existing).length;
   if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
   await load();
-  // An upload at the top goes into the folder of the month, and a file that was there can be anywhere: show it.
+  // A file that was in the library before can be in another folder: show it.
   const first = items.value.find((item) => item.path === uploaded[0]!.path);
   if (first && folderLabel(first.path) !== folder.value) {
     await router.push(folderRoute(folderLabel(first.path)));
@@ -516,11 +522,17 @@ async function copyPath(path: string): Promise<void> {
           <li v-for="item in subfolders" :key="item.folder">
             <RouterLink
               :to="folderRoute(item.folder)"
-              class="flex items-center gap-2 rounded-lg border border-line px-3 py-2 transition hover:border-accent/40"
+              class="flex items-center gap-2 overflow-hidden rounded-lg border border-line pr-3 transition hover:border-accent/40"
             >
-              <Folder class="size-4 shrink-0 text-muted" aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ item.name }}</span>
-              <span class="text-[11px] text-muted">{{ item.count }}<span class="sr-only"> file{{ item.count === 1 ? "" : "s" }}</span></span>
+              <span class="media-backdrop flex size-12 shrink-0 items-center justify-center">
+                <img v-if="item.image" :src="api.media.url(item.image, 'small')" alt="" loading="lazy" class="h-full w-full object-cover" />
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-medium">{{ item.name }}</span>
+                <span class="flex items-center gap-1 text-[11px] text-muted">
+                  <Folder class="size-3.5" aria-hidden="true" />{{ item.count }} file{{ item.count === 1 ? "" : "s" }}
+                </span>
+              </span>
             </RouterLink>
           </li>
         </ul>
