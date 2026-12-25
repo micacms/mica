@@ -21,11 +21,13 @@ import {
   entryFiles,
   entryFolder,
   entryTitle,
+  createReferenceCheck,
   type FieldIssue,
   type FieldMap,
   INDEX_FILE,
   isValidId,
   ORDER_FILE,
+  otherTags,
   readCollection,
   readReadableCollection,
   readCollectionEntry,
@@ -42,6 +44,7 @@ import {
   type UnreadableEntry,
   toId,
   validateFields,
+  walkFields,
 } from "@micacms/core/internal";
 
 import { ConflictError, FilesError, type ContentFiles, type FileChange } from "../workspace/files.js";
@@ -356,6 +359,20 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
       }
 
       return { id, title, revision, renamed: previousBase !== null, relinked };
+    },
+
+    /** What Publish refuses in a saved document, and the tags in its texts that only the website can know. */
+    async review(def: Collection | Singleton, data: Record<string, unknown>): Promise<{ problems: FieldIssue[]; warnings: FieldIssue[] }> {
+      const result = validateFields(def.fields, data);
+      const problems = [...(result.ok ? [] : result.issues), ...(await createReferenceCheck(site, workspace).issues(def.fields, data, { images: true }))];
+      const warnings: FieldIssue[] = [];
+      walkFields(def.fields, data, (field, value, at) => {
+        if (field.kind !== "richText" || typeof value !== "string") return;
+        for (const tag of otherTags(field, value)) {
+          warnings.push({ path: at.join("."), message: `"${tag}" is not a block of this field. The website shows nothing for it, unless it declares a Markdoc tag with this name.` });
+        }
+      });
+      return { problems, warnings };
     },
 
     async remove(

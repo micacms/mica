@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The content service reviews a saved document for the MCP tools.",
+      "type": "none",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

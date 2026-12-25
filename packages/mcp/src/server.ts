@@ -10,7 +10,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 
-import { compareEntries, entryFolder, entryTitle, MEDIA_FILE_TYPE_NAMES, missingTranslations, siteLocales, readReferenceIndex, type AccessContext, type MediaAccept, type MediaFileType } from "@micacms/core/internal";
+import { compareEntries, entryFolder, entryTitle, MEDIA_FILE_TYPE_NAMES, missingTranslations, siteLocales, readReferenceIndex, type AccessContext, type Collection, type MediaAccept, type MediaFileType, type Singleton } from "@micacms/core/internal";
 import { AGENT_SCOPES, ApiError, apiErrorOf, ConflictError, publishChanges, refuseWhileModelUnreadable, storeUpload, VERSION, type RuntimeContext } from "@micacms/runtime";
 import { McpServer, type CallToolResult, type ScopeChallengeHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -142,6 +142,12 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
   const read = { scopeChallenge: needs(SCOPES.read), annotations: { readOnlyHint: true } };
   const write = { scopeChallenge: needs(SCOPES.write) };
   const content = () => ctx.services.content;
+
+  /** What the agent must still correct in the draft that it saved: a draft can be half finished, so the save itself does not refuse it. */
+  const review = async (def: Collection | Singleton, data: Record<string, unknown> | undefined) => {
+    const { problems, warnings } = data ? await content().review(def, data) : { problems: [], warnings: [] };
+    return { ...(problems.length > 0 ? { problems } : {}), ...(warnings.length > 0 ? { warnings } : {}) };
+  };
 
   server.registerTool(
     "describe_model",
@@ -298,7 +304,7 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
     {
       title: "Save an entry",
       description:
-        "Creates an entry, or replaces the data of one. Without `id`, it creates a new entry, and the ID comes from the data. With `id`, send the `revision` from get_entry. The result is a draft until it is published.",
+        "Creates an entry, or replaces the data of one. Without `id`, it creates a new entry, and the ID comes from the data. With `id`, send the `revision` from get_entry. The result is a draft until it is published. `problems` in the result stop its publication: correct them. `warnings` name what the website can leave out.",
       inputSchema: z.object({
         collection: z.string(),
         data: z.record(z.string(), z.unknown()).describe("All fields of the entry, in the formats of describe_model."),
@@ -312,13 +318,14 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
       if (input.id !== undefined && input.revision === undefined) {
         throw new ApiError("bad_request", "Send the revision from get_entry, so that the save cannot overwrite a newer one.");
       }
-      return content().save(input.collection, {
+      const saved = await content().save(input.collection, {
         data: input.data,
         // `null` on a create asserts that the entry does not exist yet.
         expectedRevision: input.id === undefined ? null : input.revision!,
         ...(input.id !== undefined ? { id: input.id } : {}),
         ...(input.updateLinks ? { updateLinks: true } : {}),
       });
+      return { ...saved, ...(await review(content().requireCollection(input.collection), (await content().get(input.collection, saved.id))?.data)) };
     }),
   );
 
@@ -326,7 +333,7 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
     "save_singleton",
     {
       title: "Save a singleton",
-      description: "Replaces the data of a singleton. Send the `revision` from get_singleton. The result is a draft until it is published.",
+      description: "Replaces the data of a singleton. Send the `revision` from get_singleton. The result is a draft until it is published. `problems` and `warnings` in the result are as in save_entry.",
       inputSchema: z.object({
         name: z.string(),
         data: z.record(z.string(), z.unknown()).describe("All fields of the singleton, in the formats of describe_model."),
@@ -334,9 +341,10 @@ export function createMcpServer(ctx: RuntimeContext, options: McpOptions, caller
       }),
       ...write,
     },
-    runWrite(async ({ name, data, revision }: { name: string; data: Record<string, unknown>; revision: string | null }) =>
-      content().saveSingleton(name, data, { expectedRevision: revision }),
-    ),
+    runWrite(async ({ name, data, revision }: { name: string; data: Record<string, unknown>; revision: string | null }) => ({
+      ...(await content().saveSingleton(name, data, { expectedRevision: revision })),
+      ...(await review(content().requireSingleton(name), await content().getSingleton(name))),
+    })),
   );
 
   server.registerTool(
