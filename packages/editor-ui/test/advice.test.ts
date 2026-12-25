@@ -7,7 +7,7 @@ import { EditorState } from "@tiptap/pm/state";
 import type { Advice } from "../src/api.js";
 import { adviceId, adviceKey, ignoreAdvice, ignoredAdvice, partsOf, placeOf, toCheck } from "../src/lib/advice.js";
 import { wordsOf } from "../src/lib/advice-marks.js";
-import { blockLabelAt, placeLabel } from "../src/lib/field-labels.js";
+import { placeAround, placeLabel } from "../src/lib/field-labels.js";
 import { loadRichText, richTextSchema } from "../src/lib/rich-text-extensions.js";
 
 const advice = (quote: Advice["quote"], over: Partial<Advice> = {}): Advice => ({ plugin: "spell", path: "title", message: "Unknown word.", suggestions: ["the"], quote, add: null, ...over });
@@ -114,26 +114,45 @@ describe("placeLabel", () => {
   });
 });
 
-describe("blockLabelAt", () => {
+describe("placeAround", () => {
   const site = defineSite({
     collections: {
       pages: collection({
         label: "Pages",
-        fields: { title: text(), id: id(), body: richText({ blocks: ["hint"] }), parts: blocks({ blocks: ["quote", "hint"] }), facts: repeater({ fields: { body: richText({}) } }) },
+        fields: {
+          title: text(),
+          id: id(),
+          intro: object({ label: "Introduction", fields: { title: text() } }),
+          body: richText({ blocks: ["hint"] }),
+          parts: blocks({ blocks: ["quote", "hint"] }),
+          facts: repeater({ itemLabel: "name", fields: { name: text(), body: richText({}) } }),
+        },
       }),
     },
-    blocks: { quote: block({ label: "Quote", fields: { text: text() } }), hint: block({ label: "Hint", fields: { title: text(), text: richText() } }) },
+    blocks: { quote: block({ label: "Quote", fields: { from: object({ label: "Source", fields: { name: text() } }) } }), hint: block({ label: "Hint", fields: { title: text(), text: richText() } }) },
   });
   const { fields } = site.collections.pages;
-  const values = { title: "A", body: 'Hi\n\n{% hint title="B" %}\nText\n{% /hint %}\n', parts: [{ _block: "hint", text: "C" }, { _block: "quote", text: "D" }], facts: [{ body: "E" }] };
+  const values = {
+    title: "A",
+    intro: { title: "A" },
+    body: 'Hi\n\n{% hint title="B" %}\nText\n{% /hint %}\n',
+    parts: [{ _block: "hint", text: "C" }, { _block: "quote", from: { name: "D" } }],
+    facts: [{ name: "Height", body: "E" }],
+  };
+  const around = (path: string) => placeAround(fields, values, path);
 
   it("names the block around a field, in a list and in a text", () => {
-    assert.equal(blockLabelAt(fields, values, "body.0.text"), "Hint");
-    assert.equal(blockLabelAt(fields, values, "parts.0.text"), "Hint");
-    assert.equal(blockLabelAt(fields, values, "parts.1.text"), "Quote");
+    assert.deepEqual(around("body.0.text"), { block: "Hint", group: "Hint" });
+    assert.deepEqual(around("parts.0.text"), { block: "Hint", group: "Hint" });
+    assert.deepEqual(around("parts.1.from.name"), { block: "Quote", group: "Source" });
   });
 
-  it("gives null outside a block, and for a block that is gone", () => {
-    for (const path of ["title", "body", "facts.0.body", "body.1.text", "parts.2.text", "gone.0.text"]) assert.equal(blockLabelAt(fields, values, path), null, path);
+  it("names the group or the row around a field", () => {
+    assert.deepEqual(around("intro.title"), { block: null, group: "Introduction" });
+    assert.deepEqual(around("facts.0.body"), { block: null, group: "Height" });
+  });
+
+  it("names nothing for a field of the page, and for a block that is gone", () => {
+    for (const path of ["title", "body", "intro", "body.1.text", "parts.2.text", "gone.0.text"]) assert.deepEqual(around(path), { block: null, group: null }, path);
   });
 });
