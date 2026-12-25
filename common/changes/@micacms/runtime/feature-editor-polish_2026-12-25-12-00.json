@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "A test of the image previews asks again when a run already goes on.",
+      "type": "none",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

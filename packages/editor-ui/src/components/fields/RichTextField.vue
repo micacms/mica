@@ -18,7 +18,7 @@
  */
 
 import { computed, inject, nextTick, onBeforeUnmount, provide, ref, shallowRef, useTemplateRef, watch, type Component } from "vue";
-import { Heading2, Heading3, ListOrdered } from "@lucide/vue";
+import { Bold, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, Minus, Strikethrough, Table as TableIcon, TextQuote } from "@lucide/vue";
 import type { Node as DocumentNode } from "@tiptap/pm/model";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
 
@@ -368,8 +368,7 @@ const tableActions = computed(() => {
 interface ToolbarButton {
   feature: RichTextFeature;
   label: string;
-  /** One character, or an icon: a visible text of more characters must be in the accessible name. */
-  glyph: string | Component;
+  icon: Component;
   isActive: () => boolean;
   /** Why the button is off here, or null. */
   blocked?: () => string | null;
@@ -384,77 +383,77 @@ const buttons = computed<ToolbarButton[]>(() => {
     {
       feature: "bold",
       label: "Bold",
-      glyph: "B",
+      icon: Bold,
       isActive: () => instance.isActive("bold"),
       run: () => instance.chain().focus().toggleBold().run(),
     },
     {
       feature: "italic",
       label: "Italic",
-      glyph: "I",
+      icon: Italic,
       isActive: () => instance.isActive("italic"),
       run: () => instance.chain().focus().toggleItalic().run(),
     },
     {
       feature: "strike",
       label: "Strikethrough",
-      glyph: "S",
+      icon: Strikethrough,
       isActive: () => instance.isActive("strike"),
       run: () => instance.chain().focus().toggleStrike().run(),
     },
     {
       feature: "heading",
       label: "Heading",
-      glyph: Heading2,
+      icon: Heading2,
       isActive: () => instance.isActive("heading", { level: 2 }),
       run: () => instance.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
       feature: "heading",
       label: "Subheading",
-      glyph: Heading3,
+      icon: Heading3,
       isActive: () => instance.isActive("heading", { level: 3 }),
       run: () => instance.chain().focus().toggleHeading({ level: 3 }).run(),
     },
     {
       feature: "bulletList",
       label: "Bulleted list",
-      glyph: "•",
+      icon: List,
       isActive: () => instance.isActive("bulletList"),
       run: () => instance.chain().focus().toggleBulletList().run(),
     },
     {
       feature: "orderedList",
       label: "Numbered list",
-      glyph: ListOrdered,
+      icon: ListOrdered,
       isActive: () => instance.isActive("orderedList"),
       run: () => instance.chain().focus().toggleOrderedList().run(),
     },
     {
       feature: "blockquote",
       label: "Quote",
-      glyph: "❝",
+      icon: TextQuote,
       isActive: () => instance.isActive("blockquote"),
       run: () => instance.chain().focus().toggleBlockquote().run(),
     },
     {
       feature: "link",
       label: "Link",
-      glyph: "🔗",
+      icon: LinkIcon,
       isActive: () => instance.isActive("link"),
       run: toggleLink,
     },
     {
       feature: "horizontalRule",
       label: "Divider",
-      glyph: "—",
+      icon: Minus,
       isActive: () => false,
       run: () => instance.chain().focus().setHorizontalRule().run(),
     },
     {
       feature: "table",
       label: "Table",
-      glyph: "▦",
+      icon: TableIcon,
       isActive: () => false,
       // A table cannot hold a table, and a list item cannot hold one in Markdown.
       blocked: () => (instance.isActive("table") || instance.isActive("listItem") ? "Place the cursor outside a table or a list." : null),
@@ -463,7 +462,7 @@ const buttons = computed<ToolbarButton[]>(() => {
     {
       feature: "image",
       label: "Image",
-      glyph: "▣",
+      icon: ImageIcon,
       isActive: () => false,
       blocked: () =>
         !instance.isActive("image") && (instance.isActive("table") || instance.isActive("listItem")) ? "Place the cursor outside a table or a list." : null,
@@ -526,15 +525,14 @@ const buttons = computed<ToolbarButton[]>(() => {
               :aria-pressed="button.feature === 'table' || button.feature === 'image' ? undefined : button.isActive()"
               :disabled="locked || !!button.blocked?.()"
               :class="[
-                'h-7 min-w-7 rounded px-1.5 text-xs font-semibold transition',
+                'h-7 min-w-7 rounded px-1.5 transition',
                 button.isActive()
                   ? 'bg-primary text-on-primary'
                   : 'text-muted hover:bg-raised hover:text-ink',
               ]"
               @click="button.run()"
             >
-              <template v-if="typeof button.glyph === 'string'">{{ button.glyph }}</template>
-              <component :is="button.glyph" v-else :size="14" class="mx-auto" aria-hidden="true" />
+              <component :is="button.icon" :size="14" class="mx-auto" aria-hidden="true" />
             </button>
           </div>
 

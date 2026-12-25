@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The spell check proposes each word once, with the capital letter of the marked word.",
+      "type": "patch",
+      "packageName": "@micacms/plugin-spellcheck"
+    }
+  ],
+  "packageName": "@micacms/plugin-spellcheck",
+  "email": "alexander@muedespacher.ch"
+}

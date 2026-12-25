@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
-import { collection, defineSite, id, markdocProse, object, text } from "@micacms/core/internal";
+import { block, blocks, collection, defineSite, id, markdocProse, object, repeater, richText, text } from "@micacms/core/internal";
 import { EditorState } from "@tiptap/pm/state";
 
 import type { Advice } from "../src/api.js";
 import { adviceId, adviceKey, ignoreAdvice, ignoredAdvice, partsOf, placeOf, toCheck } from "../src/lib/advice.js";
 import { wordsOf } from "../src/lib/advice-marks.js";
-import { placeLabel } from "../src/lib/field-labels.js";
+import { blockLabelAt, placeLabel } from "../src/lib/field-labels.js";
 import { loadRichText, richTextSchema } from "../src/lib/rich-text-extensions.js";
 
 const advice = (quote: Advice["quote"], over: Partial<Advice> = {}): Advice => ({ plugin: "spell", path: "title", message: "Unknown word.", suggestions: ["the"], quote, add: null, ...over });
@@ -111,5 +111,29 @@ describe("placeLabel", () => {
     assert.equal(placeLabel(fields, "title.de"), "Headline (DE)");
     assert.equal(placeLabel(fields, "seo.metaTitle"), "Meta title");
     assert.equal(placeLabel(fields, "gone"), "gone");
+  });
+});
+
+describe("blockLabelAt", () => {
+  const site = defineSite({
+    collections: {
+      pages: collection({
+        label: "Pages",
+        fields: { title: text(), id: id(), body: richText({ blocks: ["hint"] }), parts: blocks({ blocks: ["quote", "hint"] }), facts: repeater({ fields: { body: richText({}) } }) },
+      }),
+    },
+    blocks: { quote: block({ label: "Quote", fields: { text: text() } }), hint: block({ label: "Hint", fields: { title: text(), text: richText() } }) },
+  });
+  const { fields } = site.collections.pages;
+  const values = { title: "A", body: 'Hi\n\n{% hint title="B" %}\nText\n{% /hint %}\n', parts: [{ _block: "hint", text: "C" }, { _block: "quote", text: "D" }], facts: [{ body: "E" }] };
+
+  it("names the block around a field, in a list and in a text", () => {
+    assert.equal(blockLabelAt(fields, values, "body.0.text"), "Hint");
+    assert.equal(blockLabelAt(fields, values, "parts.0.text"), "Hint");
+    assert.equal(blockLabelAt(fields, values, "parts.1.text"), "Quote");
+  });
+
+  it("gives null outside a block, and for a block that is gone", () => {
+    for (const path of ["title", "body", "facts.0.body", "body.1.text", "parts.2.text", "gone.0.text"]) assert.equal(blockLabelAt(fields, values, path), null, path);
   });
 });

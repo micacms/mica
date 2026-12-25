@@ -75,6 +75,14 @@ describe("the issues hook", () => {
     assert.ok(!issue?.suggestions?.includes("gondeln"));
   });
 
+  it("proposes a word once, with the capital letter of the marked word", async () => {
+    const [issue] = await check([{ path: "title", text: "Die Grantkante" }], { language: "de", languages: GERMAN });
+    const suggestions = issue!.suggestions!;
+    assert.ok(suggestions.length > 1 && suggestions.length <= 3, suggestions.join());
+    assert.equal(new Set(suggestions.map((word) => word.toLowerCase())).size, suggestions.length, suggestions.join());
+    assert.ok(suggestions.every((word) => /^\p{Lu}/u.test(word)), suggestions.join());
+  });
+
   it("checks each text in its own language, and leaves out one without a dictionary", async () => {
     const found = await check(
       [
