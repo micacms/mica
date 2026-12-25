@@ -36,7 +36,7 @@
     "@micacms/editor-ui": "workspace:*",
     "@micacms/mcp": "workspace:*",
     "@micacms/runtime": "workspace:*",
-    "hono": "^4.13.7",
+    "hono": "^4.13.26",
     "zod": "^4.3.6"
   },
   "devDependencies": {

@@ -55,7 +55,7 @@ describe("blocks in rich text on the website", () => {
   it("come between the HTML, with the props of their components", async () => {
     const post = await load(`${TEXT}\nBye\n`);
     const { parts, attributes } = (await richTextParts(post.body, post, {}, ["quote", "callout"]))!;
-    assert.deepEqual(attributes, {});
+    assert.deepEqual(Object.keys(attributes), []);
     assert.deepEqual(parts.map((part) => ("html" in part ? part.html : part.name)), ["<p>We build houses in the valley.</p>", "quote", "callout", "<p>Bye</p>"]);
     const callout = parts[2] as { props: Record<string, unknown> };
     assert.deepEqual(callout.props, { _block: "callout", tone: "info", text: "Book a time **before** you visit.", from: post });
