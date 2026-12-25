@@ -43,7 +43,7 @@ RUN npm install --omit=dev --ignore-scripts @micacms/plugin-spellcheck@<version>
 # Mica does not load native modules.
 RUN if find node_modules -name '*.node' | grep .; then exit 1; fi
 
-FROM ghcr.io/micacms/mica:0.16.4
+FROM ghcr.io/micacms/mica:0.17.0
 COPY --from=plugins /opt/mica/plugins /opt/mica/plugins
 ```
 
