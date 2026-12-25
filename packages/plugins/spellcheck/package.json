@@ -1,6 +1,6 @@
 {
   "name": "@micacms/plugin-spellcheck",
-  "version": "0.17.0-rc.1",
+  "version": "0.17.0-rc.2",
   "type": "module",
   "description": "A spell check for the Mica editor: it marks the words that no dictionary has, and never stops a save or Publish.",
   "license": "MIT",

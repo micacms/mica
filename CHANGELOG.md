@@ -10,6 +10,41 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.17.0-rc.2] — 2026-12-25
+
+The second release candidate of 0.17, with what a trial on a large site showed.
+A site on `0.17.0-rc.1` needs only the new version. For a site on 0.16, read the
+notes of `0.17.0-rc.1` below first, and use the guide
+[Update a site from Mica 0.16 to 0.17](https://github.com/micacms/mica/blob/v0.17.0-rc.2/packages/astro/setup/upgrade-0.17.md).
+
+On npm, the candidate has the tag `next`: name the exact version to install it.
+
+### Added
+
+- **An agent learns what is wrong with its draft.** `save_entry` and
+  `save_singleton` answer with the `problems` that stop the publication, and with
+  `warnings` for tags in a text that are not a block of the field
+  (`@micacms/mcp`).
+- **The spell check knows the names of the site.** The option
+  `names: { places: "title" }` accepts the names of entries as known words
+  (`@micacms/plugin-spellcheck`).
+
+### Changed
+
+- **The guide for the update to 0.17** names the code that the type check does
+  not find, and shows blocks and plugins at the end. Its script gives files with
+  the same bytes the shortest of their names (`@micacms/astro`).
+- **The rich text toolbar** shows icons for the headings and the numbered list.
+
+### Fixed
+
+- The spell check does not propose the marked word itself
+  (`@micacms/plugin-spellcheck`).
+
+### Security
+
+- Newer versions of the dependencies, with Hono 4.13.26 or newer.
+
 ## [0.17.0-rc.1] — 2026-12-25
 
 A release candidate, to try 0.17 on a real site before the final version. It
