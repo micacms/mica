@@ -163,6 +163,25 @@ describe("mica import", () => {
     assert.deepEqual((await checkContent(root)).problems.filter((problem) => problem.level === "error"), []);
   });
 
+  it("puts the files directly into the library with `flat`, each file once", async () => {
+    mkdirSync(path.join(project, "src/content/blog/other"), { recursive: true });
+    writeFileSync(path.join(project, "src/content/blog/other/photo.jpg"), "another photo");
+    const image = { image: "__ASTRO_IMAGE_./photo.jpg", imageAlt: "A photo" };
+    const from = store({
+      blog: [
+        { id: "one", data: { title: "One", ...image, thumb: "__ASTRO_IMAGE_./photo.jpg" }, filePath: "src/content/blog/one.md" },
+        { id: "two", data: { title: "Two", ...image }, filePath: "src/content/blog/two.md" },
+        { id: "three", data: { title: "Three", ...image }, filePath: "src/content/blog/other/three.md" },
+      ],
+    });
+    const result = await importCollections({ root, project, store: from, map: { "blog.cover": "image", "blog.cover.alt": "imageAlt", "blog.thumbnail": "thumb" }, only: ["blog"], flat: true });
+    const read = (id: string) => JSON.parse(readFileSync(path.join(root, `blog/${id}/index.json`), "utf8"));
+    assert.deepEqual(result.imported, [{ name: "blog", entries: 3 }]);
+    assert.deepEqual([read("one").cover.path, read("one").thumbnail.path, read("two").cover.path], Array(3).fill("/media/photo.jpg"));
+    assert.equal(read("three").cover.path, "/media/three-photo.jpg");
+    assert.equal(readFileSync(path.join(root, "media/three-photo.jpg"), "utf8"), "another photo");
+  });
+
   it("names keys that it did not import, two ids that give one id, and a missing image", async () => {
     const from = store({
       blog: [

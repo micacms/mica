@@ -77,6 +77,24 @@ describe("the script for the update to 0.17", () => {
     assert.match(output, /that no content names, and that stay: 1\./);
   });
 
+  it("puts all files directly into the library with --flat", () => {
+    assert.match(run(), /needs no folders: --flat/);
+    write("tours/peak/index.json", json({ cover: "media/top.jpg", track: "media/peak.gpx" }));
+    write("tours/peak/media/top.jpg", "another top");
+    write("tours/peak/media/peak.gpx", "peak");
+    write("home/index.json", json({ cover: "media/Top.jpg" }));
+    write("home/media/Top.jpg", "a third top");
+    run("--write", "--flat");
+    const paths = (file: string) => [...read(file).matchAll(/"path": "([^"]+)"/g)].map((match) => match[1]);
+    // Three entries have their own "top.jpg", so each name gets its entry.
+    assert.deepEqual(paths("tours/ridge/index.json"), ["/media/ridge-top.jpg", "/media/ridge.gpx", "/media/ridge-top.jpg", "/media/ridge-top.jpg", "/media/logo.png"]);
+    assert.deepEqual(paths("tours/peak/index.json"), ["/media/peak-top.jpg", "/media/peak.gpx"]);
+    assert.deepEqual(paths("home/index.json"), ["/media/home-Top.jpg"]);
+    assert.equal(read("media/peak-top.jpg"), "another top");
+    assert.match(read("tours/ridge/body.mdoc"), /!\[Top\]\(\/media\/ridge-top\.jpg\)/);
+    assert.match(run("--flat"), /Would change 0 paths/);
+  });
+
   it("gives files with the same bytes the shortest of their names", () => {
     write("activities/hiking/media/5ik9sevph_lake.jpg", "lake");
     write("activities/hiking/index.json", json({ cover: "media/5ik9sevph_lake.jpg" }));

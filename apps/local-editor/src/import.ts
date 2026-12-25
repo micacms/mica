@@ -48,6 +48,8 @@ export interface ImportOptions {
   order?: Record<string, string>;
   /** Only these collections and singletons; all that match by name when empty. */
   only?: string[];
+  /** Puts all files directly into the media library, not into a folder for each entry. */
+  flat?: boolean;
 }
 
 export interface ImportResult {
@@ -81,6 +83,7 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
   const astro = readStore(options.store);
   const result: ImportResult = { imported: [], problems: [] };
   const map = options.map ?? {};
+  const placed = new Map<string, string>();
 
   const names = [...Object.keys(site.collections), ...Object.keys(site.singletons)].filter(
     (name) => astro.has(name) && (!options.only?.length || options.only.includes(name)),
@@ -125,7 +128,7 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
       ids.set(id, entry.id);
 
       const base = entryFolder(name, singleton ? undefined : id);
-      const context: Context = { options, map, name, entry, base, id, used, problems: result.problems, copies: [], body: false };
+      const context: Context = { options, map, name, entry, base, id, used, problems: result.problems, copies: [], placed, body: false };
       const data = convertFields(fields, entry.data, "", context, singleton ? undefined : id);
       bodyTaken ||= context.body;
 
@@ -181,6 +184,8 @@ interface Context {
   used: Set<string>;
   problems: string[];
   copies: Array<{ from: string; to: string }>;
+  /** With `flat`: the place of each source file in the library, for all entries. */
+  placed: Map<string, string>;
   /** Whether a field took the Markdown body. */
   body: boolean;
 }
@@ -315,7 +320,7 @@ function toDate(value: unknown, where: string, context: Context, withTime: boole
   return withTime ? parsed.toISOString() : parsed.toISOString().slice(0, 10);
 }
 
-/** Copies a media file into the entry's folder in the media library, and gives the stored path. */
+/** Copies a media file into the media library, by default into the folder of the entry, and gives the stored path. */
 function copyMedia(value: unknown, where: string, context: Context): string | null {
   if (typeof value !== "string" || value === "") return null;
   const raw = value.startsWith(IMAGE_MARKER) ? value.slice(IMAGE_MARKER.length) : value;
@@ -330,12 +335,29 @@ function copyMedia(value: unknown, where: string, context: Context): string | nu
     context.problems.push(`${where}: the file "${raw}" does not exist.`);
     return null;
   }
+  if (context.options.flat) return `/${placeFlat(from, context)}`;
   const taken = new Set(context.copies.map((copy) => path.posix.basename(copy.to)));
   let name = path.basename(from);
   for (let n = 2; taken.has(name); n++) name = `${path.parse(from).name}-${n}${path.extname(from)}`;
   const to = `${MEDIA_DIR}/${context.base}/${name}`;
   context.copies.push({ from, to });
   return `/${to}`;
+}
+
+/** The place of a file directly in the library. The same file has one place, and a name that is taken gets the ID of the entry. */
+function placeFlat(from: string, context: Context): string {
+  const { placed, options, id } = context;
+  const before = placed.get(from);
+  if (before) return before;
+  const { name, ext } = path.parse(from);
+  const taken = new Set([...placed.values()].map((to) => to.toLowerCase()));
+  const isFree = (to: string): boolean => !taken.has(to.toLowerCase()) && !existsSync(within(options.root, to));
+  let to = `${MEDIA_DIR}/${name}${ext}`;
+  if (!isFree(to)) to = `${MEDIA_DIR}/${id}-${name}${ext}`;
+  for (let n = 2; !isFree(to); n++) to = `${MEDIA_DIR}/${id}-${name}-${n}${ext}`;
+  placed.set(from, to);
+  context.copies.push({ from, to });
+  return to;
 }
 
 /** Collection name → its entries, from Astro's data store. */

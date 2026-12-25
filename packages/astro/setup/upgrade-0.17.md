@@ -51,11 +51,21 @@ It prints:
 - `merge`: a file has the same bytes as another one, and is replaced by it. The
   file with the shortest name stays;
 - the number of paths and of places that change;
+- for a site with fewer than 100 files, that it needs no folders;
 - the number of files beside entries that no content names. They stay where they
   are, and Mica does not show them. If no code uses them either, tell the user.
   Do not delete them yourself.
 
-Then do it:
+**Folders or no folders.** The script makes a folder for each entry, such as
+`content/media/tours/ridge/`. A small site is clearer without them: all files are
+then on one page in the editor. When the site has fewer than 100 files and will
+not grow much, recommend this to the user, and ask. With `--flat` in both
+commands, the files go directly into `content/media/`. When entries use one name
+for different files, such as `cover.jpg`, each file gets the ID of its entry:
+`ridge-cover.jpg`. Mica puts new files there too. With folders for the entries, a
+new file of a tour goes into the folder of that tour.
+
+Then do it, with `--flat` if the user agreed:
 
 ```bash
 node node_modules/@micacms/astro/setup/upgrade-0.17.mjs content --write

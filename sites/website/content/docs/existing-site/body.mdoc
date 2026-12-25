@@ -59,11 +59,12 @@ Remove the old definitions of the collections that Mica now has. Use different n
 npx mica import --from ../data-store-before.json --map blog.cover.alt=coverAlt --order team=order
 ```
 
-Each field of the model takes the value with the same name. The command converts the value: a date to `"2026-01-15"`, a reference to an ID, an image to a copy in the media library (`content/media/<collection>/<id>/`), a place of `{ lat, lng }` to a GeoJSON Feature, and the Markdown body to the rich-text field `body`. It makes each ID from the Astro entry id.
+Each field of the model takes the value with the same name. The command converts the value: a date to `"2026-01-15"`, a reference to an ID, an image to a copy in the media library, a place of `{ lat, lng }` to a GeoJSON Feature, and the Markdown body to the rich-text field `body`. It makes each ID from the Astro entry id.
 
 - `--map <collection>.<field>=<key>` takes a field from another key: a renamed field, the alt text of an image (`blog.cover.alt=coverAlt`), or the body for a rich-text field with another name (`blog.content=@body`). It does not reach into the rows of a repeater.
 - `--order <collection>=<field>` makes the order of a `sortable` collection from a number field. Then the pages sort with `inEditorOrder`, and the number field can go.
-- Names after the options import only those collections.
+- `--collection <name>` imports only this collection. Use it more than once.
+- `--flat` puts all images directly into `content/media/`. Use it for a site with fewer than 100 images that will not grow much. Without it, each entry gets a folder, `content/media/<collection>/<id>/`.
 
 The command lists each key that it did not import, each Astro id that gives the same ID as another, each Astro id that gives no ID, and each image that it did not find. Fix the model or add a `--map`, delete the collection's folder in `content/`, and run it again.
 

@@ -121,8 +121,8 @@ What cannot move as it is, with the options to propose:
   or a link. Remove the `[^1]` markers from the text too.
 - Images in a body (`![](./photo.jpg)`). The editor shows an image on a line
   of its own, with its file in the media library, `content/media/`: move the
-  file to `content/media/<collection>/<id>/photo.jpg` and change the path to
-  `/media/<collection>/<id>/photo.jpg`.
+  file to `content/media/photo.jpg` and change the path to `/media/photo.jpg`.
+  With folders for the entries (step 6), use `media/<collection>/<id>/`.
   An image inside a line of text makes the field read-only. Other options: a
   `media()` field or a `repeater()` with images. The pages pass the entry's
   data to `renderRichText`, which finds the images and lets Astro optimize them.
@@ -181,9 +181,8 @@ lowerCamelCase.
 every entry after its own loader and schema. Each field of the Mica model takes
 the value with the same name. The command converts it to the stored form: a
 date to `"YYYY-MM-DD"` in UTC, a reference to an ID, an `image()` path to a
-copy in `content/media/<collection>/<id>/`, and the Markdown body to the rich-text
-field `body`. It makes each ID from the entry id, and writes the files the
-way the editor does.
+copy in the media library, and the Markdown body to the rich-text field `body`.
+It makes each ID from the entry id, and writes the files the way the editor does.
 
 ```bash
 npx mica import --from <temporary directory>/data-store-before.json \
@@ -196,7 +195,12 @@ npx mica import --from <temporary directory>/data-store-before.json \
   (`blog.content=@body`). `--map` does not reach into the rows of a repeater.
 - `--order <collection>=<field>` writes the manual order of a `sortable`
   collection from a number field, if the user chose that in step 3.
-- Names after the options import only those collections.
+- `--collection <name>` imports only this collection. Use it more than once.
+- `--flat` puts all images directly into `content/media/`. Without it, each entry
+  gets a folder, `content/media/<collection>/<id>/`. When the site has fewer than
+  100 images and will not grow much, recommend `--flat` to the user, and ask:
+  all images are then on one page in the editor. A name that is taken gets the ID
+  of the entry: `ridge-cover.jpg`. New files follow the same order later.
 
 The command lists every key it did not import, every id that gives the same
 ID as another, and every image it did not find. Fix the model or add a
