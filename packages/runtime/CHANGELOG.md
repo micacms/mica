@@ -1,6 +1,35 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+
+## 0.17.0
+Fri, 25 Dec 2026 14:30:05 GMT
+
+### Minor changes
+
+- New: the editor shows a `blocks()` field as cards, with a menu to add a block.
+- Breaking: an upload goes into the media library, into a folder that Mica makes for the entry or the month, and the library keeps a file once: the same bytes give the file that is there. A change of an ID or the deletion of an entry leaves the media where they are.
+- Experimental: a plugin with the `issues` hook gives advice about a saved entry or settings page. Advice never stops a save or Publish. A plugin that fails or takes more than 10 seconds gives none, with the reason in the log.
+- Experimental: the image loads the plugins that the model names from its plugin folder, `/opt/mica/plugins` (`MICA_PLUGIN_DIR`), when `MICA_PLUGINS` permits the package. It checks each one at the start and for each new model: the `./server` entry point, its declaration and its environment variables. A plugin that does not pass is off, with the reason in the log, on the System page and in `check`. Mica does not load native modules.
+- New: small previews of images for the editor, with `sharp`. Mica makes them at the upload, and in the background for the images that are there already, and keeps them in a cache folder outside Git: `image-previews` in the data volume. The image uses the WebAssembly build of `sharp`, so it still has no native module. The reference deployment now gives the container 768 MB of memory: change `mem_limit` in your compose file too.
+- New: move and rename files of the media library, and replace a file. Mica corrects the paths in all fields and texts that use them. One request gives the uses of all files.
+- New: the editor shows a block in a rich text as a card with a form, with a menu to add a block.
+- New: Mica checks the values and the links of the blocks in rich text, and a relation in a block follows a new ID.
+- A new file goes directly into media/. It goes into the folder of its entry only when the library has a folder for that collection.
+
+### Patches
+
+- Fix: a collection or a singleton with a file type that this version of Mica does not know, in `accept` of a media field, is now read-only in the editor and for agents, as `mica check` reports it.
+- Security: newer dependencies. Hono is 4.13.26 or newer, and `@hono/node-server` is version 2.
+- A save keeps the values and the files of a block that the model does not permit, and deletes the rich text of a removed block.
+- The live preview loads again by itself when the page opens while the website's dev server starts again.
+
+### Updates
+
+- A test of the image previews asks again when a run already goes on.
+- Tests and a comment use the `location` kind.
+- Tests use the media value object.
+- The content service reviews a saved document for the MCP tools.
 
 ## 0.16.4
 Mon, 07 Dec 2026 09:13:34 GMT

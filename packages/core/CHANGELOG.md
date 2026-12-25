@@ -1,6 +1,26 @@
 # Change Log - @micacms/core
 
-This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+
+## 0.17.0
+Fri, 25 Dec 2026 14:30:05 GMT
+
+### Minor changes
+
+- New: `blocks` of `defineSite()` with `block()` defines a named set of fields one time, with its card in the editor as data: `icon`, `titleField`, `summaryFields` and `thumbnailField`. The manifest carries the definitions.
+- New: `blocks()` is a list of blocks whose fields can differ, from `blocks` of `defineSite()`. Each item is stored as `{ "_key", "_block", …values }`. `_block` tells the items apart in the types too: `InferCollection` and `InferSingleton` take the site's blocks (`SiteBlocks`). An item with a block that the field does not permit stays in the file, and Publish, `mica check` and the build report it.
+- Breaking: every media file is in one library, `media/` at the content root, and a path has one form, `/media/…`, in fields and in rich text. A path from the folder of the entry (`media/…`) is refused. The guide `setup/upgrade-0.17.md` in `@micacms/astro` changes an existing site.
+- Experimental: the types of the `issues` hook of a plugin (`PluginIssuesHook`): it gets the texts of a saved document and returns advice about them.
+- Breaking: the field `coordinates()` is now `location()`, and a place is a GeoJSON Feature with a Point: `{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [longitude, latitude] }, "properties": {} }`, with the zoom of the map in `properties`. A value of `{ lat, lng }` is refused with a message that names the shape; the guide `setup/upgrade-0.17.md` in `@micacms/astro` changes stored values. `coordinatesOf(value)` gives `{ latitude, longitude }`. The type `Coordinates` is now `LocationValue`. The type `Localize` keeps a pair of values as a pair.
+- Breaking: a media value is one object. A `media()` field stores `{ "path": … }`, and `{ "path": …, "alt": … }` with the `alt` option; a plain path is refused with a message that names the shape. The value can hold free `properties`, and the format has a second shape for a file at a media provider (`provider`, `id`, `url`, `type`). The type `MediaWithAlt` is now `MediaFileValue`.
+- Experimental: `plugins` in `defineSite` names the plugins of the site, as plain data (`name`, `package`, `options`), and the manifest carries the list. A reader leaves out a plugin item that it cannot read, with a warning. New types: `Plugin`, `PluginDeclaration` and `PluginCapability`. Mica does not load plugins yet.
+- New: a `richText()` field can permit blocks between its paragraphs: `richText({ blocks: ["quote"] })`. In the `.mdoc` file, a block is a Markdoc tag with its values as attributes. `@micacms/core` now depends on `@markdoc/markdoc`.
+
+### Updates
+
+- Functions that find and correct the paths of media in a document, for the runtime.
+- `otherTags` in the internal entry point names the tags in a text that are not a permitted block.
+- One function decides the folder of a new file, for the server and the editor.
 
 ## 0.16.4
 Mon, 07 Dec 2026 09:13:34 GMT

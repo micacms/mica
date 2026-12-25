@@ -2,6 +2,49 @@
   "name": "@micacms/mcp",
   "entries": [
     {
+      "version": "0.17.0",
+      "tag": "@micacms/mcp_v0.17.0",
+      "date": "Fri, 25 Dec 2026 14:30:05 GMT",
+      "comments": {
+        "none": [
+          {
+            "comment": "Only a test changed."
+          }
+        ],
+        "patch": [
+          {
+            "comment": "Security: Hono is 4.13.26 or newer."
+          },
+          {
+            "comment": "`describe_model` gives the blocks of the model."
+          },
+          {
+            "comment": "An agent can read and write a `blocks()` field. `describe_model` gives each block one time."
+          },
+          {
+            "comment": "`describe_model` describes a place as a GeoJSON Feature."
+          },
+          {
+            "comment": "`describe_model` describes a media value as an object: `{ path }`, or `{ path, alt }`."
+          },
+          {
+            "comment": "`describe_model` says how a block in rich text is written."
+          },
+          {
+            "comment": "upload_media says when to give a folder: without one, the file goes into the main folder."
+          }
+        ],
+        "minor": [
+          {
+            "comment": "Breaking: `upload_media` takes `folder` in place of `directory`, and gives the file that is there, with `existing`, for the same bytes. Media paths start with `/media/`."
+          },
+          {
+            "comment": "A save through MCP answers with the problems that stop the publication of the draft, and names a tag in a text that is no block."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.16.4",
       "tag": "@micacms/mcp_v0.16.4",
       "date": "Mon, 07 Dec 2026 09:13:34 GMT",

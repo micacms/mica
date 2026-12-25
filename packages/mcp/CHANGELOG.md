@@ -1,6 +1,28 @@
 # Change Log - @micacms/mcp
 
-This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+
+## 0.17.0
+Fri, 25 Dec 2026 14:30:05 GMT
+
+### Minor changes
+
+- Breaking: `upload_media` takes `folder` in place of `directory`, and gives the file that is there, with `existing`, for the same bytes. Media paths start with `/media/`.
+- A save through MCP answers with the problems that stop the publication of the draft, and names a tag in a text that is no block.
+
+### Patches
+
+- Security: Hono is 4.13.26 or newer.
+- `describe_model` gives the blocks of the model.
+- An agent can read and write a `blocks()` field. `describe_model` gives each block one time.
+- `describe_model` describes a place as a GeoJSON Feature.
+- `describe_model` describes a media value as an object: `{ path }`, or `{ path, alt }`.
+- `describe_model` says how a block in rich text is written.
+- upload_media says when to give a folder: without one, the file goes into the main folder.
+
+### Updates
+
+- Only a test changed.
 
 ## 0.16.4
 Mon, 07 Dec 2026 09:13:34 GMT

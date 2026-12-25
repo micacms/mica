@@ -1,6 +1,6 @@
 {
   "name": "@micacms/astro",
-  "version": "0.17.0-rc.3",
+  "version": "0.17.0",
   "type": "module",
   "description": "Reads a Mica content repository as Astro Content Collections via the Content Layer API.",
   "license": "MIT",

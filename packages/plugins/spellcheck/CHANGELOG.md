@@ -1,0 +1,17 @@
+# Change Log - @micacms/plugin-spellcheck
+
+This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+
+## 0.17.0
+Fri, 25 Dec 2026 14:30:05 GMT
+
+### Minor changes
+
+- Experimental: a spell check plugin with cspell. English is built in, other languages come from their dictionary packages, and an editor can add a word to a collection of the site.
+- The option `names` lets the spell check know the names of the site's entries, such as places. It no longer proposes the marked word itself.
+
+### Patches
+
+- The spell check proposes each word once, with the capital letter of the marked word.
+- The spell check marks a word such as WhatsApp as one word.
+

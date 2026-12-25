@@ -1,6 +1,38 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+
+## 0.17.0
+Fri, 25 Dec 2026 14:30:05 GMT
+
+### Minor changes
+
+- New: editors add, change, move, copy and remove the blocks of a `blocks()` field. A menu shows the permitted blocks, and each block has a card with its title, a summary and an image. A block that the field does not permit has a card without a form. The Publish page shows the new order of the blocks.
+- `mica check` checks the items of a `blocks()` field, and `mica import` converts them.
+- New: one media library for the whole site. The image picker shows the files of the open page first, then all others, and an upload of a file that is there uses that file again. Images can go into the text of a new entry before it is created. `mica import` copies media into the library, and `mica check` warns about a folder with more than 1,000 files.
+- Experimental: the editor underlines the words that a plugin gives advice about, and a click on them shows what can replace them. The Publish page shows how many things to check a change has.
+- Experimental: the local editor loads the plugins that the model names from the packages of the project, and `mica check` lists them. The System page shows each plugin with its state, version, hosts, variables and what it provides.
+- The field for a place reads and writes a GeoJSON Feature, and keeps the `properties` that it does not show. `mica import` changes a `{ lat, lng }` value to a Feature.
+- New: the editor shows small previews in place of the full photos, so the media library, the picker and the forms open much faster. The picker can show one folder. On a small screen, the details of a file open over the list.
+- The media field reads and writes the media value object, and keeps the keys that it does not show. `mica import` writes `{ "path": … }` for a media field without alt text, and `mica check` reports a media value that is a plain path.
+- New: folders in the Media view. Editors can move, rename and replace files, and Mica corrects each page that uses them. Each file shows where it is used, and a filter shows the files that are not used. An empty alt text offers the text from another place, and the deletion of an entry offers to delete the files that only it uses.
+- New: a block in a rich text is a card with a form. Editors add it from a menu above the text, and change, move, copy and remove it there. Fixed: a click on a paragraph in the live preview puts the cursor in that paragraph.
+- New: `mica check` checks the blocks in rich text.
+- The window to choose a file says where new files go, and puts them into the folder that is open.
+- mica import puts all files directly into media/ with --flat.
+
+### Patches
+
+- Security: newer dependencies, with Hono 4.13.26 or newer.
+- The heading buttons and the numbered list button of the rich text toolbar show an icon, so that their name agrees with what is visible.
+- All buttons of the rich text toolbar show icons of one style. The list of things to check names the block of a field, and the menu of the blocks shows each description in full.
+- The Media page shows a picture on each folder. A new name of a file can have its extension.
+- The list of things to check names the group of a field where two fields have the same label.
+
+### Updates
+
+- The app passes the read-only parts of the model to the runtime.
+- The System page says that plugins are experimental.
 
 ## 0.16.4
 Mon, 07 Dec 2026 09:13:34 GMT

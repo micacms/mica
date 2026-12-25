@@ -10,6 +10,93 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.17.0] — 2026-12-25
+
+This version brings one media library for the whole site, pages and texts built
+from blocks, and a first, experimental form of plugins with a spell check.
+
+Four changes need work in an existing site. The guide
+[Update a site from Mica 0.16 to 0.17](https://github.com/micacms/mica/blob/v0.17.0/packages/astro/setup/upgrade-0.17.md)
+has the steps for you or your coding agent, and a script that changes the
+content. Read Breaking before you upgrade. A site on a release candidate of
+0.17 needs only the new version.
+
+### Breaking
+
+- **All media are in one library**, `media/` at the content root. A path has one
+  form, `/media/…`, in fields and in rich text. A path from the folder of the
+  entry (`media/…`) is refused. The address of a file to download can change
+  with its path (`@micacms/core`, `@micacms/astro`).
+- **A media value is one object** in the content: `{ "path": … }`, or
+  `{ "path": …, "alt": … }` with the `alt` option. A plain path is refused
+  (`@micacms/core`).
+- **A media field on the website is always an object**: `{ src, alt }` for an
+  image and `{ path, alt }` for another file, also without the `alt` option
+  (`@micacms/astro`).
+- **`coordinates()` is now `location()`**, and a place is stored as a GeoJSON
+  Feature. `coordinatesOf(place)` gives its `latitude` and `longitude`
+  (`@micacms/core`, `@micacms/astro`).
+- **Renamed types**: `Coordinates` is `LocationValue`, and `MediaWithAlt` is
+  `MediaFileValue` (`@micacms/core`).
+- **The MCP tool `upload_media`** takes `folder` in place of `directory`
+  (`@micacms/mcp`).
+- **The self-hosted Mica needs more memory**: set `mem_limit: 768m` in your
+  compose file. The previews of images also use up to 200 MB of the data volume
+  for 5,000 photos.
+
+### Added
+
+- **Folders in the Media view.** Editors move, rename and replace files, and
+  Mica corrects each page that uses them. Each folder shows a picture, each file
+  shows where it is used, and a filter finds the files that nothing uses.
+- **No duplicate files.** An upload of a file that is in the library already
+  uses that file again.
+- **A clear place for each new file.** It goes into the folder that is open, or
+  into the folder of its entry when the library has a folder for that
+  collection, and in all other cases directly into `media/`. The window to choose
+  a file says which one.
+- **Small previews of images** in the library, the picker and the forms, in
+  place of the full photos. Mica makes them at the upload, and in the background
+  for the images that are there already. They are not in Git.
+- **`blocks()`: a page from blocks.** `blocks` of `defineSite()` defines each
+  block one time with `block()`. Editors add, change, move, copy and remove them
+  as cards, and the website gets typed items that `_block` tells apart.
+- **Blocks in rich text**, with `richText({ blocks: ["quote"] })`. `<RichText>`
+  from `@micacms/astro/components/RichText.astro` shows each block with a
+  component of the website.
+- **Plugins (experimental).** The model names the plugins of the site, and the
+  System page shows their state. The self-hosted image loads only the packages
+  that `MICA_PLUGINS` permits. The contract can change in a minor version.
+- **A spell check (experimental)**, `@micacms/plugin-spellcheck`. The editor
+  underlines the words that no dictionary has, and a click shows what can
+  replace them. Names of entries and a collection of the site's own words count
+  as known. It never stops a save or Publish.
+- **An agent learns what is wrong with its draft.** `save_entry` and
+  `save_singleton` answer with the `problems` that stop the publication, and with
+  `warnings` for tags in a text that are not a block of the field
+  (`@micacms/mcp`).
+
+### Changed
+
+- **`mica check`** checks blocks and media values, lists the plugins, and warns
+  about a folder with more than 1,000 files.
+- **`mica import`** writes the new forms of media and places, and copies media
+  into the library. With `--flat`, it makes no folders there.
+- **AI agents can read and write blocks** through MCP.
+- **The rich text toolbar** shows icons of one style on all buttons.
+
+### Fixed
+
+- The live preview loads again by itself when its page opened while the website
+  started again after a change of a template.
+- A click on a paragraph in the live preview puts the cursor in that paragraph.
+- A collection with a file type that this version does not know, in `accept` of
+  a media field, is read-only in the editor and for agents.
+
+### Security
+
+- Newer versions of the dependencies, with Hono 4.13.26 or newer.
+
 ## [0.17.0-rc.3] — 2026-12-25
 
 The third release candidate of 0.17, with what a trial on a small site showed. A

@@ -2,6 +2,70 @@
   "name": "@micacms/runtime",
   "entries": [
     {
+      "version": "0.17.0",
+      "tag": "@micacms/runtime_v0.17.0",
+      "date": "Fri, 25 Dec 2026 14:30:05 GMT",
+      "comments": {
+        "patch": [
+          {
+            "comment": "Fix: a collection or a singleton with a file type that this version of Mica does not know, in `accept` of a media field, is now read-only in the editor and for agents, as `mica check` reports it."
+          },
+          {
+            "comment": "Security: newer dependencies. Hono is 4.13.26 or newer, and `@hono/node-server` is version 2."
+          },
+          {
+            "comment": "A save keeps the values and the files of a block that the model does not permit, and deletes the rich text of a removed block."
+          },
+          {
+            "comment": "The live preview loads again by itself when the page opens while the website's dev server starts again."
+          }
+        ],
+        "minor": [
+          {
+            "comment": "New: the editor shows a `blocks()` field as cards, with a menu to add a block."
+          },
+          {
+            "comment": "Breaking: an upload goes into the media library, into a folder that Mica makes for the entry or the month, and the library keeps a file once: the same bytes give the file that is there. A change of an ID or the deletion of an entry leaves the media where they are."
+          },
+          {
+            "comment": "Experimental: a plugin with the `issues` hook gives advice about a saved entry or settings page. Advice never stops a save or Publish. A plugin that fails or takes more than 10 seconds gives none, with the reason in the log."
+          },
+          {
+            "comment": "Experimental: the image loads the plugins that the model names from its plugin folder, `/opt/mica/plugins` (`MICA_PLUGIN_DIR`), when `MICA_PLUGINS` permits the package. It checks each one at the start and for each new model: the `./server` entry point, its declaration and its environment variables. A plugin that does not pass is off, with the reason in the log, on the System page and in `check`. Mica does not load native modules."
+          },
+          {
+            "comment": "New: small previews of images for the editor, with `sharp`. Mica makes them at the upload, and in the background for the images that are there already, and keeps them in a cache folder outside Git: `image-previews` in the data volume. The image uses the WebAssembly build of `sharp`, so it still has no native module. The reference deployment now gives the container 768 MB of memory: change `mem_limit` in your compose file too."
+          },
+          {
+            "comment": "New: move and rename files of the media library, and replace a file. Mica corrects the paths in all fields and texts that use them. One request gives the uses of all files."
+          },
+          {
+            "comment": "New: the editor shows a block in a rich text as a card with a form, with a menu to add a block."
+          },
+          {
+            "comment": "New: Mica checks the values and the links of the blocks in rich text, and a relation in a block follows a new ID."
+          },
+          {
+            "comment": "A new file goes directly into media/. It goes into the folder of its entry only when the library has a folder for that collection."
+          }
+        ],
+        "none": [
+          {
+            "comment": "A test of the image previews asks again when a run already goes on."
+          },
+          {
+            "comment": "Tests and a comment use the `location` kind."
+          },
+          {
+            "comment": "Tests use the media value object."
+          },
+          {
+            "comment": "The content service reviews a saved document for the MCP tools."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.16.4",
       "tag": "@micacms/runtime_v0.16.4",
       "date": "Mon, 07 Dec 2026 09:13:34 GMT",

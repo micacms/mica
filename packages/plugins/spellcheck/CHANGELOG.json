@@ -1,0 +1,28 @@
+{
+  "name": "@micacms/plugin-spellcheck",
+  "entries": [
+    {
+      "version": "0.17.0",
+      "tag": "@micacms/plugin-spellcheck_v0.17.0",
+      "date": "Fri, 25 Dec 2026 14:30:05 GMT",
+      "comments": {
+        "patch": [
+          {
+            "comment": "The spell check proposes each word once, with the capital letter of the marked word."
+          },
+          {
+            "comment": "The spell check marks a word such as WhatsApp as one word."
+          }
+        ],
+        "minor": [
+          {
+            "comment": "Experimental: a spell check plugin with cspell. English is built in, other languages come from their dictionary packages, and an editor can add a word to a collection of the site."
+          },
+          {
+            "comment": "The option `names` lets the spell check know the names of the site's entries, such as places. It no longer proposes the marked word itself."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,31 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Mon, 07 Dec 2026 09:13:34 GMT and should not be manually modified.
+This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+
+## 0.17.0
+Fri, 25 Dec 2026 14:30:05 GMT
+
+### Minor changes
+
+- New: a page gets the items of a `blocks()` field with typed values, and `_block` names the block. The live preview marks the values in a block.
+- Breaking: images and files come from the media library, `media/` at the content root. The `path` of a file that is not an image now starts with `/media/`. New: the guide `setup/upgrade-0.17.md` and its script change a site from 0.16 to 0.17: media, media values and places.
+- Breaking: a place reaches the website as a GeoJSON Feature, from a `location()` field. `<LocationMap>` and `mapView` take this value.
+- Breaking: a `media({ accept: "image" })` field is `{ src, alt }` in each case, with `""` for no alt text; before, a field without the `alt` option was the image itself. Another media field is `{ path, alt }`, not a path.
+- New: `<RichText>` from `@micacms/astro/components/RichText.astro` shows a rich text with a component of the website for each block. `_mica.blocks` of an entry has the values of the blocks.
+
+### Patches
+
+- The script for the update to 0.17 puts all files directly into media/ with --flat, for a small site. The setup guides ask the user about folders.
+
+### Updates
+
+- Only a test changed.
+- The changes for the media library name the guide for the update to 0.17.
+- The guide for the update to 0.17 also shows blocks and plugins.
+- The build refuses an unknown field kind or option in a block of the model.
+- The setup guide for agents says when to use a `blocks()` field.
+- The script for the update to 0.17 gives files with the same bytes the shortest of their names, and the guide names the code that the type check does not find.
+- The setup guide for agents describes blocks in rich text.
 
 ## 0.16.4
 Mon, 07 Dec 2026 09:13:34 GMT
