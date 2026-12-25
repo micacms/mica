@@ -4,6 +4,11 @@
       "comment": "A new file goes directly into media/. It goes into the folder of its entry only when the library has a folder for that collection.",
       "type": "minor",
       "packageName": "@micacms/runtime"
+    },
+    {
+      "comment": "The live preview loads again by itself when the page opens while the website's dev server starts again.",
+      "type": "patch",
+      "packageName": "@micacms/runtime"
     }
   ],
   "packageName": "@micacms/runtime",

@@ -31,6 +31,7 @@ describe("the preview gate", () => {
 
   before(async () => {
     upstream = createServer((request, response) => {
+      if (request.url === "/restarting/") return void request.socket.destroy();
       seen = { url: request.url ?? "", headers: request.headers };
       response.writeHead(200, { "content-type": "text/html", "x-frame-options": "DENY", "content-security-policy": "img-src 'self'" });
       response.end("<h1>Services</h1>");
@@ -122,6 +123,14 @@ describe("the preview gate", () => {
     assert.equal(seen?.url, "/services/?draft=1");
     assert.equal(seen?.headers.cookie, "theme=dark");
     assert.equal(seen?.headers.host, `localhost:${(upstream.address() as AddressInfo).port}`);
+  });
+
+  it("lets the browser load the page again while the dev server does not answer", async () => {
+    const cookie = cookieOf(await signIn(gate.handover("person-1")));
+    const answer = await send("/restarting/", { headers: { cookie } });
+    assert.equal(answer.status, 502);
+    assert.equal(answer.headers.refresh, "2");
+    assert.equal((await send("/services/", { headers: { cookie } })).headers.refresh, undefined);
   });
 
   /** Raw bytes to Mica's port, for what a client library would refuse to send. */
