@@ -118,6 +118,7 @@ export const site = defineSite({
 - `language` is the language of the texts that are not in a localized field. Default: `en`.
 - `languages` gives the dictionary package of each language but English. A text in another language is not checked.
 - `dictionary` is the collection with the words of the site. Without it, an editor cannot add a word.
+- `names` gives the collections whose entries have names that are correct words, each with its text field: `names: { places: "title" }`. The check then does not mark the name of a place that the site has.
 
 The check reads the text, textarea and rich text fields. It leaves out code, web addresses, email addresses and words of fewer than 4 letters. A dictionary takes about 150 MB of memory for each language, from the first text in that language. The Compose file limits Mica to 768 MB: raise `mem_limit` before you permit the spell check, for example to `1200m` for two languages. The dictionary packages have their own licenses: the German one is LGPL-3.0, for example.
 

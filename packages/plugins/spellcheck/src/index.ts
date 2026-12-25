@@ -12,23 +12,29 @@ export interface SpellcheckOptions {
   languages?: Record<string, string>;
   /** The collection with the words of the site: each entry has a text field `word`. Without it, the editor cannot add a word. */
   dictionary?: string;
+  /**
+   * The collections whose entries have names that are correct words, each with its text field: `{ places: "title" }`.
+   * So the check does not mark the name of a place that the site has.
+   */
+  names?: Record<string, string>;
 }
 
 const LOCALE = /^[a-z]{2,3}(?:-[a-z0-9]+)*$/i;
 
 export function spellcheck(options: SpellcheckOptions = {}): Plugin {
-  const { language = "en", languages = {}, dictionary } = options;
+  const { language = "en", languages = {}, dictionary, names = {} } = options;
   for (const locale of [language, ...Object.keys(languages)]) {
     if (!LOCALE.test(locale)) throw new Error(`spellcheck(): "${locale}" is not a language, such as "de" or "de-ch".`);
   }
   if (!hasDictionary(language, languages)) {
     throw new Error(`spellcheck(): \`language\` is "${language}", but \`languages\` has no dictionary for it, such as { ${JSON.stringify(language)}: "@cspell/dict-…" }.`);
   }
+  const collections = [...new Set([...(dictionary ? [dictionary] : []), ...Object.keys(names)])];
   return {
     name: "spellcheck",
     package: "@micacms/plugin-spellcheck",
-    options: { language, languages, ...(dictionary ? { dictionary } : {}) },
-    ...(dictionary ? { collections: [dictionary] } : {}),
+    options: { language, languages, ...(dictionary ? { dictionary } : {}), ...(Object.keys(names).length > 0 ? { names } : {}) },
+    ...(collections.length > 0 ? { collections } : {}),
   };
 }
 

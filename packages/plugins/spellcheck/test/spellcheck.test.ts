@@ -60,6 +60,21 @@ describe("the issues hook", () => {
     assert.deepEqual(issue!.add, { label: "Add to the dictionary", collection: "glossary", data: { word: "Zyxcorp" } });
   });
 
+  it("knows the names of the entries of the site, in each language", async () => {
+    const options = { names: { places: "title" } };
+    const plugin = spellcheck({ ...options, dictionary: "glossary" });
+    assert.deepEqual(plugin.collections, ["glossary", "places"]);
+    const collections = { places: [{ id: "a", data: { title: "Piz Quuxly (Zyxcorp)" } }, { id: "b", data: { title: { en: "Vlorbach", de: "Vlorbächli" } } }, { id: "c", data: {} }] };
+    const texts = [{ path: "body", text: "From Quuxly to Zyxcorp, Vlorbach, Vlorbächli and Blorptown" }];
+    const found = await issues({ document: { kind: "singleton", name: "site" }, data: {}, texts, options: spellcheck(options).options ?? {}, collections });
+    assert.deepEqual(found.map(({ range }) => texts[0]!.text.slice(range!.start, range!.end)), ["Blorptown"]);
+  });
+
+  it("does not propose the word itself", async () => {
+    const [issue] = await check([{ path: "title", text: "Wir gondeln nach oben" }], { language: "de", languages: GERMAN });
+    assert.ok(!issue?.suggestions?.includes("gondeln"));
+  });
+
   it("checks each text in its own language, and leaves out one without a dictionary", async () => {
     const found = await check(
       [

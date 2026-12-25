@@ -38,6 +38,7 @@ export const site = defineSite({
 | `language` | The language of the texts that are not in a localized field. Default: `en`. |
 | `languages` | The dictionary package of each language but English. A text in another language is not checked. |
 | `dictionary` | The collection with the words of the site. Each entry needs a text field `word`. With it, the editor shows **Add to the dictionary**, which saves the word as a draft. |
+| `names` | The collections whose entries have names that are correct words, each with its text field: `{ places: "title" }`. The check then does not mark the name of a place that the site has. |
 
 The self-hosted image needs the packages in its plugin folder, and permission in `MICA_PLUGINS`. See
 [Plugins](https://mica.build/docs/plugins/).
