@@ -52,6 +52,16 @@
         }
       }
     },
+    "A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Regel des Projekts lässt diese App nicht veröffentlichen. Deine Änderung ist auf diesem iPhone sicher. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
     "A web address, or a page of this website, such as /contact/.": {
       "localizations": {
         "de": {
@@ -92,6 +102,16 @@
         }
       }
     },
+    "Add a website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website hinzufügen"
+          }
+        }
+      }
+    },
     "Add column": {
       "localizations": {
         "de": {
@@ -102,12 +122,12 @@
         }
       }
     },
-    "Add it to the project as a deploy key with write access. To take the access away, remove the key there.": {
+    "Add it there as a deploy key, and select “%@”. To take the access away, remove the key there.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trage ihn im Projekt als Deploy-Key mit Schreibrecht ein. Um den Zugriff zu beenden, entferne ihn dort."
+            "value": "Trage ihn dort als Deploy-Key ein und wähle «%@». Um den Zugriff zu beenden, entferne ihn dort."
           }
         }
       }
@@ -148,6 +168,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adresse des Links"
+          }
+        }
+      }
+    },
+    "Address of the project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse des Projekts"
           }
         }
       }
@@ -248,6 +278,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ändere etwas unter «Inhalt». Es erscheint hier, bevor es auf die Website geht."
+          }
+        }
+      }
+    },
+    "Change the address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse ändern"
           }
         }
       }
@@ -388,6 +428,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inhalt"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
           }
         }
       }
@@ -1072,6 +1122,26 @@
         }
       }
     },
+    "On GitLab or GitHub, as the browser shows it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf GitLab oder GitHub, wie sie im Browser steht."
+          }
+        }
+      }
+    },
+    "Open the deploy keys on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploy-Keys auf %@ öffnen"
+          }
+        }
+      }
+    },
     "Open: %@": {
       "localizations": {
         "de": {
@@ -1112,12 +1182,12 @@
         }
       }
     },
-    "Project on GitLab": {
+    "Project on %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projekt auf GitLab"
+            "value": "Projekt auf %@"
           }
         }
       }
@@ -1622,12 +1692,22 @@
         }
       }
     },
-    "The last contact with GitLab did not work. Your changes are safe on this phone.": {
+    "The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der letzte Kontakt mit GitLab hat nicht geklappt. Deine Änderungen sind auf diesem iPhone sicher."
+            "value": "Der Schlüssel dieses iPhones darf nicht schreiben. Deine Änderung ist auf diesem iPhone sicher. Bitte die Person, die die Website betreut, dem Schlüssel Schreibrecht zu geben."
+          }
+        }
+      }
+    },
+    "The last contact with %@ did not work. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der letzte Kontakt mit %@ hat nicht geklappt. Deine Änderungen sind auf diesem iPhone sicher."
           }
         }
       }
@@ -1642,12 +1722,12 @@
         }
       }
     },
-    "The phone could not open the website. Check the project and the key, then try again.": {
+    "The phone could not open the website. Check the address and the key, then try again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das iPhone konnte die Website nicht öffnen. Prüfe Projekt und Schlüssel und versuche es nochmals."
+            "value": "Das iPhone konnte die Website nicht öffnen. Prüfe die Adresse und den Schlüssel und versuche es nochmals."
           }
         }
       }
@@ -1712,6 +1792,16 @@
         }
       }
     },
+    "This is not a project on gitlab.com or github.com.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist kein Projekt auf gitlab.com oder github.com."
+          }
+        }
+      }
+    },
     "This phone": {
       "localizations": {
         "de": {
@@ -1738,6 +1828,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieser Text hat Teile, die nur der Quelltext zeigen kann. Ändere die Wörter und lass die Zeichen, wie sie sind."
+          }
+        }
+      }
+    },
+    "This website does not open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website lässt sich nicht öffnen."
           }
         }
       }
@@ -1818,6 +1918,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wartet auf Netz"
+          }
+        }
+      }
+    },
+    "Websites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites"
           }
         }
       }

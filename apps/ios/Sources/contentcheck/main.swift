@@ -2,10 +2,12 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import MicaContent
+import MicaGit
 import UniformTypeIdentifiers
 
 // Checks the content part without a screen: `forms <clone>` for any website, `run …` for the whole way to the host,
-// `large …` for images in Git LFS. Start them with scripts/check-forms.sh, scripts/check.sh and scripts/check-lfs.sh.
+// `large …` for images in Git LFS, `host …` for a real host.
+// Start them with scripts/check-forms.sh, check.sh, check-lfs.sh and check-host.sh.
 var failed = 0
 @MainActor func expect(_ name: String, _ ok: Bool, _ detail: String = "") {
     print(ok ? "ok    \(name)" : "FAIL  \(name) \(detail)")
@@ -109,6 +111,12 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         git(["commit", "-qam", "Somebody else"], in: other)
         git(["push", "-q"], in: other)
     }
+    let addresses = ["github.com/owner/site", "https://github.com/owner/site/tree/main?x=1", "git@github.com:owner/site.git", " HTTPS://www.GitHub.com/owner/site.git/ ", "ssh://git@github.com/owner/site", "ssh://git@github.com:22/owner/site"]
+    expect("each form of an address is the same project", addresses.allSatisfy { Address($0)?.text == "github.com/owner/site" }, "\(addresses.map { Address($0)?.text ?? "-" })")
+    expect("a project of GitLab can be in groups", Address("https://gitlab.com/one/two/site/-/tree/main")?.text == "gitlab.com/one/two/site")
+    let wrong = ["", "owner/site", "github.com", "github.com/owner", "https://example.com/owner/site", "github.com.example.com/owner/site", "gitlab.com/../site", "gitlab.com/a b/c", "gitlab.com/a/$(x)", "https://github.com@example.com/a/b"]
+    expect("other addresses are not accepted", wrong.allSatisfy { Address($0) == nil }, "\(wrong.compactMap { Address($0)?.text })")
+
     let prices = "pricing/men/index.json", firstPrice = #""price": [0-9.]+"#
     expect("the model gives the parts", site.parts.map(\.name) == ["team", "pricing", "home", "settings"], "\(site.parts.map(\.name))")
     expect("a list has titles and the listed fields", try site.entries(of: part("team")).entries.contains { $0.title == "Anna Example" && $0.summary == "Owner" && $0.thumbnail == "/media/anna.jpg" })
@@ -556,12 +564,44 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     try somebodyElse("home/index.json", #""tagline": "[^"]*""#, #""tagline": "Newer""#)
     open.set(all(open.form.nodes).first { $0.id == "hero.tagline" }!, "My draft")
     expect("update keeps a draft", await last.update() == .published && all(open.form.nodes).first { $0.id == "hero.tagline" }?.text == "My draft" && last.drafts.count == 1)
+    for draft in last.drafts { await last.discard(draft) }
+
+    // The developer adds a field, and somebody fills it in, while a form is open
+    let somebody = try last.entries(of: team).entries[0].id, person2 = try last.editor(team, somebody)
+    git(["pull", "-q", "--rebase"], in: other)
+    let modelFile = other.appending(path: "content/.mica/schema.json")
+    var model = try JSONSerialization.jsonObject(with: Data(contentsOf: modelFile)) as! [String: Any]
+    var collections = model["collections"] as! [String: [String: Any]], fields = collections["team"]!["fields"] as! [String: Any]
+    fields["bio"] = ["kind": "richText", "label": "About"]
+    collections["team"]!["fields"] = fields
+    model["collections"] = collections
+    try JSONSerialization.data(withJSONObject: model, options: [.prettyPrinted, .sortedKeys]).write(to: modelFile)
+    try Data("A **new** text\n".utf8).write(to: other.appending(path: "content/team/\(somebody)/bio.mdoc"))
+    git(["add", "-A"], in: other); git(["commit", "-qm", "A new field"], in: other); git(["push", "-q"], in: other)
+    // A new entry without a title is not a file yet: it must not go away
+    var unfinished: Editor? = try last.editor(team, "")
+    unfinished!.set(unfinished!.form.nodes.first { $0.id == "role" }!, "Barber")
+    _ = await last.update()
+    expect("a new model waits for an entry that cannot be saved yet", !last.isOutdated && unfinished!.form.nodes.first { $0.id == "role" }?.text == "Barber")
+    _ = await last.abandon(unfinished!)
+    unfinished = nil
+    _ = await last.update()
+    person2.set(person2.form.nodes.first { $0.id == "role" }!, "With the old model")
+    person2.save()
+    expect("a new model closes the open forms: they do not know each field", last.isOutdated && last.isLocked && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+    let again2 = try Workspace(folder: folder, remote: remote, author: "Test Person"), person3 = try again2.editor(team, somebody)
+    expect("the website opens again with the new field", person3.form.nodes.first { $0.id == "bio" }?.text?.contains("**new**") == true)
+    person3.set(person3.form.nodes.first { $0.id == "role" }!, "With the new model")
+    person3.save()
+    expect("and a save keeps the new text", git(["status", "--short"], in: folder) == "M content/team/\(somebody)/index.json", git(["status", "--short"], in: folder))
+
     expect("git finds no damage", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil)
 }
 
 let arg = CommandLine.arguments
 switch arg[1] {
 case "forms": try await forms(URL(filePath: arg[2]))
+case "host": try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(filePath: arg[4]), writer: arg.count > 5 ? URL(filePath: arg[5]) : nil)
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
 }

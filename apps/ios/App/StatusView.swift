@@ -25,11 +25,11 @@ struct StatusView: View {
     var body: some View {
         Page(title: String(localized: "Status")) { StatusPill(kind: workspace.summary.kind, text: workspace.summary.text) } content: {
             if let problem = workspace.connection {
-                Notice(kind: .warning, text: Text("The last contact with GitLab did not work. Your changes are safe on this phone."), detail: problem.text)
+                Notice(kind: .warning, text: Text("The last contact with \(app.website?.address.host.name ?? "Git") did not work. Your changes are safe on this phone."), detail: problem.text)
             }
             if let status {
                 section("Connection") {
-                    Fact("Project", app.project, isCode: true)
+                    Fact("Project", app.current ?? "", isCode: true)
                     Fact("Branch", status.branch, isCode: true)
                     Fact("Version of the content", String(status.commit.prefix(7)), isCode: true)
                     Fact("Last contact", status.lastSync.map(moment) ?? String(localized: "not yet"))
@@ -99,7 +99,7 @@ struct StatusView: View {
         let time = { (date: Date) in date.formatted(.iso8601) }
         var lines = [
             "Mica for iPhone \(facts["CFBundleShortVersionString"] ?? "?") (\(facts["CFBundleVersion"] ?? "?")), core \(status.core), iOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
-            "Project \(app.project) (branch \(status.branch), at \(status.commit.prefix(7)))",
+            "Project \(app.current ?? "?") (branch \(status.branch), at \(status.commit.prefix(7)))",
             "Last contact \(status.lastSync.map(time) ?? "never")" + (workspace.connection.map { ", failing since \(time($0.date)): \($0.text)" } ?? ""),
             "Drafts \(workspace.drafts.count), waiting \(status.unsent.count)",
             "Content \(status.entries) entries, \(status.media) media files (\(status.mediaBytes) bytes), \(status.bytes) bytes on the phone",

@@ -15,6 +15,7 @@ actor Repository {
     init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
     func fetch() throws { try site.fetch() }
     func hasNews() throws -> Bool { try site.hasNews() }
+    func onHost(_ path: String) throws -> String? { try site.onHost(path) }
     func catchUp() throws { try site.catchUp() }
     func waiting() throws -> Int { try site.waiting() }
     func changes() throws -> [FileChange] { try site.changes() }
@@ -50,11 +51,14 @@ public struct Draft: Identifiable, Sendable {
     static let order = "_order.json"
 }
 
+/// Why the host does not take a change, as far as a person can do something about it.
+public enum Refusal: Sendable { case readOnly, rule, other }
+
 public enum Outcome: Equatable, Sendable {
     case published
     /// The change is safe on the device, and goes to the website later.
     case waits(String)
-    case refused(String)
+    case refused(String, Refusal)
     /// Somebody else changed these documents too. Nothing is lost: ask whose version wins.
     case conflict([String])
     case failed(String)
@@ -86,6 +90,8 @@ public final class Workspace {
     public let parts: [Part]
     public let label: String?
     public private(set) var drafts: [Draft] = []
+    /// The drafts were read at least once.
+    public private(set) var knowsDrafts = false
     /// Publications that the website does not have yet.
     public private(set) var waiting = 0
     /// The files of the project change at this moment.
@@ -96,9 +102,11 @@ public final class Workspace {
     /// The documents that were saved since the drafts were read.
     private var justSaved: Set<String> = []
     /// Nobody can change a document at this moment.
-    public var isLocked: Bool { isBusy || isPublishing }
+    public var isLocked: Bool { isBusy || isPublishing || isOutdated }
+    /// The model of the website is another one now. Only a new workspace can work with it: this one does not know all fields.
+    public private(set) var isOutdated = false
     /// Waits for the end of an action that changes the files.
-    public func settle() async { while isLocked { try? await Task.sleep(for: .milliseconds(100)) } }
+    public func settle() async { while isBusy || isPublishing { try? await Task.sleep(for: .milliseconds(100)) } }
     /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
     public private(set) var outcome: Outcome?
     /// Why the last contact with the Git host failed; nil after a contact that worked.
@@ -122,6 +130,7 @@ public final class Workspace {
     @ObservationIgnored private let content: URL
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let root: String
+    @ObservationIgnored private let schema: String
     @ObservationIgnored private var editors: [String: Editor] = [:]
     /// Every document on a screen, also a new one that is not a file yet.
     @ObservationIgnored let open = NSHashTable<Editor>.weakObjects()
@@ -131,6 +140,13 @@ public final class Workspace {
     @ObservationIgnored private var knownUses: (version: Int, uses: Uses)?
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
+
+    /// Gets what is on the host for a website that does not open: its model can be correct there by now.
+    public nonisolated static func catchUp(_ folder: URL, remote: Remote) throws {
+        let site = try Site.open(folder, remote: remote)
+        try site.fetch()
+        try site.catchUp()
+    }
 
     /// `language`: the one of the app, for the messages of the core.
     public init(folder: URL, remote: Remote, author: String, language: String = "en") throws {
@@ -145,7 +161,8 @@ public final class Workspace {
         repository = try Repository(folder: folder, remote: remote)
         network = try Repository(folder: folder, remote: remote)
         engine = try Engine(content: content)
-        let model: Model = try engine.call("open", [String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8), language])
+        schema = try String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)
+        let model: Model = try engine.call("open", [schema, language])
         parts = model.parts
         label = model.label
         Task { [network] in try? await network.cleanLargeFiles() }
@@ -368,7 +385,7 @@ public final class Workspace {
     public func readDrafts() async {
         let seen = justSaved
         guard let changes = try? await repository.changes() else { return }
-        defer { justSaved.subtract(seen) }
+        defer { justSaved.subtract(seen); knowsDrafts = true }
         waiting = (try? await repository.waiting()) ?? 0
         var files: [String: [FileChange]] = [:], order: [String] = []
         for change in changes {
@@ -472,9 +489,15 @@ public final class Workspace {
 
     // MARK: Website
 
+    /// The app is on the screen again.
+    public func refresh() async {
+        await readDrafts()
+        if waiting > 0 { await networkReturned() } else { _ = await update() }
+    }
+
     /// Gets what others published.
     public func update() async -> Outcome {
-        guard !isBusy, !isUpdating else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        guard !isBusy, !isUpdating, !isOutdated else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
         isUpdating = true
         defer { isUpdating = false }
         let answer = await outcome(of: { try await network.fetch() })
@@ -483,6 +506,8 @@ public final class Workspace {
         // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
         guard answer == .published, !isLocked, (try? await repository.hasNews()) != false, !isLocked else { await readDrafts(); return answer }
         saveAll()
+        // A new model closes all forms. What is not a file yet would be lost, such as an entry without a title: the model waits for the next time.
+        if !unsaved.isEmpty, (try? await repository.onHost(inProject(".mica/schema.json"))) != schema { return answer }
         return await exclusively {
             // A draft of a document that somebody else changed: Publish asks whose version wins.
             do { try await repository.catchUp() } catch SiteError.conflict {} catch SiteError.git(code: -13, _) {}
@@ -492,7 +517,7 @@ public final class Workspace {
     /// Sends all drafts to the website.
     @discardableResult
     public func publish(winner: Winner? = nil) async -> Outcome {
-        guard !isPublishing else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
         isPublishing = true
         defer { isPublishing = false }
         let end = await publishDrafts(winner)
@@ -551,6 +576,10 @@ public final class Workspace {
         defer { isBusy = false }
         let outcome = await outcome(of: action)
         note(outcome, online: online)
+        guard (try? String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)) == schema else {
+            isOutdated = true
+            return outcome
+        }
         for editor in editors.values { editor.reload() }
         version += 1
         await readDrafts()
@@ -563,8 +592,10 @@ public final class Workspace {
             switch error {
             case .conflict(let paths): outcome = .conflict(Array(Set(paths.map(name(of:)))).sorted())
             case .offline(let detail): outcome = .waits(detail)
-            case .refused(let detail): outcome = .refused(detail)
-            case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key.", bundle: .main))
+            case .refused(let detail): outcome = .refused(detail, .other)
+            case .readOnly(let detail): outcome = .refused(detail, .readOnly)
+            case .rule(let detail): outcome = .refused(detail, .rule)
+            case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key.", bundle: .main), .other)
             case .git(let code, let message): outcome = .failed("\(message) (\(code))")
             }
         } catch { outcome = .failed(error.localizedDescription) }
@@ -575,7 +606,7 @@ public final class Workspace {
         let isAnswer: Bool, text: String
         switch outcome {
         case .published, .conflict: if online { connection = nil }; return
-        case .waits(let detail), .refused(let detail): (isAnswer, text) = (true, detail)
+        case .waits(let detail), .refused(let detail, _): (isAnswer, text) = (true, detail)
         case .failed(let detail): (isAnswer, text) = (false, detail)
         }
         if online, isAnswer { connection = Problem(date: connection?.date ?? .now, text: text) }

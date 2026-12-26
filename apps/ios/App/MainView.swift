@@ -1,10 +1,8 @@
 import MicaContent
-import Network
 import SwiftUI
 
 struct MainView: View {
     let workspace: Workspace
-    @Environment(\.scenePhase) private var phase
     @State private var shell = Shell()
 
     var body: some View {
@@ -19,15 +17,6 @@ struct MainView: View {
         }
         .environment(shell)
         .sensoryFeedback(trigger: workspace.outcome) { _, now in switch now { case .published: .success; case nil: nil; default: .warning } }
-        .onChange(of: phase, initial: true) { _, now in
-            if now == .active { Task { await refresh() } } else { workspace.saveAll() }
-        }
-        .task { for await path in NWPathMonitor() where path.status == .satisfied { await workspace.networkReturned() } }
-    }
-
-    private func refresh() async {
-        await workspace.readDrafts()
-        if workspace.waiting > 0 { await workspace.networkReturned() } else { _ = await workspace.update() }
     }
 }
 
@@ -52,7 +41,7 @@ struct WebsiteView: View {
             section("Settings", "sliders-horizontal", workspace.parts.filter { !$0.collection })
         }
         .toolbar {
-            if #available(iOS 26, *) { ToolbarItem(placement: .topBarLeading) { logo }.sharedBackgroundVisibility(.hidden) } else { ToolbarItem(placement: .topBarLeading) { logo } }
+            if #available(iOS 26, *) { ToolbarItem(placement: .topBarLeading) { WebsitesButton() }.sharedBackgroundVisibility(.hidden) } else { ToolbarItem(placement: .topBarLeading) { WebsitesButton() } }
             ToolbarItem(placement: .topBarTrailing) { Button { showsSettings = true } label: { Image("settings") }.accessibilityLabel("This phone") }
         }
         .navigationDestination(for: Part.self) { part in
@@ -61,8 +50,6 @@ struct WebsiteView: View {
         .refreshable { _ = await workspace.update() }
         .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
     }
-
-    private var logo: some View { Image(decorative: "mica").resizable().frame(width: 32, height: 32) }
 
     private func pill(_ summary: (kind: StatusPill.Kind, text: LocalizedStringKey)) -> some View {
         HStack(spacing: 6) { StatusPill(kind: summary.kind, text: summary.text); Chevron() }.frame(minHeight: 44).contentShape(.rect)
@@ -258,15 +245,14 @@ struct SettingsView: View {
     let workspace: Workspace
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var asks = false
+    private var line: String? { app.website.flatMap { try? app.publicLine(of: $0.address) } }
 
     var body: some View {
         Sheet { page.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
     }
 
     private var page: some View {
-        @Bindable var app = app
-        return Page(title: String(localized: "This phone")) {
+        Page(title: String(localized: "This phone")) {
             Card {
                 NavigationLink { StatusView(workspace: workspace) } label: {
                     HStack(spacing: 8) { Text("Status").text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); StatusPill(kind: workspace.summary.kind, text: workspace.summary.text); Chevron() }
@@ -274,16 +260,12 @@ struct SettingsView: View {
                 .buttonStyle(RowButton())
             }
             Field(label: String(localized: "Your name"), help: String(localized: "The history of the website shows who changed something.")) {
-                TextInput(text: $app.author, label: String(localized: "Your name"), isLine: true)
+                TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true)
             }
-            Field(label: String(localized: "Project on GitLab")) { CodeBox(text: app.project) }
-            KeyView(line: app.publicLine)
-            VStack(alignment: .leading, spacing: 6) {
-                Button("Take the website off this phone") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true))
-                    .confirmationDialog("Take the website off this phone?", isPresented: $asks, titleVisibility: .visible) {
-                        Button("Take it off", role: .destructive) { dismiss(); Task { await app.disconnect() } }
-                    } message: { Text("The website itself stays as it is.") }
-                if !workspace.drafts.isEmpty || workspace.waiting > 0 { Help("This also removes what is not published yet.") }
+            if let website = app.website {
+                Field(label: String(localized: "Project on \(website.address.host.name)")) { CodeBox(text: website.address.path) }
+                if let line { KeyView(line: line, address: website.address) }
+                TakeOffButton(website: website, hasDrafts: !workspace.knowsDrafts || !workspace.drafts.isEmpty || workspace.waiting > 0) { dismiss() }
             }
         }
     }

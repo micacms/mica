@@ -42,7 +42,7 @@ enum SecureShell {
         let out = try read(channel, 0, session), complaint = try read(channel, SSH_EXTENDED_DATA_STDERR, session)
         guard libssh2_channel_close(channel) == 0, libssh2_channel_wait_closed(channel) == 0 else { throw SiteError.offline(problem(session)) }
         guard libssh2_channel_get_exit_status(channel) == 0 else {
-            throw SiteError.refused(String(decoding: complaint, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+            throw SiteError.answer(String(decoding: complaint, as: UTF8.self))
         }
         return out
     }

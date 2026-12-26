@@ -52,7 +52,7 @@ import MicaGit
     let second = photo().files![0].path!, secondBytes = try Data(contentsOf: site.file(second))
     try mode("full")
     let full = await site.publish()
-    if case .refused(let text) = full { expect("a host without space says so, and nothing is on the host", text.contains("No space") && head() == before && site.waiting == 2, text) } else { expect("a host without space says so", false, "\(full)") }
+    if case .refused(let text, _) = full { expect("a host without space says so, and nothing is on the host", text.contains("No space") && head() == before && site.waiting == 2, text) } else { expect("a host without space says so", false, "\(full)") }
     try mode(nil)
     await site.send()
     expect("the next try sends all", site.outcome == .published && site.waiting == 0 && head() != before, "\(String(describing: site.outcome))")

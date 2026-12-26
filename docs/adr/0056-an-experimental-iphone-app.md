@@ -8,7 +8,7 @@ A person who changes a price or a photo often has only a phone. The local editor
 
 ## Decision
 
-- `apps/ios` is a native app in Swift. It keeps a shallow Git clone on the phone and pushes to the Git host over SSH, with a deploy key that the phone makes. The app needs no Mica server.
+- `apps/ios` is a native app in Swift. It keeps a shallow Git clone on the phone and pushes to the Git host over SSH, with a deploy key that the phone makes. A phone can have several websites on gitlab.com and github.com, and each has its own clone and its own key. The app needs no Mica server.
 - The app draws its forms from `.mica/schema.json`, as the editor does. Nothing in it is made for one website. The rules of the model stay in `@micacms/core`: a bundle of it runs in JavaScriptCore, and Swift only draws and stores.
 - Media in Git LFS ([11](0011-git-lfs-for-media.md)) stay pointers in the project folder. The app has its own small client for the LFS batch API, because `git-lfs` does not run on a phone. It asks for access over SSH with the same deploy key, sends new files before each push, and gets an image when a screen shows it.
 - The app is in this repository, because it uses the internal entry point of the core, which can change in each version.

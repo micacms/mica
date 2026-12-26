@@ -1,0 +1,39 @@
+import Foundation
+import MicaContent
+import MicaGit
+
+/// The whole way with a real host. `reader` is a deploy key without write access. Without a `writer`, nothing on the host changes.
+/// With one, the project must have the website of `Fixture`.
+@MainActor func host(_ text: String, folder: URL, reader: URL, writer: URL?) async throws {
+    guard let address = Address(text) else { return expect("the address is one of a known host", false, text) }
+    let read = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: reader)))
+
+    let site = try Site.clone(read, to: folder.appending(path: "read"))
+    expect("clone, with the fingerprints of the app", true)
+    try Data("check".utf8).write(to: site.folder.appending(path: "check.txt"))
+    try site.commit(["check.txt"], message: "Check", author: ("Test Person", "phone@example.invalid"))
+    do { try await site.publish(); expect("a key without write access is refused", false, "the host took it") } catch {
+        print("      \(error)")
+        if case SiteError.readOnly = error { expect("a key without write access is refused", true) } else { expect("a key without write access is refused", false) }
+    }
+    guard let writer else { return }
+
+    let remote = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: writer))), clone = folder.appending(path: "write")
+    try Workspace.clone(remote, to: clone)
+    let work = try Workspace(folder: clone, remote: remote, author: "Test Person")
+    let words = "Checked at \(Date.now.formatted(.iso8601))", home = work.parts.first { $0.name == "home" }!, team = work.parts.first { $0.name == "team" }!
+    let page = try work.editor(home, nil), person = try work.editor(team, "anna")
+    page.set(all(page.form.nodes).first { $0.id == "hero.tagline" }!, words)
+    await person.setPhoto(person.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(.random(in: 0...1)))
+    let photo = person.form.nodes.first { $0.kind == "media" }!.files![0].path!, bytes = try Data(contentsOf: work.file(photo))
+    let answer = await work.publish()
+    expect("publish a text and a photo", answer == .published, "\(answer)")
+
+    let other = folder.appending(path: "other")
+    try Workspace.clone(remote, to: other)
+    let fresh = try Workspace(folder: other, remote: remote, author: "Somebody Else")
+    expect("another phone has the text", try all(fresh.editor(home, nil).form.nodes).first { $0.id == "hero.tagline" }?.text == words)
+    print("      in Git LFS: \(MicaGit.Pointer(at: other.appending(path: "content\(photo)")) != nil)")
+    await fresh.load(photo)
+    expect("and the same photo", (try? Data(contentsOf: fresh.file(photo))) == bytes, "\(fresh.problems)")
+}

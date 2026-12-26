@@ -126,7 +126,9 @@ struct PublishView: View {
         switch outcome {
         case .published: Notice(kind: .success, text: Text("Published. The website shows it after its next build, often within a few minutes."))
         case .waits: EmptyView()
-        case .refused(let detail): Notice(kind: .error, text: Text("The website did not accept the change. It is safe on this phone. Ask the person who looks after the website."), detail: detail)
+        case .refused(let detail, .readOnly): Notice(kind: .error, text: Text("The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access."), detail: detail)
+        case .refused(let detail, .rule): Notice(kind: .error, text: Text("A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website."), detail: detail)
+        case .refused(let detail, .other): Notice(kind: .error, text: Text("The website did not accept the change. It is safe on this phone. Ask the person who looks after the website."), detail: detail)
         case .conflict(let names):
             Notice(kind: .error, text: Text("Somebody changed this on the website too."), detail: names.joined(separator: "\n")) {
                 Button("Choose a version") { asksWinner = true }.buttonStyle(MicaButton())

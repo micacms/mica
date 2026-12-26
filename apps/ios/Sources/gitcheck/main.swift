@@ -111,6 +111,15 @@ do { try await site.publish(); expect("the same price gives a conflict", false) 
 expect("the host keeps the other price", onHost(price).contains(#""price": 99"#))
 expect("the phone keeps its price", try read(price).contains(#""price": 43"#) && site.waiting() == 1)
 
+// A rule of the project refuses the push
+let hook = URL(filePath: bare).appending(path: "hooks/pre-receive")
+try "#!/bin/sh\necho Only pull requests >&2\nexit 1\n".write(to: hook, atomically: true, encoding: .utf8)
+try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+do { try await site.publish(winner: .mine); expect("a rule of the project refuses the change", false) } catch {
+    if case SiteError.rule = error { expect("a rule of the project refuses the change", try site.waiting() == 1) } else { expect("a rule of the project refuses the change", false, "\(error)") }
+}
+try FileManager.default.removeItem(at: hook)
+
 expect("git finds no damage on the phone", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil, git(["fsck"], in: folder))
 expect("git finds no damage on the host", git(["fsck", "--no-dangling"], in: URL(filePath: bare)).range(of: "error|missing|broken", options: .regularExpression) == nil)
 print(failed == 0 ? "All checks passed." : "\(failed) checks failed.")

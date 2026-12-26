@@ -8,8 +8,32 @@ public enum SiteError: Error, Equatable {
     case unknownHost
     /// The host does not accept the key, or it refuses the change. The change waits on the device.
     case refused(String)
+    /// The key can read, but not write.
+    case readOnly(String)
+    /// A rule of the project refuses the change, such as one that permits only pull requests.
+    case rule(String)
     case offline(String)
     case git(code: Int32, message: String)
+
+    /// What the host or the system says.
+    public var detail: String {
+        switch self {
+        case .conflict(let paths): paths.joined(separator: ", ")
+        case .unknownHost: "The host shows a key that is not the expected one."
+        case .refused(let text), .readOnly(let text), .rule(let text), .offline(let text): text
+        case .git(let code, let message): "\(message) (\(code))"
+        }
+    }
+
+    /// The answer of a host that is there, but does not do it: GitLab puts lines around it.
+    static func answer(_ text: String) -> SiteError {
+        let line = text.split(separator: "\n").first { $0.contains("ERROR: ") }?.split(separator: "ERROR: ").last.map(String.init) ?? text
+        let words = line.trimmingCharacters(in: .whitespacesAndNewlines), small = words.lowercased()
+        func has(_ some: [String]) -> Bool { some.contains { small.contains($0) } }
+        // A host with a trouble of its own is as good as no network: the change goes later.
+        if has(["internal", "unavailable", "timeout", "timed out", "try again", "maintenance"]) { return .offline(words) }
+        return has(["read only", "write access", "denied to deploy key"]) ? .readOnly(words) : .refused(words)
+    }
 }
 
 /// Whose version of a file wins when two people changed the same part of it.
@@ -40,6 +64,8 @@ public struct Remote: Sendable {
         self.hostFingerprints = hostFingerprints
         self.key = key
     }
+
+    public var publicLine: String { key.publicLine }
 
     func trusts(_ hash: Data) -> Bool { hostFingerprints.contains(hash.base64EncodedString().trimmingCharacters(in: ["="])) }
 }
@@ -144,9 +170,14 @@ public final class Site {
     }
 
     /// A text file as the last commit has it; nil when it is not there.
-    public func committed(_ path: String) throws -> String? {
+    public func committed(_ path: String) throws -> String? { try text(path, at: "HEAD") }
+
+    /// The same as the host had it at the last fetch.
+    public func onHost(_ path: String) throws -> String? { try text(path, at: upstreamName()) }
+
+    private func text(_ path: String, at commit: String) throws -> String? {
         var object: OpaquePointer?
-        let code = git_revparse_single(&object, repo, "HEAD:\(path)")
+        let code = git_revparse_single(&object, repo, "\(commit):\(path)")
         if code == GIT_ENOTFOUND.rawValue { return nil }
         try check(code)
         defer { git_object_free(object) }
@@ -487,7 +518,10 @@ private final class Connection {
         let code = withExtendedLifetime(self) { action(callbacks) }
         if refusedHost { throw SiteError.unknownHost }
         try check(code)
-        if let refusedPush { throw SiteError.refused(refusedPush) }
+        if let refusedPush {
+            let isRule = ["hook declined", "protected", "rule"].contains { refusedPush.lowercased().contains($0) }
+            throw isRule ? SiteError.rule(refusedPush) : .refused(refusedPush)
+        }
     }
 
     private func refuse() -> Int32 { refusedHost = true; return GIT_ECERTIFICATE.rawValue }
@@ -498,6 +532,8 @@ private func check(_ code: Int32) throws {
     let last = git_error_last()?.pointee
     let message = last.map { String(cString: $0.message) } ?? ""
     if code == GIT_EAUTH.rawValue { throw SiteError.refused(message) }
+    // The host closes the connection after its answer, which looks like a lost network.
+    if message.contains("ERROR: ") { throw SiteError.answer(message) }
     let network = [GIT_ERROR_NET, GIT_ERROR_SSH, GIT_ERROR_OS].map { Int32($0.rawValue) }
     if let last, network.contains(last.klass) { throw SiteError.offline(message) }
     throw SiteError.git(code: code, message: message)

@@ -4,11 +4,13 @@ This app is experimental. It is not a part of Mica 1.0, and it has no support.
 
 Question: can a person who knows nothing about Git change a small website from an iPhone, with no server and no sign-in that ends?
 
-The app holds a lean clone of the website's repository. It reads the content model from `.mica/schema.json` and draws a native form for each collection and singleton, as the Mica editor does. Nothing in the app is made for one website.
+The app holds a lean clone of the website's repository. It reads the content model from `.mica/schema.json` and draws a native form for each collection and singleton, as the Mica editor does. Nothing in the app is made for one website. A phone can have several websites, on gitlab.com and github.com: each has its own folder and its own deploy key, and all stay open, so that a change that waits goes out too.
 
 ## Parts
 
 - `Sources/MicaGit`: Git on `libgit2`. A clone of the newest state only, drafts as files that are not committed, commit without a network, and publish on top of what others published.
+- `Sources/MicaGit/Address.swift`: the Git hosts that the app knows, with their SSH fingerprints, and the address of a project as a person copies it from the browser.
+- `App/MicaPhoneApp.swift`, `App/SetupView.swift`, `App/KeyStore.swift`: the websites of the phone, the connection of a new one, and the keys in the Keychain. When a sync brings another content model, the app opens the website again, because the old forms do not know each field.
 - `Sources/MicaGit/LargeFiles.swift`, `Sources/MicaGit/SecureShell.swift`: the images of a website that uses Git LFS. The project folder has only the pointers, and the images are in `.git/lfs`. An image comes to the phone when it is on the screen, or almost, and stays there. Before a push, the app sends the new images. When one does not arrive, nothing is pushed. The access comes from `git-lfs-authenticate` over SSH, with the same deploy key and for a short time. `.gitattributes` decides which files are in Git LFS, and the app never changes it. The app ignores `.lfsconfig`, so the repository cannot send the access to another server.
 - `Bridge/bridge.ts`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model. What the Mica editor also needs is in the core, such as where a file is used and what Publish refuses.
 - `Sources/MicaContent`: runs the bridge in the JavaScript engine of iOS. It has the open documents, the drafts, the photos and Publish.
@@ -28,6 +30,10 @@ Check the way from a form to the Git host, against a temporary SSH server. The c
 Check the images in Git LFS, against a temporary SSH server and LFS server. It needs `git-lfs`:
 
     scripts/check-lfs.sh
+
+Check the whole way with a real host. The script adds temporary deploy keys with `gh` or `glab` and removes them at the end. `--write` publishes a text and a photo, so use it only for a private test project with the website of `Fixture`:
+
+    scripts/check-host.sh github.com/<owner>/<name> [--write]
 
 Open and save each document of any website with Mica. No file may change:
 
@@ -55,7 +61,8 @@ The script uses the Apple account of Xcode. To use it when nobody is at the Mac,
 - It shows and adds images only, and it does not move or rename a file of the library.
 - The German messages of the validation are in `Bridge/messages.ts`. A message that is not there stays in English.
 - Publish finds the uses of a deleted entry or image in the content on the device, but not one that somebody else publishes at the same moment.
-- The Git host is gitlab.com.
+- The Git host is gitlab.com or github.com.
+- The app cannot open a pull request or sign a commit. When a rule of the project needs that, the host refuses the change, and the app says so.
 - When two people change the same part of an entry, one version of the whole entry wins.
 - The bundle has a fixed version of the core. A website with a newer format needs a new app.
 

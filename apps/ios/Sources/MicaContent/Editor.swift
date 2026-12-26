@@ -146,7 +146,7 @@ public final class Editor {
     public func save() {
         if let parent { return parent.save() }
         saving?.cancel()
-        guard isDirty, !isRemoved else { return }
+        guard isDirty, !isRemoved, workspace?.isOutdated != true else { return }
         // The files change under the document at this moment.
         if workspace?.isBusy == true { return saveSoon() }
         do {
