@@ -6,6 +6,7 @@ public typealias Remote = MicaGit.Remote
 public typealias DeployKey = MicaGit.DeployKey
 public typealias SiteError = MicaGit.SiteError
 public typealias Winner = MicaGit.Winner
+public typealias Publication = MicaGit.Publication
 
 /// Git, away from the screen. One action at a time.
 actor Repository {
@@ -23,6 +24,10 @@ actor Repository {
         try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
     }
     func publish(winner: Winner?) throws { try site.publish(winner: winner) }
+    func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
+        let (branch, commit) = try site.position()
+        return (branch, commit, site.lastFetch, try site.published(10), try site.unsent(50))
+    }
 }
 
 /// A document that is not published yet.
@@ -44,6 +49,26 @@ public enum Outcome: Equatable, Sendable {
     case failed(String)
 }
 
+/// Something that went wrong with the project. The app keeps the last ones until it ends.
+public struct Problem: Identifiable, Equatable, Sendable {
+    public let id = UUID()
+    public let date: Date
+    public let text: String
+}
+
+/// How the clone on this device is: for the status page and the report.
+public struct Status: Sendable {
+    public let branch: String, commit: String
+    public let lastSync: Date?
+    /// The newest publications of the website, and those that it does not have yet.
+    public let published: [Publication], unsent: [Publication]
+    public let entries: Int, media: Int
+    /// The size of the media library, and of all that the app keeps for this website.
+    public let mediaBytes: Int, bytes: Int
+    /// The version of Mica's core in this app.
+    public let core: String
+}
+
 /// The website on this device: its content, the drafts, and the way to publish them.
 @MainActor @Observable
 public final class Workspace {
@@ -55,6 +80,10 @@ public final class Workspace {
     public private(set) var isBusy = false
     /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
     public private(set) var outcome: Outcome?
+    /// Why the last contact with the Git host failed; nil after a contact that worked.
+    public private(set) var connection: Problem?
+    /// The newest first.
+    public private(set) var problems: [Problem] = []
     /// Counts the changes of the files, so that a list reads them again.
     public private(set) var version = 0
     /// Photos of this website are in Git LFS, which the app cannot write yet.
@@ -64,6 +93,7 @@ public final class Workspace {
     @ObservationIgnored let engine: Engine
     @ObservationIgnored private let repository: Repository
     @ObservationIgnored private let content: URL
+    @ObservationIgnored private let folder: URL
     @ObservationIgnored private let root: String
     @ObservationIgnored private var editors: [String: Editor] = [:]
 
@@ -74,6 +104,7 @@ public final class Workspace {
             throw EngineError(message: "This project has no Mica model (.mica/schema.json).")
         }
         self.root = root
+        self.folder = folder
         self.author = author
         content = root.isEmpty ? folder : folder.appending(path: root)
         repository = try Repository(folder: folder, remote: remote)
@@ -195,7 +226,7 @@ public final class Workspace {
 
     /// Gets what others published.
     public func update() async -> Outcome {
-        await exclusively {
+        await exclusively(online: true) {
             try await repository.fetch()
             saveAll()
             // A draft of a document that somebody else changed: Publish asks whose version wins.
@@ -218,7 +249,7 @@ public final class Workspace {
         await readDrafts()
         let ready = drafts
         guard ready.allSatisfy(\.review.problems.isEmpty) else { return .failed("A document is not complete yet.") }
-        return await exclusively {
+        return await exclusively(online: true) {
             if !ready.isEmpty {
                 try await dropUnusedPhotos()
                 let photos = try await repository.changes().filter { $0.path.hasPrefix(inProject("media/")) }
@@ -232,7 +263,7 @@ public final class Workspace {
     /// Sends what waits for a network. Drafts stay drafts.
     public func send() async {
         guard waiting > 0, !isBusy else { return }
-        outcome = await exclusively { try await repository.publish(winner: nil) }
+        outcome = await exclusively(online: true) { try await repository.publish(winner: nil) }
     }
 
     /// The network is back. The first try can come too early, so there are a few.
@@ -250,7 +281,7 @@ public final class Workspace {
 
     /// One action on the project at a time. After it, the screens show the files as they are now.
     @discardableResult
-    private func exclusively(_ action: () async throws -> Void) async -> Outcome {
+    private func exclusively(online: Bool = false, _ action: () async throws -> Void) async -> Outcome {
         guard !isBusy else { return .failed("The app is still busy.") }
         isBusy = true
         defer { isBusy = false }
@@ -264,10 +295,52 @@ public final class Workspace {
             case .git(let code, let message): outcome = .failed("\(message) (\(code))")
             }
         } catch { outcome = .failed(error.localizedDescription) }
+        note(outcome, online: online)
         for editor in editors.values { editor.reload() }
         version += 1
         await readDrafts()
         return outcome
+    }
+
+    private func note(_ outcome: Outcome, online: Bool) {
+        let isAnswer: Bool, text: String
+        switch outcome {
+        case .published, .conflict: if online { connection = nil }; return
+        case .waits(let detail), .refused(let detail): (isAnswer, text) = (true, detail)
+        case .failed(let detail): (isAnswer, text) = (false, detail)
+        }
+        if online, isAnswer { connection = Problem(date: connection?.date ?? .now, text: text) }
+        // The same problem again, as on each try without a network, is one line.
+        if problems.first?.text == text { problems.removeFirst() }
+        problems = Array(([Problem(date: .now, text: text)] + problems).prefix(20))
+    }
+
+    // MARK: Status
+
+    public func status() async -> Status? {
+        guard let history = try? await repository.history(), let core: String = try? engine.call("version", []) else { return nil }
+        let content = content, folder = folder, collections = parts.filter(\.collection).map(\.name)
+        let (entries, media, bytes) = await Task.detached {
+            let manager = FileManager.default
+            let entries = collections.reduce(0) { sum, name in
+                let folders = (try? manager.contentsOfDirectory(atPath: content.appending(path: name).path)) ?? []
+                return sum + folders.count { manager.fileExists(atPath: content.appending(path: "\(name)/\($0)/index.json").path) }
+            }
+            return (entries, Self.files(in: content.appending(path: "media")), Self.files(in: folder).bytes)
+        }.value
+        return Status(branch: history.branch, commit: history.commit, lastSync: history.lastSync, published: history.published, unsent: history.unsent,
+                      entries: entries, media: media.count, mediaBytes: media.bytes, bytes: bytes, core: core)
+    }
+
+    private nonisolated static func files(in folder: URL) -> (count: Int, bytes: Int) {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
+        var count = 0, bytes = 0
+        for case let file as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys)) ?? .init() {
+            guard let facts = try? file.resourceValues(forKeys: keys), facts.isRegularFile == true else { continue }
+            if !file.lastPathComponent.hasPrefix(".") { count += 1 }
+            bytes += facts.fileSize ?? 0
+        }
+        return (count, bytes)
     }
 
     /// A file as people know it: "Preise: herren".

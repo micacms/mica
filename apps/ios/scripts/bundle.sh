@@ -10,6 +10,7 @@ cat > $types/tsconfig.json <<T
 T
 $mica/packages/core/node_modules/.bin/tsc -p $types/tsconfig.json
 $mica/packages/astro/node_modules/.bin/esbuild $here/Bridge/bridge.ts --bundle --minify-syntax --format=iife --target=safari17 --charset=utf8 --legal-comments=inline \
+  --define:MICA_VERSION="\"$(node -p "require('$mica/packages/core/package.json').version")\"" \
   --alias:@micacms/core/internal=$mica/packages/core/dist/internal.js --outfile=$here/Sources/MicaContent/Resources/mica.js
 mkdir -p $here/Fixture/content/.mica
 echo "import site from '$here/Fixture/model.ts'; import { createManifest } from '@micacms/core';

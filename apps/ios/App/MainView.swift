@@ -35,13 +35,19 @@ struct WebsiteView: View {
 
     var body: some View {
         Page(title: name) {
-            HStack(spacing: 12) {
-                Image(decorative: "mica").resizable().frame(width: 32, height: 32)
-                Text(verbatim: name).text(.title).foregroundStyle(Color.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                Button { showsSettings = true } label: { Icon("settings", 20) }.buttonStyle(MicaButton(kind: .ghost)).accessibilityLabel("This phone")
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    Image(decorative: "mica").resizable().frame(width: 32, height: 32)
+                    Text(verbatim: name).text(.title).foregroundStyle(Color.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    Button { showsSettings = true } label: { Icon("settings", 20) }.buttonStyle(MicaButton(kind: .ghost)).accessibilityLabel("This phone")
+                }
+                NavigationLink { StatusView(workspace: workspace) } label: {
+                    HStack(spacing: 6) { StatusPill(kind: workspace.summary.kind, text: workspace.summary.text); Chevron() }.frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityHint("Status")
             }
-            .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 8)
+            .padding(.leading, 16).padding(.trailing, 6).padding(.top, 8)
         } content: {
             section("Content", "files", workspace.parts.filter(\.collection))
             section("Settings", "sliders-horizontal", workspace.parts.filter { !$0.collection })

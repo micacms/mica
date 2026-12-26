@@ -100,6 +100,12 @@ func phonePhoto() -> Data {
     print("      " + git(["log", "-1", "--format=%an | %s | %b", "main"], in: bare).replacingOccurrences(of: "\n", with: " "))
     expect("no draft is left", site.drafts.isEmpty && site.waiting == 0)
 
+    // Status
+    let status = await site.status()
+    expect("the status has the publication, its author and the last contact", status?.published.first?.title == "Prices: Men" && status?.published.first?.author == "Test Person" && status?.unsent.isEmpty == true && status?.branch == "main" && abs(status?.lastSync?.timeIntervalSinceNow ?? -99) < 60, "\(String(describing: status))")
+    expect("the status counts the content", status?.entries == 3 && status?.media == 2 && (status?.mediaBytes ?? 0) > 1000 && (status?.bytes ?? 0) > (status?.mediaBytes ?? 0) && status?.core.isEmpty == false, "\(String(describing: status))")
+    expect("a contact that worked leaves no problem", site.connection == nil && site.problems.isEmpty)
+
     // Values that are not correct
     let settings = try site.editor(part("settings"), nil)
     let web = all(settings.form.nodes).first { $0.id == "contact.mapsUrl" }!
@@ -161,6 +167,8 @@ func phonePhoto() -> Data {
     if case .waits = await late.publish() { expect("without a network the change waits", late.waiting == 1 && late.drafts.isEmpty) } else { expect("without a network the change waits", false) }
     await late.send()
     if case .waits = late.outcome { expect("it still waits after a try that is too early", late.waiting == 1) } else { expect("it still waits after a try that is too early", false) }
+    let offlineStatus = await late.status()
+    expect("the status says why it waits, and what waits", late.connection != nil && late.problems.count == 1 && offlineStatus?.unsent.count == 1, "\(late.problems)")
     git(["remote", "set-url", "origin", url], in: folder)
     let back = try Workspace(folder: folder, remote: remote, author: "Test Person")
     await back.readDrafts()

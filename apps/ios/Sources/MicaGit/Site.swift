@@ -21,6 +21,12 @@ public struct FileChange: Equatable, Sendable {
     public let isNew: Bool
 }
 
+/// A commit, as the history of the website shows it.
+public struct Publication: Identifiable, Equatable, Sendable {
+    public let id: String, title: String, author: String
+    public let date: Date
+}
+
 /// Where the website's repository is, and how the device opens it.
 public struct Remote {
     let url: String
@@ -77,6 +83,23 @@ public final class Site {
         var local = try head(), upstream = try id(of: upstreamName())
         try check(git_graph_ahead_behind(&ahead, &behind, repo, &local, &upstream))
         return ahead
+    }
+
+    /// The branch, such as `main`, and the commit that this device has.
+    public func position() throws -> (branch: String, commit: String) {
+        (try branchName().replacingOccurrences(of: "refs/heads/", with: ""), try Self.text(head()))
+    }
+
+    /// The newest commits of the host's branch. A lean clone knows them from the day of the clone.
+    public func published(_ limit: Int) throws -> [Publication] { try log(from: id(of: upstreamName()), limit: limit) }
+
+    /// The commits that the host does not have yet, the newest first.
+    public func unsent(_ limit: Int) throws -> [Publication] { try log(from: head(), without: id(of: upstreamName()), limit: limit) }
+
+    /// When this device last got the state of the host.
+    public var lastFetch: Date? {
+        let file = folder.appending(path: ".git/FETCH_HEAD").path
+        return (try? FileManager.default.attributesOfItem(atPath: file))?[.modificationDate] as? Date
     }
 
     /// Records the given files. It works without a network.
@@ -221,6 +244,29 @@ public final class Site {
         var id = git_oid()
         try check(git_reference_name_to_id(&id, repo, name))
         return id
+    }
+
+    private static func text(_ id: git_oid) -> String {
+        var id = id
+        return String(cString: git_oid_tostr_s(&id))
+    }
+
+    private func log(from start: git_oid, without hidden: git_oid? = nil, limit: Int) throws -> [Publication] {
+        var walk: OpaquePointer?
+        try check(git_revwalk_new(&walk, repo))
+        defer { git_revwalk_free(walk) }
+        git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_TIME.rawValue)
+        var start = start, next = git_oid(), found: [Publication] = []
+        try check(git_revwalk_push(walk, &start))
+        if var hidden { try check(git_revwalk_hide(walk, &hidden)) }
+        while found.count < limit, git_revwalk_next(&next, walk) == 0 {
+            let commit = try lookup(next)
+            defer { git_commit_free(commit) }
+            let author = git_commit_author(commit).pointee
+            found.append(Publication(id: Self.text(next), title: git_commit_summary(commit).map { String(cString: $0) } ?? "",
+                                     author: String(cString: author.name), date: Date(timeIntervalSince1970: TimeInterval(author.when.time))))
+        }
+        return found
     }
 
     private func branchName() throws -> String {

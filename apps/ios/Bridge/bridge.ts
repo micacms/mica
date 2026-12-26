@@ -17,6 +17,10 @@ declare const native: {
   list(path: string): Array<{ name: string; type: "file" | "directory" }>;
 };
 
+/** The version of the core, which scripts/bundle.sh sets. */
+declare const MICA_VERSION: string;
+const version = () => MICA_VERSION;
+
 const source: ContentSource = {
   origin: "the phone",
   read: async (path) => native.read(path),
@@ -387,7 +391,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, close, form, set, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review };
+const actions = { open, entries, edit, close, form, set, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

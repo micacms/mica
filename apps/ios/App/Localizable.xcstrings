@@ -92,6 +92,16 @@
         }
       }
     },
+    "Branch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch"
+          }
+        }
+      }
+    },
     "Camera": {
       "localizations": {
         "de": {
@@ -182,12 +192,42 @@
         }
       }
     },
+    "Connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
+        }
+      }
+    },
     "Content": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Inhalt"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        }
+      }
+    },
+    "Copy report": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht kopieren"
           }
         }
       }
@@ -242,6 +282,26 @@
         }
       }
     },
+    "Drafts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwürfe"
+          }
+        }
+      }
+    },
+    "Entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge"
+          }
+        }
+      }
+    },
     "Everything is published": {
       "localizations": {
         "de": {
@@ -262,6 +322,16 @@
         }
       }
     },
+    "For the person who looks after the website, when something does not work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für die Person, die sich um die Website kümmert, wenn etwas nicht funktioniert."
+          }
+        }
+      }
+    },
     "Keep mine": {
       "localizations": {
         "de": {
@@ -278,6 +348,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schlüssel dieses iPhones"
+          }
+        }
+      }
+    },
+    "Last contact": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Kontakt"
+          }
+        }
+      }
+    },
+    "Media": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medien"
           }
         }
       }
@@ -322,6 +412,16 @@
         }
       }
     },
+    "Needs your attention": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht deine Aufmerksamkeit"
+          }
+        }
+      }
+    },
     "New": {
       "localizations": {
         "de": {
@@ -342,6 +442,16 @@
         }
       }
     },
+    "No connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung"
+          }
+        }
+      }
+    },
     "No connection. Your change is safe on this phone. It goes to the website by itself when the network is back.": {
       "localizations": {
         "de": {
@@ -358,6 +468,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Auswahl"
+          }
+        }
+      }
+    },
+    "Not on the website yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht auf der Website"
           }
         }
       }
@@ -388,6 +508,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nichts da"
+          }
+        }
+      }
+    },
+    "Problems": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probleme"
+          }
+        }
+      }
+    },
+    "Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
           }
         }
       }
@@ -462,6 +602,16 @@
         }
       }
     },
+    "Published last": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt veröffentlicht"
+          }
+        }
+      }
+    },
     "Published. The website shows it after its next build, often within a few minutes.": {
       "localizations": {
         "de": {
@@ -478,6 +628,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird veröffentlicht …"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisieren"
           }
         }
       }
@@ -582,6 +742,26 @@
         }
       }
     },
+    "Space on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platz auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
     "Suggestions": {
       "localizations": {
         "de": {
@@ -632,6 +812,16 @@
         }
       }
     },
+    "The app knows the publications since you connected this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App kennt die Veröffentlichungen, seit du dieses iPhone verbunden hast."
+          }
+        }
+      }
+    },
     "The change is not published. It is safe on this phone.": {
       "localizations": {
         "de": {
@@ -648,6 +838,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Verlauf der Website zeigt, wer etwas geändert hat."
+          }
+        }
+      }
+    },
+    "The last contact with GitLab did not work. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der letzte Kontakt mit GitLab hat nicht geklappt. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "The last ones since the app started.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die letzten, seit die App gestartet ist."
           }
         }
       }
@@ -742,6 +952,26 @@
         }
       }
     },
+    "Version of the content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand der Inhalte"
+          }
+        }
+      }
+    },
+    "Waiting for the network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf das Netz"
+          }
+        }
+      }
+    },
     "Waits for the network": {
       "localizations": {
         "de": {
@@ -794,6 +1024,16 @@
     },
     "group/project": {
       "shouldTranslate": false
+    },
+    "not yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noch nie"
+          }
+        }
+      }
     },
     "required": {
       "localizations": {
