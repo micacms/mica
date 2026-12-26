@@ -4,6 +4,9 @@ module CLibgit2
     // ones. Using an `umbrella header` would cause a warning about CLibgit2
     // missing the deprecated `git2/credential_helpers.h` header.
     header "git2.h"
+
+    // Not in the original.
+    header "mica_timeouts.h"
     
     // Using an `umbrella header` would cause a warning about CLibgit2 missing
     // the deprecated `git2/sys/cred.h` header.

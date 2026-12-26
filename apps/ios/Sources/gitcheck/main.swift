@@ -119,6 +119,47 @@ do { try await site.publish(winner: .mine); expect("a rule of the project refuse
     if case SiteError.rule = error { expect("a rule of the project refuses the change", try site.waiting() == 1) } else { expect("a rule of the project refuses the change", false, "\(error)") }
 }
 try FileManager.default.removeItem(at: hook)
+try await site.publish(winner: .mine)
+
+// Somebody takes the last commit back, or changes it, while a change waits here
+let mine = git(["rev-parse", "main"], in: URL(filePath: bare))
+git(["update-ref", "refs/heads/main", "main~1"], in: URL(filePath: bare))
+try site.fetch()
+expect("a commit that somebody took back does not wait", try site.waiting() == 0 && site.hasNews())
+try site.catchUp()
+expect("and leaves the phone", try !site.hasNews() && site.position().commit == git(["rev-parse", "main"], in: URL(filePath: bare)) && !read(price).contains(#""price": 43"#))
+try replaceFirst(price, folder, anyPrice, #""price": 51"#)
+try site.commit([price], message: "Waits", author: me)
+let tree = git(["rev-parse", "main^{tree}"], in: URL(filePath: bare))
+let amended = git(["-c", "user.name=x", "-c", "user.email=x@example.invalid", "commit-tree", "-m", "Another history", tree], in: URL(filePath: bare))
+git(["update-ref", "refs/heads/main", amended], in: URL(filePath: bare))
+try await site.publish()
+expect("a change goes on top of another history, alone", onHost(price).contains(#""price": 51"#) && git(["rev-list", "--count", "main"], in: URL(filePath: bare)) == "2" && mine != amended, git(["log", "--oneline", "main"], in: URL(filePath: bare)))
+
+// The next checks start with this price
+try replaceFirst(price, folder, anyPrice, #""price": 99"#)
+try site.commit([price], message: "As before", author: me)
+try await site.publish()
+
+// A key that can only read, and a host that is silent
+let switches = URL(filePath: bare).deletingLastPathComponent()
+try Site.checkWriting(remote)
+expect("the key can write", true)
+try Data().write(to: switches.appending(path: "readonly"))
+do { try Site.checkWriting(remote); expect("a key that can only read shows at once", false) } catch {
+    if case SiteError.readOnly = error { expect("a key that can only read shows at once", true) } else { expect("a key that can only read shows at once", false, "\(error)") }
+}
+try FileManager.default.removeItem(at: switches.appending(path: "readonly"))
+try Data().write(to: switches.appending(path: "silent"))
+Site.patience = (2, 2)
+let asked = Date.now
+do { _ = try Site.open(folder, remote: remote); try Site.checkWriting(remote); expect("a silent host is no network", false) } catch {
+    if case SiteError.offline = error { expect("a silent host is no network", -asked.timeIntervalSinceNow < 12, "\(-asked.timeIntervalSinceNow)") } else { expect("a silent host is no network", false, "\(error)") }
+    print("      \(error), after \(Int(-asked.timeIntervalSinceNow)) s")
+}
+try FileManager.default.removeItem(at: switches.appending(path: "silent"))
+Site.patience = (15, 60)
+_ = try Site.open(folder, remote: remote)
 
 expect("git finds no damage on the phone", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil, git(["fsck"], in: folder))
 expect("git finds no damage on the host", git(["fsck", "--no-dangling"], in: URL(filePath: bare)).range(of: "error|missing|broken", options: .regularExpression) == nil)

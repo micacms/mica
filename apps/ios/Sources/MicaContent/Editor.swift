@@ -30,7 +30,10 @@ public final class Editor {
     /// It has something that the file does not have; for a piece, that its text does not have.
     @ObservationIgnored private(set) var isDirty = false
     /// The entry is gone: a late save must not bring it back.
-    @ObservationIgnored var isRemoved = false { didSet { saving?.cancel() } }
+    @ObservationIgnored var isRemoved = false { didSet { saving?.cancel(); if isRemoved { dropKept() } } }
+    /// The name of what `keep` writes: a new entry has none of its own yet.
+    @ObservationIgnored private let keptName: String
+    @ObservationIgnored private var isKept = false
 
     /// For an image or a block of a formatted text: the document with the text, and where each change goes.
     @ObservationIgnored private let parent: Editor?
@@ -52,7 +55,40 @@ public final class Editor {
         if id != "" { known = workspace.documentFiles(part, id) }
         // A copy is worth a file without another word.
         isDirty = original != nil
+        keptName = Self.keptName(part, id)
         workspace.open.add(self)
+    }
+
+    /// A form that was not finished when the app ended.
+    init(_ kept: Unfinished, name: String, part: Part, workspace: Workspace) throws {
+        self.part = part
+        id = kept.id
+        self.workspace = workspace
+        parent = nil
+        onChange = { _ in }
+        engine = workspace.engine
+        draft = try engine.call("resume", [part.name, kept.id, kept.values])
+        form = try engine.call("form", [draft])
+        if !kept.isNew { known = workspace.documentFiles(part, kept.id) }
+        (isDirty, isKept, keptName) = (true, true, name)
+        workspace.open.add(self)
+    }
+
+    private static func keptName(_ part: Part, _ id: String?) -> String { id == "" ? "\(part.name)~+\(UUID().uuidString)" : "\(part.name)~\(id ?? "")" }
+
+    /// The file cannot have the values yet, so another place keeps them.
+    private func keep() {
+        guard let values: String = try? engine.call("keep", [draft]) else { return }
+        do {
+            try workspace?.shelf.keep(Unfinished(part: part.name, id: id, isNew: part.collection && id == nil, values: values), as: keptName)
+            isKept = true
+        } catch { problem = error.localizedDescription }
+    }
+
+    private func dropKept() {
+        guard isKept else { return }
+        isKept = false
+        workspace?.shelf.drop(keptName)
     }
 
     /// An image or a block of a formatted text as a document of its own. `onChange` gets the piece after each change; nil while the text cannot have it.
@@ -63,6 +99,7 @@ public final class Editor {
         engine = parent.engine
         self.parent = parent
         self.onChange = onChange
+        keptName = ""
         draft = try engine.call("editPiece", [parent.draft, node.id, piece.any])
         form = try engine.call("form", [draft])
         workspace?.open.add(self)
@@ -291,15 +328,20 @@ public final class Editor {
             let saved: Saved = try engine.call("save", [draft, workspace?.publishedTexts(part, id) ?? [:]])
             hasProblem = !saved.ok
             form = try engine.call("form", [draft])
-            guard saved.ok else { return }
+            guard saved.ok else { return keep() }
             try workspace?.write(saved.files.mapValues { Data($0.utf8) }, remove: saved.remove)
             id = saved.id
             // A new entry without a title is not a file yet.
             isDirty = part.collection && saved.id == nil
             problem = nil
-            if id != nil || !part.collection { known = workspace?.documentFiles(part, id) ?? [:] }
+            if isDirty { return keep() }
+            known = workspace?.documentFiles(part, id) ?? [:]
+            dropKept()
             workspace?.documentSaved(self)
-        } catch { problem = error.localizedDescription }
+        } catch {
+            problem = error.localizedDescription
+            keep()
+        }
     }
 
     /// A new entry that nobody typed into can go without a question.
@@ -310,6 +352,7 @@ public final class Editor {
         saving?.cancel()
         isDirty = false
         hasProblem = false
+        dropKept()
     }
 
     /// The names of other entries or the language are new.

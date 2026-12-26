@@ -1060,6 +1060,7 @@ case "showcase":
     try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
     try await library(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "library"))
     try await suggestions(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "suggestions"))
+case "safety": try await safety(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
 case "speed": try await speed(URL(filePath: arg[2]))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))

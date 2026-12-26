@@ -14,6 +14,8 @@ struct SetupView: View {
     @State private var isWrong = false
     @State private var isConnecting = false
     @State private var problem: String?
+    /// The host takes the key, but no change.
+    @State private var isReadOnly = false
 
     var body: some View {
         ScrollView {
@@ -54,7 +56,8 @@ struct SetupView: View {
         }
         KeyView(line: line, address: address)
         if let problem {
-            Notice(kind: .error, text: Text("The phone could not open the website. Check the address and the key, then try again."), detail: problem)
+            Notice(kind: .error, text: isReadOnly ? Text("The key can only read. Remove it on \(address.host.name), add it again and select “\(address.host.writeOption)”.")
+                : Text("The phone could not open the website. Check the address and the key, then try again."), detail: problem)
         }
         Button { connect(address) } label: {
             HStack(spacing: 8) {
@@ -69,12 +72,16 @@ struct SetupView: View {
     private func connect(_ address: Address) {
         isConnecting = true
         problem = nil
+        isReadOnly = false
         Task {
             do {
                 try await app.connect(address)
                 typed = ""
                 done()
-            } catch { problem = AppModel.words(error) }
+            } catch {
+                if case SiteError.readOnly = error { isReadOnly = true }
+                problem = AppModel.words(error)
+            }
             isConnecting = false
         }
     }

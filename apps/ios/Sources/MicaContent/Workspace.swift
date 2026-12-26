@@ -26,7 +26,7 @@ actor Repository {
     func commit(_ paths: [String], message: String, author: String) throws {
         try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
     }
-    func publish(winner: Winner?) async throws { try await site.publish(winner: winner) }
+    func publish(winner: Winner?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws { try await site.publish(winner: winner, check: check) }
     func cleanLargeFiles() throws { try site.cleanLargeFiles() }
     func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
         let (branch, commit) = try site.position()
@@ -61,6 +61,8 @@ public enum Outcome: Equatable, Sendable {
     case refused(String, Refusal)
     /// Somebody else changed these documents too. Nothing is lost: ask whose version wins.
     case conflict([String])
+    /// With what others published since, these documents are not correct any more. The change waits until somebody corrects them.
+    case broken([String])
     case failed(String)
 }
 
@@ -122,6 +124,8 @@ public final class Workspace {
     public var author: String
 
     @ObservationIgnored let engine: Engine
+    /// The language of the app, for the messages.
+    @ObservationIgnored private var language: String
     @ObservationIgnored private let repository: Repository
     /// Asks the host for news, so that a slow network does not hold the work on the files.
     @ObservationIgnored private let network: Repository
@@ -133,6 +137,9 @@ public final class Workspace {
     /// The model as its file has it.
     @ObservationIgnored public let schema: String
     @ObservationIgnored private var editors: [String: Editor] = [:]
+    @ObservationIgnored let shelf: Unfinished.Shelf
+    /// New entries that were not a file yet when the app ended.
+    public private(set) var unfinished: [Editor] = []
     /// Every document on a screen, also a new one that is not a file yet.
     @ObservationIgnored let open = NSHashTable<Editor>.weakObjects()
     private var unsaved: [Int] { open.allObjects.filter { $0.isDirty && !$0.isRemoved }.map(\.draft) }
@@ -150,7 +157,11 @@ public final class Workspace {
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var pages: [String: String?] = [:]
 
-    public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
+    /// A key that can only read is no start: nobody would notice it before the first Publish.
+    public nonisolated static func clone(_ remote: Remote, to folder: URL) throws {
+        try Site.checkWriting(remote)
+        _ = try Site.clone(remote, to: folder)
+    }
 
     /// Makes a website that stays on this device. `model` takes the place of the one in `content`, such as one in another language.
     public nonisolated static func create(from content: URL, to folder: URL, model: URL? = nil, icon: URL? = nil) throws {
@@ -175,7 +186,9 @@ public final class Workspace {
         self.root = root
         self.folder = folder
         self.author = author
+        self.language = language
         content = root.isEmpty ? folder : folder.appending(path: root)
+        shelf = Unfinished.Shelf(folder: folder.appending(path: ".git/mica-unfinished"))
         site = try Site.open(folder, remote: remote)
         repository = try Repository(folder: folder, remote: remote)
         network = try Repository(folder: folder, remote: remote)
@@ -187,13 +200,24 @@ public final class Workspace {
         targets = model.targets
         locales = model.locales
         reader = Reader(content: content, schema: schema, language: language)
-        preparation = Task { [weak self] in await self?.readTitles() }
+        preparation = Task { [weak self] in await self?.readTitles(); self?.resumeUnfinished() }
         // The first tap on a list finds it ready.
         Task { [weak self, preparation, parts] in
             await preparation?.value
             for part in parts where part.collection { _ = try? await self?.entries(of: part) }
         }
         Task { [network] in try? await network.cleanLargeFiles() }
+    }
+
+    /// Opens what a person did not finish before iOS ended the app. A document whose part or entry is gone stays on the shelf.
+    private func resumeUnfinished() {
+        for (name, one) in shelf.all() {
+            guard let part = parts.first(where: { $0.name == one.part }), part.locked == nil else { continue }
+            let key = "\(part.name)/\(one.id ?? "")"
+            guard one.isNew || editors[key] == nil && (!part.collection || !documentFiles(part, one.id).isEmpty), let editor = try? Editor(one, name: name, part: part, workspace: self) else { continue }
+            if one.isNew { unfinished.append(editor) } else { editors[key] = editor }
+            editor.save()
+        }
     }
 
     /// The folder with the model: the project itself, or a folder in it.
@@ -280,6 +304,7 @@ public final class Workspace {
     /// Before the folder of the website goes away.
     /// The app speaks another language: its messages in the lists, the drafts and the open forms change.
     public func speak(_ language: String) async {
+        self.language = language
         try? engine.run("speak", [language])
         for editor in open.allObjects { editor.showTitles() }
         try? await reader.speak(language)
@@ -324,6 +349,7 @@ public final class Workspace {
 
     func documentSaved(_ editor: Editor) {
         if let id = editor.id { editors["\(editor.part.name)/\(id)"] = editor }
+        unfinished.removeAll { $0 === editor }
         justSaved.insert("\(editor.part.name)/\(editor.id ?? "")")
         filesChanged()
     }
@@ -406,6 +432,7 @@ public final class Workspace {
                 return false
             }
         }
+        unfinished.removeAll { $0 === editor }
         _ = try? await dropUnusedPhotos()
         filesChanged()
         return true
@@ -796,8 +823,32 @@ public final class Workspace {
                 try await repository.commit(Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
                 added.subtract(photos.map { "/" + inContent($0.path) })
             }
-            try await repository.publish(winner: winner)
+            try await send(winner)
         }
+    }
+
+    private func send(_ winner: Winner?) async throws {
+        try await repository.publish(winner: winner) { [weak self] in try await self?.checkTogether($0) }
+    }
+
+    private struct Broken: Error { let documents: [String] }
+
+    /// Two changes that are correct each can be wrong together, such as a link to an entry that somebody deleted. Here the files have both.
+    private func checkTogether(_ changes: [FileChange]) async throws {
+        version += 1
+        let now = try String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)
+        // The others can have brought another model, and that is the one of the website now.
+        let reader = now == schema ? reader : Reader(content: content, schema: now, language: language)
+        let all = changes.filter { root.isEmpty || $0.path.hasPrefix("\(root)/") }.map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
+        let problems: [String: [String]] = try await reader.ask("check", [all], at: version)
+        // A draft that nobody published can be unfinished. It does not go out.
+        let drafts = Set(try await repository.changes(among: nil).compactMap { document(of: $0.path) })
+        var found: [String] = []
+        for (key, texts) in problems.sorted(by: { $0.key < $1.key }) where !drafts.contains(key.hasSuffix("/") ? String(key.dropLast()) : key) {
+            let name = await name(of: inProject(key.hasSuffix("/") ? "\(key)index.json" : key.hasSuffix(".json") || key.hasPrefix("media/") ? key : "\(key)/index.json"))
+            found += Set(texts).sorted().map { "\(name): \($0)" }
+        }
+        if !found.isEmpty { throw Broken(documents: found) }
     }
 
     /// Sends what waits for a network. Drafts stay drafts.
@@ -813,7 +864,7 @@ public final class Workspace {
             guard answer == .published else { return outcome = answer }
             guard (try? await repository.onHost(inProject(".mica/schema.json"))) == schema else { return }
         }
-        outcome = await exclusively(online: true) { try await repository.publish(winner: nil) }
+        outcome = await exclusively(online: true) { try await send(nil) }
     }
 
     /// The network is back. The first try can come too early, so there are a few.
@@ -831,7 +882,7 @@ public final class Workspace {
 
     /// Something waits, and the app can send it without a person.
     public var canSend: Bool {
-        switch outcome { case .conflict, .refused: false; default: waiting > 0 && !isOutdated }
+        switch outcome { case .conflict, .refused, .broken: false; default: waiting > 0 && !isOutdated }
     }
 
     /// Finishes what a person published, before the app stops.
@@ -843,7 +894,7 @@ public final class Workspace {
         await settle()
     }
 
-    public func saveAll() { for editor in editors.values { editor.save() } }
+    public func saveAll() { for editor in open.allObjects where !editor.isPiece { editor.save() } }
 
     /// One action on the project at a time. After it, the screens show the files as they are now.
     @discardableResult
@@ -881,14 +932,14 @@ public final class Workspace {
             case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key."), .other)
             case .git(let code, let message): outcome = .failed("\(message) (\(code))")
             }
-        } catch { outcome = .failed(error.localizedDescription) }
+        } catch let broken as Broken { outcome = .broken(broken.documents) } catch { outcome = .failed(error.localizedDescription) }
         return outcome
     }
 
     private func note(_ outcome: Outcome, online: Bool) {
         let isAnswer: Bool, text: String
         switch outcome {
-        case .published, .conflict: if online { connection = nil }; return
+        case .published, .conflict, .broken: if online { connection = nil }; return
         case .waits(let detail), .refused(let detail, _): (isAnswer, text) = (true, detail)
         case .failed(let detail): (isAnswer, text) = (false, detail)
         }

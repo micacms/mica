@@ -169,6 +169,9 @@ struct EntriesView: View {
         } content: {
             if let broken = list?.unreadable, !broken.isEmpty { Notice(kind: .error, text: Text("Mica cannot read: \(broken.joined(separator: ", "))")) }
             if let text = problem ?? failure { Notice(kind: .error, text: Text(verbatim: text)) }
+            ForEach(Array(workspace.unfinished.filter { $0.part == part }.enumerated()), id: \.offset) { _, open in
+                Notice(kind: .warning, text: Text("A new entry is not finished yet.")) { Button("Continue") { adds = .unfinished(open) }.buttonStyle(MicaButton()) }
+            }
             EntrySearchBar(workspace: workspace, part: part, search: $search)
             if list == nil { if problem == nil { Waiting() } } else if shown.isEmpty { if !search.isOn { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {

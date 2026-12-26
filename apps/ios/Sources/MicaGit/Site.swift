@@ -90,8 +90,29 @@ public final class Site {
 
     deinit { git_repository_free(repo) }
 
-    public static func clone(_ remote: Remote, to folder: URL) throws -> Site {
+    /// How long a host can be silent before the app says that there is no network, in seconds. A host with much to check needs some time.
+    nonisolated(unsafe) public static var patience: (connect: Double, answer: Double) = (15, 60)
+
+    private static func start() {
         git_libgit2_init()
+        _ = mica_set_timeouts(Int32(patience.connect * 1000), Int32(patience.answer * 1000))
+    }
+
+    /// Asks the host whether this key can write. It changes nothing there.
+    public static func checkWriting(_ remote: Remote) throws {
+        start()
+        var host: OpaquePointer?
+        try check(git_remote_create_detached(&host, remote.url))
+        defer { git_remote_free(host) }
+        try Connection(remote).run { callbacks in
+            var callbacks = callbacks
+            return git_remote_connect(host, GIT_DIRECTION_PUSH, &callbacks, nil, nil)
+        }
+        git_remote_disconnect(host)
+    }
+
+    public static func clone(_ remote: Remote, to folder: URL) throws -> Site {
+        start()
         var options = git_clone_options()
         git_clone_options_init(&options, UInt32(GIT_CLONE_OPTIONS_VERSION))
         options.fetch_opts.depth = 1
@@ -104,22 +125,32 @@ public final class Site {
     }
 
     public static func open(_ folder: URL, remote: Remote) throws -> Site {
-        git_libgit2_init()
-        // iOS can stop the app while it writes the index. Nobody takes this lock away, and no write needs a minute.
-        let lock = folder.appending(path: ".git/index.lock").path
-        if let date = (try? FileManager.default.attributesOfItem(atPath: lock))?[.modificationDate] as? Date, date.timeIntervalSinceNow < -60 { try? FileManager.default.removeItem(atPath: lock) }
+        start()
+        removeOldLocks(in: folder.appending(path: ".git"))
         var repo: OpaquePointer?
         try check(git_repository_open(&repo, folder.path))
         // The folder of an app can move with each update.
         if remote.isDevice { try check(git_remote_set_url(repo, "origin", host(in: folder))) }
-        return Site(repo: repo!, folder: folder, remote: remote)
+        let site = Site(repo: repo!, folder: folder, remote: remote)
+        try site.markCommonState()
+        return site
+    }
+
+    /// iOS can stop the app while it writes the index or a branch. Nobody takes these locks away, and no write needs a minute.
+    private static func removeOldLocks(in folder: URL) {
+        let manager = FileManager.default
+        let names = ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? []) + ((try? manager.subpathsOfDirectory(atPath: folder.appending(path: "refs").path)) ?? []).map { "refs/\($0)" }
+        for lock in names.filter({ $0.hasSuffix(".lock") }).map({ folder.appending(path: $0).path }) {
+            guard let date = (try? manager.attributesOfItem(atPath: lock))?[.modificationDate] as? Date, date.timeIntervalSinceNow < -60 else { continue }
+            try? manager.removeItem(atPath: lock)
+        }
     }
 
     private static func host(in folder: URL) -> String { folder.appending(path: ".git/host.git").path }
 
     /// Makes a website that stays on this device, with a copy of `content`. It has a host as each other website, so that all steps are the same.
     public static func create(from content: URL, to folder: URL, adding others: [String: URL] = [:]) throws {
-        git_libgit2_init()
+        start()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: content, to: folder.appending(path: "content"))
         for (path, file) in others {
@@ -157,12 +188,64 @@ public final class Site {
 
     public var isShallow: Bool { git_repository_is_shallow(repo) == 1 }
 
-    /// Commits that the host does not have yet.
-    public func waiting() throws -> Int {
-        var ahead = 0, behind = 0
-        var local = try head(), upstream = try id(of: upstreamName())
-        try check(git_graph_ahead_behind(&ahead, &behind, repo, &local, &upstream))
-        return ahead
+    /// Commits of this device that the host never had.
+    public func waiting() throws -> Int { try ownCommits().count }
+
+    // MARK: The state that this device and the host had in common
+
+    // Somebody can take commits back on the host, or change them. The branch of this device still has them, but they are not
+    // its own: the app must neither count them as waiting nor send them again. So it keeps the last state that both sides had.
+    private static let common = "refs/mica/common"
+
+    /// Before a fetch, because only then it is sure what the host had.
+    private func markCommonState() throws {
+        var local = try head(), upstream = try id(of: upstreamName()), found = git_oid()
+        if var old = try commonState() {
+            // The host has another history now. `catchUp` ends that.
+            guard try has(upstream, &old) else { return }
+        }
+        let code = git_merge_base(&found, repo, &local, &upstream)
+        // A clone from before this mark, and a host that changed its history since: the newest state of the clone has no parent.
+        if code == GIT_ENOTFOUND.rawValue { found = try commits(from: local, without: []).last ?? local } else { try check(code) }
+        try mark(found)
+    }
+
+    private func mark(_ state: git_oid) throws {
+        var state = state, ref: OpaquePointer?
+        try check(git_reference_create(&ref, repo, Self.common, &state, 1, "the last common state"))
+        git_reference_free(ref)
+    }
+
+    private func commonState() throws -> git_oid? {
+        var id = git_oid()
+        let code = git_reference_name_to_id(&id, repo, Self.common)
+        if code == GIT_ENOTFOUND.rawValue { return nil }
+        try check(code)
+        return id
+    }
+
+    /// `commit` is `old`, or comes after it.
+    private func has(_ commit: git_oid, _ old: inout git_oid) throws -> Bool {
+        var commit = commit
+        if git_oid_equal(&commit, &old) == 1 { return true }
+        let answer = git_graph_descendant_of(repo, &commit, &old)
+        try check(answer)
+        return answer == 1
+    }
+
+    /// The commits of this device that the host never had, the newest first.
+    private func ownCommits() throws -> [git_oid] { try commits(from: head(), without: [id(of: upstreamName())] + [commonState()].compactMap { $0 }) }
+
+    private func commits(from start: git_oid, without hidden: [git_oid]) throws -> [git_oid] {
+        var walk: OpaquePointer?
+        try check(git_revwalk_new(&walk, repo))
+        defer { git_revwalk_free(walk) }
+        git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue)
+        var start = start, next = git_oid(), found: [git_oid] = []
+        try check(git_revwalk_push(walk, &start))
+        for one in hidden { var one = one; try check(git_revwalk_hide(walk, &one)) }
+        while git_revwalk_next(&next, walk) == 0 { found.append(next) }
+        return found
     }
 
     /// The branch, such as `main`, and the commit that this device has.
@@ -174,10 +257,23 @@ public final class Site {
     public func published(_ limit: Int) throws -> [Publication] { try log(from: id(of: upstreamName()), limit: limit) }
 
     /// The commits that the host does not have yet, the newest first.
-    public func unsent(_ limit: Int) throws -> [Publication] { try log(from: head(), without: id(of: upstreamName()), limit: limit) }
+    public func unsent(_ limit: Int) throws -> [Publication] { try ownCommits().prefix(limit).map(publication) }
 
-    /// Whether the last fetch brought commits that this device does not have yet.
-    public func hasNews() throws -> Bool { try !log(from: id(of: upstreamName()), without: head(), limit: 1).isEmpty }
+    /// The files in these commits.
+    public func unsentChanges() throws -> [FileChange] {
+        guard try waiting() > 0 else { return [] }
+        return try differences(from: id(of: upstreamName()), to: head()).map {
+            FileChange(path: $0.path, isNew: $0.status == GIT_DELTA_ADDED, isRemoved: $0.status == GIT_DELTA_DELETED)
+        }
+    }
+
+    /// Whether the last fetch brought another state than the one of this device.
+    public func hasNews() throws -> Bool {
+        let upstream = try id(of: upstreamName())
+        if try !commits(from: upstream, without: [head()]).isEmpty { return true }
+        guard var common = try commonState() else { return false }
+        return try !has(upstream, &common)
+    }
 
     /// When this device last got the state of the host.
     public var lastFetch: Date? {
@@ -275,10 +371,12 @@ public final class Site {
     /// Sends the waiting commits, on top of what others published since.
     /// Without a winner, the same change by two people stops with `conflict`.
     /// The files for Git LFS go first: a commit on the host never points to a file that is not there.
-    public func publish(winner: Winner? = nil, isolation: isolated (any Actor)? = #isolation) async throws {
+    /// `check` gets the files that go out, and can stop them: what two people changed does not always fit together.
+    public func publish(winner: Winner? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil) async throws {
         try fetch()
         try catchUp(winner: winner)
         guard try waiting() > 0 else { return }
+        try await check?(unsentChanges())
         try await largeFiles.send(newPointers())
         try push()
     }
@@ -315,25 +413,12 @@ public final class Site {
 
     /// The pointers in the commits that the host does not have yet, also those that a later commit replaced.
     private func newPointers() throws -> [Pointer] {
-        var walk: OpaquePointer?
-        try check(git_revwalk_new(&walk, repo))
-        defer { git_revwalk_free(walk) }
-        var from = try head(), hidden = try id(of: upstreamName()), next = git_oid()
-        try check(git_revwalk_push(walk, &from))
-        try check(git_revwalk_hide(walk, &hidden))
         var found: Set<Pointer> = []
-        while git_revwalk_next(&next, walk) == 0 {
-            let commit = try lookup(next)
+        for one in try ownCommits() {
+            let commit = try lookup(one)
             defer { git_commit_free(commit) }
-            var parent: OpaquePointer?, old: OpaquePointer?, new: OpaquePointer?, diff: OpaquePointer?
-            defer { git_diff_free(diff); git_tree_free(new); git_tree_free(old); git_commit_free(parent) }
-            try check(git_commit_parent(&parent, commit, 0))
-            try check(git_commit_tree(&old, parent))
-            try check(git_commit_tree(&new, commit))
-            try check(git_diff_tree_to_tree(&diff, repo, old, new, nil))
-            for index in 0..<git_diff_num_deltas(diff) {
-                guard let delta = git_diff_get_delta(diff, index)?.pointee, delta.status != GIT_DELTA_DELETED else { continue }
-                var id = delta.new_file.id, blob: OpaquePointer?
+            for delta in try differences(from: git_commit_parent_id(commit, 0).pointee, to: one) where delta.status != GIT_DELTA_DELETED {
+                var id = delta.id, blob: OpaquePointer?
                 guard git_blob_lookup(&blob, repo, &id) == 0 else { continue }
                 defer { git_blob_free(blob) }
                 let size = Int(git_blob_rawsize(blob))
@@ -343,6 +428,19 @@ public final class Site {
         }
         return Array(found)
     }
+
+    /// The files that differ between two commits.
+    private func differences(from old: git_oid, to new: git_oid) throws -> [Difference] {
+        let (before, after) = try (lookup(old), lookup(new))
+        var from: OpaquePointer?, to: OpaquePointer?, diff: OpaquePointer?
+        defer { git_diff_free(diff); git_tree_free(to); git_tree_free(from); git_commit_free(after); git_commit_free(before) }
+        try check(git_commit_tree(&from, before))
+        try check(git_commit_tree(&to, after))
+        try check(git_diff_tree_to_tree(&diff, repo, from, to, nil))
+        return (0..<git_diff_num_deltas(diff)).compactMap { git_diff_get_delta(diff, $0)?.pointee }.map { Difference(path: String(cString: $0.new_file.path), id: $0.new_file.id, status: $0.status) }
+    }
+
+    private struct Difference { let path: String, id: git_oid, status: git_delta_t }
 
     /// Deletes the files of Git LFS that neither the project folder nor a waiting commit needs. The host has them, or nobody wants them.
     public func cleanLargeFiles() throws {
@@ -358,6 +456,7 @@ public final class Site {
 
     /// Gets what others published. It changes no file.
     public func fetch() throws {
+        try markCommonState()
         var origin: OpaquePointer?
         try check(git_remote_lookup(&origin, repo, "origin"))
         defer { git_remote_free(origin) }
@@ -373,16 +472,8 @@ public final class Site {
     /// A draft of a file that somebody else changed stops it too: publish the draft first.
     public func catchUp(winner: Winner? = nil) throws {
         let start = try head(), upstream = try id(of: upstreamName())
-        var walk: OpaquePointer?
-        try check(git_revwalk_new(&walk, repo))
-        defer { git_revwalk_free(walk) }
-        git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_REVERSE.rawValue)
-        var from = start, hidden = upstream
-        try check(git_revwalk_push(walk, &from))
-        try check(git_revwalk_hide(walk, &hidden))
-
-        var tip = upstream, next = git_oid()
-        while git_revwalk_next(&next, walk) == 0 {
+        var tip = upstream
+        for next in try ownCommits().reversed() {
             let commit = try lookup(next), onto = try lookup(tip)
             defer { git_commit_free(commit); git_commit_free(onto) }
             if git_oid_equal(git_commit_parent_id(commit, 0), &tip) == 1 { tip = next; continue }
@@ -400,7 +491,7 @@ public final class Site {
             tip = try write(tree: tree, parent: tip, author: git_commit_author(commit),
                             message: String(cString: git_commit_message(commit)), updating: nil)
         }
-        if withUnsafePointer(to: start, { git_oid_equal($0, &tip) }) == 1 { return }
+        if withUnsafePointer(to: start, { git_oid_equal($0, &tip) }) == 1 { return try mark(upstream) }
         // Safe checkout first: it stops when a file has a change that is not committed.
         let commit = try lookup(tip)
         defer { git_commit_free(commit) }
@@ -411,6 +502,7 @@ public final class Site {
         var ref: OpaquePointer?
         try check(git_reference_create(&ref, repo, branchName(), &tip, 1, "publish: on top of the host"))
         git_reference_free(ref)
+        try mark(upstream)
     }
 
     // MARK: Small reads
@@ -428,22 +520,23 @@ public final class Site {
         return String(cString: git_oid_tostr_s(&id))
     }
 
-    private func log(from start: git_oid, without hidden: git_oid? = nil, limit: Int) throws -> [Publication] {
+    private func log(from start: git_oid, limit: Int) throws -> [Publication] {
         var walk: OpaquePointer?
         try check(git_revwalk_new(&walk, repo))
         defer { git_revwalk_free(walk) }
         git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_TIME.rawValue)
         var start = start, next = git_oid(), found: [Publication] = []
         try check(git_revwalk_push(walk, &start))
-        if var hidden { try check(git_revwalk_hide(walk, &hidden)) }
-        while found.count < limit, git_revwalk_next(&next, walk) == 0 {
-            let commit = try lookup(next)
-            defer { git_commit_free(commit) }
-            let author = git_commit_author(commit).pointee
-            found.append(Publication(id: Self.text(next), title: git_commit_summary(commit).map { String(cString: $0) } ?? "",
-                                     author: String(cString: author.name), date: Date(timeIntervalSince1970: TimeInterval(author.when.time))))
-        }
+        while found.count < limit, git_revwalk_next(&next, walk) == 0 { found.append(try publication(next)) }
         return found
+    }
+
+    private func publication(_ id: git_oid) throws -> Publication {
+        let commit = try lookup(id)
+        defer { git_commit_free(commit) }
+        let author = git_commit_author(commit).pointee
+        return Publication(id: Self.text(id), title: git_commit_summary(commit).map { String(cString: $0) } ?? "",
+                           author: String(cString: author.name), date: Date(timeIntervalSince1970: TimeInterval(author.when.time)))
     }
 
     private func branchName() throws -> String {
@@ -597,7 +690,7 @@ private final class Connection {
         }
         let code = withExtendedLifetime(self) { action(callbacks) }
         if refusedHost { throw SiteError.unknownHost }
-        try check(code)
+        try check(code, isOnline: true)
         if let refusedPush {
             let isRule = ["hook declined", "protected", "rule"].contains { refusedPush.lowercased().contains($0) }
             throw isRule ? SiteError.rule(refusedPush) : .refused(refusedPush)
@@ -607,7 +700,8 @@ private final class Connection {
     private func refuse() -> Int32 { refusedHost = true; return GIT_ECERTIFICATE.rawValue }
 }
 
-private func check(_ code: Int32) throws {
+/// `isOnline`: an error of the system is one of the network. Elsewhere it is one of this device, such as no space.
+private func check(_ code: Int32, isOnline: Bool = false) throws {
     guard code < 0 else { return }
     let last = git_error_last()?.pointee
     let message = last.map { String(cString: $0.message) } ?? ""
@@ -615,7 +709,7 @@ private func check(_ code: Int32) throws {
     // The host closes the connection after its answer, which looks like a lost network.
     if message.contains("ERROR: ") { throw SiteError.answer(message) }
     let network = [GIT_ERROR_NET, GIT_ERROR_SSH, GIT_ERROR_OS].map { Int32($0.rawValue) }
-    if let last, network.contains(last.klass) { throw SiteError.offline(message) }
+    if isOnline, let last, network.contains(last.klass) { throw SiteError.offline(message) }
     throw SiteError.git(code: code, message: message)
 }
 

@@ -5,7 +5,7 @@ extension Workspace {
     /// How the website is, in one word with a dot: what needs a person comes first.
     var summary: (kind: StatusPill.Kind, text: LocalizedStringKey) {
         switch outcome {
-        case .conflict, .refused: return (.error, "Needs your attention")
+        case .conflict, .refused, .broken: return (.error, "Needs your attention")
         default: break
         }
         if waiting > 0 { return (.busy, "Waits for the network") }

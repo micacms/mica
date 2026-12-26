@@ -47,8 +47,8 @@ struct NewEntryView: View {
 
     /// What the new entry has at the start: nothing, the place where the person is, or the values of another entry.
     enum Start: Identifiable {
-        case empty, here, copy(String)
-        var id: String { switch self { case .empty: "empty"; case .here: "here"; case .copy(let id): "copy \(id)" } }
+        case empty, here, copy(String), unfinished(Editor)
+        var id: String { switch self { case .empty: "empty"; case .here: "here"; case .copy(let id): "copy \(id)"; case .unfinished(let editor): "\(ObjectIdentifier(editor))" } }
     }
 
     var body: some View {
@@ -83,7 +83,13 @@ struct NewEntryView: View {
         .task {
             guard editor == nil else { return }
             await workspace.prepare()
-            do { if case .copy(let id) = start { editor = try workspace.copy(of: id, in: part) } else { editor = try workspace.editor(part, "") } } catch { problem = error.localizedDescription }
+            do {
+                switch start {
+                case .copy(let id): editor = try workspace.copy(of: id, in: part)
+                case .unfinished(let open): editor = open
+                case .empty, .here: editor = try workspace.editor(part, "")
+                }
+            } catch { problem = error.localizedDescription }
             guard case .here = start, let editor, let path = part.place else { return }
             looks = true
             // People can write the title while the phone looks for its place.

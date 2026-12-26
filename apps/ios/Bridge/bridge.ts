@@ -3,7 +3,7 @@
  * Everything here follows from the model: no website is named, and no field is special.
  */
 import {
-  acceptedFileTypes, addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
+  acceptedFileTypes, addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, declaresDocument, defaultValues, documentLinks, documentPath, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
   folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPE_NAMES, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pagePlaceholders, pageUrl,
   readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
   rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
@@ -248,6 +248,17 @@ async function edit(name: string, id: string | null, original?: string) {
   // As in the editor: a singleton without a file starts from its defaults.
   const data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
   drafts.set(++lastDraft, { name, id: id === "" ? null : id, fields: def.fields, data, titles: await titlesFor(def.fields), issues: [], followsTitle: id === "" });
+  return lastDraft;
+}
+
+/** The values of a form as a text, for a form that cannot be a file yet, and the way back from it. */
+const keep = (number: number) => {
+  const { data, followsTitle } = drafts.get(number)!;
+  return JSON.stringify({ data, followsTitle });
+};
+async function resume(name: string, id: string | null, kept: string) {
+  const { fields } = definition(name), { data, followsTitle } = JSON.parse(kept) as { data: Data; followsTitle: boolean };
+  drafts.set(++lastDraft, { name, id, fields, data: withEmptyValues(fields, data), titles: await titlesFor(fields), issues: [], followsTitle });
   return lastDraft;
 }
 
@@ -693,7 +704,9 @@ async function save(number: number, published: Record<string, string> = {}) {
   let written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
   if (isSame(written, await asWritten(def, draft.id, publishedSource(published)))) written = published;
   const files = Object.fromEntries(Object.entries(written).filter(([path, text]) => native.read(path) !== text));
-  const remove = native.list(folder).filter((file) => file.name.endsWith(".mdoc") && !(`${folder}/${file.name}` in written)).map((file) => `${folder}/${file.name}`);
+  // As the Mica server: the text of an empty field goes, and a text that the model does not know stays.
+  const stored = JSON.parse(written[entryDataPath(draft.name, draft.id ?? undefined)]!) as Data;
+  const remove = native.list(folder).filter(({ name }) => name.endsWith(".mdoc") && !(`${folder}/${name}` in written) && declaresDocument(draft.fields, documentPath(name), stored)).map(({ name }) => `${folder}/${name}`);
   return { ok: true, id: draft.id, files, remove };
 }
 
@@ -866,7 +879,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, speak, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

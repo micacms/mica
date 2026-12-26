@@ -13,7 +13,7 @@ struct PublishView: View {
     /// Only the network is missing, and no answer of a person.
     private var waits: Bool {
         guard workspace.waiting > 0 else { return false }
-        switch outcome { case .conflict, .refused, .failed: return false; default: return true }
+        switch outcome { case .conflict, .refused, .broken, .failed: return false; default: return true }
     }
     private var hasProblems: Bool { workspace.drafts.contains { !$0.problems.isEmpty } }
 
@@ -139,6 +139,10 @@ struct PublishView: View {
         case .conflict(let names):
             Notice(kind: .error, text: Text("Somebody changed this on the website too."), detail: names.joined(separator: "\n")) {
                 Button("Choose a version") { asksWinner = true }.buttonStyle(MicaButton())
+            }
+        case .broken(let documents):
+            Notice(kind: .error, text: Text("Somebody else published something, and this does not fit with it. Correct it under Content, then publish again. Your change is safe on this phone.")) {
+                ForEach(documents, id: \.self) { Text(verbatim: $0).text(.help).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }
             }
         case .failed(let detail): Notice(kind: .error, text: Text("The change is not published. It is safe on this phone."), detail: detail)
         }

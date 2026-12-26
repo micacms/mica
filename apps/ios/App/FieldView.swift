@@ -141,7 +141,7 @@ struct DateInput: View {
     private var withTime: Bool { node.withTime == true }
     private var date: Date? { node.text.flatMap(read) }
     private func read(_ text: String) -> Date? {
-        if withTime { return Self.moment.date(from: text) }
+        if withTime { return Moment.date(text) }
         return try? Date(text, strategy: Self.day)
     }
     private var limits: ClosedRange<Date> {
@@ -157,12 +157,6 @@ struct DateInput: View {
     private func inLimits(_ date: Date) -> Date { min(max(date, limits.lowerBound), limits.upperBound) }
     /// A calendar day has no time zone: the day here is the day that the website shows.
     private static var day: Date.ISO8601FormatStyle { Date.ISO8601FormatStyle(timeZone: .current).year().month().day() }
-    /// A moment has its offset, such as `2026-12-25T18:00:00+01:00`.
-    private static var moment: ISO8601DateFormatter {
-        let format = ISO8601DateFormatter()
-        format.timeZone = .current
-        return format
-    }
 
     var body: some View {
         Button { hideKeyboard(); opens = true } label: {
@@ -193,7 +187,7 @@ struct DateInput: View {
     }
 
     private func write(_ date: Date) {
-        editor.set(node, withTime ? Self.moment.string(from: date) : date.formatted(Self.day))
+        editor.set(node, withTime ? Moment.text(date) : date.formatted(Self.day))
     }
 }
 

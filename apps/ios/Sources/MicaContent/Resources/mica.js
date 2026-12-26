@@ -328,6 +328,26 @@
       throw new FormatError(`"${name}" is not a rich-text document.`);
     return name.slice(0, -DOCUMENT_EXTENSION.length).split(".");
   }
+  function declaresDocument(fields, path, data) {
+    let [head = "", ...rest] = path, field = fields[head];
+    if (!field)
+      return !1;
+    if (rest.length === 0)
+      return field.kind === "richText";
+    let value = data[head];
+    if (field.kind === "object")
+      return declaresDocument(field.fields, rest, isRecord(value) ? value : {});
+    if (field.kind === "repeater")
+      return rest.length > 1 && declaresDocument(field.fields, rest.slice(1), {});
+    if (field.kind === "blocks" && rest.length > 1) {
+      let item2 = Array.isArray(value) ? value.find((one) => isRecord(one) && one._key === rest[0]) : void 0;
+      if (!isRecord(item2))
+        return !0;
+      let inner = rowFields(field, item2);
+      return inner !== null && declaresDocument(inner, rest.slice(1), item2);
+    }
+    return !1;
+  }
   function entryFolder(name, id) {
     return id === void 0 ? name : `${name}/${id}`;
   }
@@ -23751,6 +23771,14 @@ ${text3}
     let stored = id === "" ? defaultValues(def.fields) : await readStored(name, id), data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
     return drafts.set(++lastDraft, { name, id: id === "" ? null : id, fields: def.fields, data, titles: await titlesFor(def.fields), issues: [], followsTitle: id === "" }), lastDraft;
   }
+  var keep = (number4) => {
+    let { data, followsTitle } = drafts.get(number4);
+    return JSON.stringify({ data, followsTitle });
+  };
+  async function resume(name, id, kept) {
+    let { fields } = definition(name), { data, followsTitle } = JSON.parse(kept);
+    return drafts.set(++lastDraft, { name, id, fields, data: withEmptyValues(fields, data), titles: await titlesFor(fields), issues: [], followsTitle }), lastDraft;
+  }
   async function copy(def, original) {
     let { fields, name } = def, stored = await readStored(name, original);
     if (!stored) throw new Error(`"${original}" does not exist.`);
@@ -24020,7 +24048,7 @@ ${lead}`);
     }
     let folder = entryFolder(draft.name, draft.id ?? void 0), now = native.read(entryDataPath(draft.name, draft.id ?? void 0)), written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
     isSame(written, await asWritten(def, draft.id, publishedSource(published))) && (written = published);
-    let files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), remove = native.list(folder).filter((file2) => file2.name.endsWith(".mdoc") && !(`${folder}/${file2.name}` in written)).map((file2) => `${folder}/${file2.name}`);
+    let files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), stored = JSON.parse(written[entryDataPath(draft.name, draft.id ?? void 0)]), remove = native.list(folder).filter(({ name }) => name.endsWith(".mdoc") && !(`${folder}/${name}` in written) && declaresDocument(draft.fields, documentPath(name), stored)).map(({ name }) => `${folder}/${name}`);
     return { ok: !0, id: draft.id, files, remove };
   }
   var publishedSource = (texts) => ({
@@ -24129,7 +24157,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

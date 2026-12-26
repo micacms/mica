@@ -132,6 +132,16 @@
         }
       }
     },
+    "A new entry is not finished yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein neuer Eintrag ist noch nicht fertig."
+          }
+        }
+      }
+    },
     "A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website.": {
       "localizations": {
         "de": {
@@ -2282,6 +2292,16 @@
         }
       }
     },
+    "Somebody else published something, and this does not fit with it. Correct it under Content, then publish again. Your change is safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat etwas veröffentlicht, und das passt nicht dazu. Korrigiere es unter «Inhalt» und veröffentliche nochmals. Deine Änderung ist auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
     "Something does not work": {
       "localizations": {
         "de": {
@@ -2638,6 +2658,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Bilder und Dateien der Website"
+          }
+        }
+      }
+    },
+    "The key can only read. Remove it on %@, add it again and select “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel darf nur lesen. Entferne ihn auf %1$@, füge ihn nochmals hinzu und wähle «%2$@»."
           }
         }
       }

@@ -16,9 +16,14 @@ import MicaGit
         print("      \(error)")
         if case SiteError.readOnly = error { expect("a key without write access is refused", true) } else { expect("a key without write access is refused", false) }
     }
+    do { try Site.checkWriting(read); expect("and the app sees it before the first change", false) } catch {
+        if case SiteError.readOnly = error { expect("and the app sees it before the first change", true) } else { expect("and the app sees it before the first change", false, "\(error)") }
+    }
     guard let writer else { return }
 
     let remote = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: writer))), clone = folder.appending(path: "write")
+    try Site.checkWriting(remote)
+    expect("a key with write access passes", true)
     try Workspace.clone(remote, to: clone)
     let work = try Workspace(folder: clone, remote: remote, author: "Test Person")
     let words = "Checked at \(Date.now.formatted(.iso8601))", home = work.parts.first { $0.name == "home" }!, team = work.parts.first { $0.name == "team" }!
