@@ -25,10 +25,10 @@ struct FieldView: View {
 
     @ViewBuilder private var control: some View {
         switch node.kind {
-        case "text": input()
-        case "email": input().keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-        case "url": input().keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-        case "id": input(.code).textInputAutocapitalization(.never).autocorrectionDisabled()
+        case "text": input(isLine: true)
+        case "email": input(isLine: true).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+        case "url": input(isLine: true).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+        case "id": input(.code, isLine: true).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "textarea": input(lines: 3...12)
         case "richText":
             if let (text, blocks) = editor.richText(node) {
@@ -57,8 +57,8 @@ struct FieldView: View {
         }
     }
 
-    private func input(_ style: TextStyle = .body, lines: ClosedRange<Int> = 1...6) -> some View {
-        TextInput(text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines, isWrong: node.issue != nil)
+    private func input(_ style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = false) -> some View {
+        TextInput(text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines, isWrong: node.issue != nil, isLine: isLine)
     }
 }
 
@@ -133,7 +133,7 @@ struct DateInput: View {
     }
 
     var body: some View {
-        Button { hideKeyboard(); if date == nil { write(.now) }; opens = true } label: {
+        Button { hideKeyboard(); opens = true } label: {
             HStack(spacing: 8) {
                 if let date { Text(verbatim: date.formatted(date: .long, time: withTime ? .shortened : .omitted)).text(.body) } else { Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle) }
                 Spacer(minLength: 0)
@@ -143,17 +143,19 @@ struct DateInput: View {
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $opens) {
-            VStack(spacing: 0) {
-                PageHeader(title: label) {} side: {
-                    if !node.required { Button("Clear") { editor.set(node, nil); opens = false }.buttonStyle(MicaButton(kind: .ghost)) }
-                    Button("Done") { opens = false }.buttonStyle(MicaButton())
+            Sheet {
+                ScrollView {
+                    DatePicker(selection: Binding(get: { date ?? .now }, set: write), displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
+                        .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
                 }
-                Line()
-                DatePicker(selection: Binding(get: { date ?? .now }, set: write), displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
-                    .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
-                Spacer(minLength: 0)
+                .background(Color.surface)
+                .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if !node.required, date != nil { ToolbarItem(placement: .cancellationAction) { Button("Clear") { editor.set(node, nil); opens = false } } }
+                    // The day that shows is the choice. A look at an empty date, closed with a swipe, writes nothing.
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { if date == nil { write(.now) }; opens = false } }
+                }
             }
-            .background(Color.surface.ignoresSafeArea())
             .presentationDetents([.height(withTime ? 520 : 470), .large])
         }
     }
@@ -241,7 +243,7 @@ struct ChoicesScreen: View {
 
     var body: some View {
         let all = node.options ?? [], shown = all.filter { search.isEmpty || $0.label.localizedStandardContains(search) }
-        Page(title: label) { PageHeader(title: label) {} side: {} } content: {
+        Page(title: label) {
             if all.count > 7 { SearchInput(text: $search) }
             if shown.isEmpty { Nothing(title: "Nothing found") } else {
                 Card {
@@ -272,7 +274,7 @@ struct TagsScreen: View {
     @FocusState private var isActive: Bool
 
     var body: some View {
-        Page(title: label) { PageHeader(title: label) {} side: {} } content: {
+        Page(title: label) {
             TextField(text: $new, prompt: Text("New tag").foregroundStyle(Color.inkSubtle)) { Text("New tag") }
                 .text(.body).focused($isActive).submitLabel(.done).inputFrame(isActive: isActive).onSubmit { add(new); new = "" }
             if !tags.isEmpty {
@@ -309,35 +311,113 @@ struct TagsScreen: View {
     }
 }
 
-/// A place on the map. A tap moves it.
+/// A place on a still map. A tap opens the map to move it.
 struct PlaceInput: View {
     let editor: Editor
     let node: Node
     let label: String
+    @State private var opens = false
+
+    private var place: CLLocationCoordinate2D? { node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } } }
 
     var body: some View {
-        let place = node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } }
-        let zurich = CLLocationCoordinate2D(latitude: 47.37, longitude: 8.54)
-        MapReader { map in
-            Map(initialPosition: .region(.init(center: place ?? zurich, latitudinalMeters: place == nil ? 200_000 : 600, longitudinalMeters: place == nil ? 200_000 : 600))) {
+        Button { hideKeyboard(); opens = true } label: {
+            Group {
                 if let place {
-                    Annotation(coordinate: place, anchor: .bottom) {
-                        Icon("map-pin", 20).foregroundStyle(Color.onMalachite).padding(8).background(Color.malachite, in: .circle)
-                    } label: { Text(verbatim: "") }
+                    Map(initialPosition: .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)), interactionModes: []) { Pin(place: place) }
+                        .id("\(place.latitude) \(place.longitude)").allowsHitTesting(false)
+                } else { Titled("map-pin", "Choose a place").text(.strong).foregroundStyle(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.surface) }
+            }
+            .frame(height: place == nil ? 56 : 180)
+            .clipShape(.rect(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.lineStrong) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: label))
+        .sheet(isPresented: $opens) { PlaceSheet(editor: editor, node: node, label: label, place: place) }
+    }
+}
+
+private struct Pin: MapContent {
+    let place: CLLocationCoordinate2D
+    var body: some MapContent {
+        Annotation(coordinate: place, anchor: .bottom) {
+            Icon("map-pin", 20).foregroundStyle(Color.onMalachite).padding(8).background(Color.malachite, in: .circle)
+        } label: { Text(verbatim: "") }
+    }
+}
+
+/// The map with a search for an address. Done writes the place.
+private struct PlaceSheet: View {
+    let editor: Editor
+    let node: Node
+    let label: String
+    @State var place: CLLocationCoordinate2D?
+    @State private var camera = MapCameraPosition.automatic
+    @State private var search = ""
+    @State private var found: [MKMapItem] = []
+    @State private var isEmpty = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Sheet {
+            MapReader { map in
+                Map(position: $camera) { if let place { Pin(place: place) } }
+                    .onTapGesture { point in if let new = map.convert(point, from: .local) { place = new } }
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    SearchInput(text: $search, prompt: "Search for an address").onSubmit { find() }
+                    if isEmpty { Help("Nothing found") }
+                    if found.isEmpty { Help("Tap the map to move the place.") } else {
+                        Card {
+                            ForEach(found.prefix(4), id: \.self) { item in
+                                if item != found.first { Line() }
+                                Button { hideKeyboard(); choose(item.placemark.coordinate); found = [] } label: {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(verbatim: item.name ?? "").text(.body).foregroundStyle(Color.ink)
+                                        if let address = item.placemark.title { Help(verbatim: address) }
+                                    }
+                                    .multilineTextAlignment(.leading)
+                                }
+                                .buttonStyle(RowButton())
+                            }
+                        }
+                    }
+                }
+                .padding(16).background(Color.ground)
+            }
+            .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if !node.required, node.latitude != nil { ToolbarItem(placement: .topBarTrailing) { Button("Clear") { editor.set(node, nil); dismiss() } } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { if let place { editor.setPlace(node, latitude: place.latitude, longitude: place.longitude) }; dismiss() }.disabled(place == nil)
                 }
             }
-            .onTapGesture { point in
-                if !node.locked, let new = map.convert(point, from: .local) { editor.setPlace(node, latitude: new.latitude, longitude: new.longitude) }
-            }
         }
-        .frame(height: 200)
-        .clipShape(.rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.lineStrong).allowsHitTesting(false) }
-        .accessibilityLabel(Text(verbatim: label))
-        HStack {
-            Help("Tap the map to move the place.")
-            Spacer(minLength: 0)
-            if place != nil, !node.required { Button("Clear") { editor.set(node, nil) }.buttonStyle(MicaButton(kind: .ghost)) }
+        .interactiveDismissDisabled()
+        .onAppear { if let place { camera = region(place) } else { camera = .region(.init(center: .init(latitude: 47.37, longitude: 8.54), latitudinalMeters: 200_000, longitudinalMeters: 200_000)) } }
+        .onChange(of: search) { if search.isEmpty { found = []; isEmpty = false } }
+    }
+
+    private func region(_ place: CLLocationCoordinate2D) -> MapCameraPosition { .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)) }
+
+    private func choose(_ new: CLLocationCoordinate2D) {
+        place = new
+        withAnimation { camera = region(new) }
+    }
+
+    private func find() {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = search
+        if let place { request.region = .init(center: place, latitudinalMeters: 100_000, longitudinalMeters: 100_000) }
+        Task {
+            found = (try? await MKLocalSearch(request: request).start())?.mapItems ?? []
+            isEmpty = found.isEmpty
+            if found.count == 1 { choose(found[0].placemark.coordinate); found = [] }
         }
     }
 }

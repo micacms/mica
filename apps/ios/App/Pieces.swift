@@ -15,44 +15,87 @@ struct Icon: View {
     var body: some View { Image(decorative: name).resizable().frame(width: size, height: size) }
 }
 
-/// A page: its header stays in view, and the content scrolls under it.
-struct Page<Header: View, Content: View>: View {
+/// A page below the bar of iOS: first what the page says about itself, then its content.
+struct Page<Intro: View, Content: View>: View {
     let title: String
-    @ViewBuilder let header: Header
+    var isLarge = false
+    @ViewBuilder let intro: Intro
     @ViewBuilder let content: Content
+    @Environment(Shell.self) private var shell: Shell?
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) { content }.padding(16).frame(maxWidth: 720).frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 20) { intro; content }
+                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
         .background(Color.ground)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 0) { header; Line() }.background(Color.surface.ignoresSafeArea(edges: .top))
-        }
-        // The page has its own title. The bar needs the name for the way back.
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let step = shell?.step, step.isValid() { StepBack(step: step) { shell?.takeBack() } } }
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+        .navigationBarTitleDisplayMode(isLarge ? .large : .inline)
     }
 }
 
-struct PageHeader<Below: View, Side: View>: View {
-    let title: String
-    @ViewBuilder var below: Below
-    @ViewBuilder var side: Side
+extension Page where Intro == EmptyView {
+    init(title: String, isLarge: Bool = false, @ViewBuilder content: () -> Content) { self.init(title: title, isLarge: isLarge, intro: { EmptyView() }, content: content) }
+}
 
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: title).text(.title).foregroundStyle(Color.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
-                below
-            }
-            Spacer(minLength: 0)
-            side
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
+/// What belongs to the whole app: the tab that shows, and the last thing that somebody deleted.
+@MainActor @Observable
+final class Shell {
+    enum Tab { case content, images, publish }
+    struct Step: Identifiable {
+        let id = UUID()
+        let text: String
+        /// False as soon as something else changed that the way back needs.
+        let isValid: () -> Bool
+        let back: () -> Void
     }
+
+    var tab = Tab.content
+    private(set) var step: Step?
+
+    /// Offers the way back for a few seconds.
+    func offer(_ text: String, while isValid: @escaping () -> Bool = { true }, _ back: @escaping () -> Void) {
+        let new = Step(text: text, isValid: isValid, back: back)
+        withAnimation(.easeOut(duration: 0.2)) { step = new }
+        UIAccessibility.post(notification: .announcement, argument: text)
+        Task {
+            // VoiceOver needs time to come to the button.
+            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 20 : 6))
+            if step?.id == new.id { withAnimation(.easeOut(duration: 0.2)) { step = nil } }
+        }
+    }
+
+    func takeBack() {
+        let last = step
+        withdraw()
+        if last?.isValid() == true { last?.back() }
+    }
+
+    func withdraw() { if step != nil { withAnimation(.easeOut(duration: 0.2)) { step = nil } } }
+}
+
+private struct StepBack: View {
+    let step: Shell.Step
+    let back: () -> Void
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: step.text).text(.label).foregroundStyle(Color.onBar).lineLimit(2)
+            Spacer(minLength: 0)
+            Button("Undo", action: back).text(.label).foregroundStyle(Color.glint).frame(minHeight: 44).padding(.horizontal, 8).contentShape(.rect)
+        }
+        .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 2)
+        .background(Color.bar, in: .rect(cornerRadius: 14))
+        .padding(.horizontal, 16).padding(.bottom, 8).frame(maxWidth: 560)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
+/// A sheet with the bar of iOS: Cancel on the left, and Done on the right.
+struct Sheet<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View { NavigationStack { content }.tint(Color.malachite) }
 }
 
 struct Line: View { var body: some View { Rectangle().fill(Color.line).frame(height: 1) } }
@@ -143,25 +186,61 @@ struct TextInput: View {
     var style = TextStyle.body
     var lines: ClosedRange<Int> = 1...6
     var isWrong = false
+    /// Return goes to the next field, and not to a new line.
+    var isLine = false
+    @State private var typed: String
+    /// What this input gave away while a person types: an answer that comes late must not replace newer letters.
+    @State private var sent = Sent()
+    private final class Sent { var texts: Set<String> = [] }
     @FocusState private var isActive: Bool
 
+    init(text: Binding<String>, label: String, prompt: String? = nil, style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isWrong: Bool = false, isLine: Bool = false) {
+        _text = text
+        self.label = label
+        self.prompt = prompt
+        self.style = style
+        self.lines = lines
+        self.isWrong = isWrong
+        self.isLine = isLine
+        _typed = State(initialValue: text.wrappedValue)
+    }
+
     var body: some View {
-        TextField(text: $text, prompt: Text(verbatim: prompt ?? "").foregroundStyle(Color.inkSubtle), axis: .vertical) { Text(verbatim: label) }
+        TextField(text: $typed, prompt: Text(verbatim: prompt ?? "").foregroundStyle(Color.inkSubtle), axis: .vertical) { Text(verbatim: label) }
             .text(style)
             .lineLimit(lines)
             .focused($isActive)
+            .submitLabel(isLine ? .next : .return)
             .inputFrame(isActive: isActive, isWrong: isWrong)
             .onTapGesture { isActive = true }
+            .onChange(of: typed) { _, now in
+                if isLine, now.contains(where: \.isNewline) {
+                    let plain = now.filter { !$0.isNewline }
+                    // Return alone, in any place; the keyboard can also correct the last word with it.
+                    let isReturn = plain == text || now.count == plain.count + 1 && now.last?.isNewline == true
+                    typed = isReturn ? plain : now.split(whereSeparator: \.isNewline).joined(separator: " ")
+                    if isReturn { moveFocus(1) }
+                } else if now != text {
+                    sent.texts.insert(now)
+                    text = now
+                }
+            }
+            .onChange(of: text) { _, now in if now != typed, !(isActive && sent.texts.contains(now)) { typed = now } }
+            .onChange(of: isActive) {
+                sent.texts = []
+                if !isActive, typed != text { typed = text }
+            }
     }
 }
 
 struct SearchInput: View {
     @Binding var text: String
+    var prompt: LocalizedStringKey = "Search"
     @FocusState private var isActive: Bool
     var body: some View {
         HStack(spacing: 8) {
             Icon("search").foregroundStyle(Color.inkSubtle)
-            TextField(text: $text, prompt: Text("Search").foregroundStyle(Color.inkSubtle)) { Text("Search") }.text(.body).focused($isActive).autocorrectionDisabled()
+            TextField(text: $text, prompt: Text(prompt).foregroundStyle(Color.inkSubtle)) { Text(prompt) }.text(.body).submitLabel(.search).focused($isActive).autocorrectionDisabled()
             if !text.isEmpty { Button { text = "" } label: { Icon("x") }.foregroundStyle(Color.inkSubtle).accessibilityLabel("Clear") }
         }
         .inputFrame(isActive: isActive)
@@ -218,17 +297,16 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(dot).frame(width: 8, height: 8).overlay { if kind == .draft { Circle().strokeBorder(Color.onGlint) } }
-            Text(text).lineLimit(1)
+            Text(text).fixedSize(horizontal: false, vertical: true)
         }
         .text(.label).foregroundStyle(Color.ink)
         .padding(.leading, 8).padding(.trailing, 10).padding(.vertical, 2)
-        .background(ground, in: .capsule)
-        .layoutPriority(1)
+        .background(ground, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 
     private var dot: Color { switch kind { case .draft: .glint; case .success: .malachite; case .error: .danger; case .busy: .inkSubtle } }
-    private var ground: Color { switch kind { case .success: .malachiteSoft; case .error: .dangerSoft; default: .sidebar } }
+    private var ground: Color { switch kind { case .success: .malachiteSoft; case .error: .dangerSoft; case .draft: .glintSoft; case .busy: .line.opacity(0.6) } }
 }
 
 /// A number in a small round pill.
@@ -333,3 +411,32 @@ struct Chip: View {
 }
 
 @MainActor func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+
+/// The next or the last input on the screen. A form does not know its inputs: they come from the model.
+@MainActor func moveFocus(_ step: Int) {
+    func inputs(_ view: UIView) -> [UIView] {
+        guard !view.isHidden, view.alpha > 0, view.isUserInteractionEnabled else { return [] }
+        if let text = view as? UITextView { return text.isEditable ? [text] : [] }
+        return view is UITextField ? [view] : view.subviews.flatMap(inputs)
+    }
+    guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+    // A sheet keeps the screen below it in the window.
+    var top = window.rootViewController
+    while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+    guard let view = top?.view else { return }
+    let all = inputs(view).map { (view: $0, place: $0.convert(CGPoint.zero, to: nil)) }.sorted { ($0.place.y, $0.place.x) < ($1.place.y, $1.place.x) }.map(\.view)
+    guard let now = all.firstIndex(where: \.isFirstResponder), all.indices.contains(now + step) else { return hideKeyboard() }
+    all[now + step].becomeFirstResponder()
+}
+
+/// The buttons over the keyboard in a form.
+struct KeyboardBar: ToolbarContent {
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .keyboard) {
+            Button { moveFocus(-1) } label: { Image(systemName: "chevron.up") }.accessibilityLabel("Previous field")
+            Button { moveFocus(1) } label: { Image(systemName: "chevron.down") }.accessibilityLabel("Next field")
+            Spacer()
+            Button("Done", action: hideKeyboard).text(.strong)
+        }
+    }
+}

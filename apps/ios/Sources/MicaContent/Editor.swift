@@ -7,7 +7,7 @@ public final class Editor {
     public private(set) var form: Form
     /// A value that cannot be saved, such as a wrong web address. It stays in the form.
     public private(set) var hasProblem = false
-    public private(set) var problem: String?
+    public internal(set) var problem: String?
     /// Counts the changes that move rows, so that an input does not keep the text of another row.
     public private(set) var shape = 0
     /// Counts how often the files were read again, for a text view: it holds the text itself.
@@ -19,6 +19,8 @@ public final class Editor {
     @ObservationIgnored private let engine: Engine
     @ObservationIgnored private(set) var draft: Int
     @ObservationIgnored private var saving: Task<Void, Never>?
+    /// The files as this document knows them.
+    @ObservationIgnored private var known: [String: Data] = [:]
     /// It has something that the file does not have; for a piece, that its text does not have.
     @ObservationIgnored private(set) var isDirty = false
     /// The entry is gone: a late save must not bring it back.
@@ -41,6 +43,7 @@ public final class Editor {
         engine = workspace.engine
         draft = try engine.call("edit", [part.name, id])
         form = try engine.call("form", [draft])
+        if id != "" { known = workspace.documentFiles(part, id) }
         workspace.open.add(self)
     }
 
@@ -84,7 +87,15 @@ public final class Editor {
     public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
     public func setAlt(_ node: Node, _ index: Int, _ text: String) { change { try $0.run("setAlt", [draft, node.id, index, text]) } }
     public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }
-    public func removeRow(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("removeRow", [draft, node.id, index]) } }
+    /// Gives the way back: it puts the row where it was.
+    @discardableResult public func removeRow(_ node: Node, _ index: Int) -> () -> Void {
+        var row: JSON?
+        change(moves: true) { row = try $0.call("removeRow", [draft, node.id, index]) }
+        return { [weak self] in
+            guard let self, let row else { return }
+            change(moves: true) { try $0.run("putRow", [self.draft, node.id, index, row.any]) }
+        }
+    }
     public func removeFile(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("setFile", [draft, node.id, index, nil]) } }
 
     /// `to` counts as SwiftUI does: the place before the row is taken out.
@@ -120,7 +131,10 @@ public final class Editor {
             isDirty = !isPiece || piece == nil
             if isPiece { onChange(piece) }
         } catch { problem = error.localizedDescription }
-        guard !isPiece else { return }
+        if !isPiece { saveSoon() }
+    }
+
+    private func saveSoon() {
         saving?.cancel()
         saving = Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.8))
@@ -133,6 +147,8 @@ public final class Editor {
         if let parent { return parent.save() }
         saving?.cancel()
         guard isDirty, !isRemoved else { return }
+        // The files change under the document at this moment.
+        if workspace?.isBusy == true { return saveSoon() }
         do {
             let saved: Saved = try engine.call("save", [draft])
             hasProblem = !saved.ok
@@ -143,9 +159,13 @@ public final class Editor {
             // A new entry without a title is not a file yet.
             isDirty = part.collection && saved.id == nil
             problem = nil
+            if id != nil || !part.collection { known = workspace?.documentFiles(part, id) ?? [:] }
             workspace?.documentSaved(self)
         } catch { problem = error.localizedDescription }
     }
+
+    /// A new entry that nobody typed into can go without a question.
+    public var isUntouched: Bool { id == nil && !isDirty }
 
     /// Lets go what is not saved: somebody discarded the change.
     func forget() {
@@ -154,12 +174,21 @@ public final class Editor {
         hasProblem = false
     }
 
-    /// Reads the files again, when nothing here waits to be saved.
+    /// Reads the files again when somebody else changed them, and nothing here waits to be saved.
     func reload() {
-        guard !isDirty, let fresh: Int = try? engine.call("edit", [part.name, part.collection ? id : nil]),
+        guard !isDirty, id != nil || !part.collection else { return }
+        let files = workspace?.documentFiles(part, id) ?? [:]
+        guard files != known else {
+            // The names of other entries can be new.
+            try? engine.run("refresh", [draft])
+            if let same: Form = try? engine.call("form", [draft]) { form = same }
+            return
+        }
+        guard let fresh: Int = try? engine.call("edit", [part.name, part.collection ? id : nil]),
               let newForm: Form = try? engine.call("form", [fresh]) else { return }
         try? engine.run("close", [draft])
         draft = fresh
+        known = files
         form = newForm
         shape += 1
         reloads += 1

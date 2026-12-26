@@ -263,6 +263,67 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     _ = await site.update()
     expect("an open text gets what somebody else changed", homePage.reloads > 0 && homePage.otherText(story(), than: before2)?.lines.contains { $0.runs.first?.text == "Espresso" } == true, "\(homePage.reloads)")
 
+    // The step back after a delete
+    do {
+        let men = try site.editor(part("pricing"), "men")
+        func rows() -> Node { men.form.nodes.first { $0.id == "items" }!.rows![0].nodes.first { $0.kind == "repeater" }! }
+        let titles = rows().rows!.map(\.title), file = folder.appending(path: "content/pricing/men/index.json"), stored = try Data(contentsOf: file)
+        let back = men.removeRow(rows(), 1)
+        men.save()
+        expect("a deleted row is gone", rows().rows!.count == titles.count - 1 && (try? Data(contentsOf: file)) != stored)
+        back(); men.save()
+        expect("and it comes back to its place", rows().rows!.map(\.title) == titles && (try? Data(contentsOf: file)) == stored)
+        let home = folder.appending(path: "content/team/anna"), before = git(["status", "--porcelain"], in: folder)
+        let removed = try await site.remove(part("team"), "anna", site.removal(of: part("team"), "anna"), withFiles: true)
+        expect("a deleted entry is gone", !FileManager.default.fileExists(atPath: home.path))
+        try await site.putBack(removed)
+        expect("and it comes back with its files", git(["status", "--porcelain"], in: folder) == before && FileManager.default.fileExists(atPath: home.path), git(["status", "--porcelain"], in: folder))
+        await site.readDrafts()
+        // A check for news does not lock a form
+        let news = Task { await site.update() }
+        while !site.isUpdating { await Task.yield() }
+        expect("a check for news is not Publish, and locks nothing", !site.isPublishing && !site.isBusy)
+        men.set(rows().rows![0].number!, 77.0)
+        _ = await news.value
+        men.save()
+        expect("a change during the check stays", rows().rows![0].number?.number == 77 && site.isDraft(part("pricing"), "men"))
+        await site.readDrafts()
+        await site.discard(site.drafts.first { $0.entry == "men" }!)
+        // Without news, a check leaves an open form as it is: a person can type in it
+        let shape = men.shape
+        men.set(men.form.nodes[0], "Men and boys "); men.save()
+        _ = await site.update()
+        expect("a check without news does not touch an open form", men.shape == shape && men.form.nodes[0].text == "Men and boys ", "\(men.shape) \(shape) \(men.form.nodes[0])")
+        await site.readDrafts()
+        for draft in site.drafts { await site.discard(draft) }
+        expect("but a discard does", men.shape != shape && men.form.nodes[0].text == "Men")
+        // Publish while the app asks for news
+        men.set(rows().rows![0].number!, 71.0)
+        let check = Task { await site.update() }
+        while !site.isUpdating { await Task.yield() }
+        let sent = await site.publish()
+        _ = await check.value
+        expect("Publish waits for the check, and then works", sent == .published && onHost("pricing/men/index.json").contains("71"), "\(sent)")
+        // The entry of a deleted document that is still on a screen
+        let anna = try site.editor(part("team"), "anna")
+        let gone = try await site.remove(part("team"), "anna", site.removal(of: part("team"), "anna"), withFiles: false)
+        try await site.putBack(gone)
+        anna.set(anna.form.nodes[2], "Owner and founder"); anna.save()
+        await site.readDrafts()
+        expect("after the step back, its open form saves again", try site.editor(part("team"), "anna") === anna && site.drafts.count == 1 && !site.drafts[0].review.isRemoved)
+        await site.discard(site.drafts[0])
+        // A new entry that somebody does not want
+        let new = try site.editor(part("team"), "")
+        expect("a new entry is untouched", new.isUntouched)
+        await new.setPhoto(new.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(0.3))
+        new.set(new.form.nodes[0], "Nobody"); new.save()
+        expect("it is a draft from its title on", !new.isUntouched && new.id != nil)
+        let isGone = await site.abandon(new)
+        expect("the app says that the new entry is gone", isGone)
+        await site.readDrafts()
+        expect("and Cancel leaves nothing", site.drafts.isEmpty && git(["status", "--porcelain"], in: folder).isEmpty, git(["status", "--porcelain"], in: folder))
+    }
+
     // Photos
     let person = try site.editor(part("team"), "anna")
     func photo() -> Node { person.form.nodes.first { $0.kind == "media" }! }

@@ -23574,7 +23574,12 @@ ${text3}
     let def = definition(name), stored = id === "" ? defaultValues(def.fields) : await readStored(name, id), data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
     return drafts.set(++lastDraft, { name, id: id === "" ? null : id, fields: def.fields, data, titles: await titlesFor(def.fields), issues: [], followsTitle: id === "" }), lastDraft;
   }
-  var readStored = (name, id) => id === null ? readSingleton(source, site.singletons[name], name) : readCollectionEntry(source, site.collections[name], name, id), close = (draft) => {
+  var readStored = (name, id) => id === null ? readSingleton(source, site.singletons[name], name) : readCollectionEntry(source, site.collections[name], name, id);
+  async function refresh(number4) {
+    let draft = drafts.get(number4);
+    draft.titles = await titlesFor(draft.fields);
+  }
+  var close = (draft) => {
     drafts.delete(draft);
   };
   function form(draft) {
@@ -23753,8 +23758,8 @@ ${lead}`);
     let { field, rows } = rowsOf(number4, id), row = block6 === null ? {} : { [BLOCK_KEY]: block6 }, fields = rowFields(field, row), taken = new Set(rows.map((one) => String(one[ROW_KEY])));
     rows.push({ ...field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}, ...row, ...defaultValues(fields) });
   }
-  var removeRow = (number4, id, index) => {
-    rowsOf(number4, id).rows.splice(index, 1);
+  var removeRow = (number4, id, index) => rowsOf(number4, id).rows.splice(index, 1)[0], putRow = (number4, id, index, row) => {
+    rowsOf(number4, id).rows.splice(index, 0, row);
   }, moveRow = (number4, id, from, to) => {
     let { rows } = rowsOf(number4, id);
     rows.splice(to, 0, ...rows.splice(from, 1));
@@ -23880,7 +23885,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, entries, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

@@ -6,6 +6,7 @@ struct PublishView: View {
     let workspace: Workspace
     @State private var asksWinner = false
     @State private var discards: Draft?
+    @Environment(Shell.self) private var shell: Shell?
 
     private var outcome: Outcome? { workspace.outcome }
     /// Only the network is missing, and no answer of a person.
@@ -16,16 +17,13 @@ struct PublishView: View {
     private var hasProblems: Bool { workspace.drafts.contains { !$0.problems.isEmpty } }
 
     var body: some View {
-        Page(title: String(localized: "Publish")) {
-            PageHeader(title: String(localized: "Publish")) { Help("Saved changes that are not on the website yet") } side: {}
-        } content: {
+        Page(title: String(localized: "Publish"), isLarge: true) { Help("Saved changes that are not on the website yet") } content: {
             if waits { waiting } else if let outcome { result(outcome) }
             ForEach(workspace.drafts) { card($0) }
             if workspace.drafts.isEmpty, workspace.waiting == 0, outcome == nil {
                 Nothing(title: "Everything is published", message: "Change something under Content. It appears here before it goes on the website.")
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
         .refreshable { await workspace.readDrafts() }
         .safeAreaInset(edge: .bottom, spacing: 0) { button }
     }
@@ -42,7 +40,7 @@ struct PublishView: View {
                 Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
                     // iOS shows the question at the view that has it.
                     .confirmationDialog("Discard this change?", isPresented: Binding(get: { discards?.id == draft.id }, set: { if !$0 { discards = nil } }), titleVisibility: .visible) {
-                        Button("Discard", role: .destructive) { Task { await workspace.discard(draft) } }
+                        Button("Discard", role: .destructive) { shell?.withdraw(); Task { await workspace.discard(draft) } }
                     } message: { Text("\(draft.review.title) goes back to what is on the website.") }
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
@@ -95,11 +93,9 @@ struct PublishView: View {
     @ViewBuilder private var button: some View {
         let count = workspace.drafts.count
         if count > 0 || workspace.waiting > 0 {
-            VStack(spacing: 0) {
-                Line()
                 Button { publish(nil) } label: {
                     HStack(spacing: 8) {
-                        if workspace.isBusy { ProgressView().tint(Color.onMalachite); Text("Publishing…") } else if count > 0 { Text("Publish \(count) changes") } else { Text("Try again") }
+                        if workspace.isPublishing { ProgressView().tint(Color.onMalachite); Text("Publishing…") } else if count > 0 { Text("Publish \(count) changes") } else { Text("Try again") }
                     }
                 }
                 .buttonStyle(MicaButton(kind: .primary, isWide: true))
@@ -110,8 +106,6 @@ struct PublishView: View {
                     Button("Decide later", role: .cancel) {}
                 } message: { if case .conflict(let names) = outcome { Text(verbatim: names.joined(separator: "\n")) } }
                 .padding(.horizontal, 16).padding(.vertical, 12)
-            }
-            .background(Color.surface)
         }
     }
 

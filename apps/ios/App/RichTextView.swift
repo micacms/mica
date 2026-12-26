@@ -24,21 +24,16 @@ struct RichTextScreen: View {
         FormattedText(text: text, tools: tools, isLocked: node.locked, face: PieceFaces(workspace: workspace, editor: editor, field: node)) { editor.setRichText(node, $0) }
             .ignoresSafeArea(.container, edges: .bottom)
             .background(Color.surface)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    PageHeader(title: label) {} side: { if tools.isActive { Button("Done", action: hideKeyboard).buttonStyle(MicaButton()) } }
-                    if !node.locked {
-                        Line()
-                        HStack(spacing: 0) { add; TextToolbar(editor: editor, features: node.features ?? [], tools: tools) }
-                    }
-                    Line()
-                }
-                .background(Color.surface.ignoresSafeArea(edges: .top))
-            }
+            // On the keyboard, near the thumb and the cursor.
+            .safeAreaInset(edge: .bottom, spacing: 0) { if tools.isActive, !node.locked { HStack(spacing: 0) { add; TextToolbar(features: node.features ?? [], tools: tools) }.background(Color.sidebar).overlay(alignment: .top) { Line() } } }
             .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { if tools.isActive { Button("Done", action: hideKeyboard).text(.strong) } else if !node.locked { add } }
+            }
+            .sheet(isPresented: $tools.asksLink) { LinkSheet(editor: editor, tools: tools) }
             .toolbar(.hidden, for: .tabBar)
             .navigationDestination(item: $tools.opened) { PieceScreen(workspace: workspace, editor: editor, field: node, piece: $0, tools: tools) }
+            .disabled(workspace.isLocked)
             .onDisappear { editor.save() }
             .onChange(of: editor.reloads) { if let text = tools.text, let other = editor.otherText(node, than: text) { tools.opened = nil; tools.show(other) } }
     }
@@ -56,9 +51,8 @@ struct RichTextScreen: View {
                         ForEach(blocks, id: \.value) { block in Button(block.label) { if let new = editor.newBlock(node, block.value) { insert(new, opens: true) } } }
                     }
                 }
-            } label: { Icon("plus", 20).foregroundStyle(Color.malachite).frame(width: 44, height: 44).contentShape(.rect) }
-                .accessibilityLabel("Add to the text").padding(.leading, 8)
-            Color.line.frame(width: 1, height: 28)
+            } label: { Icon("plus", 22).foregroundStyle(Color.malachite).frame(width: 44, height: 44).contentShape(.rect) }
+                .accessibilityLabel("Add to the text")
         }
     }
 
@@ -68,64 +62,42 @@ struct RichTextScreen: View {
     }
 }
 
-/// The tools for the letters and the paragraphs, as far as the field permits them.
+/// The tools for the letters and the paragraphs, as far as the field permits them. They fit on the smallest iPhone without a scroll.
 struct TextToolbar: View {
-    let editor: Editor
     let features: [String]
     let tools: TextTools
-    var isOff = false
-    @State private var asksLink = false
-    @State private var address = ""
-    @State private var linkProblem: String?
 
     var body: some View {
         let has = features.contains
-        ScrollView(.horizontal) {
-            HStack(spacing: 2) {
-                if has("bold") { tool("bold", "Bold", tools.isActive && tools.marks.contains(.bold)) { tools.toggle(.bold) } }
-                if has("italic") { tool("italic", "Italic", tools.isActive && tools.marks.contains(.italic)) { tools.toggle(.italic) } }
-                if has("strike") { tool("strikethrough", "Strikethrough", tools.isActive && tools.marks.contains(.strike)) { tools.toggle(.strike) } }
-                if has("link") { tool("link", "Link", tools.isActive && tools.link != nil) { address = tools.link ?? "https://"; linkProblem = nil; asksLink = true }.disabled(tools.link == nil && !tools.hasSelection) }
-                if has("heading") {
-                    tool("heading-2", "Heading", tools.isActive && tools.kind == .heading(2)) { tools.set(.heading(2)) }
-                    tool("heading-3", "Small heading", tools.isActive && tools.kind == .heading(3)) { tools.set(.heading(3)) }
-                }
-                if has("bulletList") { tool("list", "List", tools.isActive && tools.kind == .bullet) { tools.set(.bullet) } }
-                if has("orderedList") { tool("list-ordered", "Numbered list", tools.isActive && tools.kind == .number) { tools.set(.number) } }
-                if has("blockquote") { tool("text-quote", "Quote", tools.isActive && tools.kind == .quote) { tools.set(.quote) } }
-                tool("undo-2", "Undo", false) { tools.undo() }.disabled(!tools.canUndo)
+        HStack(spacing: 0) {
+            if has("heading") || has("blockquote") || has("strike") {
+                Menu {
+                    if has("heading") || has("blockquote") {
+                        style("Text", .text)
+                        if has("heading") { style("Heading", .heading(2)); style("Small heading", .heading(3)) }
+                        if has("blockquote") { style("Quote", .quote) }
+                        Divider()
+                    }
+                    if has("strike") { Toggle("Strikethrough", isOn: Binding(get: { tools.marks.contains(.strike) }, set: { _ in tools.toggle(.strike) })) }
+                } label: { Text(verbatim: "Aa").text(.strong).foregroundStyle(Color.ink).frame(maxWidth: 52, minHeight: 44).contentShape(.rect) }
+                    .accessibilityLabel("Style")
             }
-            .padding(.horizontal, 8).padding(.vertical, 4)
+            if has("bold") { tool("bold", "Bold", tools.marks.contains(.bold)) { tools.toggle(.bold) } }
+            if has("italic") { tool("italic", "Italic", tools.marks.contains(.italic)) { tools.toggle(.italic) } }
+            if has("link") { tool("link", "Link", tools.link != nil) { tools.asksLink = true }.disabled(tools.link == nil && !tools.hasSelection) }
+            if has("bulletList") { tool("list", "List", tools.kind == .bullet) { tools.set(.bullet) } }
+            if has("orderedList") { tool("list-ordered", "Numbered list", tools.kind == .number) { tools.set(.number) } }
+            Spacer(minLength: 0)
+            tool("undo-2", "Undo", false) { tools.undo() }.disabled(!tools.canUndo)
         }
-        .scrollIndicators(.hidden)
-        // Not for the sheet: the text is not active while a person writes the address.
-        .disabled(isOff)
-        .sheet(isPresented: $asksLink) { link }
+        .padding(.horizontal, 4).padding(.vertical, 2)
+    }
+
+    private func style(_ name: LocalizedStringKey, _ kind: RichText.Kind) -> some View {
+        Toggle(name, isOn: Binding(get: { tools.kind == kind }, set: { _ in if tools.kind != kind { tools.set(kind) } }))
     }
 
     private func tool(_ icon: String, _ name: LocalizedStringKey, _ isOn: Bool, _ action: @escaping () -> Void) -> some View { ToolButton(icon: icon, name: name, isOn: isOn, action: action) }
-
-    private var link: some View {
-        VStack(spacing: 0) {
-            PageHeader(title: String(localized: "Link")) {} side: {
-                if tools.link != nil { Button("Remove") { tools.setLink(nil); asksLink = false }.buttonStyle(MicaButton(kind: .ghost)) }
-                Button("Done") {
-                    let clean = address.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "%20")
-                    linkProblem = editor.linkProblem(clean)
-                    if linkProblem == nil { tools.setLink(clean); asksLink = false }
-                }
-                .buttonStyle(MicaButton(kind: .primary))
-            }
-            Line()
-            Field(label: String(localized: "Address of the link"), help: String(localized: "A web address, or a page of this website, such as /contact/."), issue: linkProblem.map { _ in String(localized: "Start the address with https://, mailto:, tel: or /.") }) {
-                TextInput(text: $address, label: String(localized: "Address of the link"), isWrong: linkProblem != nil).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-            }
-            .padding(16)
-            Spacer(minLength: 0)
-        }
-        .background(Color.surface.ignoresSafeArea())
-        .presentationDetents([.height(260), .large])
-    }
 }
 
 private struct ToolButton: View {
@@ -133,9 +105,44 @@ private struct ToolButton: View {
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     var body: some View {
-        Button(action: action) { Icon(icon, 20).frame(width: 44, height: 44).background(isOn ? Color.malachiteSoft : .clear, in: .rect(cornerRadius: 6)).contentShape(.rect) }
+        Button(action: action) { Icon(icon, 20).frame(maxWidth: 48, minHeight: 44).background(isOn ? Color.malachiteSoft : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect) }
             .foregroundStyle(isOn ? Color.malachite : .ink).opacity(isEnabled ? 1 : 0.3)
             .accessibilityLabel(name).accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+struct LinkSheet: View {
+    let editor: Editor
+    let tools: TextTools
+    @State private var address = ""
+    @State private var isWrong = false
+    @FocusState private var isActive: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Sheet {
+            Page(title: String(localized: "Link")) {
+                Field(label: String(localized: "Address of the link"), help: String(localized: "A web address, or a page of this website, such as /contact/."), issue: isWrong ? String(localized: "Start the address with https://, mailto:, tel: or /.") : nil) {
+                    TextField(text: $address, prompt: Text(verbatim: "https://").foregroundStyle(Color.inkSubtle)) { Text("Address of the link") }
+                        .text(.body).focused($isActive).submitLabel(.done).onSubmit(done)
+                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .inputFrame(isActive: isActive, isWrong: isWrong)
+                }
+                if tools.link != nil { Button("Remove the link") { tools.setLink(nil); dismiss() }.buttonStyle(MicaButton(kind: .danger)) }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear { address = tools.link ?? ""; isActive = true }
+    }
+
+    private func done() {
+        let clean = address.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "%20")
+        isWrong = editor.linkProblem(clean) != nil
+        if !isWrong { tools.setLink(clean); dismiss() }
     }
 }
 
@@ -150,6 +157,7 @@ final class TextTools {
     fileprivate(set) var canUndo = false
     /// The piece that is open on a screen of its own.
     var opened: OpenPiece?
+    var asksLink = false
     @ObservationIgnored fileprivate weak var view: LinesView?
 
     func toggle(_ mark: RichText.Marks) { view?.toggle(mark) }
@@ -174,7 +182,7 @@ struct FormattedText: UIViewRepresentable {
     let onChange: (RichText) -> Void
 
     func makeUIView(context: Context) -> LinesView {
-        let view = LinesView(tools: tools, face: { face?($0) ?? PieceFace(title: "") }, isLine: label != nil)
+        let view = LinesView(tools: tools, face: { face?($0) ?? PieceFace(title: "") }, isLine: label != nil, isLocked: isLocked)
         view.accessibilityLabel = label
         view.isEditable = !isLocked
         view.show(text)
@@ -183,7 +191,12 @@ struct FormattedText: UIViewRepresentable {
         view.onChange = onChange
         return view
     }
-    func updateUIView(_ view: LinesView, context: Context) { view.onChange = onChange }
+    func updateUIView(_ view: LinesView, context: Context) {
+        view.onChange = onChange
+        // While the app changes the files, nobody can type.
+        let canEdit = !isLocked && context.environment.isEnabled
+        if view.isEditable != canEdit { view.isEditable = canEdit }
+    }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: LinesView, context: Context) -> CGSize? {
         guard label != nil, let width = proposal.width, width > 0, width < .infinity else { return nil }
         return CGSize(width: width, height: uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
@@ -209,15 +222,27 @@ private extension NSAttributedString.Key {
     static let format = NSAttributedString.Key("mica.format"), marks = NSAttributedString.Key("mica.marks"), address = NSAttributedString.Key("mica.link")
 }
 
+/// Gives the gestures of iOS the steps of the text view. The text view of the system also reports its own steps here, which do not know the formats.
+private final class Steering: UndoManager {
+    private weak var view: LinesView?
+    init(_ view: LinesView) { self.view = view; super.init(); levelsOfUndo = 1 }
+    override var canUndo: Bool { MainActor.assumeIsolated { view?.canGoBack ?? false } }
+    override var canRedo: Bool { MainActor.assumeIsolated { view?.canGoOn ?? false } }
+    override func undo() { MainActor.assumeIsolated { view?.goBack() } }
+    override func redo() { MainActor.assumeIsolated { view?.goOn() } }
+}
+
 /// The text view. A paragraph is a line of `RichText`. The view keeps the format in attributes of its own, and makes the look from them.
 final class LinesView: UITextView, UITextViewDelegate {
     var onChange: (RichText) -> Void = { _ in }
     private let tools: TextTools
     private let face: (JSON) -> PieceFace
-    private let isLine: Bool
+    private let isLine: Bool, isLocked: Bool
     /// The format of the last line while it is empty: it has no character to keep it.
     private var tail = Format(.text)
-    private var steps: [(text: NSAttributedString, tail: Format, selection: NSRange)] = []
+    private typealias Step = (text: NSAttributedString, tail: Format, selection: NSRange)
+    private var steps: [Step] = [], undone: [Step] = []
+    private lazy var steering = Steering(self)
     private var isTyping = false
     /// The piece whose changes are all one step.
     private var changing: UUID?
@@ -226,10 +251,11 @@ final class LinesView: UITextView, UITextViewDelegate {
     private(set) var touch: PieceTouch?
     private static let piece = "\u{FFFC}"
 
-    init(tools: TextTools, face: @escaping (JSON) -> PieceFace, isLine: Bool = false) {
+    init(tools: TextTools, face: @escaping (JSON) -> PieceFace, isLine: Bool = false, isLocked: Bool = false) {
         self.tools = tools
         self.face = face
         self.isLine = isLine
+        self.isLocked = isLocked
         super.init(frame: .zero, textContainer: nil)
         tools.view = self
         delegate = self
@@ -278,6 +304,7 @@ final class LinesView: UITextView, UITextViewDelegate {
     /// Shows a text that somebody else changed.
     func start(_ text: RichText) {
         steps = []
+        undone = []
         isTyping = false
         changing = nil
         show(text)
@@ -368,8 +395,8 @@ final class LinesView: UITextView, UITextViewDelegate {
     private func scaled(_ size: CGFloat) -> CGFloat { UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: traitCollection) }
 
     private func font(_ format: Format, _ marks: RichText.Marks) -> UIFont {
-        var (style, size): (TextStyle, CGFloat) = (.body, 15)
-        if case .heading(let level) = format.kind { (style, size) = (.strong, level <= 2 ? 22 : level == 3 ? 17 : 15) }
+        var (style, size): (TextStyle, CGFloat) = (.body, 17)
+        if case .heading(let level) = format.kind { (style, size) = (.strong, level <= 2 ? 24 : level == 3 ? 20 : 17) }
         if marks.contains(.bold) { style = .strong }
         if marks.contains(.code) { (style, size) = (.code, size - 2) }
         let font = style.font(scaled(size))
@@ -408,7 +435,7 @@ final class LinesView: UITextView, UITextViewDelegate {
 
     private func piece(_ node: JSON) -> NSTextAttachment {
         let face = face(node), attachment = NSTextAttachment()
-        let image = face.image(width: max(200, (width > 0 ? width : 390) - 34), hasHandle: isEditable, traits: traitCollection)
+        let image = face.image(width: max(200, (width > 0 ? width : 390) - 34), hasHandle: !isLocked, traits: traitCollection)
         attachment.image = image
         attachment.bounds = CGRect(origin: .zero, size: image.size)
         attachment.accessibilityLabel = face.label
@@ -422,12 +449,28 @@ final class LinesView: UITextView, UITextViewDelegate {
         if typing, isTyping { return }
         isTyping = typing
         changing = nil
-        steps.append((NSAttributedString(attributedString: textStorage), tail, selectedRange))
+        steps.append(now)
+        undone = []
         if steps.count > 60 { steps.removeFirst() }
     }
 
+    private var now: Step { (NSAttributedString(attributedString: textStorage), tail, selectedRange) }
+    var canGoBack: Bool { !steps.isEmpty }
+    var canGoOn: Bool { !undone.isEmpty }
+
     func goBack() {
         guard let step = steps.popLast() else { return }
+        undone.append(now)
+        show(step)
+    }
+
+    func goOn() {
+        guard let step = undone.popLast() else { return }
+        steps.append(now)
+        show(step)
+    }
+
+    private func show(_ step: Step) {
         isTyping = false
         changing = nil
         textStorage.setAttributedString(step.text)
@@ -516,8 +559,8 @@ final class LinesView: UITextView, UITextViewDelegate {
 
     // MARK: Keys
 
-    /// The steps back are those of this view.
-    override var undoManager: UndoManager? { nil }
+    /// The steps of this view, for the gestures of iOS: a shake, and three fingers.
+    override var undoManager: UndoManager? { steering }
 
     override func insertText(_ text: String) {
         if text.contains("\n") { _ = textView(self, shouldChangeTextIn: selectedRange, replacementText: text) } else { super.insertText(text) }

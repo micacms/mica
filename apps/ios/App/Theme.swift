@@ -19,6 +19,9 @@ extension UIColor {
     static let glintSoft = token(0xFBEBB5, 0x3D3216)
     static let strata = token(0x2F5B80, 0x8DB8DD)
     static let strataSoft = token(0xDCE6EE, 0x1B2C3A)
+    /// A bar that lies over the page: ink in the light, and the line of the dark theme.
+    static let bar = token(0x1C2522, 0x2F3A36)
+    static let onBar = token(0xFFFCF4, 0xF1EBDD)
     static let danger = token(0xA3402F, 0xF2998A)
     static let dangerSoft = token(0xF6DED8, 0x3A1D18)
 
@@ -46,24 +49,26 @@ extension ShapeStyle where Self == Color {
     static var glintSoft: Color { Color(uiColor: .glintSoft) }
     static var strata: Color { Color(uiColor: .strata) }
     static var strataSoft: Color { Color(uiColor: .strataSoft) }
+    static var bar: Color { Color(uiColor: .bar) }
+    static var onBar: Color { Color(uiColor: .onBar) }
     static var danger: Color { Color(uiColor: .danger) }
     static var dangerSoft: Color { Color(uiColor: .dangerSoft) }
 }
 
-/// The `editor-*` and `code-small` type styles: Instrument Sans, and IBM Plex Mono for what a computer reads.
+/// The fonts of the Mica editor in the sizes of iOS: Instrument Sans, and IBM Plex Mono for what a computer reads.
 @MainActor enum TextStyle {
     case title, heading, body, strong, label, help, code
 
     fileprivate var size: CGFloat {
-        switch self { case .title: 22; case .heading: 17; case .body, .strong: 15; case .label, .help, .code: 13 }
+        switch self { case .title: 28; case .heading: 20; case .body, .strong: 17; case .label: 15; case .help, .code: 14 }
     }
     fileprivate var height: CGFloat {
-        switch self { case .title: 28; case .heading: 24; case .body, .strong: 22; case .label: 18; case .help: 19; case .code: 20 }
+        switch self { case .title: 34; case .heading: 26; case .body, .strong: 24; case .label: 20; case .help: 20; case .code: 21 }
     }
     fileprivate var weight: Int { switch self { case .title, .heading, .strong, .label: 600; default: 400 } }
     /// The style of the system that this one grows with, when somebody sets a larger text on the phone.
     fileprivate var grows: Font.TextStyle {
-        switch self { case .title: .title2; case .heading: .headline; case .body, .strong: .body; default: .footnote }
+        switch self { case .title: .title; case .heading: .title3; case .body, .strong: .body; default: .subheadline }
     }
 
     func font(_ size: CGFloat? = nil) -> UIFont { BrandFont.font(mono: self == .code, weight: weight, size: size ?? self.size) }
@@ -120,9 +125,14 @@ enum Look {
         let back = UIBarButtonItemAppearance()
         back.normal.titleTextAttributes = [.font: TextStyle.label.font(), .foregroundColor: UIColor.inkSubtle]
         bar.backButtonAppearance = back
-        UINavigationBar.appearance().standardAppearance = bar
+        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: TextStyle.strong.font(), maximumPointSize: 24), .foregroundColor: UIColor.ink]
+        bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: TextStyle.title.font(32), maximumPointSize: 48), .foregroundColor: UIColor.ink]
         UINavigationBar.appearance().scrollEdgeAppearance = bar
-        UINavigationBar.appearance().compactAppearance = bar
+        let scrolled = bar.copy()
+        // From iOS 26 on, the system fades the content out below the bar.
+        if #unavailable(iOS 26) { scrolled.backgroundColor = .ground }
+        UINavigationBar.appearance().standardAppearance = scrolled
+        UINavigationBar.appearance().compactAppearance = scrolled
 
         let tabs = UITabBarAppearance()
         tabs.configureWithOpaqueBackground()

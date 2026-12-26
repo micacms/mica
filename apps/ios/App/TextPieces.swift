@@ -31,7 +31,7 @@ struct PieceScreen: View {
             } else if let own {
                 FormScreen(workspace: workspace, editor: own, place: nil, language: $language, ending: ending)
             } else if let problem {
-                Page(title: "") { PageHeader(title: field.label) {} side: {} } content: { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) }
+                Page(title: field.label) { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) }
             } else { Color.ground }
         }
         .onAppear {
@@ -45,6 +45,7 @@ struct PieceScreen: View {
             } catch { problem = error.localizedDescription }
         }
         .toolbar(.hidden, for: .tabBar)
+        .disabled(workspace.isLocked)
         .onDisappear { editor.save() }
     }
 
@@ -66,26 +67,30 @@ struct TableScreen: View {
     let onChange: (RichText.Table) -> Void
     let remove: () -> Void
 
+    @Environment(Shell.self) private var shell: Shell?
+
+    /// Only while this screen shows: a row on a screen of its own has its place in the table.
+    private func offer(_ name: String, _ back: @escaping () -> Void) { shell?.offer(String(localized: "“\(name)” deleted"), back) }
+
     private struct Column: Identifiable { let id: Int, name: String }
 
     var body: some View {
         let columns = (0..<table.width).map { Column(id: $0, name: name($0)) }, rows = Array(table.rows.dropFirst())
         Page(title: String(localized: "Table")) {
-            PageHeader(title: String(localized: "Table")) {} side: {}
-        } content: {
             list("Columns", isEmpty: false) {
-                DragRows(items: columns, name: \.name, canDelete: { _ in columns.count > 1 }, delete: { _, index in table.removeColumn(index) }) { table.moveColumn(from: $0, to: $1) } content: { column, _ in
+                DragRows(items: columns, name: \.name, canDelete: { _ in columns.count > 1 }, delete: { column, index in let cells = table.rows.map { $0.cells[index] }; table.removeColumn(index); offer(column.name) { table.putColumn(cells, at: index) } }) { table.moveColumn(from: $0, to: $1) } content: { column, _ in
                     link(0, Text(verbatim: column.name), hasHandle: columns.count > 1)
                 }
             } add: { Button { table.addColumn(after: table.width - 1) } label: { Titled("plus", "Add column") } }
             list("Rows", isEmpty: rows.isEmpty) {
-                DragRows(items: rows, name: \.words, canDelete: { _ in true }, delete: { _, index in table.removeRow(index + 1) }) { table.moveRow(from: $0 + 1, to: $1 + 1) } content: { row, index in
+                DragRows(items: rows, name: \.words, canDelete: { _ in true }, delete: { row, index in table.removeRow(index + 1); offer(row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words) { table.rows.insert(row, at: min(index + 1, table.rows.count)) } }) { table.moveRow(from: $0 + 1, to: $1 + 1) } content: { row, index in
                     link(index + 1, row.words.isEmpty ? Text("empty") : Text(verbatim: row.words), hasHandle: rows.count > 1)
                 }
             } add: { Button { table.addRow(after: table.rows.count - 1) } label: { Titled("plus", "Add row") } }
             Button("Remove the table", action: remove).buttonStyle(MicaButton(kind: .danger))
         }
         .onChange(of: table) { onChange(table) }
+        .onDisappear { shell?.withdraw() }
     }
 
     private func name(_ column: Int) -> String {
@@ -120,14 +125,11 @@ struct CellsScreen: View {
     let row: Int
     let names: [String]
     @State private var tools = TextTools()
+    @Environment(Shell.self) private var shell: Shell?
 
     var body: some View {
         let title = row == 0 ? String(localized: "Columns") : String(localized: "Row \(row)")
         Page(title: title) {
-            PageHeader(title: title) {} side: { if tools.isActive { Button("Done", action: hideKeyboard).buttonStyle(MicaButton()) } }
-            let letters = features.filter { ["bold", "italic", "strike", "link"].contains($0) }
-            if !letters.isEmpty { Line(); TextToolbar(editor: editor, features: letters, tools: tools, isOff: !tools.isActive) }
-        } content: {
             // The row is gone for a moment while a swipe deletes it.
             if table.rows.indices.contains(row) {
                 ForEach(Array(names.enumerated()), id: \.offset) { column, name in
@@ -140,7 +142,14 @@ struct CellsScreen: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            let letters = features.filter { ["bold", "italic", "strike", "link"].contains($0) }
+            if tools.isActive, !letters.isEmpty { TextToolbar(features: letters, tools: tools).background(Color.sidebar).overlay(alignment: .top) { Line() } }
+        }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { if tools.isActive { Button("Done", action: hideKeyboard).text(.strong) } } }
+        .sheet(isPresented: $tools.asksLink) { LinkSheet(editor: editor, tools: tools) }
         .toolbar(.hidden, for: .tabBar)
+        .onAppear { shell?.withdraw() }
     }
 }
 
@@ -155,7 +164,7 @@ struct PieceFace {
     static let handle: CGFloat = 48
 
     /// The height of the line with the name.
-    @MainActor func bar(_ traits: UITraitCollection) -> CGFloat { UIFontMetrics(forTextStyle: .body).scaledValue(for: (issue ?? detail).isEmpty ? 44 : 58, compatibleWith: traits) }
+    @MainActor func bar(_ traits: UITraitCollection) -> CGFloat { UIFontMetrics(forTextStyle: .body).scaledValue(for: (issue ?? detail).isEmpty ? 48 : 64, compatibleWith: traits) }
 
     @MainActor func image(width: CGFloat, hasHandle: Bool, traits: UITraitCollection) -> UIImage {
         let scaled = { (size: CGFloat) in UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: traits) }
@@ -163,7 +172,7 @@ struct PieceFace {
             NSAttributedString(string: words, attributes: [.font: style.font(scaled(size)), .foregroundColor: color])
         }
         let below = issue ?? detail
-        let bar = bar(traits), line = scaled(30), shown = table?.rows.prefix(5) ?? []
+        let bar = bar(traits), line = scaled(34), shown = table?.rows.prefix(5) ?? []
         let inside = CGSize(width: width - 2, height: 200)
         let photo = large.map { image in
             let scale = min(inside.width / image.size.width, inside.height / image.size.height)
@@ -192,8 +201,8 @@ struct PieceFace {
                     x = place.maxX + 10
                 }
                 let room = width - x - (hasHandle ? Self.handle : 12)
-                draw(text(title, .strong, 15, .ink), x, below.isEmpty ? bar / 2 : bar * 0.34, room)
-                if !below.isEmpty { draw(text(below, .help, 13, issue == nil ? .inkMuted : .danger), x, bar * 0.7, room) }
+                draw(text(title, .strong, 17, .ink), x, below.isEmpty ? bar / 2 : bar * 0.34, room)
+                if !below.isEmpty { draw(text(below, .help, 14, issue == nil ? .inkMuted : .danger), x, bar * 0.7, room) }
                 if hasHandle, let grip = UIImage(systemName: "line.3.horizontal", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17))?.withTintColor(.tertiaryLabel) {
                     grip.draw(at: CGPoint(x: width - (Self.handle + grip.size.width) / 2, y: (bar - grip.size.height) / 2))
                 }
@@ -208,7 +217,7 @@ struct PieceFace {
                         UIColor.surface.setFill(); UIRectFill(CGRect(x: 0, y: top, width: width, height: line))
                         UIColor.line.setFill(); UIRectFill(CGRect(x: 0, y: top, width: width, height: 1))
                         for (number, cell) in row.cells.enumerated() {
-                            draw(text(cell.map(\.text).joined(), index == 0 ? .strong : .help, 13, .ink), CGFloat(number) * column + 12, top + line / 2, column - 16)
+                            draw(text(cell.map(\.text).joined(), index == 0 ? .strong : .help, 14, .ink), CGFloat(number) * column + 12, top + line / 2, column - 16)
                         }
                     }
                 }

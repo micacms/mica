@@ -97,6 +97,9 @@ public final class Site {
     /// The commits that the host does not have yet, the newest first.
     public func unsent(_ limit: Int) throws -> [Publication] { try log(from: head(), without: id(of: upstreamName()), limit: limit) }
 
+    /// Whether the last fetch brought commits that this device does not have yet.
+    public func hasNews() throws -> Bool { try !log(from: id(of: upstreamName()), without: head(), limit: 1).isEmpty }
+
     /// When this device last got the state of the host.
     public var lastFetch: Date? {
         let file = folder.appending(path: ".git/FETCH_HEAD").path

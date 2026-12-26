@@ -51,7 +51,7 @@ private struct FileInput: View {
             if let file, node.alt != nil {
                 Field(label: String(localized: "What the photo shows"), required: node.alt == "required", issue: file.issue) {
                     TextInput(text: Binding(get: { file.alt }, set: { editor.setAlt(node, index, $0) }), label: String(localized: "What the photo shows"),
-                              prompt: String(localized: "For people who cannot see it"), isWrong: file.issue != nil)
+                              prompt: String(localized: "For people who cannot see it"), isWrong: file.issue != nil, isLine: true)
                     if file.alt.isEmpty, !descriptions.isEmpty {
                         Help("Text from another place:")
                         ForEach(descriptions.prefix(3), id: \.self) { text in

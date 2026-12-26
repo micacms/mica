@@ -23,12 +23,7 @@ struct StatusView: View {
     @State private var isCopied = false
 
     var body: some View {
-        Page(title: String(localized: "Status")) {
-            PageHeader(title: String(localized: "Status")) { StatusPill(kind: workspace.summary.kind, text: workspace.summary.text) } side: {
-                Button { Task { _ = await workspace.update() } } label: { if workspace.isBusy { ProgressView() } else { Text("Refresh") } }
-                    .buttonStyle(MicaButton()).disabled(workspace.isBusy)
-            }
-        } content: {
+        Page(title: String(localized: "Status")) { StatusPill(kind: workspace.summary.kind, text: workspace.summary.text) } content: {
             if let problem = workspace.connection {
                 Notice(kind: .warning, text: Text("The last contact with GitLab did not work. Your changes are safe on this phone."), detail: problem.text)
             }
@@ -70,8 +65,14 @@ struct StatusView: View {
             }
         }
         .toolbar(.hidden, for: .tabBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { Task { _ = await workspace.update() } } label: { if workspace.isUpdating || workspace.isBusy { ProgressView() } else { Image(systemName: "arrow.clockwise") } }
+                    .accessibilityLabel("Refresh").disabled(workspace.isUpdating || workspace.isBusy)
+            }
+        }
         .refreshable { _ = await workspace.update() }
-        .task(id: "\(workspace.version) \(workspace.isBusy) \(workspace.drafts.count)") {
+        .task(id: "\(workspace.version) \(workspace.isBusy) \(workspace.isUpdating) \(workspace.drafts.count)") {
             isCopied = false
             status = await workspace.status() ?? status
         }

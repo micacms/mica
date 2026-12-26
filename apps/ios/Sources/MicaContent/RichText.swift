@@ -263,6 +263,10 @@ extension RichText {
 
         public mutating func addRow(after row: Int) { rows.insert(Row(cells: Array(repeating: [], count: width)), at: row + 1) }
         public mutating func addColumn(after column: Int) { for index in rows.indices { rows[index].cells.insert([], at: column + 1) } }
+        /// Puts a column back that was removed. A new row has an empty cell there.
+        public mutating func putColumn(_ cells: [[Run]], at column: Int) {
+            for index in rows.indices { rows[index].cells.insert(cells.indices.contains(index) ? cells[index] : [], at: min(column, rows[index].cells.count)) }
+        }
         /// `to` is the place after the row is taken out.
         public mutating func moveRow(from: Int, to: Int) { rows.insert(rows.remove(at: from), at: to) }
         public mutating func moveColumn(from: Int, to: Int) { for index in rows.indices { rows[index].cells.insert(rows[index].cells.remove(at: from), at: to) } }

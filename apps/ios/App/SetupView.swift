@@ -16,11 +16,11 @@ struct SetupView: View {
                 Card {
                     VStack(alignment: .leading, spacing: 20) {
                         Field(label: String(localized: "Project on GitLab")) {
-                            TextInput(text: $app.project, label: String(localized: "Project on GitLab"), prompt: "group/project")
+                            TextInput(text: $app.project, label: String(localized: "Project on GitLab"), prompt: "group/project", isLine: true)
                                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                         }
                         Field(label: String(localized: "Your name"), help: String(localized: "The history of the website shows who changed something.")) {
-                            TextInput(text: $app.author, label: String(localized: "Your name")).textContentType(.name)
+                            TextInput(text: $app.author, label: String(localized: "Your name"), isLine: true).textContentType(.name)
                         }
                         KeyView(line: app.publicLine)
                         if let problem = app.problem {

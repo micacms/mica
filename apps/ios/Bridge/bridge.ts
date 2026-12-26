@@ -120,6 +120,12 @@ async function edit(name: string, id: string | null) {
 const readStored = (name: string, id: string | null) =>
   id === null ? readSingleton(source, site.singletons[name]!, name) : readCollectionEntry(source, site.collections[name]!, name, id);
 
+/** Reads again what the relations of an open document can point to. */
+async function refresh(number: number) {
+  const draft = drafts.get(number)!;
+  draft.titles = await titlesFor(draft.fields);
+}
+
 const close = (draft: number) => void drafts.delete(draft);
 
 function form(draft: number) {
@@ -392,7 +398,9 @@ function addRow(number: number, id: string, block: string | null) {
   const taken = new Set(rows.map((one) => String(one[ROW_KEY])));
   rows.push({ ...(field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}), ...row, ...defaultValues(fields) });
 }
-const removeRow = (number: number, id: string, index: number) => void rowsOf(number, id).rows.splice(index, 1);
+/** Gives the row, for `putRow`: a person can take the step back. */
+const removeRow = (number: number, id: string, index: number) => rowsOf(number, id).rows.splice(index, 1)[0];
+const putRow = (number: number, id: string, index: number, row: Data) => void rowsOf(number, id).rows.splice(index, 0, row);
 /** `to` is the place in the list after the row is taken out. */
 const moveRow = (number: number, id: string, from: number, to: number) => {
   const { rows } = rowsOf(number, id);
@@ -611,7 +619,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, entries, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

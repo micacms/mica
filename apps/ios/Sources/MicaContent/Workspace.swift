@@ -13,6 +13,7 @@ actor Repository {
     private let site: Site
     init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
     func fetch() throws { try site.fetch() }
+    func hasNews() throws -> Bool { try site.hasNews() }
     func catchUp() throws { try site.catchUp() }
     func waiting() throws -> Int { try site.waiting() }
     func changes() throws -> [FileChange] { try site.changes() }
@@ -85,7 +86,17 @@ public final class Workspace {
     public private(set) var drafts: [Draft] = []
     /// Publications that the website does not have yet.
     public private(set) var waiting = 0
+    /// The files of the project change at this moment.
     public private(set) var isBusy = false
+    public private(set) var isPublishing = false
+    /// The app asks the website for news. A person can go on.
+    public private(set) var isUpdating = false
+    /// The documents that were saved since the drafts were read.
+    private var justSaved: Set<String> = []
+    /// Nobody can change a document at this moment.
+    public var isLocked: Bool { isBusy || isPublishing }
+    /// Waits for the end of an action that changes the files.
+    public func settle() async { while isLocked { try? await Task.sleep(for: .milliseconds(100)) } }
     /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
     public private(set) var outcome: Outcome?
     /// Why the last contact with the Git host failed; nil after a contact that worked.
@@ -100,6 +111,8 @@ public final class Workspace {
 
     @ObservationIgnored let engine: Engine
     @ObservationIgnored private let repository: Repository
+    /// Asks the host for news, so that a slow network does not hold the work on the files.
+    @ObservationIgnored private let network: Repository
     @ObservationIgnored private let content: URL
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let root: String
@@ -123,6 +136,7 @@ public final class Workspace {
         self.author = author
         content = root.isEmpty ? folder : folder.appending(path: root)
         repository = try Repository(folder: folder, remote: remote)
+        network = try Repository(folder: folder, remote: remote)
         engine = try Engine(content: content)
         let model: Model = try engine.call("open", [String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8), language])
         parts = model.parts
@@ -173,21 +187,87 @@ public final class Workspace {
         for path in remove { try FileManager.default.removeItem(at: content.appending(path: path)) }
     }
 
+    /// The document has changes that are not on the website.
+    public func isDraft(_ part: Part, _ id: String?) -> Bool {
+        justSaved.contains("\(part.name)/\(id ?? "")") || drafts.contains { $0.part == part && $0.entry == id && $0.kind == .document }
+    }
+
     func documentSaved(_ editor: Editor) {
         if let id = editor.id { editors["\(editor.part.name)/\(id)"] = editor }
+        justSaved.insert("\(editor.part.name)/\(editor.id ?? "")")
         filesChanged()
     }
 
     /// What a removal of this entry touches.
     public func removal(of part: Part, _ id: String) throws -> Removal { try engine.call("removal", [part.name, id]) }
 
+    /// Files that left the content, for a step back.
+    public struct Removed {
+        fileprivate var files: [String: Data] = [:]
+        fileprivate var editor: (key: String, open: Editor)?
+    }
+    public func putBack(_ removed: Removed) async throws {
+        await settle()
+        try write(removed.files)
+        // A screen can still show it.
+        if let (key, editor) = removed.editor, editors[key] == nil {
+            editor.isRemoved = false
+            editors[key] = editor
+        }
+        filesChanged()
+    }
+
     /// Takes an entry away, and the files that only it uses when somebody wants that. It is a draft, as every change.
-    public func remove(_ part: Part, _ id: String, _ removal: Removal, withFiles: Bool) async throws {
-        try write([:], remove: [removal.folder] + (withFiles ? removal.files : []))
-        editors.removeValue(forKey: "\(part.name)/\(id)")?.isRemoved = true
-        try await dropUnusedPhotos()
+    @discardableResult
+    public func remove(_ part: Part, _ id: String, _ removal: Removal, withFiles: Bool) async throws -> Removed {
+        await settle()
+        saveAll()
+        let paths = [removal.folder] + (withFiles ? removal.files : [])
+        var removed = Removed(files: files(in: paths))
+        try write([:], remove: paths)
+        let key = "\(part.name)/\(id)"
+        if let editor = editors.removeValue(forKey: key) {
+            editor.isRemoved = true
+            removed.editor = (key, editor)
+        }
+        removed.files.merge(try await dropUnusedPhotos()) { $1 }
         filesChanged()
         await readDrafts()
+        return removed
+    }
+
+    /// The files of a document, to see whether somebody else changed them.
+    func documentFiles(_ part: Part, _ id: String?) -> [String: Data] { files(in: [part.collection ? "\(part.name)/\(id ?? "")" : part.name]) }
+
+    /// The files at these paths, and those in the folders.
+    private func files(in paths: [String]) -> [String: Data] {
+        var found: [String: Data] = [:]
+        for path in paths {
+            let place = content.appending(path: path)
+            let inside = (try? FileManager.default.subpathsOfDirectory(atPath: place.path)) ?? []
+            for file in inside.isEmpty ? [path] : inside.map({ "\(path)/\($0)" }) { found[file] = try? Data(contentsOf: content.appending(path: file)) }
+        }
+        return found
+    }
+
+    /// Lets a new entry go that somebody does not want after all. False when it is still there.
+    public func abandon(_ editor: Editor) async -> Bool {
+        // No late save from here on.
+        editor.isRemoved = true
+        await settle()
+        await readDrafts()
+        if let id = editor.id, let draft = drafts.first(where: { $0.part == editor.part && $0.entry == id && $0.review.isNew }) {
+            await settle()
+            let answer = await discard(draft)
+            guard answer == .published else {
+                editor.isRemoved = false
+                if case .failed(let text) = answer { editor.problem = text }
+                return false
+            }
+        }
+        _ = try? await dropUnusedPhotos()
+        filesChanged()
+        return true
     }
 
     /// Arranges the entries of a collection.
@@ -217,12 +297,15 @@ public final class Workspace {
     }
 
     /// Deletes an image that nothing uses. It is a draft, as every change.
-    public func remove(_ image: LibraryImage) throws {
+    @discardableResult
+    public func remove(_ image: LibraryImage) throws -> Removed {
         saveAll()
         knownUses = nil
         guard try uses().isUnused(image.path) else { throw EngineError(message: String(localized: "Something uses this image now. Remove it there first.", bundle: .main)) }
-        try write([:], remove: [String(image.path.dropFirst())])
+        let path = String(image.path.dropFirst()), removed = Removed(files: files(in: [path]))
+        try write([:], remove: [path])
         filesChanged()
+        return removed
     }
 
     /// A document uses another image, and is perhaps not saved yet.
@@ -252,7 +335,9 @@ public final class Workspace {
 
     /// Lists what is not published yet.
     public func readDrafts() async {
+        let seen = justSaved
         guard let changes = try? await repository.changes() else { return }
+        defer { justSaved.subtract(seen) }
         waiting = (try? await repository.waiting()) ?? 0
         var files: [String: [FileChange]] = [:], order: [String] = []
         for change in changes {
@@ -318,7 +403,8 @@ public final class Workspace {
         return pieces.count == 2 ? pieces[0] : nil
     }
 
-    public func discard(_ draft: Draft) async {
+    @discardableResult
+    public func discard(_ draft: Draft) async -> Outcome {
         await exclusively {
             try await repository.discard(draft.files)
             if draft.kind == .document {
@@ -335,10 +421,14 @@ public final class Workspace {
     }
 
     /// A photo that was chosen and then replaced again is not part of the change. One in a form that is not saved stays.
-    private func dropUnusedPhotos() async throws {
+    @discardableResult
+    private func dropUnusedPhotos() async throws -> [String: Data] {
         struct Use: Decodable { let path: String }
         let open: [Use] = try engine.call("filesOf", [unsaved]), inForms = Set(open.map(\.path))
-        try await repository.discard(unusedPhotos(repository.changes()).filter { !inForms.contains("/" + inContent($0.path)) })
+        let unused = try await unusedPhotos(repository.changes()).filter { !inForms.contains("/" + inContent($0.path)) }
+        let dropped = files(in: unused.map { inContent($0.path) })
+        try await repository.discard(unused)
+        return dropped
     }
 
     /// The new photos that no changed document uses.
@@ -353,9 +443,15 @@ public final class Workspace {
 
     /// Gets what others published.
     public func update() async -> Outcome {
-        await exclusively(online: true) {
-            try await repository.fetch()
-            saveAll()
+        guard !isBusy, !isUpdating else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        isUpdating = true
+        defer { isUpdating = false }
+        let answer = await outcome(of: { try await network.fetch() })
+        note(answer, online: true)
+        // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
+        guard answer == .published, !isLocked, (try? await repository.hasNews()) != false, !isLocked else { await readDrafts(); return answer }
+        saveAll()
+        return await exclusively {
             // A draft of a document that somebody else changed: Publish asks whose version wins.
             do { try await repository.catchUp() } catch SiteError.conflict {} catch SiteError.git(code: -13, _) {}
         }
@@ -364,13 +460,16 @@ public final class Workspace {
     /// Sends all drafts to the website.
     @discardableResult
     public func publish(winner: Winner? = nil) async -> Outcome {
-        guard !isBusy else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        guard !isPublishing else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        isPublishing = true
+        defer { isPublishing = false }
         let end = await publishDrafts(winner)
         outcome = end
         return end
     }
 
     private func publishDrafts(_ winner: Winner?) async -> Outcome {
+        while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
         saveAll()
         if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.", bundle: .main)) }
         await readDrafts()
@@ -391,7 +490,9 @@ public final class Workspace {
 
     /// Sends what waits for a network. Drafts stay drafts.
     public func send() async {
-        guard waiting > 0, !isBusy else { return }
+        guard waiting > 0, !isLocked, !isUpdating else { return }
+        isPublishing = true
+        defer { isPublishing = false }
         outcome = await exclusively(online: true) { try await repository.publish(winner: nil) }
     }
 
@@ -402,7 +503,7 @@ public final class Workspace {
             try? await Task.sleep(for: .seconds(pause))
             await send()
             if case .waits = outcome { continue }
-            if !isBusy { return }
+            if !isLocked, !isUpdating { return }
         }
     }
 
@@ -414,6 +515,15 @@ public final class Workspace {
         guard !isBusy else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
         isBusy = true
         defer { isBusy = false }
+        let outcome = await outcome(of: action)
+        note(outcome, online: online)
+        for editor in editors.values { editor.reload() }
+        version += 1
+        await readDrafts()
+        return outcome
+    }
+
+    private func outcome(of action: () async throws -> Void) async -> Outcome {
         var outcome = Outcome.published
         do { try await action() } catch let error as SiteError {
             switch error {
@@ -424,10 +534,6 @@ public final class Workspace {
             case .git(let code, let message): outcome = .failed("\(message) (\(code))")
             }
         } catch { outcome = .failed(error.localizedDescription) }
-        note(outcome, online: online)
-        for editor in editors.values { editor.reload() }
-        version += 1
-        await readDrafts()
         return outcome
     }
 

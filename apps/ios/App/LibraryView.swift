@@ -10,6 +10,7 @@ struct LibraryView: View {
     @State private var uses: Uses?
     @State private var swiped: String?
     @State private var failure: String?
+    @Environment(Shell.self) private var shell: Shell?
 
     var body: some View {
         // The list reads the files again when they change.
@@ -17,9 +18,7 @@ struct LibraryView: View {
         let all = workspace.images()
         let unused = all.filter { uses?.isUnused($0.path) == true }
         let shown = (showsUnused ? unused : all).filter { $0.fits(search, uses) }
-        Page(title: String(localized: "Images")) {
-            PageHeader(title: String(localized: "Images")) { Help("The images that the website has") } side: {}
-        } content: {
+        Page(title: String(localized: "Images"), isLarge: true) { Help("The images that the website has") } content: {
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
             if let uses, !uses.isKnown { Notice(kind: .warning, text: Text("Mica cannot read a part of the content, so it does not know every use. No image can be deleted.")) }
             if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
@@ -40,7 +39,6 @@ struct LibraryView: View {
                 }
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
         .refreshable { _ = await workspace.update() }
         .disabled(workspace.isBusy)
         .task(id: version) { uses = try? workspace.uses() }
@@ -49,7 +47,11 @@ struct LibraryView: View {
     private func canRemove(_ image: LibraryImage) -> Bool { !workspace.photosLocked && uses?.isUnused(image.path) == true }
 
     private func remove(_ image: LibraryImage) {
-        do { try workspace.remove(image); failure = nil } catch { failure = error.localizedDescription }
+        do {
+            let removed = try workspace.remove(image)
+            failure = nil
+            shell?.offer(String(localized: "“\(image.name)” deleted")) { Task { try? await workspace.putBack(removed) } }
+        } catch { failure = error.localizedDescription }
     }
 
     private func filter(_ title: LocalizedStringKey, _ count: Int, isChosen: Bool, _ choose: @escaping () -> Void) -> some View {
@@ -97,9 +99,7 @@ struct ImageView: View {
 
     var body: some View {
         let version = workspace.version
-        Page(title: image.name) {
-            PageHeader(title: image.name) { if !image.folder.isEmpty { Help(verbatim: image.folder) } } side: {}
-        } content: {
+        Page(title: image.name) { if !image.folder.isEmpty { Help(verbatim: image.folder) } } content: {
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
             Color.surface.frame(height: 300).overlay { Picture(file: workspace.file(image.path), side: 1200, fills: false) }.clipShape(.rect(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.accessibilityHidden(true)
@@ -160,9 +160,8 @@ struct ImagePicker: View {
     var body: some View {
         let all = workspace.images().filter { !taken.contains($0.path) }, shown = all.filter { $0.fits(search, uses) }
         let first = shown.filter { !own.isEmpty && $0.path.hasPrefix(own) }, others = shown.filter { own.isEmpty || !$0.path.hasPrefix(own) }
-        Page(title: "") {
-            PageHeader(title: String(localized: "Images of the website")) {} side: { Button("Cancel") { dismiss() }.buttonStyle(MicaButton()) }
-        } content: {
+        Sheet {
+        Page(title: String(localized: "Images of the website")) {
             PhotosPicker(selection: $item, matching: .images) {
                 HStack(spacing: 8) { if loading != nil { ProgressView() } else { Icon("plus") }; Text("Add a photo from this iPhone") }
             }
@@ -173,7 +172,8 @@ struct ImagePicker: View {
             if !first.isEmpty { grid("For this entry", first) }
             if !others.isEmpty { grid(first.isEmpty ? nil : "All other images", others) }
         }
-        .tint(Color.malachite)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
         .task { uses = try? workspace.uses() }
         .onChange(of: item) { _, chosen in
             guard let chosen else { return }

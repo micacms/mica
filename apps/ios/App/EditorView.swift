@@ -13,7 +13,7 @@ struct EditorView: View {
     var body: some View {
         Group {
             if let editor { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } else {
-                Page(title: part.label) { PageHeader(title: part.label) {} side: {} } content: {
+                Page(title: part.label) {
                     if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) }
                 }
             }
@@ -23,6 +23,58 @@ struct EditorView: View {
             do { editor = try workspace.editor(part, id) } catch { problem = error.localizedDescription }
         }
         .onDisappear { editor?.save() }
+    }
+}
+
+extension EnvironmentValues {
+    /// The screen is a part of the sheet for a new entry.
+    @Entry var isNewEntry = false
+}
+
+/// A new entry in a sheet, as a new contact: it saves by itself from its title on, and Cancel takes it away again.
+struct NewEntryView: View {
+    let workspace: Workspace
+    let part: Part
+    @State private var editor: Editor?
+    @State private var problem: String?
+    @State private var language: String?
+    @State private var asks = false
+    @State private var needsTitle = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Sheet {
+            Group {
+                if let editor { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } else {
+                    Page(title: part.label) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } }
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if editor?.isUntouched != false { dismiss() } else { hideKeyboard(); asks = true } }
+                        .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
+                            Button("Discard", role: .destructive) { if let editor { Task { if await workspace.abandon(editor) { dismiss() } } } }
+                        }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        hideKeyboard()
+                        Task {
+                            await workspace.settle()
+                            editor?.save()
+                            if editor?.isUntouched == true || editor?.id != nil && editor?.hasProblem == false { dismiss() } else { needsTitle = true }
+                        }
+                    }
+                }
+            }
+        }
+        .environment(\.isNewEntry, true)
+        .interactiveDismissDisabled()
+        .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) { Button("OK") {} }
+        .onAppear {
+            guard editor == nil else { return }
+            do { editor = try workspace.editor(part, "") } catch { problem = error.localizedDescription }
+        }
     }
 }
 
@@ -36,41 +88,37 @@ struct FormScreen: View {
     @Binding var language: String?
     /// The button at the end, for an image or a block of a text.
     var ending: Ending?
+    @Environment(\.isNewEntry) private var isNew
     @State private var removal: Removal?
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
+    @Environment(Shell.self) private var shell: Shell?
 
     struct Ending { let title: Text, kind: MicaButton.Kind; var isReady = true; let run: () -> Void }
 
     var body: some View {
         let screen = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
         let languages = Language.all(in: screen?.nodes ?? [])
-        Page(title: screen?.title ?? "") {
-            PageHeader(title: screen?.title ?? "") { status } side: {}
-            if languages.count > 1 { Line(); switcher(languages) }
-        } content: {
+        Page(title: isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? "") { status } content: {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
             if let screen { FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes, language: $language) }
             if let ending {
                 Button { hideKeyboard(); ending.run() } label: { ending.title }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
             }
-            if place == nil, !editor.isPiece, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id) }
+            if place == nil, !editor.isPiece, !isNew, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id).disabled(workspace.isBusy) }
         }
-        .disabled(workspace.isBusy)
+        .safeAreaInset(edge: .top, spacing: 0) { if languages.count > 1 { switcher(languages).background(Color.ground) } }
+        .disabled(workspace.isLocked)
         .toolbar(editor.isPiece ? .hidden : .automatic, for: .tabBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done", action: hideKeyboard).text(.strong)
-            }
-        }
+        .toolbar { KeyboardBar() }
     }
 
     @ViewBuilder private var status: some View {
-        if editor.isPiece { EmptyView() } else if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id && $0.kind == .document }) {
-            StatusPill(kind: .draft, text: "Saved · not published")
-        } else if workspace.waiting > 0 { StatusPill(kind: .busy, text: "Waits for the network") } else if editor.id != "" { StatusPill(kind: .success, text: "Published") }
+        if editor.isPiece || isNew { EmptyView() } else if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.isDraft(editor.part, editor.id) {
+            let pill = StatusPill(kind: .draft, text: "Saved · not published")
+            if let shell { Button { shell.tab = .publish } label: { HStack(spacing: 6) { pill; Chevron() }.contentShape(.rect) }.buttonStyle(.plain) } else { pill }
+        } else if workspace.waiting > 0 { StatusPill(kind: .busy, text: "Waits for the network") } else { StatusPill(kind: .success, text: "Published") }
     }
 
     @ViewBuilder private func delete(_ id: String) -> some View {
@@ -85,7 +133,11 @@ struct FormScreen: View {
 
     private func delete(_ id: String, _ removal: Removal, withFiles: Bool) {
         Task {
-            do { try await workspace.remove(editor.part, id, removal, withFiles: withFiles); dismiss() } catch { failure = error.localizedDescription }
+            do {
+                let title = editor.form.title, removed = try await workspace.remove(editor.part, id, removal, withFiles: withFiles)
+                shell?.offer(String(localized: "“\(title)” deleted")) { Task { try? await workspace.putBack(removed) } }
+                dismiss()
+            } catch { failure = error.localizedDescription }
         }
     }
 
@@ -232,6 +284,9 @@ struct Rows: View {
     let help: String?
     @Binding var language: String?
 
+    @Environment(Shell.self) private var shell: Shell?
+    @ScaledMetric(relativeTo: .body) private var numberWidth: CGFloat = 116
+
     private var rows: [Row] { node.rows ?? [] }
 
     var body: some View {
@@ -247,7 +302,12 @@ struct Rows: View {
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 48)
             if !rows.isEmpty { Line() }
-            DragRows(items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false }, delete: { _, index in editor.removeRow(node, index) }) {
+            DragRows(items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false }, delete: { row, index in
+                let back = editor.removeRow(node, index)
+                // Another change of the rows can give the place to another row.
+                let shape = editor.shape
+                shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, back)
+            }) {
                 editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1)
             } content: { row, _ in open(row, hasHandle: !node.locked && rows.count > 1) }
             if node.canAdd == true, !node.locked {
@@ -263,7 +323,7 @@ struct Rows: View {
                 HStack(spacing: 8) { name(row); Spacer(minLength: 0); if row.number == nil, !hasHandle { Chevron() } }.frame(minHeight: 44).contentShape(.rect)
             }
             if let number = row.number {
-                NumberInput(editor: editor, node: number).frame(width: 112)
+                NumberInput(editor: editor, node: number).frame(width: min(numberWidth, 180))
                 if !hasHandle { NavigationLink { FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language) } label: { Chevron().frame(width: 24, height: 44).contentShape(.rect) }.accessibilityHidden(true) }
             }
         }
