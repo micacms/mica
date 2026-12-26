@@ -44,6 +44,13 @@ public struct Node: Decodable, Identifiable, Sendable {
     public let required: Bool, locked: Bool
     public let integer: Bool?, positive: Bool?, withTime: Bool?, multiple: Bool?, localized: Bool?
     public let text: String?, number: Double?, on: Bool?
+    /// The most characters, and the height of the input in lines.
+    public let limit: Int?, lines: Int?
+    public let least: Double?, most: Double?
+    /// The first and the last date, as the field stores one.
+    public let earliest: String?, latest: String?
+    /// People can fold the group away, and it starts so.
+    public let folds: Bool?, folded: Bool?
     /// A formatted text without its signs, and what its toolbar offers, such as `bold`.
     public let plain: String?, features: [String]?
     public let options: [Choice]?, chosen: [String]?
@@ -55,6 +62,9 @@ public struct Node: Decodable, Identifiable, Sendable {
     public let nodes: [Node]?
     public let rows: [Row]?, blocks: [Choice]?, addLabel: String?
     public let canAdd: Bool?, canRemove: Bool?
+
+    /// Something in it is wrong.
+    public var hasIssue: Bool { issue != nil || nodes?.contains(where: \.hasIssue) == true || rows?.contains { $0.issue != nil } == true || files?.contains { $0.issue != nil } == true }
 }
 
 /// One row of a list, or one block.

@@ -26,7 +26,7 @@ struct MicaPhoneApp: App {
                 if now == .active { Task { await app.wake() } } else { app.saveAll() }
                 if now == .background { Background.finish(app) }
             }
-            .onChange(of: app.outdated) { _, website in if let website { app.open(website) } }
+            .onChange(of: app.outdated, initial: true) { _, website in if let website { app.open(website) } }
         }
         .backgroundTask(.appRefresh(Background.id)) { await Background.wake(app) }
     }
@@ -84,6 +84,7 @@ final class AppModel {
         websites = found.filter { Self.isClone(Self.folder(of: $0.id)) }
             .sorted { (order.firstIndex(of: $0.id) ?? .max, $0.id) < (order.firstIndex(of: $1.id) ?? .max, $1.id) }
         author = Self.settings.string(forKey: "author") ?? ""
+        readAddresses()
         current = Self.settings.string(forKey: "current")
         if website == nil { current = websites.first?.id }
     }
@@ -157,6 +158,8 @@ final class AppModel {
     func wake() async {
         if websites.isEmpty, connecting.isEmpty { load() }
         if author.isEmpty { author = Self.settings.string(forKey: "author") ?? "" }
+        if addresses.isEmpty { readAddresses() }
+        renew()
         for workspace in workspaces.values { Task { await workspace.refresh() } }
         if let website, workspaces[website.id] == nil { await openAgain(website) }
         await openOthers()
@@ -182,19 +185,24 @@ final class AppModel {
     func saveAll() { for workspace in workspaces.values { workspace.saveAll() } }
 
     /// A person published something that is not on the Git host yet.
-    var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.waiting > 0 } }
+    var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.canSend } }
 
     /// Sends what waits, on all websites at the same time.
     func send() async {
         for website in websites where workspaces[website.id] == nil && problems[website.id] == nil { open(website) }
         let all = workspaces.values.map { workspace in Task { await workspace.finish() } }
         for one in all { await one.value }
+        renew()
     }
+
+    /// Opens the websites again that got another model. Without a window, nobody else does it.
+    private func renew() { for website in websites where workspaces[website.id]?.isOutdated == true { open(website) } }
 
     // MARK: Pages of the website
 
     /// What a person typed as the address of each website.
-    private var addresses = settings.dictionary(forKey: "addresses") as? [String: String] ?? [:]
+    private var addresses: [String: String] = [:]
+    private func readAddresses() { addresses = Self.settings.dictionary(forKey: "addresses") as? [String: String] ?? [:] }
     func typedAddress(of website: Website) -> String { addresses[website.id] ?? "" }
     func setAddress(_ text: String, of website: Website) {
         guard typedAddress(of: website) != text else { return }

@@ -29,7 +29,7 @@ struct FieldView: View {
         case "email": input(isLine: true).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "url": input(isLine: true).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "id": input(.code, isLine: true).textInputAutocapitalization(.never).autocorrectionDisabled()
-        case "textarea": input(lines: 3...12)
+        case "textarea": input(lines: (node.lines ?? 4)...max(12, node.lines ?? 0))
         case "richText":
             if let (text, blocks) = editor.richText(node) {
                 NavigationLink { RichTextScreen(workspace: workspace, editor: editor, node: node, label: label, text: text, blocks: blocks) } label: {
@@ -45,7 +45,9 @@ struct FieldView: View {
                 input(lines: 5...30)
                 Help("This text has parts that only its source can show. Change the words, and leave the signs as they are.")
             }
-        case "number": NumberInput(editor: editor, node: node)
+        case "number":
+            NumberInput(editor: editor, node: node)
+            if node.issue == nil, let limits { Help(limits) }
         case "date": DateInput(editor: editor, node: node, label: label)
         case "color": ColorInput(editor: editor, node: node, label: label)
         case "select", "relation": ChoiceInput(editor: editor, node: node, label: label)
@@ -57,8 +59,25 @@ struct FieldView: View {
         }
     }
 
+    /// Nobody needs to read that a price is not below zero.
+    private var limits: LocalizedStringKey? {
+        let words = { (number: Double) in number.formatted(.number.precision(.fractionLength(0...10))) }
+        switch (node.least, node.most) {
+        case (let least?, let most?): return "From \(words(least)) to \(words(most))"
+        case (nil, let most?): return "At most \(words(most))"
+        case (let least?, nil) where least != 0: return "At least \(words(least))"
+        default: return nil
+        }
+    }
+
     private func input(_ style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = false) -> some View {
-        TextInput(text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines, isWrong: node.issue != nil, isLine: isLine)
+        VStack(alignment: .trailing, spacing: 4) {
+            TextInput(text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines, isWrong: node.issue != nil, isLine: isLine)
+            // Only when the limit gets close, as in the Mica editor, and with the same count.
+            if let limit = node.limit, let count = node.text?.utf16.count, Double(count) > Double(limit) * 0.7 {
+                Text(verbatim: "\(count) / \(limit)").text(.help).monospacedDigit().foregroundStyle(count > limit ? Color.danger : .inkSubtle).accessibilityLabel("\(count) of \(limit) characters")
+            }
+        }
     }
 }
 
@@ -118,11 +137,22 @@ struct DateInput: View {
     @State private var opens = false
 
     private var withTime: Bool { node.withTime == true }
-    private var date: Date? {
-        guard let text = node.text else { return nil }
+    private var date: Date? { node.text.flatMap(read) }
+    private func read(_ text: String) -> Date? {
         if withTime { return Self.moment.date(from: text) }
         return try? Date(text, strategy: Self.day)
     }
+    private var limits: ClosedRange<Date> {
+        // A field with a time can have a day as its limit: all of that day is in it.
+        func bound(_ text: String) -> Date? { read(text) ?? (try? Date(text, strategy: Self.day)) }
+        let first = node.earliest.flatMap(bound) ?? .distantPast
+        var last = node.latest.flatMap(bound) ?? .distantFuture
+        if withTime, let day = node.latest, read(day) == nil { last = Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: last) ?? last }
+        return first...max(first, last)
+    }
+    /// Today, or the nearest day that the field takes.
+    private var start: Date { inLimits(.now) }
+    private func inLimits(_ date: Date) -> Date { min(max(date, limits.lowerBound), limits.upperBound) }
     /// A calendar day has no time zone: the day here is the day that the website shows.
     private static var day: Date.ISO8601FormatStyle { Date.ISO8601FormatStyle(timeZone: .current).year().month().day() }
     /// A moment has its offset, such as `2026-12-25T18:00:00+01:00`.
@@ -145,7 +175,7 @@ struct DateInput: View {
         .sheet(isPresented: $opens) {
             Sheet {
                 ScrollView {
-                    DatePicker(selection: Binding(get: { date ?? .now }, set: write), displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
+                    DatePicker(selection: Binding(get: { date ?? start }, set: write), in: limits, displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
                         .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
                 }
                 .background(Color.surface)
@@ -153,7 +183,7 @@ struct DateInput: View {
                 .toolbar {
                     if !node.required, date != nil { ToolbarItem(placement: .cancellationAction) { Button("Clear") { editor.set(node, nil); opens = false } } }
                     // The day that shows is the choice. A look at an empty date, closed with a swipe, writes nothing.
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { if date == nil { write(.now) }; opens = false } }
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { if date.map({ inLimits($0) != $0 }) ?? true { write(inLimits(date ?? .now)) }; opens = false } }
                 }
             }
             .presentationDetents([.height(withTime ? 520 : 470), .large])

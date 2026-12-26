@@ -127,7 +127,7 @@ private struct PrivacyView: View {
     var body: some View {
         TextPage(title: String(localized: "Privacy"), parts: [
             ("Mica collects nothing", "The app has no account, no server of its own and no statistics."),
-            ("Who the app talks to", "GitLab or GitHub, for the websites that you connect. Apple Maps, when you search for a place or see a map."),
+            ("Who the app talks to", "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Apple Maps, when you search for a place or see a map."),
             ("What others can see", "Your name and your changes are in the history of the website. Everybody who can open the project can read it."),
             ("What stays on this phone", "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone."),
         ])

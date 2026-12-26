@@ -35,6 +35,8 @@ extension EnvironmentValues {
 struct NewEntryView: View {
     let workspace: Workspace
     let part: Part
+    /// The entry that the new one is a copy of.
+    var original: String?
     @State private var editor: Editor?
     @State private var problem: String?
     @State private var language: String?
@@ -73,7 +75,7 @@ struct NewEntryView: View {
         .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) { Button("OK") {} }
         .onAppear {
             guard editor == nil else { return }
-            do { editor = try workspace.editor(part, "") } catch { problem = error.localizedDescription }
+            do { editor = try original.map { try workspace.copy(of: $0, in: part) } ?? workspace.editor(part, "") } catch { problem = error.localizedDescription }
         }
     }
 }
@@ -227,6 +229,8 @@ struct FieldSections: View {
     let editor: Editor
     let nodes: [Node]
     @Binding var language: String?
+    /// The groups that somebody opened or closed.
+    @State private var opened: [String: Bool] = [:]
 
     private struct Box: Identifiable { let title: String?; var fields: [Shown]; var id: String { fields[0].id } }
 
@@ -243,18 +247,29 @@ struct FieldSections: View {
         ForEach(boxes) { box in
             let first = box.fields[0]
             if first.node.rows != nil { Rows(workspace: workspace, editor: editor, node: first.node, label: first.label, help: first.help, language: $language) } else if let title = box.title {
-                Card {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: title).text(.strong).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        if !first.node.isSimple {
-                            if let help = first.help { Help(verbatim: help) }
-                            if let issue = first.node.issue { Issue(text: issue) }
-                        }
+                // A closed group must not hide what is wrong in it.
+                let folds = first.node.folds == true, isOpen = !folds || first.node.hasIssue || opened[box.id] ?? (first.node.folded != true)
+                let head = VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title).text(.strong).foregroundStyle(Color.ink)
+                    if !first.node.isSimple {
+                        if let help = first.help { Help(verbatim: help) }
+                        if let issue = first.node.issue { Issue(text: issue) }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    Line()
-                    fields(first.node.nodes.map { $0.map { Shown($0, language) } } ?? box.fields).padding(16)
                 }
+                Card {
+                    if folds {
+                        Button { hideKeyboard(); withAnimation(.easeOut(duration: 0.2)) { opened[box.id] = !isOpen } } label: {
+                            HStack(spacing: 8) { head.multilineTextAlignment(.leading); Spacer(minLength: 0); Icon("chevron-down").foregroundStyle(Color.inkSubtle).rotationEffect(.degrees(isOpen ? 180 : 0)) }
+                        }
+                        .buttonStyle(RowButton()).disabled(first.node.hasIssue).accessibilityAddTraits(.isHeader).accessibilityValue(isOpen ? Text("open") : Text("closed"))
+                    } else { head.padding(.horizontal, 16).padding(.vertical, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader) }
+                    if isOpen {
+                        Line()
+                        fields(first.node.nodes.map { $0.map { Shown($0, language) } } ?? box.fields).padding(16)
+                    }
+                }
+                // It stays open after the correction.
+                .onChange(of: first.node.hasIssue, initial: true) { _, isWrong in if folds, isWrong { opened[box.id] = true } }
             } else { fields(box.fields) }
         }
     }
@@ -314,7 +329,7 @@ struct Rows: View {
                 // Another change of the rows can give the place to another row.
                 let shape = editor.shape
                 shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, back)
-            }) {
+            }, copy: node.canAdd == true && !node.locked ? { editor.copyRow(node, $1) } : nil) {
                 editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1)
             } content: { row, _ in open(row, hasHandle: !node.locked && rows.count > 1) }
             if node.canAdd == true, !node.locked {

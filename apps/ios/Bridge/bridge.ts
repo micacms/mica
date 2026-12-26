@@ -4,7 +4,7 @@
  */
 import {
   addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
-  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pageUrl,
+  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pagePlaceholders, pageUrl,
   readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
   rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
   type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type Referrer,
@@ -108,12 +108,29 @@ const drafts = new Map<number, Draft>();
 let lastDraft = 0;
 
 /** Opens an entry, a singleton (`id` null), or a new entry (`id` ""). Gives the number of the draft. */
-async function edit(name: string, id: string | null) {
+async function edit(name: string, id: string | null, original?: string) {
   const def = definition(name);
+  if (original !== undefined) return copy(def as Collection, original);
   const stored = id === "" ? defaultValues(def.fields) : await readStored(name, id);
   // As in the editor: a singleton without a file starts from its defaults.
   const data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
   drafts.set(++lastDraft, { name, id: id === "" ? null : id, fields: def.fields, data, titles: await titlesFor(def.fields), issues: [], followsTitle: id === "" });
+  return lastDraft;
+}
+
+/** Opens a new entry with the values of another one. Its title says that it is a copy, and its ID follows the title. */
+async function copy(def: Collection, original: string) {
+  const { fields, name } = def;
+  const stored = await readStored(name, original);
+  if (!stored) throw new Error(`"${original}" does not exist.`);
+  const data = withEmptyValues(fields, stored);
+  const mark = (text: unknown) => (typeof text === "string" && text ? `${text} (${inLanguage("copy", language)})` : text);
+  const title = resolveTitleField(def), key = resolveIdField(def), old = title && data[title];
+  if (title && ["text", "object"].includes(fields[title]!.kind)) data[title] = isRecord(old) ? Object.fromEntries(Object.entries(old).map(([locale, text]) => [locale, mark(text)])) : mark(old);
+  if (key) data[key] = null;
+  const draft: Draft = { name, id: null, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: true };
+  followTitle(draft);
+  drafts.set(++lastDraft, draft);
   return lastDraft;
 }
 
@@ -156,6 +173,13 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
     on: typeof value === "boolean" ? value : undefined,
   };
   switch (field.kind) {
+    case "text":
+    case "textarea":
+      return { ...base, limit: field.maxLength, lines: has("rows") };
+    case "number":
+      return { ...base, least: field.min, most: field.max };
+    case "date":
+      return { ...base, earliest: field.min, latest: field.max };
     case "select":
       return { ...base, options: field.options, chosen: list(value) };
     case "relation":
@@ -176,7 +200,7 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
       return { ...base, longitude: at?.[0], latitude: at?.[1] };
     }
     case "object":
-      return { ...base, localized: isLocalizedObject(field), nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
+      return { ...base, localized: isLocalizedObject(field), folds: field.collapsible, folded: field.collapsed, nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
     case "repeater":
     case "blocks": {
       const rows = list(value);
@@ -294,8 +318,12 @@ function set(number: number, id: string, value: unknown) {
   const { field, holder, key } = find(draft, id);
   // An empty input is no value, as in the editor.
   holder[key] = typeof value === "string" && value.trim() === "" ? null : value;
-  // A new entry's ID follows the field that the model names, until somebody changes the ID.
   if (field.kind === "id") draft.followsTitle = false;
+  followTitle(draft);
+}
+
+/** A new entry's ID follows the field that the model names, until somebody changes the ID. */
+function followTitle(draft: Draft) {
   if (!draft.followsTitle) return;
   for (const [idKey, idField] of Object.entries(draft.fields)) {
     if (idField.kind !== "id" || !idField.from) continue;
@@ -397,6 +425,12 @@ function addRow(number: number, id: string, block: string | null) {
   const fields = rowFields(field, row)!;
   const taken = new Set(rows.map((one) => String(one[ROW_KEY])));
   rows.push({ ...(field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}), ...row, ...defaultValues(fields) });
+}
+/** Puts a copy of a row after it. */
+function copyRow(number: number, id: string, index: number) {
+  const { rows } = rowsOf(number, id), row = JSON.parse(JSON.stringify(rows[index])) as Data;
+  if (ROW_KEY in row) row[ROW_KEY] = newRowKey(new Set(rows.map((one) => String(one[ROW_KEY]))));
+  rows.splice(index + 1, 0, row);
 }
 /** Gives the row, for `putRow`: a person can take the step back. */
 const removeRow = (number: number, id: string, index: number) => rowsOf(number, id).rows.splice(index, 1)[0];
@@ -523,9 +557,10 @@ async function removal(name: string, id: string) {
   return { referrers, folder: entryFolder(name, id), files: isKnown ? Object.keys(files).filter((path) => files[path]!.by.every((one) => one.part === name && one.id === id) && native.exists(path.slice(1))).map((path) => path.slice(1)) : [] };
 }
 
-/** The path of the page of a document on the website, in `locale` or in the default one; null without a page. */
-async function page(name: string, id: string | null, locale: string | null) {
+/** The path of the page of a document on the website, in `locale` or in the default one; null without a page. A draft can have another value for a part of the address than the website. */
+async function page(name: string, id: string | null, locale: string | null, isDraft: boolean) {
   const { url } = definition(name);
+  if (url && isDraft && pagePlaceholders(url).some((part) => part !== "id" && !(part === "locale" && site.locales))) return null;
   const data = url && id !== null ? await readStored(name, id) : null;
   if (!url || (id !== null && !data)) return null;
   return pageUrl(url, id ?? undefined, data ?? undefined, addressLocale(site, locale));
@@ -627,7 +662,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, page, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, entries, page, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

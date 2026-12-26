@@ -199,6 +199,12 @@ public final class Workspace {
         return editor
     }
 
+    /// A new entry with the values of another one. It is not a file before somebody changes or saves it.
+    public func copy(of id: String, in part: Part) throws -> Editor {
+        saveAll()
+        return try Editor(part: part, id: "", original: id, workspace: self)
+    }
+
     /// The file of a path in the media library, such as `/media/anna.jpg`. One in Git LFS is perhaps not on this device yet.
     public func file(_ path: String) -> URL {
         let file = content.appending(path: String(path.drop { $0 == "/" }))
@@ -330,8 +336,9 @@ public final class Workspace {
     /// The path of the page of a document on the website, such as `/news/hello`; nil when the model has none for it.
     /// `language`: the one that the form shows.
     public func page(of part: Part, _ id: String?, language: String? = nil) -> String? {
-        guard !drafts.contains(where: { $0.part == part && $0.entry == id && $0.review.isNew }) else { return nil }
-        return (try? engine.call("page", [part.name, id, language]) as String?) ?? nil
+        let draft = drafts.first { $0.part == part && $0.entry == id }
+        guard waiting == 0, draft?.review.isNew != true else { return nil }
+        return (try? engine.call("page", [part.name, id, language, draft != nil]) as String?) ?? nil
     }
 
     // MARK: Media library
@@ -560,6 +567,14 @@ public final class Workspace {
         guard waiting > 0, !isLocked, !isUpdating else { return }
         isPublishing = true
         defer { isPublishing = false }
+        saveAll()
+        if !unsaved.isEmpty {
+            // The way to the host can bring a new model, which closes the open forms: see `update`.
+            let answer = await self.outcome(of: { try await network.fetch() })
+            note(answer, online: true)
+            guard answer == .published else { return outcome = answer }
+            guard (try? await repository.onHost(inProject(".mica/schema.json"))) == schema else { return }
+        }
         outcome = await exclusively(online: true) { try await repository.publish(winner: nil) }
     }
 
@@ -576,11 +591,18 @@ public final class Workspace {
         }
     }
 
+    /// Something waits, and the app can send it without a person.
+    public var canSend: Bool {
+        switch outcome { case .conflict, .refused: false; default: waiting > 0 && !isOutdated }
+    }
+
     /// Finishes what a person published, before the app stops.
     public func finish() async {
         await settle()
         await readDrafts()
         if waiting > 0 { await networkReturned() }
+        // Another try can still run.
+        await settle()
     }
 
     public func saveAll() { for editor in editors.values { editor.save() } }

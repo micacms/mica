@@ -23202,6 +23202,7 @@ ${body}
   var N = "(.+?)", count = (one, many) => (all) => all[2] === "1" ? one : many, german = [
     [/^Order$/, "Reihenfolge"],
     [/^Image$/, "Bild"],
+    [/^copy$/, "Kopie"],
     [/^What the image shows$/, "Was das Bild zeigt"],
     [/^Still linked from (.+)\. Remove those links first, or publish them together\.$/, "Wird noch verwendet in: $1. Ändere das zuerst."],
     [`^${N} is required\\.$`, "«$1» fehlt noch."],
@@ -23586,9 +23587,19 @@ ${text3}
     return found;
   }
   var drafts = /* @__PURE__ */ new Map(), lastDraft = 0;
-  async function edit(name, id) {
-    let def = definition(name), stored = id === "" ? defaultValues(def.fields) : await readStored(name, id), data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
+  async function edit(name, id, original) {
+    let def = definition(name);
+    if (original !== void 0) return copy(def, original);
+    let stored = id === "" ? defaultValues(def.fields) : await readStored(name, id), data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
     return drafts.set(++lastDraft, { name, id: id === "" ? null : id, fields: def.fields, data, titles: await titlesFor(def.fields), issues: [], followsTitle: id === "" }), lastDraft;
+  }
+  async function copy(def, original) {
+    let { fields, name } = def, stored = await readStored(name, original);
+    if (!stored) throw new Error(`"${original}" does not exist.`);
+    let data = withEmptyValues(fields, stored), mark = (text3) => typeof text3 == "string" && text3 ? `${text3} (${inLanguage("copy", language)})` : text3, title = resolveTitleField(def), key = resolveIdField(def), old = title && data[title];
+    title && ["text", "object"].includes(fields[title].kind) && (data[title] = isRecord(old) ? Object.fromEntries(Object.entries(old).map(([locale, text3]) => [locale, mark(text3)])) : mark(old)), key && (data[key] = null);
+    let draft = { name, id: null, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: !0 };
+    return followTitle(draft), drafts.set(++lastDraft, draft), lastDraft;
   }
   var readStored = (name, id) => id === null ? readSingleton(source, site.singletons[name], name) : readCollectionEntry(source, site.collections[name], name, id);
   async function refresh(number4) {
@@ -23628,6 +23639,13 @@ ${text3}
       on: typeof value == "boolean" ? value : void 0
     };
     switch (field.kind) {
+      case "text":
+      case "textarea":
+        return { ...base2, limit: field.maxLength, lines: has("rows") };
+      case "number":
+        return { ...base2, least: field.min, most: field.max };
+      case "date":
+        return { ...base2, earliest: field.min, latest: field.max };
       case "select":
         return { ...base2, options: field.options, chosen: list3(value) };
       case "relation":
@@ -23651,7 +23669,7 @@ ${text3}
         return { ...base2, longitude: at?.[0], latitude: at?.[1] };
       }
       case "object":
-        return { ...base2, localized: isLocalizedObject(field), nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
+        return { ...base2, localized: isLocalizedObject(field), folds: field.collapsible, folded: field.collapsed, nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
       case "repeater":
       case "blocks": {
         let rows = list3(value);
@@ -23723,7 +23741,10 @@ ${lead}`);
   }
   function set2(number4, id, value) {
     let draft = drafts.get(number4), { field, holder, key } = find(draft, id);
-    if (holder[key] = typeof value == "string" && value.trim() === "" ? null : value, field.kind === "id" && (draft.followsTitle = !1), !!draft.followsTitle)
+    holder[key] = typeof value == "string" && value.trim() === "" ? null : value, field.kind === "id" && (draft.followsTitle = !1), followTitle(draft);
+  }
+  function followTitle(draft) {
+    if (draft.followsTitle)
       for (let [idKey, idField] of Object.entries(draft.fields)) {
         if (idField.kind !== "id" || !idField.from) continue;
         let from = singleValue(draft.fields[idField.from], draft.data[idField.from]);
@@ -23773,6 +23794,10 @@ ${lead}`);
   function addRow(number4, id, block6) {
     let { field, rows } = rowsOf(number4, id), row = block6 === null ? {} : { [BLOCK_KEY]: block6 }, fields = rowFields(field, row), taken = new Set(rows.map((one) => String(one[ROW_KEY])));
     rows.push({ ...field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}, ...row, ...defaultValues(fields) });
+  }
+  function copyRow(number4, id, index) {
+    let { rows } = rowsOf(number4, id), row = JSON.parse(JSON.stringify(rows[index]));
+    ROW_KEY in row && (row[ROW_KEY] = newRowKey(new Set(rows.map((one) => String(one[ROW_KEY]))))), rows.splice(index + 1, 0, row);
   }
   var removeRow = (number4, id, index) => rowsOf(number4, id).rows.splice(index, 1)[0], putRow = (number4, id, index, row) => {
     rowsOf(number4, id).rows.splice(index, 0, row);
@@ -23841,8 +23866,10 @@ ${lead}`);
     let { isKnown, files } = await uses();
     return { referrers, folder: entryFolder(name, id), files: isKnown ? Object.keys(files).filter((path) => files[path].by.every((one) => one.part === name && one.id === id) && native.exists(path.slice(1))).map((path) => path.slice(1)) : [] };
   }
-  async function page(name, id, locale) {
-    let { url: url2 } = definition(name), data = url2 && id !== null ? await readStored(name, id) : null;
+  async function page(name, id, locale, isDraft) {
+    let { url: url2 } = definition(name);
+    if (url2 && isDraft && pagePlaceholders(url2).some((part) => part !== "id" && !(part === "locale" && site.locales))) return null;
+    let data = url2 && id !== null ? await readStored(name, id) : null;
     return !url2 || id !== null && !data ? null : pageUrl(url2, id ?? void 0, data ?? void 0, addressLocale(site, locale));
   }
   var isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
@@ -23905,7 +23932,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, page, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, entries, page, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

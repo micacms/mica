@@ -33,17 +33,19 @@ public final class Editor {
     /// The document that is a file.
     private var root: Editor { parent?.root ?? self }
 
-    /// `id` nil for a singleton, and "" for a new entry.
-    init(part: Part, id: String?, workspace: Workspace) throws {
+    /// `id` nil for a singleton, and "" for a new entry. `original`: the entry that the new one is a copy of.
+    init(part: Part, id: String?, original: String? = nil, workspace: Workspace) throws {
         self.part = part
         self.id = id == "" ? nil : id
         self.workspace = workspace
         parent = nil
         onChange = { _ in }
         engine = workspace.engine
-        draft = try engine.call("edit", [part.name, id])
+        draft = try engine.call("edit", original.map { [part.name, id, $0] } ?? [part.name, id])
         form = try engine.call("form", [draft])
         if id != "" { known = workspace.documentFiles(part, id) }
+        // A copy is worth a file without another word.
+        isDirty = original != nil
         workspace.open.add(self)
     }
 
@@ -87,6 +89,7 @@ public final class Editor {
     public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
     public func setAlt(_ node: Node, _ index: Int, _ text: String) { change { try $0.run("setAlt", [draft, node.id, index, text]) } }
     public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }
+    public func copyRow(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("copyRow", [draft, node.id, index]) } }
     /// Gives the way back: it puts the row where it was.
     @discardableResult public func removeRow(_ node: Node, _ index: Int) -> () -> Void {
         var row: JSON?

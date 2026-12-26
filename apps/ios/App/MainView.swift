@@ -94,6 +94,7 @@ struct EntriesView: View {
     let part: Part
     @State private var search = ""
     @State private var adds = false
+    @State private var original: Entry?
     @Environment(Shell.self) private var shell: Shell?
     @State private var failure: String?
     @State private var leaves: Entry?
@@ -116,7 +117,7 @@ struct EntriesView: View {
                     // A part of the list has no order of its own.
                     DragRows(items: shown, name: \.title, canMove: canMove(shown), canDelete: { _ in part.locked == nil }, asks: asks, delete: { entry, _ in
                         if let removal { await remove(entry, removal, withFiles: false) }
-                    }) { move(shown.map(\.id), $0, $1) } content: { entry, _ in
+                    }, copy: part.locked == nil ? { entry, _ in original = entry } : nil) { move(shown.map(\.id), $0, $1) } content: { entry, _ in
                         open(entry, hasHandle: canMove(shown))
                             .asksRemoval(Binding(get: { leaves?.id == entry.id ? removal : nil }, set: { if $0 == nil { leaves = nil } }), of: entry.title) { removal, withFiles in
                                 Task { await remove(entry, removal, withFiles: withFiles) }
@@ -133,6 +134,7 @@ struct EntriesView: View {
             }
         }
         .sheet(isPresented: $adds) { NewEntryView(workspace: workspace, part: part) }
+        .sheet(item: $original) { NewEntryView(workspace: workspace, part: part, original: $0.id) }
     }
 
     private func canMove(_ shown: [Entry]) -> Bool { part.sortable && search.isEmpty && shown.count > 1 }

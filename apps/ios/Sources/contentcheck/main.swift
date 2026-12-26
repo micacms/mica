@@ -583,9 +583,16 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     unfinished!.set(unfinished!.form.nodes.first { $0.id == "role" }!, "Barber")
     _ = await last.update()
     expect("a new model waits for an entry that cannot be saved yet", !last.isOutdated && unfinished!.form.nodes.first { $0.id == "role" }?.text == "Barber")
+    // The same when the app leaves the screen while a change waits
+    try Data("Waits".utf8).write(to: folder.appending(path: "waits.txt"))
+    git(["add", "waits.txt"], in: folder); git(["-c", "user.name=Test Person", "-c", "user.email=test@example.invalid", "commit", "-qm", "Waits"], in: folder)
+    await last.finish()
+    expect("a change that waits does not close an entry that cannot be saved yet", !last.isOutdated && last.waiting == 1 && last.canSend && unfinished!.form.nodes.first { $0.id == "role" }?.text == "Barber")
     _ = await last.abandon(unfinished!)
     unfinished = nil
-    _ = await last.update()
+    await last.finish()
+    git(["pull", "-q", "--rebase"], in: other)
+    expect("then it goes out, and the new model comes", last.isOutdated && !last.canSend && FileManager.default.fileExists(atPath: other.appending(path: "waits.txt").path))
     person2.set(person2.form.nodes.first { $0.id == "role" }!, "With the old model")
     person2.save()
     expect("a new model closes the open forms: they do not know each field", last.isOutdated && last.isLocked && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
@@ -635,10 +642,67 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     func part(_ name: String) -> Part { site.parts.first { $0.name == name }! }
     let found = [site.page(of: part("team"), "anna"), site.page(of: part("team"), "anna", language: "en"), site.page(of: part("home"), nil), site.page(of: part("home"), nil, language: "en"), site.page(of: part("pricing"), "men"), site.page(of: part("team"), "nobody")]
     expect("each document has the page of its language", found == ["/team/anna", "/en/team/anna", "/", "/en", nil, nil], "\(found)")
+    let ben = try site.editor(part("team"), "ben")
+    ben.set(ben.form.nodes.first { $0.id == "role" }!, "Senior barber")
+    ben.save(); await site.readDrafts()
+    expect("a draft of an entry keeps its page", site.page(of: part("team"), "ben") == "/team/ben")
     let new = try site.editor(part("team"), "")
     new.set(new.form.nodes.first { $0.id == "name" }!, "Cleo")
     new.save(); await site.readDrafts()
     expect("an entry that is not published has no page", new.id == "cleo" && site.page(of: part("team"), "cleo") == nil)
+}
+
+/// Copies of entries and rows, and what a form says about limits and groups.
+@MainActor func copies(_ content: URL, in folder: URL) async throws {
+    let copy = folder.appending(path: "content"), file = copy.appending(path: ".mica/schema.json")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: content, to: copy)
+    var model = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]
+    var singletons = model["singletons"] as! [String: [String: Any]]
+    singletons["settings"]!["fields"] = ["name": ["kind": "text", "maxLength": 5], "age": ["kind": "number", "min": 1, "max": 9], "day": ["kind": "date", "min": "2026-01-01", "max": "2026-12-31"],
+                                         "more": ["kind": "object", "collapsible": true, "collapsed": true, "fields": ["note": ["kind": "textarea", "rows": 6, "maxLength": 3]]]]
+    model["singletons"] = singletons
+    // A formatted text gives the rows a key: each row has a file for it.
+    var collections = model["collections"] as! [String: [String: Any]], fields = collections["pricing"]!["fields"] as! [String: [String: Any]], groups = fields["items"]!["fields"] as! [String: [String: Any]]
+    var services = groups["services"]!["fields"] as! [String: Any]
+    services["text"] = ["kind": "richText"]
+    groups["services"]!["fields"] = services; fields["items"]!["fields"] = groups; collections["pricing"]!["fields"] = fields; model["collections"] = collections
+    try JSONSerialization.data(withJSONObject: model).write(to: file)
+    try Workspace.create(from: copy, to: folder.appending(path: "site"))
+    let site = try Workspace(folder: folder.appending(path: "site"), remote: .device, author: "You", language: "de")
+    func part(_ name: String) -> Part { site.parts.first { $0.name == name }! }
+    func value(_ editor: Editor, _ id: String) -> Node { all(editor.form.nodes).first { $0.id == id }! }
+
+    let prices = part("pricing"), second = try site.copy(of: "men", in: prices), first = try site.editor(prices, "men")
+    expect("a copy has the values, and is not a file yet", second.form.title.hasSuffix(" (Kopie)") && value(second, "items").rows?.count == value(first, "items").rows?.count && second.id == nil && !second.isUntouched)
+    second.set(value(second, "title"), "Children")
+    expect("its ID follows the title", value(second, "id").text == "children", "\(value(second, "id").text ?? "-")")
+    second.save()
+    let entries = try site.entries(of: prices).entries.map(\.id).sorted()
+    expect("a copy is an entry of its own", second.id == "children" && entries == ["children", "men"], "\(entries)")
+    let anna = try site.copy(of: "anna", in: part("team"))
+    anna.save()
+    expect("a copy with the title of a copy gets an ID too", anna.id == "anna-example-kopie", "\(anna.id ?? "-")")
+    let unwanted = try site.copy(of: "ben", in: part("team")), isGone = await site.abandon(unwanted)
+    let people = try site.entries(of: part("team")).entries.count
+    expect("a copy that nobody wants leaves nothing", isGone && people == 3)
+
+    let before = value(second, "items").rows![0].nodes.first { $0.id == "items.0.services" }!.rows!
+    second.copyRow(value(second, "items.0.services"), 0)
+    second.set(value(second, "items.0.services.1.name"), "Another one")
+    let after = value(second, "items.0.services").rows!
+    expect("a copy of a row comes after it, and is its own", after.count == before.count + 1 && after[0].title == before[0].title && after[1].title == "Another one" && after[1].number?.number == before[0].number?.number, "\(after.map(\.title))")
+    second.copyRow(value(second, "items.0.services"), 1)
+    second.save()
+    let made = try String(contentsOf: folder.appending(path: "site/content/pricing/children/index.json"), encoding: .utf8)
+    let keys = made.matches(of: #/"_key": "([^"]+)"/#).map { String($0.1) }
+    expect("each row has a key of its own", !keys.isEmpty && Set(keys).count == keys.count, "\(keys)")
+
+    let settings = try site.editor(part("settings"), nil)
+    let (name, age, day, more, note) = (value(settings, "name"), value(settings, "age"), value(settings, "day"), value(settings, "more"), value(settings, "more.note"))
+    expect("the form knows the limits", name.limit == 5 && age.least == 1 && age.most == 9 && day.earliest == "2026-01-01" && day.latest == "2026-12-31" && more.folds == true && more.folded == true && note.lines == 6 && !more.hasIssue)
+    settings.set(note, "Too long"); settings.save()
+    expect("a closed group says that something in it is wrong", value(settings, "more").hasIssue && settings.hasProblem)
 }
 
 let arg = CommandLine.arguments
@@ -648,6 +712,7 @@ case "host": try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(f
 case "demo":
     try await demo(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
     try await pages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "pages"))
+    try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
 }

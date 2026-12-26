@@ -1,4 +1,4 @@
-/** The content model of the small website that scripts/check.sh uses. The shop and its people do not exist. */
+/** The content model of the small website that the checks use, and that is the demo in the app. The shop and its people do not exist. */
 import { block, collection, defineSite, id, media, number, object, relation, repeater, richText, singleton, text, textarea, url } from "@micacms/core";
 
 export default defineSite({

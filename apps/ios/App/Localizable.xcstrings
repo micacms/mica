@@ -22,6 +22,16 @@
         }
       }
     },
+    "%lld of %lld characters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Zeichen"
+          }
+        }
+      }
+    },
     "%lld rows": {
       "localizations": {
         "de": {
@@ -218,6 +228,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle anderen Bilder"
+          }
+        }
+      }
+    },
+    "At least %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindestens %@"
+          }
+        }
+      }
+    },
+    "At most %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstens %@"
           }
         }
       }
@@ -672,6 +702,16 @@
         }
       }
     },
+    "Duplicate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplizieren"
+          }
+        }
+      }
+    },
     "Each part of your website has its own form.": {
       "localizations": {
         "de": {
@@ -742,12 +782,22 @@
         }
       }
     },
-    "GitLab or GitHub, for the websites that you connect. Apple Maps, when you search for a place or see a map.": {
+    "From %@ to %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+            "value": "Von %1$@ bis %2$@"
+          }
+        }
+      }
+    },
+    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Apple Maps, when you search for a place or see a map.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
           }
         }
       }
@@ -2422,6 +2472,16 @@
         }
       }
     },
+    "closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geschlossen"
+          }
+        }
+      }
+    },
     "empty": {
       "localizations": {
         "de": {
@@ -2438,6 +2498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "noch nie"
+          }
+        }
+      }
+    },
+    "open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "offen"
           }
         }
       }

@@ -1,7 +1,7 @@
 import MicaContent
 import SwiftUI
 
-/// The rows of a list: people drag them by the handle at the end of each row, and delete one with a swipe.
+/// The rows of a list: people drag them by the handle at the end of each row, and delete one with a swipe. A long press shows what else they can do.
 struct DragRows<Item: Identifiable, Content: View>: View {
     let items: [Item]
     let name: (Item) -> String
@@ -10,6 +10,8 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     /// Asks the person before a row goes; it returns false when there is nothing to ask.
     var asks: (Item) -> Bool = { _ in false }
     var delete: (Item, Int) async -> Void = { _, _ in }
+    /// Nil when nobody can copy a row.
+    var copy: ((Item, Int) -> Void)?
     /// The old and the new index of a row.
     let move: (Int, Int) -> Void
     @ViewBuilder let content: (Item, Int) -> Content
@@ -26,7 +28,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
                 let isDragged = drag?.from == index
                 SwipeRow(id: item.id, open: $swiped, isOff: !canDelete(item), asks: { asks(item) }, delete: { await delete(item, index) }) {
                     HStack(spacing: 0) {
-                        content(item, index)
+                        content(item, index).contextMenu { menu(item, index) }
                         if canMove, items.count > 1 { handle(item, index).padding(.trailing, 4) }
                     }
                 }
@@ -41,6 +43,13 @@ struct DragRows<Item: Identifiable, Content: View>: View {
         }
         .sensoryFeedback(.selection, trigger: drag?.target)
         .onChange(of: items.count) { drag = nil }
+    }
+
+    @ViewBuilder private func menu(_ item: Item, _ index: Int) -> some View {
+        if let copy { Button { hideKeyboard(); copy(item, index) } label: { Label("Duplicate", systemImage: "plus.square.on.square") } }
+        if canDelete(item) {
+            Button(role: .destructive) { hideKeyboard(); if !asks(item) { Task { await delete(item, index) } } } label: { Label("Delete", systemImage: "trash") }
+        }
     }
 
     private func handle(_ item: Item, _ index: Int) -> some View {
