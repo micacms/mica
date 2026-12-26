@@ -32,7 +32,7 @@ struct FieldView: View {
         case "textarea": input(lines: 3...12)
         case "richText":
             if let (text, blocks) = editor.richText(node) {
-                NavigationLink { RichTextScreen(editor: editor, node: node, label: label, text: text, blocks: blocks) } label: {
+                NavigationLink { RichTextScreen(workspace: workspace, editor: editor, node: node, label: label, text: text, blocks: blocks) } label: {
                     HStack(alignment: .top, spacing: 8) {
                         if let plain = node.plain, !plain.isEmpty { Text(verbatim: plain).text(.body).lineLimit(8).multilineTextAlignment(.leading) } else { Text("Write a text").text(.body).foregroundStyle(Color.inkSubtle) }
                         Spacer(minLength: 0)

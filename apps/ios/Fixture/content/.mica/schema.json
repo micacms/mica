@@ -114,6 +114,14 @@
           "label": "About us",
           "toolbar": "full"
         },
+        "story": {
+          "kind": "richText",
+          "label": "Our story",
+          "toolbar": "full",
+          "blocks": [
+            "offer"
+          ]
+        },
         "host": {
           "kind": "relation",
           "label": "Welcomes you",
@@ -139,6 +147,37 @@
               "label": "Map"
             }
           }
+        }
+      }
+    }
+  },
+  "blocks": {
+    "offer": {
+      "type": "block",
+      "name": "offer",
+      "label": "Offer",
+      "titleField": "title",
+      "fields": {
+        "title": {
+          "kind": "text",
+          "label": "Title",
+          "required": true
+        },
+        "price": {
+          "kind": "number",
+          "label": "Price",
+          "min": 0,
+          "unit": "CHF"
+        },
+        "photo": {
+          "kind": "media",
+          "label": "Photo",
+          "accept": "image",
+          "alt": "required"
+        },
+        "text": {
+          "kind": "richText",
+          "label": "Text"
         }
       }
     }

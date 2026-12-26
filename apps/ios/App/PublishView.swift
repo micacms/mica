@@ -28,14 +28,6 @@ struct PublishView: View {
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await workspace.readDrafts() }
         .safeAreaInset(edge: .bottom, spacing: 0) { button }
-        .confirmationDialog("Somebody changed this on the website too", isPresented: $asksWinner, titleVisibility: .visible) {
-            Button("Keep mine") { publish(.mine) }
-            Button("Use theirs", role: .destructive) { publish(.theirs) }
-            Button("Decide later", role: .cancel) {}
-        } message: { if case .conflict(let names) = outcome { Text(verbatim: names.joined(separator: "\n")) } }
-        .confirmationDialog("Discard this change?", isPresented: Binding(get: { discards != nil }, set: { if !$0 { discards = nil } }), titleVisibility: .visible, presenting: discards) { draft in
-            Button("Discard", role: .destructive) { Task { await workspace.discard(draft) } }
-        } message: { draft in Text("\(draft.review.title) goes back to what is on the website.") }
     }
 
     private func card(_ draft: Draft) -> some View {
@@ -48,6 +40,10 @@ struct PublishView: View {
                     .buttonStyle(.plain)
                 } else { name(draft) }
                 Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
+                    // iOS shows the question at the view that has it.
+                    .confirmationDialog("Discard this change?", isPresented: Binding(get: { discards?.id == draft.id }, set: { if !$0 { discards = nil } }), titleVisibility: .visible) {
+                        Button("Discard", role: .destructive) { Task { await workspace.discard(draft) } }
+                    } message: { Text("\(draft.review.title) goes back to what is on the website.") }
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
             Line()
@@ -108,6 +104,11 @@ struct PublishView: View {
                 }
                 .buttonStyle(MicaButton(kind: .primary, isWide: true))
                 .disabled(workspace.isBusy || hasProblems)
+                .confirmationDialog("Somebody changed this on the website too", isPresented: $asksWinner, titleVisibility: .visible) {
+                    Button("Keep mine") { publish(.mine) }
+                    Button("Use theirs", role: .destructive) { publish(.theirs) }
+                    Button("Decide later", role: .cancel) {}
+                } message: { if case .conflict(let names) = outcome { Text(verbatim: names.joined(separator: "\n")) } }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
             .background(Color.surface)

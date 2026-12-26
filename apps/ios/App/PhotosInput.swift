@@ -1,5 +1,4 @@
 import MicaContent
-import PhotosUI
 import SwiftUI
 
 /// The files of a media field.
@@ -23,12 +22,10 @@ private struct FileInput: View {
     let editor: Editor
     let node: Node
     let index: Int
-    @State private var picks = false
     @State private var shoots = false
     @State private var chooses = false
     /// The descriptions that the chosen image has in other places.
     @State private var descriptions: [String] = []
-    @State private var item: PhotosPickerItem?
     @State private var works = false
 
     private var file: Node.File? { node.files.flatMap { index < $0.count ? $0[index] : nil } }
@@ -43,9 +40,8 @@ private struct FileInput: View {
             }
             if canChange {
                 Flow(gap: 8) {
-                    Button { picks = true } label: { Titled("image", file == nil ? "Add photo" : "Replace photo") }.buttonStyle(MicaButton())
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { shoots = true } label: { Titled("camera", "Camera") }.buttonStyle(MicaButton()) }
-                    if !workspace.images().isEmpty { Button { hideKeyboard(); chooses = true } label: { Titled("files", "From the website") }.buttonStyle(MicaButton()) }
+                    Button { hideKeyboard(); chooses = true } label: { Titled("image", "Choose image") }.buttonStyle(MicaButton())
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { hideKeyboard(); shoots = true } label: { Titled("camera", "Take photo") }.buttonStyle(MicaButton()) }
                     if file != nil, !node.required || node.multiple == true {
                         Button { editor.removeFile(node, index) } label: { Titled("trash", "Remove") }.buttonStyle(MicaButton(kind: .ghost))
                     }
@@ -66,17 +62,11 @@ private struct FileInput: View {
                 }
             }
         }
-        .photosPicker(isPresented: $picks, selection: $item, matching: .images)
-        .onChange(of: item) { _, chosen in
-            guard let chosen else { return }
-            item = nil
-            use { try await chosen.loadTransferable(type: Data.self) }
-        }
         .sheet(isPresented: $chooses) {
             ImagePicker(workspace: workspace, own: editor.ownFolder, taken: Set(node.files?.compactMap(\.path) ?? [])) { image, texts in
                 editor.setImage(node, index, image.path)
                 descriptions = texts
-            }
+            } load: { data in use { data } }
         }
         .fullScreenCover(isPresented: $shoots) {
             Camera { image in use { image.jpegData(compressionQuality: 0.95) } }.ignoresSafeArea()

@@ -1,8 +1,20 @@
 /** The content model of the small website that scripts/check.sh uses. The shop and its people do not exist. */
-import { collection, defineSite, id, media, number, object, relation, repeater, richText, singleton, text, textarea, url } from "@micacms/core";
+import { block, collection, defineSite, id, media, number, object, relation, repeater, richText, singleton, text, textarea, url } from "@micacms/core";
 
 export default defineSite({
   label: "Corner Barber",
+  blocks: {
+    offer: block({
+      label: "Offer",
+      titleField: "title",
+      fields: {
+        title: text({ label: "Title", required: true }),
+        price: number({ label: "Price", min: 0, unit: "CHF" }),
+        photo: media({ label: "Photo", accept: "image", alt: "required" }),
+        text: richText({ label: "Text" }),
+      },
+    }),
+  },
   collections: {
     team: collection({
       label: "Team",
@@ -49,6 +61,7 @@ export default defineSite({
           fields: { title: text({ label: "Title", required: true }), tagline: textarea({ label: "Subtitle" }) },
         }),
         about: richText({ label: "About us", toolbar: "full" }),
+        story: richText({ label: "Our story", toolbar: "full", blocks: ["offer"] }),
         host: relation({ label: "Welcomes you", collection: "team" }),
       },
     }),

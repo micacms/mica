@@ -22,6 +22,16 @@
         }
       }
     },
+    "%lld rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Zeilen"
+          }
+        }
+      }
+    },
     "A document has a value that is not correct yet.": {
       "localizations": {
         "de": {
@@ -72,6 +82,26 @@
         }
       }
     },
+    "Add a photo from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto von diesem iPhone hinzufügen"
+          }
+        }
+      }
+    },
+    "Add column": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte hinzufügen"
+          }
+        }
+      }
+    },
     "Add it to the project as a deploy key with write access. To take the access away, remove the key there.": {
       "localizations": {
         "de": {
@@ -82,12 +112,32 @@
         }
       }
     },
-    "Add photo": {
+    "Add row": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foto hinzufügen"
+            "value": "Zeile hinzufügen"
+          }
+        }
+      }
+    },
+    "Add the image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild einfügen"
+          }
+        }
+      }
+    },
+    "Add to the text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Text einfügen"
           }
         }
       }
@@ -132,16 +182,6 @@
         }
       }
     },
-    "Arrange": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anordnen"
-          }
-        }
-      }
-    },
     "Before": {
       "localizations": {
         "de": {
@@ -162,6 +202,16 @@
         }
       }
     },
+    "Blocks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bausteine"
+          }
+        }
+      }
+    },
     "Bold": {
       "localizations": {
         "de": {
@@ -178,16 +228,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Branch"
-          }
-        }
-      }
-    },
-    "Camera": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kamera"
           }
         }
       }
@@ -242,6 +282,16 @@
         }
       }
     },
+    "Choose image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild wählen"
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "de": {
@@ -258,6 +308,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Code"
+          }
+        }
+      }
+    },
+    "Column %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte %lld"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalten"
           }
         }
       }
@@ -542,22 +612,22 @@
         }
       }
     },
-    "From the website": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Von der Website"
-          }
-        }
-      }
-    },
     "Heading": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Überschrift"
+          }
+        }
+      }
+    },
+    "Image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
           }
         }
       }
@@ -682,6 +752,16 @@
         }
       }
     },
+    "Mica cannot read this photo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann dieses Foto nicht lesen."
+          }
+        }
+      }
+    },
     "Mica cannot read: %@": {
       "localizations": {
         "de": {
@@ -722,12 +802,32 @@
         }
       }
     },
+    "Move down: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach unten: %@"
+          }
+        }
+      }
+    },
     "Move up": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nach oben"
+          }
+        }
+      }
+    },
+    "Move up: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach oben: %@"
           }
         }
       }
@@ -902,12 +1002,12 @@
         }
       }
     },
-    "Picture": {
+    "Open: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bild"
+            "value": "Öffnen: %@"
           }
         }
       }
@@ -1062,12 +1162,52 @@
         }
       }
     },
-    "Replace photo": {
+    "Remove the block": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foto ersetzen"
+            "value": "Baustein entfernen"
+          }
+        }
+      }
+    },
+    "Remove the image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild entfernen"
+          }
+        }
+      }
+    },
+    "Remove the table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle entfernen"
+          }
+        }
+      }
+    },
+    "Row %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %lld"
+          }
+        }
+      }
+    },
+    "Rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen"
           }
         }
       }
@@ -1242,6 +1382,16 @@
         }
       }
     },
+    "Take photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto aufnehmen"
+          }
+        }
+      }
+    },
     "Take the website off this phone": {
       "localizations": {
         "de": {
@@ -1318,6 +1468,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Änderung ist nicht veröffentlicht. Sie ist auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "The description is missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Beschreibung fehlt"
           }
         }
       }

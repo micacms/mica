@@ -3,17 +3,16 @@ import SwiftUI
 
 /// A formatted text on a screen of its own: the tools of its toolbar, and the text.
 struct RichTextScreen: View {
+    let workspace: Workspace
     let editor: Editor
     let node: Node
     let label: String
-    let blocks: [String: String]
+    let blocks: [Choice]
     @State private var text: RichText
     @State private var tools = TextTools()
-    @State private var asksLink = false
-    @State private var address = ""
-    @State private var linkProblem: String?
 
-    init(editor: Editor, node: Node, label: String, text: RichText, blocks: [String: String]) {
+    init(workspace: Workspace, editor: Editor, node: Node, label: String, text: RichText, blocks: [Choice]) {
+        self.workspace = workspace
         self.editor = editor
         self.node = node
         self.label = label
@@ -22,13 +21,16 @@ struct RichTextScreen: View {
     }
 
     var body: some View {
-        FormattedText(text: text, blocks: blocks, tools: tools, isLocked: node.locked) { editor.setRichText(node, $0) }
+        FormattedText(text: text, tools: tools, isLocked: node.locked, face: PieceFaces(workspace: workspace, editor: editor, field: node)) { editor.setRichText(node, $0) }
             .ignoresSafeArea(.container, edges: .bottom)
             .background(Color.surface)
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     PageHeader(title: label) {} side: { if tools.isActive { Button("Done", action: hideKeyboard).buttonStyle(MicaButton()) } }
-                    if !node.locked { Line(); toolbar }
+                    if !node.locked {
+                        Line()
+                        HStack(spacing: 0) { add; TextToolbar(editor: editor, features: node.features ?? [], tools: tools) }
+                    }
                     Line()
                 }
                 .background(Color.surface.ignoresSafeArea(edges: .top))
@@ -36,30 +38,69 @@ struct RichTextScreen: View {
             .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
             .toolbar(.hidden, for: .tabBar)
+            .navigationDestination(item: $tools.opened) { PieceScreen(workspace: workspace, editor: editor, field: node, piece: $0, tools: tools) }
             .onDisappear { editor.save() }
-            .sheet(isPresented: $asksLink) { link }
+            .onChange(of: editor.reloads) { if let text = tools.text, let other = editor.otherText(node, than: text) { tools.opened = nil; tools.show(other) } }
     }
 
-    private var toolbar: some View {
+    /// What can stand between the paragraphs.
+    @ViewBuilder private var add: some View {
         let has = { (feature: String) in node.features?.contains(feature) == true }
-        return ScrollView(.horizontal) {
-            HStack(spacing: 2) {
-                if has("bold") { tool("bold", "Bold", tools.marks.contains(.bold)) { tools.toggle(.bold) } }
-                if has("italic") { tool("italic", "Italic", tools.marks.contains(.italic)) { tools.toggle(.italic) } }
-                if has("strike") { tool("strikethrough", "Strikethrough", tools.marks.contains(.strike)) { tools.toggle(.strike) } }
-                if has("link") { tool("link", "Link", tools.link != nil) { address = tools.link ?? "https://"; linkProblem = nil; asksLink = true }.disabled(tools.link == nil && !tools.hasSelection) }
-                if has("heading") {
-                    tool("heading-2", "Heading", tools.kind == .heading(2)) { tools.set(.heading(2)) }
-                    tool("heading-3", "Small heading", tools.kind == .heading(3)) { tools.set(.heading(3)) }
+        if has("image") || has("table") || has("horizontalRule") || !blocks.isEmpty {
+            Menu {
+                if has("image"), !workspace.photosLocked { Button("Image") { tools.open(.object(["type": .text("image")]), at: nil) } }
+                if has("table") { Button("Table") { insert(RichText.Table(rows: 3, columns: 2).node, opens: true) } }
+                if has("horizontalRule") { Button("Divider") { insert(.object(["type": .text("horizontalRule")]), opens: false) } }
+                if !blocks.isEmpty {
+                    Section("Blocks") {
+                        ForEach(blocks, id: \.value) { block in Button(block.label) { if let new = editor.newBlock(node, block.value) { insert(new, opens: true) } } }
+                    }
                 }
-                if has("bulletList") { tool("list", "List", tools.kind == .bullet) { tools.set(.bullet) } }
-                if has("orderedList") { tool("list-ordered", "Numbered list", tools.kind == .number) { tools.set(.number) } }
-                if has("blockquote") { tool("text-quote", "Quote", tools.kind == .quote) { tools.set(.quote) } }
+            } label: { Icon("plus", 20).foregroundStyle(Color.malachite).frame(width: 44, height: 44).contentShape(.rect) }
+                .accessibilityLabel("Add to the text").padding(.leading, 8)
+            Color.line.frame(width: 1, height: 28)
+        }
+    }
+
+    private func insert(_ piece: JSON, opens: Bool) {
+        let place = tools.insert(piece)
+        if opens { tools.open(piece, at: place) }
+    }
+}
+
+/// The tools for the letters and the paragraphs, as far as the field permits them.
+struct TextToolbar: View {
+    let editor: Editor
+    let features: [String]
+    let tools: TextTools
+    var isOff = false
+    @State private var asksLink = false
+    @State private var address = ""
+    @State private var linkProblem: String?
+
+    var body: some View {
+        let has = features.contains
+        ScrollView(.horizontal) {
+            HStack(spacing: 2) {
+                if has("bold") { tool("bold", "Bold", tools.isActive && tools.marks.contains(.bold)) { tools.toggle(.bold) } }
+                if has("italic") { tool("italic", "Italic", tools.isActive && tools.marks.contains(.italic)) { tools.toggle(.italic) } }
+                if has("strike") { tool("strikethrough", "Strikethrough", tools.isActive && tools.marks.contains(.strike)) { tools.toggle(.strike) } }
+                if has("link") { tool("link", "Link", tools.isActive && tools.link != nil) { address = tools.link ?? "https://"; linkProblem = nil; asksLink = true }.disabled(tools.link == nil && !tools.hasSelection) }
+                if has("heading") {
+                    tool("heading-2", "Heading", tools.isActive && tools.kind == .heading(2)) { tools.set(.heading(2)) }
+                    tool("heading-3", "Small heading", tools.isActive && tools.kind == .heading(3)) { tools.set(.heading(3)) }
+                }
+                if has("bulletList") { tool("list", "List", tools.isActive && tools.kind == .bullet) { tools.set(.bullet) } }
+                if has("orderedList") { tool("list-ordered", "Numbered list", tools.isActive && tools.kind == .number) { tools.set(.number) } }
+                if has("blockquote") { tool("text-quote", "Quote", tools.isActive && tools.kind == .quote) { tools.set(.quote) } }
                 tool("undo-2", "Undo", false) { tools.undo() }.disabled(!tools.canUndo)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
+        // Not for the sheet: the text is not active while a person writes the address.
+        .disabled(isOff)
+        .sheet(isPresented: $asksLink) { link }
     }
 
     private func tool(_ icon: String, _ name: LocalizedStringKey, _ isOn: Bool, _ action: @escaping () -> Void) -> some View { ToolButton(icon: icon, name: name, isOn: isOn, action: action) }
@@ -107,36 +148,58 @@ final class TextTools {
     fileprivate(set) var hasSelection = false
     fileprivate(set) var isActive = false
     fileprivate(set) var canUndo = false
+    /// The piece that is open on a screen of its own.
+    var opened: OpenPiece?
     @ObservationIgnored fileprivate weak var view: LinesView?
 
     func toggle(_ mark: RichText.Marks) { view?.toggle(mark) }
     func set(_ kind: RichText.Kind) { view?.setKind(self.kind == kind ? .text : kind) }
     func setLink(_ link: String?) { view?.setLink(link) }
     func undo() { view?.goBack() }
+    var text: RichText? { view?.content }
+    func show(_ text: RichText) { view?.start(text) }
+    func open(_ piece: JSON, at place: UUID?) { hideKeyboard(); opened = OpenPiece(node: piece, place: place) }
+    @discardableResult func insert(_ piece: JSON) -> UUID? { view?.insert(piece: piece) }
+    func replace(_ place: UUID, _ piece: JSON) { view?.replace(place, piece) }
+    func remove(_ place: UUID) { view?.remove(place) }
 }
 
-private struct FormattedText: UIViewRepresentable {
+/// The text view. With a `label` it is one line in a form, such as a cell of a table.
+struct FormattedText: UIViewRepresentable {
     let text: RichText
-    let blocks: [String: String]
     let tools: TextTools
     let isLocked: Bool
+    var label: String?
+    var face: PieceFaces?
     let onChange: (RichText) -> Void
 
     func makeUIView(context: Context) -> LinesView {
-        let view = LinesView(tools: tools, blocks: blocks)
-        view.show(text)
+        let view = LinesView(tools: tools, face: { face?($0) ?? PieceFace(title: "") }, isLine: label != nil)
+        view.accessibilityLabel = label
         view.isEditable = !isLocked
+        view.show(text)
+        // Until a person puts the cursor somewhere, a new piece goes to the end.
+        view.selectedRange = NSRange(location: view.textStorage.length, length: 0)
         view.onChange = onChange
         return view
     }
     func updateUIView(_ view: LinesView, context: Context) { view.onChange = onChange }
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: LinesView, context: Context) -> CGSize? {
+        guard label != nil, let width = proposal.width, width > 0, width < .infinity else { return nil }
+        return CGSize(width: width, height: uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+    }
 }
 
 /// The format of a paragraph, on each of its characters.
 private final class Format: NSObject {
     let kind: RichText.Kind, depth: Int, start: Int?
-    init(_ kind: RichText.Kind, depth: Int = 0, start: Int? = nil) { self.kind = kind; self.depth = depth; self.start = start }
-    override func isEqual(_ other: Any?) -> Bool { (other as? Format).map { $0.kind == kind && $0.depth == depth && $0.start == start } ?? false }
+    /// Tells a piece from another one that looks the same.
+    let id: UUID?
+    init(_ kind: RichText.Kind, depth: Int = 0, start: Int? = nil, id: UUID? = nil) {
+        self.kind = kind; self.depth = depth; self.start = start
+        if case .fixed = kind { self.id = id ?? UUID() } else { self.id = nil }
+    }
+    override func isEqual(_ other: Any?) -> Bool { (other as? Format).map { $0.kind == kind && $0.depth == depth && $0.start == start && $0.id == id } ?? false }
     override var hash: Int { kind.hashValue }
     var isList: Bool { kind == .bullet || kind == .number }
     var isFixed: Bool { if case .fixed = kind { true } else { false } }
@@ -150,16 +213,23 @@ private extension NSAttributedString.Key {
 final class LinesView: UITextView, UITextViewDelegate {
     var onChange: (RichText) -> Void = { _ in }
     private let tools: TextTools
-    private let blocks: [String: String]
+    private let face: (JSON) -> PieceFace
+    private let isLine: Bool
     /// The format of the last line while it is empty: it has no character to keep it.
     private var tail = Format(.text)
     private var steps: [(text: NSAttributedString, tail: Format, selection: NSRange)] = []
     private var isTyping = false
+    /// The piece whose changes are all one step.
+    private var changing: UUID?
+    private var width: CGFloat = 0
+    private var drag: Drag?
+    private(set) var touch: PieceTouch?
     private static let piece = "\u{FFFC}"
 
-    init(tools: TextTools, blocks: [String: String]) {
+    init(tools: TextTools, face: @escaping (JSON) -> PieceFace, isLine: Bool = false) {
         self.tools = tools
-        self.blocks = blocks
+        self.face = face
+        self.isLine = isLine
         super.init(frame: .zero, textContainer: nil)
         tools.view = self
         delegate = self
@@ -167,11 +237,24 @@ final class LinesView: UITextView, UITextViewDelegate {
         tintColor = .malachite
         textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 48, right: 12)
         alwaysBounceVertical = true
+        if isLine {
+            textContainerInset = .zero
+            textContainer.lineFragmentPadding = 0
+            isScrollEnabled = false
+        } else { touch = PieceTouch(self) }
         keyboardDismissMode = .interactive
         allowsEditingTextAttributes = false
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self]) { (view: Self, _: UITraitCollection) in view.style(all: true) }
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    /// The pieces are as wide as the text.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard !isLine, bounds.width > 0, bounds.width != width else { return }
+        width = bounds.width
+        style(all: true)
+    }
 
     // MARK: The text and its lines
 
@@ -184,11 +267,21 @@ final class LinesView: UITextView, UITextViewDelegate {
             if index < text.lines.count - 1 { all.append(NSAttributedString(string: "\n")) } else { tail = format }
             all.addAttribute(.format, value: format, range: NSRange(location: start, length: all.length - start))
         }
+        if text.lines.isEmpty { tail = Format(.text) }
         textStorage.setAttributedString(all)
         // There is always a place to write after a table.
         if tail.isFixed { textStorage.append(NSAttributedString(string: "\n", attributes: [.format: tail])); tail = Format(.text) }
         style(all: true)
         follow()
+    }
+
+    /// Shows a text that somebody else changed.
+    func start(_ text: RichText) {
+        steps = []
+        isTyping = false
+        changing = nil
+        show(text)
+        selectedRange = NSRange(location: textStorage.length, length: 0)
     }
 
     private static func own(_ marks: RichText.Marks, _ link: String?) -> [NSAttributedString.Key: Any] {
@@ -289,7 +382,7 @@ final class LinesView: UITextView, UITextViewDelegate {
     private func paragraphStyle(_ format: Format, _ lists: [NSTextList], isLast: Bool = false) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = 4
-        style.paragraphSpacing = format.isList && !isLast ? 4 : 12
+        style.paragraphSpacing = isLine ? 0 : format.isList && !isLast ? 4 : 12
         if case .heading = format.kind { style.paragraphSpacingBefore = 8; style.paragraphSpacing = 6 }
         if format.isList {
             let indent = scaled(22) * CGFloat(format.depth + 1)
@@ -313,34 +406,12 @@ final class LinesView: UITextView, UITextViewDelegate {
         return all
     }
 
-    /// The picture of something that the app does not change.
     private func piece(_ node: JSON) -> NSTextAttachment {
-        let type = node["type"]?.string ?? "", attributes = node["attrs"]
-        let name = switch type {
-        case "table": String(localized: "Table")
-        case "image": String(localized: "Picture")
-        case "horizontalRule": String(localized: "Divider")
-        case "codeBlock": String(localized: "Code")
-        case "blockquote": String(localized: "Quote")
-        case "bulletList", "orderedList": String(localized: "List")
-        default: blocks[attributes?["name"]?.string ?? ""] ?? String(localized: "Block")
-        }
-        let detail = type == "image" ? attributes?["alt"]?.string : nil
-        let text = NSMutableAttributedString(string: name, attributes: [.font: TextStyle.strong.font(scaled(15)), .foregroundColor: UIColor.ink])
-        if let detail, !detail.isEmpty { text.append(NSAttributedString(string: "  \(detail)", attributes: [.font: TextStyle.help.font(scaled(13)), .foregroundColor: UIColor.inkSubtle])) }
-        let width = max(200, (window?.bounds.width ?? 390) - 34), height = scaled(44)
-        let attachment = NSTextAttachment()
-        traitCollection.performAsCurrent {
-            attachment.image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { _ in
-                let box = UIBezierPath(roundedRect: CGRect(x: 0.5, y: 0.5, width: width - 1, height: height - 1), cornerRadius: 6)
-                UIColor.sidebar.setFill(); box.fill()
-                UIColor.line.setStroke(); box.stroke()
-                let high = text.size().height
-                text.draw(with: CGRect(x: 12, y: (height - high) / 2, width: width - 24, height: high), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
-            }
-        }
-        attachment.bounds = CGRect(x: 0, y: 0, width: width, height: height)
-        attachment.accessibilityLabel = [name, detail].compactMap { $0 }.joined(separator: ", ")
+        let face = face(node), attachment = NSTextAttachment()
+        let image = face.image(width: max(200, (width > 0 ? width : 390) - 34), hasHandle: isEditable, traits: traitCollection)
+        attachment.image = image
+        attachment.bounds = CGRect(origin: .zero, size: image.size)
+        attachment.accessibilityLabel = face.label
         return attachment
     }
 
@@ -350,6 +421,7 @@ final class LinesView: UITextView, UITextViewDelegate {
     private func remember(typing: Bool = false) {
         if typing, isTyping { return }
         isTyping = typing
+        changing = nil
         steps.append((NSAttributedString(attributedString: textStorage), tail, selectedRange))
         if steps.count > 60 { steps.removeFirst() }
     }
@@ -357,6 +429,7 @@ final class LinesView: UITextView, UITextViewDelegate {
     func goBack() {
         guard let step = steps.popLast() else { return }
         isTyping = false
+        changing = nil
         textStorage.setAttributedString(step.text)
         tail = step.tail
         selectedRange = step.selection
@@ -473,6 +546,11 @@ final class LinesView: UITextView, UITextViewDelegate {
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        if isLine, text.contains(where: \.isNewline) {
+            // A cell of a table is one line.
+            if text == "\n" { resignFirstResponder() } else { insert(text.split(whereSeparator: \.isNewline).joined(separator: " ")) }
+            return false
+        }
         let first = paragraph(at: range.location), last = paragraph(at: NSMaxRange(range)), format = format(first)
         let before = words(NSRange(location: first.location, length: range.location - first.location))
         let after = words(NSRange(location: NSMaxRange(range), length: NSMaxRange(last) - NSMaxRange(range)))
@@ -542,6 +620,150 @@ final class LinesView: UITextView, UITextViewDelegate {
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) { if markedTextRange == nil { follow() } }
-    func textViewDidBeginEditing(_ textView: UITextView) { tools.isActive = true }
+    func textViewDidBeginEditing(_ textView: UITextView) { tools.view = self; tools.isActive = true; follow() }
     func textViewDidEndEditing(_ textView: UITextView) { tools.isActive = false; isTyping = false }
+
+    // MARK: Pieces
+
+    /// The place of a piece in the text.
+    private func place(of id: UUID) -> (line: Int, range: NSRange, node: JSON)? {
+        for (line, range) in paragraphs.enumerated() {
+            let format = format(range)
+            if format.id == id, case .fixed(let node) = format.kind { return (line, range, node) }
+        }
+        return nil
+    }
+
+    private func top(_ place: Int) -> CGFloat { position(from: beginningOfDocument, offset: place).map { caretRect(for: $0).minY } ?? 0 }
+
+    private func frame(of range: NSRange) -> CGRect {
+        guard let start = position(from: beginningOfDocument, offset: range.location), let end = position(from: start, offset: 1), let piece = textRange(from: start, to: end) else { return .zero }
+        return firstRect(for: piece)
+    }
+
+    func piece(at point: CGPoint) -> (id: UUID, isHandle: Bool)? {
+        guard let near = closestPosition(to: point) else { return nil }
+        let range = paragraph(at: offset(from: beginningOfDocument, to: near)), frame = frame(of: range)
+        guard range.length > 0, let id = format(range).id, frame.contains(point) else { return nil }
+        guard isEditable, point.x > frame.maxX - PieceFace.handle, case .fixed(let node) = format(range).kind else { return (id, false) }
+        // Below the line with the name, a finger scrolls the page.
+        return (id, point.y < frame.minY + face(node).bar(traitCollection))
+    }
+
+    func open(_ id: UUID) {
+        guard isEditable, let place = place(of: id), face(place.node).opens else { return }
+        changing = nil
+        tools.open(place.node, at: id)
+    }
+
+    /// Puts a piece after the paragraph with the cursor.
+    func insert(piece: JSON) -> UUID? {
+        remember()
+        var text = content
+        let place = selectedRange.location, line = text.insert(piece, at: paragraphs.lastIndex { $0.location <= place } ?? 0)
+        rebuild(text, line: line)
+        changing = format(paragraphs[line]).id
+        return changing
+    }
+
+    func replace(_ id: UUID, _ piece: JSON) {
+        guard let place = place(of: id), place.node != piece else { return }
+        if changing != id { remember(); changing = id }
+        textStorage.removeAttribute(.attachment, range: place.range)
+        textStorage.addAttribute(.format, value: Format(.fixed(piece), id: id), range: place.range)
+        changed()
+    }
+
+    func remove(_ id: UUID) {
+        guard let place = place(of: id) else { return }
+        remember()
+        textStorage.deleteCharacters(in: place.range)
+        selectedRange = NSRange(location: place.range.location, length: 0)
+        changed()
+    }
+
+    /// Shows a text with other lines at the same place of the page, with the cursor after a line.
+    private func rebuild(_ text: RichText, line: Int) {
+        let offset = contentOffset
+        show(text)
+        let all = paragraphs
+        selectedRange = NSRange(location: line + 1 < all.count ? all[line + 1].location : textStorage.length, length: 0)
+        contentOffset = offset
+        onChange(content)
+        follow()
+    }
+
+    // MARK: The drag of a piece
+
+    private struct Drag { let line: Int, from: Int, gaps: [CGFloat], start: CGFloat, lift: UIImageView, mark: UIView; var gap: Int }
+
+    func lift(_ id: UUID, _ y: CGFloat) {
+        guard let place = place(of: id), let from = content.sections.firstIndex(where: { $0.contains(place.line) }) else { return }
+        let all = paragraphs, frame = frame(of: place.range)
+        let gaps = content.sections.map { top(all[$0.lowerBound].location) } + [caretRect(for: endOfDocument).maxY]
+        // Only the line with the name follows the finger, so that the text below stays in sight.
+        let picture = (textStorage.attribute(.attachment, at: place.range.location, effectiveRange: nil) as? NSTextAttachment)?.image ?? UIImage()
+        let size = CGSize(width: picture.size.width, height: min(picture.size.height, face(place.node).bar(traitCollection)))
+        let lift = UIImageView(image: UIGraphicsImageRenderer(size: size).image { _ in picture.draw(at: .zero) })
+        lift.frame = CGRect(origin: CGPoint(x: textContainerInset.left + textContainer.lineFragmentPadding, y: frame.minY), size: size)
+        lift.alpha = 0.9
+        lift.layer.shadowOpacity = 0.2
+        lift.layer.shadowRadius = 8
+        lift.layer.shadowOffset = CGSize(width: 0, height: 2)
+        let mark = UIView(frame: CGRect(x: lift.frame.minX, y: 0, width: lift.frame.width, height: 3))
+        mark.backgroundColor = .malachite
+        mark.layer.cornerRadius = 1.5
+        mark.isHidden = true
+        addSubview(lift)
+        addSubview(mark)
+        drag = Drag(line: place.line, from: from, gaps: gaps, start: y - frame.minY, lift: lift, mark: mark, gap: from)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func drag(to y: CGFloat) {
+        guard var now = drag else { return }
+        now.lift.frame.origin.y = y - now.start
+        // The finger holds the top line of the piece.
+        let gap = now.gaps.indices.min { abs(now.gaps[$0] - y) < abs(now.gaps[$1] - y) } ?? now.from
+        if gap != now.gap { UISelectionFeedbackGenerator().selectionChanged() }
+        now.gap = gap
+        now.mark.isHidden = gap == now.from || gap == now.from + 1
+        now.mark.frame.origin.y = now.gaps[gap] + (gap == now.gaps.count - 1 ? 4 : -8)
+        drag = now
+    }
+
+    func drop(_ isDone: Bool) {
+        guard let end = drag else { return }
+        drag = nil
+        end.mark.removeFromSuperview()
+        end.lift.removeFromSuperview()
+        if isDone { move(section: end.from, to: end.gap > end.from ? end.gap - 1 : end.gap) }
+    }
+
+    private func move(section from: Int, to: Int) {
+        var text = content
+        guard from != to, text.sections.indices.contains(to) else { return }
+        remember()
+        let line = text.moveSection(from: from, to: to)
+        rebuild(text, line: line)
+    }
+
+    /// Nobody can tap or drag a picture in a text with VoiceOver.
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get {
+            guard isEditable, !isLine else { return super.accessibilityCustomActions }
+            let sections = content.sections
+            return paragraphs.enumerated().flatMap { line, range -> [UIAccessibilityCustomAction] in
+                let format = format(range)
+                guard let id = format.id, case .fixed(let node) = format.kind, let section = sections.firstIndex(where: { $0.contains(line) }) else { return [] }
+                let face = face(node)
+                var all: [UIAccessibilityCustomAction] = []
+                if face.opens { all.append(.init(name: String(localized: "Open: \(face.label)")) { [weak self] _ in self?.open(id); return true }) }
+                if section > 0 { all.append(.init(name: String(localized: "Move up: \(face.label)")) { [weak self] _ in self?.move(section: section, to: section - 1); return true }) }
+                if section < sections.count - 1 { all.append(.init(name: String(localized: "Move down: \(face.label)")) { [weak self] _ in self?.move(section: section, to: section + 1); return true }) }
+                return all
+            }
+        }
+        set { super.accessibilityCustomActions = newValue }
+    }
 }

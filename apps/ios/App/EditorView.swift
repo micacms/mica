@@ -34,9 +34,13 @@ struct FormScreen: View {
     let place: String?
     /// The language of the form, such as `de`; nil for the first of the website.
     @Binding var language: String?
+    /// The button at the end, for an image or a block of a text.
+    var ending: Ending?
     @State private var removal: Removal?
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
+
+    struct Ending { let title: Text, kind: MicaButton.Kind; var isReady = true; let run: () -> Void }
 
     var body: some View {
         let screen = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
@@ -48,9 +52,13 @@ struct FormScreen: View {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
             if let screen { FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes, language: $language) }
-            if place == nil, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id) }
+            if let ending {
+                Button { hideKeyboard(); ending.run() } label: { ending.title }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
+            }
+            if place == nil, !editor.isPiece, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id) }
         }
         .disabled(workspace.isBusy)
+        .toolbar(editor.isPiece ? .hidden : .automatic, for: .tabBar)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -60,7 +68,7 @@ struct FormScreen: View {
     }
 
     @ViewBuilder private var status: some View {
-        if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id && $0.kind == .document }) {
+        if editor.isPiece { EmptyView() } else if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id && $0.kind == .document }) {
             StatusPill(kind: .draft, text: "Saved · not published")
         } else if workspace.waiting > 0 { StatusPill(kind: .busy, text: "Waits for the network") } else if editor.id != "" { StatusPill(kind: .success, text: "Published") }
     }
@@ -223,8 +231,6 @@ struct Rows: View {
     let label: String
     let help: String?
     @Binding var language: String?
-    @State private var arranges = false
-    @State private var swiped: String?
 
     private var rows: [Row] { node.rows ?? [] }
 
@@ -238,20 +244,12 @@ struct Rows: View {
                 }
                 .padding(.vertical, 6)
                 Spacer(minLength: 0)
-                if rows.count > 1, !node.locked { Button(arranges ? "Done" : "Arrange") { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { arranges.toggle() } }.buttonStyle(MicaButton(kind: .ghost)) }
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 48)
-            if arranges, rows.count > 1 {
-                Line()
-                DragRows(items: rows, name: \.title) { editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1) } content: { row, _ in
-                    name(row).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 16).padding(.vertical, 8)
-                }
-            } else {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    Line()
-                    SwipeRow(id: row.id, open: $swiped, isOff: node.locked || node.canRemove == false, delete: { editor.removeRow(node, index) }) { open(row) }
-                }
-            }
+            if !rows.isEmpty { Line() }
+            DragRows(items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false }, delete: { _, index in editor.removeRow(node, index) }) {
+                editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1)
+            } content: { row, _ in open(row, hasHandle: !node.locked && rows.count > 1) }
             if node.canAdd == true, !node.locked {
                 Line()
                 add
@@ -259,19 +257,19 @@ struct Rows: View {
         }
     }
 
-    private func open(_ row: Row) -> some View {
+    private func open(_ row: Row, hasHandle: Bool) -> some View {
         HStack(spacing: 8) {
             NavigationLink { FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language) } label: {
-                HStack(spacing: 8) { name(row); Spacer(minLength: 0); if row.number == nil { Chevron() } }.frame(minHeight: 44).contentShape(.rect)
+                HStack(spacing: 8) { name(row); Spacer(minLength: 0); if row.number == nil, !hasHandle { Chevron() } }.frame(minHeight: 44).contentShape(.rect)
             }
             if let number = row.number {
                 NumberInput(editor: editor, node: number).frame(width: 112)
-                NavigationLink { FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language) } label: { Chevron().frame(width: 24, height: 44).contentShape(.rect) }.accessibilityHidden(true)
+                if !hasHandle { NavigationLink { FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language) } label: { Chevron().frame(width: 24, height: 44).contentShape(.rect) }.accessibilityHidden(true) }
             }
         }
         .buttonStyle(.plain)
         .disabled(row.unknown == true)
-        .padding(.leading, 16).padding(.trailing, row.number == nil ? 16 : 8).padding(.vertical, 8)
+        .padding(.leading, 16).padding(.trailing, hasHandle ? 0 : row.number == nil ? 16 : 8).padding(.vertical, 8)
     }
 
     private func name(_ row: Row) -> some View {

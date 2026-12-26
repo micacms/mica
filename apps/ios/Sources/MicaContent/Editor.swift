@@ -10,6 +10,8 @@ public final class Editor {
     public private(set) var problem: String?
     /// Counts the changes that move rows, so that an input does not keep the text of another row.
     public private(set) var shape = 0
+    /// Counts how often the files were read again, for a text view: it holds the text itself.
+    public private(set) var reloads = 0
     public private(set) var id: String?
     public let part: Part
 
@@ -17,33 +19,66 @@ public final class Editor {
     @ObservationIgnored private let engine: Engine
     @ObservationIgnored private(set) var draft: Int
     @ObservationIgnored private var saving: Task<Void, Never>?
+    /// It has something that the file does not have; for a piece, that its text does not have.
     @ObservationIgnored private(set) var isDirty = false
     /// The entry is gone: a late save must not bring it back.
     @ObservationIgnored var isRemoved = false { didSet { saving?.cancel() } }
+
+    /// For an image or a block of a formatted text: the document with the text, and where each change goes.
+    @ObservationIgnored private let parent: Editor?
+    @ObservationIgnored private let onChange: (JSON?) -> Void
+    public var isPiece: Bool { parent != nil }
+    /// The document that is a file.
+    private var root: Editor { parent?.root ?? self }
 
     /// `id` nil for a singleton, and "" for a new entry.
     init(part: Part, id: String?, workspace: Workspace) throws {
         self.part = part
         self.id = id == "" ? nil : id
         self.workspace = workspace
+        parent = nil
+        onChange = { _ in }
         engine = workspace.engine
         draft = try engine.call("edit", [part.name, id])
         form = try engine.call("form", [draft])
         workspace.open.add(self)
     }
 
+    /// An image or a block of a formatted text as a document of its own. `onChange` gets the piece after each change; nil while the text cannot have it.
+    public init(piece: JSON, of node: Node, in parent: Editor, onChange: @escaping (JSON?) -> Void) throws {
+        part = parent.part
+        id = parent.id
+        workspace = parent.workspace
+        engine = parent.engine
+        self.parent = parent
+        self.onChange = onChange
+        draft = try engine.call("editPiece", [parent.draft, node.id, piece.any])
+        form = try engine.call("form", [draft])
+        workspace?.open.add(self)
+    }
+
     isolated deinit { try? engine.run("close", [draft]) }
 
     public func set(_ node: Node, _ value: Any?) { change { try $0.run("set", [draft, node.id, value]) } }
     /// A formatted text as lines; nil when the app cannot give it back as it is, so that only its source can change.
-    public func richText(_ node: Node) -> (text: RichText, blocks: [String: String])? {
-        struct Answer: Decodable { let doc: JSON; let locked: [String]; let blocks: [String: String] }
+    public func richText(_ node: Node) -> (text: RichText, blocks: [Choice])? {
+        struct Answer: Decodable { let doc: JSON; let locked: [String]; let blocks: [Choice] }
         guard let answer: Answer = try? engine.call("richText", [draft, node.id]), answer.locked.isEmpty, let text = RichText(document: answer.doc),
               let old: String = try? engine.call("markdoc", [draft, node.id, answer.doc.any]),
               let new: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), old == new else { return nil }
         return (text, answer.blocks)
     }
     public func setRichText(_ node: Node, _ text: RichText) { change { try $0.run("setRichText", [draft, node.id, text.document.any]) } }
+    /// The text of the file when it is not this one: somebody else changed it.
+    public func otherText(_ node: Node, than text: RichText) -> RichText? {
+        guard let fresh = richText(node)?.text, let new: String = try? engine.call("markdoc", [draft, node.id, fresh.document.any]),
+              let old: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), new != old else { return nil }
+        return fresh
+    }
+    /// A new block of the website for a formatted text.
+    public func newBlock(_ node: Node, _ name: String) -> JSON? { try? engine.call("newBlock", [draft, node.id, name]) }
+    /// What a text shows for an image or a block.
+    public func card(_ node: Node, _ piece: JSON) -> PieceCard? { try? engine.call("card", [draft, node.id, piece.any]) }
     /// Why a text cannot be the address of a link; nil when it can.
     public func linkProblem(_ address: String) -> String? { (try? engine.call("linkProblem", [address]) as String?) ?? nil }
     public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
@@ -62,7 +97,7 @@ public final class Editor {
         do {
             let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
             if let same = workspace?.sameImage(jpeg) { return setImage(node, index, same) }
-            let path: String = try engine.call("newPhotoPath", [draft, await workspace?.removedImages() ?? []])
+            let path: String = try engine.call("newPhotoPath", [root.draft, await workspace?.removedImages() ?? []])
             try workspace?.write([String(path.dropFirst()): jpeg])
             setImage(node, index, path)
         } catch { problem = error.localizedDescription }
@@ -74,15 +109,18 @@ public final class Editor {
         workspace?.imagesChanged()
     }
     /// The folder in the library for the images of this document, such as `/media/team/anna/`.
-    public var ownFolder: String { (try? engine.call("ownFolder", [draft])) ?? "" }
+    public var ownFolder: String { (try? engine.call("ownFolder", [root.draft])) ?? "" }
 
     private func change(moves: Bool = false, _ action: (Engine) throws -> Void) {
         do {
             try action(engine)
-            isDirty = true
+            let piece = isPiece ? try engine.call("piece", [draft]) as JSON? : nil
             form = try engine.call("form", [draft])
             if moves { shape += 1 }
+            isDirty = !isPiece || piece == nil
+            if isPiece { onChange(piece) }
         } catch { problem = error.localizedDescription }
+        guard !isPiece else { return }
         saving?.cancel()
         saving = Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.8))
@@ -92,6 +130,7 @@ public final class Editor {
 
     /// Writes the draft now.
     public func save() {
+        if let parent { return parent.save() }
         saving?.cancel()
         guard isDirty, !isRemoved else { return }
         do {
@@ -123,5 +162,6 @@ public final class Editor {
         draft = fresh
         form = newForm
         shape += 1
+        reloads += 1
     }
 }

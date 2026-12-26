@@ -1,4 +1,5 @@
 import MicaContent
+import PhotosUI
 import SwiftUI
 
 /// The images of the website: where each one is used, and a swipe for one that nothing uses.
@@ -117,15 +118,15 @@ struct ImageView: View {
                 } else if uses.isUnused(image.path), !workspace.photosLocked {
                     VStack(alignment: .leading, spacing: 6) {
                         Button("Delete this image") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true)).disabled(workspace.isBusy)
+                            .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
+                                Button("Delete", role: .destructive) { do { try workspace.remove(image); dismiss() } catch { failure = error.localizedDescription } }
+                            } message: { Text("It leaves the website when you publish.") }
                         Help("Nothing on the website uses this image.")
                     }
                 }
             }
         }
         .task(id: version) { uses = try? workspace.uses() }
-        .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { do { try workspace.remove(image); dismiss() } catch { failure = error.localizedDescription } }
-        } message: { Text("It leaves the website when you publish.") }
     }
 
     @ViewBuilder private func link(_ place: Uses.Place) -> some View {
@@ -138,7 +139,7 @@ struct ImageView: View {
     }
 }
 
-/// The images of the website, to choose one for a field. Those of the document come first.
+/// The images of the website, to choose one for a field. Those of the document come first. A photo of this iPhone can join them.
 struct ImagePicker: View {
     let workspace: Workspace
     /// The folder of the document in the library.
@@ -147,9 +148,14 @@ struct ImagePicker: View {
     let taken: Set<String>
     /// Gives the image, and its descriptions in other places.
     let choose: (LibraryImage, [String]) -> Void
+    /// Puts a photo into the library, and uses it.
+    let load: (Data) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var uses: Uses?
+    @State private var item: PhotosPickerItem?
+    @State private var loading: Task<Void, Never>?
+    @State private var hasFailed = false
 
     var body: some View {
         let all = workspace.images().filter { !taken.contains($0.path) }, shown = all.filter { $0.fits(search, uses) }
@@ -157,6 +163,11 @@ struct ImagePicker: View {
         Page(title: "") {
             PageHeader(title: String(localized: "Images of the website")) {} side: { Button("Cancel") { dismiss() }.buttonStyle(MicaButton()) }
         } content: {
+            PhotosPicker(selection: $item, matching: .images) {
+                HStack(spacing: 8) { if loading != nil { ProgressView() } else { Icon("plus") }; Text("Add a photo from this iPhone") }
+            }
+            .buttonStyle(MicaButton(isWide: true)).disabled(loading != nil)
+            if hasFailed { Notice(kind: .error, text: Text("Mica cannot read this photo.")) }
             if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
             if shown.isEmpty { Nothing(title: all.isEmpty ? "Nothing here yet" : "Nothing found") }
             if !first.isEmpty { grid("For this entry", first) }
@@ -164,6 +175,19 @@ struct ImagePicker: View {
         }
         .tint(Color.malachite)
         .task { uses = try? workspace.uses() }
+        .onChange(of: item) { _, chosen in
+            guard let chosen else { return }
+            item = nil
+            hasFailed = false
+            loading = Task {
+                // A photo in iCloud needs the network, and a person can go on before it is here.
+                let data = try? await chosen.loadTransferable(type: Data.self)
+                guard !Task.isCancelled else { return }
+                if let data { load(data); dismiss() } else { hasFailed = true }
+                loading = nil
+            }
+        }
+        .onDisappear { loading?.cancel() }
     }
 
     private func grid(_ title: LocalizedStringKey?, _ images: [LibraryImage]) -> some View {

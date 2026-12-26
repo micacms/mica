@@ -4,7 +4,7 @@
  */
 import {
   analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
-  folderForUpload, humanise, isLocalizedObject, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath,
+  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath,
   readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
   rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
   type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type Referrer,
@@ -92,14 +92,18 @@ async function titlesFor(fields: FieldMap, found: Titles = new Map()): Promise<T
       found.set(field.collection, items);
     }
     if (field.kind === "object" || field.kind === "repeater") await titlesFor(field.fields, found);
-    if (field.kind === "blocks") for (const block of Object.values(field.definitions ?? {})) await titlesFor(block.fields, found);
+    if (field.kind === "blocks" || field.kind === "richText") for (const block of Object.values(field.definitions ?? {})) await titlesFor(block.fields, found);
   }
   return found;
 }
 
 /* ---------------------------------------------------------------- The open document */
 
-interface Draft { name: string; id: string | null; fields: FieldMap; data: Data; titles: Titles; issues: FieldIssue[]; followsTitle: boolean }
+interface Draft {
+  name: string; id: string | null; fields: FieldMap; data: Data; titles: Titles; issues: FieldIssue[]; followsTitle: boolean;
+  /** For an image or a block of a formatted text, which is open as a document of its own: its node, and its name in words. */
+  piece?: { node: ProseMirrorNode; title: string };
+}
 const drafts = new Map<number, Draft>();
 let lastDraft = 0;
 
@@ -119,7 +123,8 @@ const readStored = (name: string, id: string | null) =>
 const close = (draft: number) => void drafts.delete(draft);
 
 function form(draft: number) {
-  const { name, id, fields, data, titles, issues } = drafts.get(draft)!;
+  const { name, id, fields, data, titles, issues, piece } = drafts.get(draft)!;
+  if (piece) return { title: piece.title, nodes: nodes(fields, data, "", titles, issues, false) };
   const def = definition(name);
   const title = def.type === "collection" ? entryTitle(def, data) : def.label;
   const all = nodes(fields, data, "", titles, issues, !!lockOf(name)) as Array<{ id: string; locked: boolean }>;
@@ -200,7 +205,7 @@ function rowOf(field: RepeaterField | BlocksField, row: Data, index: number, id:
 
 /** The message at the field itself. A list or a group with a problem inside shows it at the inner field. */
 function issueAt(field: AnyField, id: string, issues: FieldIssue[]) {
-  const inside = issues.find((one) => one.path === id || (["select", "relation", "tags", "location"].includes(field.kind) && one.path.startsWith(`${id}.`)));
+  const inside = issues.find((one) => one.path === id || (["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`)));
   return { issue: inside?.message };
 }
 
@@ -297,12 +302,75 @@ function set(number: number, id: string, value: unknown) {
 function richText(number: number, id: string) {
   const { field, holder, key } = find(drafts.get(number)!, id);
   const { unsupported, doc } = readMarkdoc(holder[key] as string | null, field as RichTextField);
-  const blocks = Object.fromEntries(Object.entries((field as RichTextField).definitions ?? {}).map(([name, block]) => [name, block.label]));
+  const blocks = Object.entries((field as RichTextField).definitions ?? {}).map(([value, block]) => ({ value, label: block.label }));
   return { doc, locked: unsupported, blocks };
 }
 /** The Markdoc of a document, without a change to the draft: to check that Swift can give a text back as it was. */
 const markdoc = (number: number, id: string, doc: ProseMirrorNode) => toMarkdoc(doc, find(drafts.get(number)!, id).field as RichTextField);
 const setRichText = (number: number, id: string, doc: ProseMirrorNode) => set(number, id, markdoc(number, id, doc));
+
+/* ---------------------------------------------------------------- Images and blocks in a formatted text */
+
+/** An image has the form of a media field, so that it has the same photos, library and description. */
+const imageFields = (path: string): FieldMap => path && !isMediaPath(path)
+  // The app cannot replace an image of another website, but its description can change.
+  ? { alt: { kind: "text", label: inLanguage("What the image shows", language), required: true } }
+  : ({ image: { kind: "media", label: inLanguage("Image", language), accept: "image", alt: "required", required: true } });
+/** The description as the text keeps it: one line, without the square brackets that would end it. */
+const oneLine = (text: unknown) => String(text ?? "").replace(/\s+/g, " ").trim().replaceAll("[", "(").replaceAll("]", ")");
+/** Markdown keeps a space or a letter outside ASCII percent-encoded. The converter encodes the path again. */
+function pathOf(src: unknown): string {
+  try {
+    const path = decodeURI(String(src ?? ""));
+    if (isMediaPath(path)) return path;
+  } catch { /* Not encoded. */ }
+  return String(src ?? "");
+}
+const blockOf = (number: number, id: string, name: unknown) => {
+  const { definitions } = find(drafts.get(number)!, id).field as RichTextField;
+  const block = definitions?.[String(name)];
+  if (!block) throw new Error(`The text does not permit the block "${String(name)}".`);
+  return { block, definitions: definitions! };
+};
+
+const newBlock = (number: number, id: string, name: string) => ({ type: TEXT_BLOCK, attrs: { name, values: defaultValues(blockOf(number, id, name).block.fields), source: null } });
+
+/** What the text shows for an image or a block, with the first problem that Publish would refuse. */
+function card(number: number, id: string, { type, attrs = {} }: ProseMirrorNode) {
+  if (type === "image") return { title: String(attrs["alt"] ?? ""), summary: "", thumbnail: pathOf(attrs["src"]) };
+  const { block, definitions } = blockOf(number, id, attrs["name"]);
+  const result = validateFields<Data>(block.fields, attrs["values"] as Data, { enforceRequired: true });
+  const row = { ...(attrs["values"] as Data), [BLOCK_KEY]: attrs["name"] };
+  const { title, summary, thumbnail } = rowOf({ kind: "blocks", blocks: Object.keys(definitions), definitions }, row, 0, "", drafts.get(number)!.titles, [], true);
+  return { title, summary, thumbnail, issue: result.ok ? undefined : inLanguage(result.issues[0]!.message, language) };
+}
+
+/** Opens an image or a block of a text as a document of its own. `piece` then gives its node after each change. */
+async function editPiece(number: number, id: string, node: ProseMirrorNode) {
+  const { name, id: entry } = drafts.get(number)!;
+  const { type, attrs = {} } = node;
+  const isImage = type === "image";
+  const path = pathOf(attrs["src"]);
+  const fields = isImage ? imageFields(path) : blockOf(number, id, attrs["name"]).block.fields;
+  const data: Data = isImage && "alt" in fields ? { alt: attrs["alt"] ?? "" } : isImage ? { image: path ? { path, alt: attrs["alt"] || null } : null } : (attrs["values"] as Data);
+  const title = isImage ? inLanguage("Image", language) : blockOf(number, id, attrs["name"]).block.label;
+  drafts.set(++lastDraft, { name, id: entry, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: false, piece: { node, title } });
+  if (!isImage || path) piece(lastDraft);
+  return lastDraft;
+}
+
+/** The node of an open image or block; null for an image without a file or a description. */
+function piece(number: number): ProseMirrorNode | null {
+  const draft = drafts.get(number)!, { fields, data } = draft, { node } = draft.piece!;
+  const isImage = node.type === "image";
+  const result = validateFields<Data>(fields, data, { enforceRequired: isImage });
+  draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
+  // The tag is written again.
+  if (!isImage) return { ...node, attrs: { ...node.attrs, values: data, source: null } };
+  const image = isRecord(data["image"]) ? data["image"] : { path: node.attrs?.["src"], alt: data["alt"] };
+  const alt = oneLine(image["alt"]);
+  return result.ok && alt ? { type: "image", attrs: { src: image["path"], alt } } : null;
+}
 
 const setLocation = (number: number, id: string, latitude: number, longitude: number) => {
   const { holder, key } = find(drafts.get(number)!, id);
@@ -484,8 +552,8 @@ async function uses(unsaved: number[] = []) {
     files[path] = { by: [...by].map((one) => (one.kind === "entry" ? { part: one.collection, id: one.id, title: nameOf(one) } : { part: one.name, id: null, title: one.title })), alts: [...(found.alts.get(path) ?? [])] };
   }
   for (const { number, path } of filesOf(unsaved)) {
-    const { name, id, data } = drafts.get(number)!, def = definition(name), { by } = (files[path] ??= { by: [], alts: [] });
-    if (!by.some((one) => one.part === name && one.id === id)) by.push({ part: name, id: def.type === "collection" ? (id ?? "") : null, title: def.type === "collection" ? labelEntry(def, id ?? "", entryTitle(def, data)) : def.label });
+    const { name, id, data, piece } = drafts.get(number)!, def = definition(name), { by } = (files[path] ??= { by: [], alts: [] });
+    if (!by.some((one) => one.part === name && one.id === id)) by.push({ part: name, id: def.type === "collection" ? (id ?? "") : null, title: def.type === "collection" ? labelEntry(def, id ?? "", piece ? (id ?? "") : entryTitle(def, data)) : def.label });
   }
   // A field that this version of the core does not know can use a file too.
   return { files, isKnown: found.unreadable.length === 0 && readOnly.size === 0 };
@@ -543,7 +611,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

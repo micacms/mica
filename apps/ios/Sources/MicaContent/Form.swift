@@ -146,3 +146,11 @@ public struct Uses: Decodable, Sendable {
     /// Nothing uses it, for sure.
     public func isUnused(_ path: String) -> Bool { isKnown && places(path).isEmpty }
 }
+
+/// What a formatted text shows for an image or a block.
+public struct PieceCard: Decodable, Sendable {
+    /// The description of an image, or the title of a block.
+    public let title: String, summary: String
+    public let thumbnail: String?
+    public let issue: String?
+}

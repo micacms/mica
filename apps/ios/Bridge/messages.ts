@@ -8,6 +8,8 @@ type Text = string | ((all: string[]) => string);
 
 const german = ([
   [/^Order$/, "Reihenfolge"],
+  [/^Image$/, "Bild"],
+  [/^What the image shows$/, "Was das Bild zeigt"],
   [/^Still linked from (.+)\. Remove those links first, or publish them together\.$/, "Wird noch verwendet in: $1. Ändere das zuerst."],
   [`^${N} is required\\.$`, "«$1» fehlt noch."],
   [`^${N} needs alt text\\.$`, "«$1» braucht eine Beschreibung für Menschen, die das Bild nicht sehen."],

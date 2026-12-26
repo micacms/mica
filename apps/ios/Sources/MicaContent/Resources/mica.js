@@ -22184,9 +22184,9 @@ ${body}
       if (typeof def.label != "string" || def.label === "")
         throw new ModelError(`Block "${name}" needs a label.`);
       checkFields(def.fields, `blocks.${name}`, relationTargets, null);
-      let [card] = cardProblems(def);
-      if (card)
-        throw new ModelError(`Block "${name}" ${card.problem}.`);
+      let [card2] = cardProblems(def);
+      if (card2)
+        throw new ModelError(`Block "${name}" ${card2.problem}.`);
     }
     let byLowerCase = /* @__PURE__ */ new Map();
     for (let name of [...Object.keys(site2.collections), ...Object.keys(site2.singletons)]) {
@@ -23185,6 +23185,8 @@ ${body}
   // Bridge/messages.ts
   var N = "(.+?)", count = (one, many) => (all) => all[2] === "1" ? one : many, german = [
     [/^Order$/, "Reihenfolge"],
+    [/^Image$/, "Bild"],
+    [/^What the image shows$/, "Was das Bild zeigt"],
     [/^Still linked from (.+)\. Remove those links first, or publish them together\.$/, "Wird noch verwendet in: $1. Ändere das zuerst."],
     [`^${N} is required\\.$`, "«$1» fehlt noch."],
     [`^${N} needs alt text\\.$`, "«$1» braucht eine Beschreibung für Menschen, die das Bild nicht sehen."],
@@ -23563,7 +23565,7 @@ ${text3}
         let items = def ? (await readReadableCollection(source, def, def.name)).entries.map(({ id, data }) => ({ value: id, label: entryTitle(def, data) })) : (await readReferenceIndex(source, field.collection) ?? []).map(({ id, title }) => ({ value: id, label: title }));
         found.set(field.collection, items);
       }
-      if ((field.kind === "object" || field.kind === "repeater") && await titlesFor(field.fields, found), field.kind === "blocks") for (let block6 of Object.values(field.definitions ?? {})) await titlesFor(block6.fields, found);
+      if ((field.kind === "object" || field.kind === "repeater") && await titlesFor(field.fields, found), field.kind === "blocks" || field.kind === "richText") for (let block6 of Object.values(field.definitions ?? {})) await titlesFor(block6.fields, found);
     }
     return found;
   }
@@ -23576,7 +23578,9 @@ ${text3}
     drafts.delete(draft);
   };
   function form(draft) {
-    let { name, id, fields, data, titles, issues } = drafts.get(draft), def = definition(name), title = def.type === "collection" ? entryTitle(def, data) : def.label, all = nodes(fields, data, "", titles, issues, !!lockOf(name)), own2 = def.type === "collection" && id !== null ? resolveIdField(def) : void 0;
+    let { name, id, fields, data, titles, issues, piece: piece2 } = drafts.get(draft);
+    if (piece2) return { title: piece2.title, nodes: nodes(fields, data, "", titles, issues, !1) };
+    let def = definition(name), title = def.type === "collection" ? entryTitle(def, data) : def.label, all = nodes(fields, data, "", titles, issues, !!lockOf(name)), own2 = def.type === "collection" && id !== null ? resolveIdField(def) : void 0;
     return { title, nodes: all.map((one) => one.id === own2 ? { ...one, locked: !0 } : one) };
   }
   function nodes(fields, data, at, titles, issues, locked) {
@@ -23650,7 +23654,7 @@ ${text3}
     return { id, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(row), nodes: inside, quick, issue: issue2 };
   }
   function issueAt(field, id, issues) {
-    return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
+    return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
   }
   var list3 = (value) => Array.isArray(value) ? value : value == null ? [] : [value], acceptsImages2 = (field) => field.accept === void 0 || field.accept === "image" || field.accept === "any" || Array.isArray(field.accept) && field.accept.includes("image");
   function preview(field, stored, titles) {
@@ -23706,10 +23710,39 @@ ${lead}`);
       }
   }
   function richText(number4, id) {
-    let { field, holder, key } = find(drafts.get(number4), id), { unsupported, doc } = readMarkdoc(holder[key], field), blocks2 = Object.fromEntries(Object.entries(field.definitions ?? {}).map(([name, block6]) => [name, block6.label]));
+    let { field, holder, key } = find(drafts.get(number4), id), { unsupported, doc } = readMarkdoc(holder[key], field), blocks2 = Object.entries(field.definitions ?? {}).map(([value, block6]) => ({ value, label: block6.label }));
     return { doc, locked: unsupported, blocks: blocks2 };
   }
-  var markdoc = (number4, id, doc) => toMarkdoc(doc, find(drafts.get(number4), id).field), setRichText = (number4, id, doc) => set2(number4, id, markdoc(number4, id, doc)), setLocation = (number4, id, latitude, longitude) => {
+  var markdoc = (number4, id, doc) => toMarkdoc(doc, find(drafts.get(number4), id).field), setRichText = (number4, id, doc) => set2(number4, id, markdoc(number4, id, doc)), imageFields = (path) => path && !isMediaPath(path) ? { alt: { kind: "text", label: inLanguage("What the image shows", language), required: !0 } } : { image: { kind: "media", label: inLanguage("Image", language), accept: "image", alt: "required", required: !0 } }, oneLine = (text3) => String(text3 ?? "").replace(/\s+/g, " ").trim().replaceAll("[", "(").replaceAll("]", ")");
+  function pathOf(src) {
+    try {
+      let path = decodeURI(String(src ?? ""));
+      if (isMediaPath(path)) return path;
+    } catch {
+    }
+    return String(src ?? "");
+  }
+  var blockOf = (number4, id, name) => {
+    let { definitions } = find(drafts.get(number4), id).field, block6 = definitions?.[String(name)];
+    if (!block6) throw new Error(`The text does not permit the block "${String(name)}".`);
+    return { block: block6, definitions };
+  }, newBlock = (number4, id, name) => ({ type: TEXT_BLOCK, attrs: { name, values: defaultValues(blockOf(number4, id, name).block.fields), source: null } });
+  function card(number4, id, { type, attrs = {} }) {
+    if (type === "image") return { title: String(attrs.alt ?? ""), summary: "", thumbnail: pathOf(attrs.src) };
+    let { block: block6, definitions } = blockOf(number4, id, attrs.name), result = validateFields(block6.fields, attrs.values, { enforceRequired: !0 }), row = { ...attrs.values, [BLOCK_KEY]: attrs.name }, { title, summary, thumbnail } = rowOf({ kind: "blocks", blocks: Object.keys(definitions), definitions }, row, 0, "", drafts.get(number4).titles, [], !0);
+    return { title, summary, thumbnail, issue: result.ok ? void 0 : inLanguage(result.issues[0].message, language) };
+  }
+  async function editPiece(number4, id, node4) {
+    let { name, id: entry } = drafts.get(number4), { type, attrs = {} } = node4, isImage2 = type === "image", path = pathOf(attrs.src), fields = isImage2 ? imageFields(path) : blockOf(number4, id, attrs.name).block.fields, data = isImage2 && "alt" in fields ? { alt: attrs.alt ?? "" } : isImage2 ? { image: path ? { path, alt: attrs.alt || null } : null } : attrs.values, title = isImage2 ? inLanguage("Image", language) : blockOf(number4, id, attrs.name).block.label;
+    return drafts.set(++lastDraft, { name, id: entry, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: !1, piece: { node: node4, title } }), (!isImage2 || path) && piece(lastDraft), lastDraft;
+  }
+  function piece(number4) {
+    let draft = drafts.get(number4), { fields, data } = draft, { node: node4 } = draft.piece, isImage2 = node4.type === "image", result = validateFields(fields, data, { enforceRequired: isImage2 });
+    if (draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) })), !isImage2) return { ...node4, attrs: { ...node4.attrs, values: data, source: null } };
+    let image3 = isRecord(data.image) ? data.image : { path: node4.attrs?.src, alt: data.alt }, alt = oneLine(image3.alt);
+    return result.ok && alt ? { type: "image", attrs: { src: image3.path, alt } } : null;
+  }
+  var setLocation = (number4, id, latitude, longitude) => {
     let { holder, key } = find(drafts.get(number4), id), old = holder[key], properties = isRecord(old) && isRecord(old.properties) ? old.properties : {}, round = (degrees) => Math.round(degrees * 1e6) / 1e6;
     holder[key] = { type: "Feature", geometry: { type: "Point", coordinates: [round(longitude), round(latitude)] }, properties };
   }, rowsOf = (number4, id) => {
@@ -23809,8 +23842,8 @@ ${lead}`);
     for (let [path, by] of found.uses)
       files[path] = { by: [...by].map((one) => one.kind === "entry" ? { part: one.collection, id: one.id, title: nameOf(one) } : { part: one.name, id: null, title: one.title }), alts: [...found.alts.get(path) ?? []] };
     for (let { number: number4, path } of filesOf(unsaved)) {
-      let { name, id, data } = drafts.get(number4), def = definition(name), { by } = files[path] ??= { by: [], alts: [] };
-      by.some((one) => one.part === name && one.id === id) || by.push({ part: name, id: def.type === "collection" ? id ?? "" : null, title: def.type === "collection" ? labelEntry(def, id ?? "", entryTitle(def, data)) : def.label });
+      let { name, id, data, piece: piece2 } = drafts.get(number4), def = definition(name), { by } = files[path] ??= { by: [], alts: [] };
+      by.some((one) => one.part === name && one.id === id) || by.push({ part: name, id: def.type === "collection" ? id ?? "" : null, title: def.type === "collection" ? labelEntry(def, id ?? "", piece2 ? id ?? "" : entryTitle(def, data)) : def.label });
     }
     return { files, isKnown: found.unreadable.length === 0 && readOnly.size === 0 };
   }
@@ -23847,7 +23880,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, edit, close, form, set: set2, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, entries, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

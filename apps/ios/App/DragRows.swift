@@ -1,15 +1,21 @@
 import MicaContent
 import SwiftUI
 
-/// Rows that people drag into a new order, by the handle at the end of each row.
+/// The rows of a list: people drag them by the handle at the end of each row, and delete one with a swipe.
 struct DragRows<Item: Identifiable, Content: View>: View {
     let items: [Item]
     let name: (Item) -> String
+    var canMove = true
+    var canDelete: (Item) -> Bool = { _ in false }
+    /// Asks the person before a row goes; it returns false when there is nothing to ask.
+    var asks: (Item) -> Bool = { _ in false }
+    var delete: (Item, Int) async -> Void = { _, _ in }
     /// The old and the new index of a row.
     let move: (Int, Int) -> Void
     @ViewBuilder let content: (Item, Int) -> Content
     @State private var heights: [Item.ID: CGFloat] = [:]
     @State private var drag: Drag?
+    @State private var swiped: Item.ID?
 
     private struct Drag { let from: Int; var target: Int; var offset: CGFloat = 0; var isOver = false }
     private var sizes: [CGFloat] { items.map { heights[$0.id] ?? 0 } }
@@ -18,11 +24,12 @@ struct DragRows<Item: Identifiable, Content: View>: View {
         VStack(spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 let isDragged = drag?.from == index
-                HStack(spacing: 0) {
-                    content(item, index)
-                    if items.count > 1 { handle(item, index) }
+                SwipeRow(id: item.id, open: $swiped, isOff: !canDelete(item), asks: { asks(item) }, delete: { await delete(item, index) }) {
+                    HStack(spacing: 0) {
+                        content(item, index)
+                        if canMove, items.count > 1 { handle(item, index).padding(.trailing, 4) }
+                    }
                 }
-                .padding(.trailing, 4)
                 .background { Color.surface.shadow(color: .black.opacity(isDragged ? 0.15 : 0), radius: 8, y: 2) }
                 .overlay(alignment: .top) { if index > 0 || isDragged { Line() } }
                 .overlay(alignment: .bottom) { if isDragged { Line() } }
@@ -37,7 +44,8 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     }
 
     private func handle(_ item: Item, _ index: Int) -> some View {
-        Icon("grip-vertical", 20).foregroundStyle(Color.inkMuted).frame(width: 44, height: 44)
+        // The handle of the lists of iOS.
+        Image(systemName: "line.3.horizontal").font(.system(size: 17)).foregroundStyle(Color(uiColor: .tertiaryLabel)).frame(width: 44, height: 44)
             .overlay { DragHandle { follow(index, $0) } }
             .accessibilityElement()
             .accessibilityLabel("Move \(name(item))")
@@ -49,7 +57,8 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     }
 
     private func offset(_ index: Int) -> CGFloat {
-        guard let drag else { return 0 }
+        // A row can leave while another one moves.
+        guard let drag, items.indices.contains(drag.from) else { return 0 }
         if index == drag.from { return drag.offset }
         let height = sizes[drag.from]
         if index > drag.from, index <= drag.target { return -height }
@@ -57,8 +66,8 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     }
 
     private func follow(_ index: Int, _ step: HandleView.Step) {
-        if case .began = step, drag == nil { hideKeyboard(); drag = Drag(from: index, target: index) }
-        guard var now = drag, now.from == index, !now.isOver else { return }
+        if case .began = step, drag == nil { hideKeyboard(); swiped = nil; drag = Drag(from: index, target: index) }
+        guard var now = drag, now.from == index, !now.isOver, items.indices.contains(index) else { return }
         switch step {
         case .began: break
         case .moved(let distance):
@@ -80,7 +89,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) {
-            if end.target != end.from { move(end.from, end.target) }
+            if end.target != end.from, items.indices.contains(end.from), items.indices.contains(end.target) { move(end.from, end.target) }
             drag = nil
         }
     }

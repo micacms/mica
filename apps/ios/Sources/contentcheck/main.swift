@@ -24,11 +24,20 @@ var failed = 0
 }
 func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? []) + ($0.rows ?? []).flatMap { all($0.nodes) } } }
 
+/// Where two JSON values differ, for the message of a check.
+func differences(_ a: JSON, _ b: JSON) -> String {
+    switch (a, b) {
+    case (.object(let one), .object(let two)): Set(one.keys).union(two.keys).sorted().map { differences(one[$0] ?? .null, two[$0] ?? .null) }.joined()
+    case (.list(let one), .list(let two)) where one.count == two.count: zip(one, two).map(differences).joined()
+    default: a == b ? "" : "\n  \(a)\n  \(b)"
+    }
+}
+
 /// Writes a value again in every document. A save must not change a file whose content is the same.
 @MainActor func forms(_ folder: URL) async throws {
     let none = Remote(url: "", hostFingerprints: [], key: DeployKey())
     let site = try Workspace(folder: folder, remote: none, author: "Test")
-    var kinds: [String: Int] = [:], documents = 0, texts = 0, sources = 0
+    var kinds: [String: Int] = [:], documents = 0, texts = 0, sources = 0, opened: [String: Int] = [:]
     for part in site.parts {
         let list = part.collection ? try site.entries(of: part) : nil
         if let list, !list.unreadable.isEmpty { expect("\(part.name): every entry can be read", false, "\(list.unreadable)") }
@@ -41,6 +50,13 @@ func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? [])
             for node in all(editor.form.nodes) where node.kind == "richText" && node.text != nil {
                 guard let (text, _) = editor.richText(node) else { sources += 1; continue }
                 texts += 1
+                for case .fixed(let piece) in text.lines.map(\.kind) {
+                    guard let type = piece["type"]?.string, ["table", "image", "textBlock"].contains(type) else { continue }
+                    opened[type, default: 0] += 1
+                    if type == "table" {
+                        if RichText.Table(piece)?.node != piece { expect("\(part.name)/\(id ?? "") \(node.id): a table comes back as it is", false, differences(piece, RichText.Table(piece)?.node ?? .null)) }
+                    } else if (try? Editor(piece: piece, of: node, in: editor) { _ in }) == nil || editor.card(node, piece) == nil { expect("\(part.name)/\(id ?? "") \(node.id): \(type) opens", false) }
+                }
                 let before = node.text!
                 editor.setRichText(node, text)
                 let after = all(editor.form.nodes).first { $0.id == node.id }!.text ?? ""
@@ -55,7 +71,7 @@ func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? [])
             if editor.hasProblem || editor.problem != nil { expect("\(part.name)/\(id ?? "") can be saved", false, editor.problem ?? "\(all(editor.form.nodes).compactMap(\.issue))") }
         }
     }
-    print("      \(site.parts.count) parts, \(documents) documents, texts: \(texts), as source: \(sources), fields: \(kinds.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
+    print("      \(site.parts.count) parts, \(documents) documents, texts: \(texts), as source: \(sources), pieces: \(opened.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")), fields: \(kinds.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
     let status = git(["diff", "--stat"], in: folder)
     expect("a save without a change changes no file", status.isEmpty, "\n" + status + "\n" + String(git(["diff"], in: folder).prefix(1500)))
 }
@@ -137,7 +153,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
 
     // Formatted text
     let homePage = try site.editor(part("home"), nil)
-    func about() -> Node { homePage.form.nodes.first { $0.kind == "richText" }! }
+    func about() -> Node { homePage.form.nodes.first { $0.id == "about" }! }
     let written = about().text!
     var (text, _) = homePage.richText(about())!
     expect("a text has lines, and a table is one piece", text.lines.count == 11 && text.lines[4] == .init(.bullet, depth: 1, [.init("with a coffee")]) && text.lines.contains { if case .fixed = $0.kind { true } else { false } }, "\(text.lines.count)")
@@ -156,6 +172,96 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("the review shows words, not signs", site.drafts.first?.review.changes.first?.after.contains("We love your hair *a") == true, "\(site.drafts.first?.review.changes ?? [])")
     await site.discard(site.drafts[0])
     expect("only a link to an address is accepted", site.drafts.isEmpty && homePage.linkProblem("barber") != nil && homePage.linkProblem("https://a.example") == nil)
+
+    // Images, blocks and tables in a text
+    func story() -> Node { homePage.form.nodes.first { $0.id == "story" }! }
+    var (tale, offers) = homePage.richText(story())!
+    let stored = story().text!
+    func pieces(_ type: String) -> [JSON] { tale.lines.compactMap { if case .fixed(let node) = $0.kind, node["type"]?.string == type { node } else { nil } } }
+    expect("a text knows its blocks", offers.map(\.label) == ["Offer"] && homePage.card(story(), pieces("textBlock")[0])?.title == "First cut" && homePage.card(story(), pieces("textBlock")[0])?.summary == "Offer")
+    homePage.setRichText(story(), tale)
+    expect("a block without a change keeps its source", story().text!.trimmingCharacters(in: .newlines) == stored.trimmingCharacters(in: .newlines), story().text!)
+    /// A change on the screen of a piece goes into the text, as in the app.
+    func open(_ line: Int) throws -> Editor {
+        guard case .fixed(let node) = tale.lines[line].kind else { fatalError() }
+        return try Editor(piece: node, of: story(), in: homePage) { if let node = $0 { tale.lines[line].kind = .fixed(node); homePage.setRichText(story(), tale) } }
+    }
+    let offer = try open(1)
+    func field(_ editor: Editor, _ id: String) -> Node { editor.form.nodes.first { $0.id == id }! }
+    expect("a block opens as a form", offer.form.title == "Offer" && offer.form.nodes.map(\.id) == ["title", "price", "photo", "text"], "\(offer.form.nodes.map(\.id))")
+    offer.set(field(offer, "title"), "Second \"cut\"")
+    offer.set(field(offer, "price"), 25.0)
+    var (inside, _) = offer.richText(field(offer, "text"))!
+    inside.lines.append(.init(.fixed(RichText.Table(rows: 2, columns: 2).node)))
+    offer.setRichText(field(offer, "text"), inside)
+    expect("its values go into the text", story().text!.contains("title=\"Second \\\"cut\\\"\"") && story().text!.contains("price=25") && story().text!.contains("For **new** guests."), story().text!)
+    offer.set(field(offer, "price"), -1.0)
+    homePage.save()
+    expect("a wrong value in a block is not saved, and both forms say so", homePage.hasProblem && story().issue != nil && field(offer, "price").issue != nil && homePage.card(story(), pieces("textBlock")[0])?.issue != nil)
+    offer.set(field(offer, "price"), 25.0)
+    offer.save()
+    expect("the text saves with the block", !homePage.hasProblem && (try? String(contentsOf: folder.appending(path: "content/home/story.mdoc"), encoding: .utf8))?.contains("price=25") == true)
+
+    let another = homePage.newBlock(story(), "offer")!
+    expect("a new block says what is missing", homePage.card(story(), another)?.title == "Offer" && homePage.card(story(), another)?.issue != nil)
+    var place = tale.insert(another, at: 3)
+    expect("a new piece goes behind the whole list", place == 4 && tale.lines.map(\.kind).filter { $0 == .bullet }.count == 2 && tale.lines[2].kind == .bullet && tale.lines[3].kind == .bullet)
+    tale.moveSection(from: tale.sections.firstIndex { $0.contains(place) }!, to: 0)
+    expect("a piece moves over a whole list", tale.lines[0].kind == .fixed(another) && tale.lines[3].kind == .bullet && tale.sections.count == 5, "\(tale.sections)")
+    tale.lines.removeFirst()
+
+    // An image comes into the text with its description only
+    var given: JSON?
+    let picture = try Editor(piece: .object(["type": .text("image")]), of: story(), in: homePage) { given = $0 }
+    await picture.setPhoto(field(picture, "image"), 0, phonePhoto(0.7))
+    let photoPath = field(picture, "image").files![0].path!
+    expect("an image without a description is not ready", given == nil && field(picture, "image").files![0].issue != nil && photoPath == "/media/home.jpg", photoPath)
+    picture.setAlt(field(picture, "image"), 0, "The shop [front]")
+    expect("with one it is", given?["attrs"]?["alt"]?.string == "The shop (front)", "\(String(describing: given))")
+    place = tale.insert(given!, at: 0)
+    var table = RichText.Table(rows: 2, columns: 2)
+    table.rows[0].cells = [[.init("Day")], [.init("Open")]]
+    table.rows[1].cells = [[.init("Mon", .bold)], [.init("9|18", link: "https://a.example")]]
+    table.addColumn(after: 1); table.addRow(after: 1); table.moveColumn(from: 2, to: 0); table.moveRow(from: 1, to: 2)
+    table.removeColumn(0)
+    _ = tale.insert(table.node, at: place)
+    _ = tale.insert(.object(["type": .text("horizontalRule")]), at: 0)
+    homePage.setRichText(story(), tale)
+    let full = story().text!
+    expect("the text has the image, the table and the divider", full.contains("![The shop (front)](\(photoPath))\n") && full.contains("| Day | Open |") && full.contains("| **Mon** | [9\\|18](https://a.example) |") && full.contains("\n---\n"), full)
+    let taken = homePage.richText(story())?.text
+    let read = taken?.lines.compactMap { if case .fixed(let node) = $0.kind { RichText.Table(node) } else { nil } }.first
+    expect("a table comes back with the format of its cells", read?.rows.map(\.cells) == table.rows.map(\.cells), "\(String(describing: read?.rows.map(\.cells)))")
+    homePage.save()
+    expect("a photo in a text is used, and its description is known", !homePage.hasProblem && (try? site.uses())?.isUnused(photoPath) == false)
+    expect("publish the text with its photo", await site.publish() == .published && onHost("home/story.mdoc") == full.trimmingCharacters(in: .newlines) && !git(["ls-tree", "main", "content\(photoPath)"], in: bare).isEmpty, onHost("home/story.mdoc"))
+    // The path in a text can be encoded: a space, or a letter outside ASCII
+    let spaced = try Editor(piece: .object(["type": .text("image"), "attrs": .object(["src": .text("/media/a%20b%C3%BC.jpg"), "alt": .text("A")])]), of: story(), in: homePage) { given = $0 }
+    expect("an encoded path is the file", field(spaced, "image").files![0].path == "/media/a bü.jpg")
+
+    let logo = JSON.object(["type": .text("image"), "attrs": .object(["src": .text("https://a.example/logo.png"), "alt": .text("Logo")])])
+    let far = try Editor(piece: logo, of: story(), in: homePage) { given = $0 }
+    far.set(far.form.nodes[0], "The logo\n\n- of [A]")
+    expect("the description of an image elsewhere changes, and stays one line", given?["attrs"]?["alt"]?.string == "The logo - of (A)" && given?["attrs"]?["src"]?.string == "https://a.example/logo.png", "\(String(describing: given))")
+    var lists = RichText([.init(.bullet, [.init("a")]), .init(.fixed(logo)), .init(.bullet, [.init("b")])])
+    expect("a piece that leaves two lists makes them one", lists.moveSection(from: 1, to: 2) == 2 && lists.sections.count == 2 && lists.lines[2].kind == .fixed(logo))
+    do {
+        // A photo that waits for its description
+        let waits = try Editor(piece: .object(["type": .text("image")]), of: story(), in: homePage) { given = $0 }
+        await waits.setPhoto(field(waits, "image"), 0, phonePhoto(0.9))
+        let file = field(waits, "image").files![0].path!
+        let ben = try site.editor(part("team"), "ben")
+        ben.set(ben.form.nodes[2], "Somebody"); ben.save()
+        await site.readDrafts()
+        await site.discard(site.drafts[0])
+        expect("a photo that waits for its description stays", FileManager.default.fileExists(atPath: site.file(file).path) && (try? site.uses())?.isUnused(file) == false, file)
+    }
+    let before2 = homePage.richText(story())!.text
+    expect("the same text is not another one", homePage.otherText(story(), than: before2) == nil)
+    git(["pull", "-q", "--rebase"], in: other)
+    try somebodyElse("home/story.mdoc", "- Coffee", "- Espresso")
+    _ = await site.update()
+    expect("an open text gets what somebody else changed", homePage.reloads > 0 && homePage.otherText(story(), than: before2)?.lines.contains { $0.runs.first?.text == "Espresso" } == true, "\(homePage.reloads)")
 
     // Photos
     let person = try site.editor(part("team"), "anna")

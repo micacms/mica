@@ -97,9 +97,7 @@ struct EntriesView: View {
     let workspace: Workspace
     let part: Part
     @State private var search = ""
-    @State private var arranges = false
     @State private var failure: String?
-    @State private var swiped: String?
     @State private var leaves: Entry?
     @State private var removal: Removal?
 
@@ -121,35 +119,26 @@ struct EntriesView: View {
         } content: {
             if let broken = list?.unreadable, !broken.isEmpty { Notice(kind: .error, text: Text("Mica cannot read: \(broken.joined(separator: ", "))")) }
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            if all.count > 7 || !search.isEmpty, !arranges { SearchInput(text: $search) }
-            if part.sortable, all.count > 1, search.isEmpty {
-                Button(arranges ? "Done" : "Arrange") { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { arranges.toggle() } }
-                    .buttonStyle(MicaButton()).frame(maxWidth: .infinity, alignment: .trailing)
-            }
+            if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
             if shown.isEmpty { if search.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
-                    if arranges {
-                        DragRows(items: all, name: \.title) { move(all.map(\.id), $0, $1) } content: { entry, _ in
-                            RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 16).padding(.vertical, 8)
-                        }
-                    } else {
-                        ForEach(shown) { entry in
-                            if entry != shown.first { Line() }
-                            SwipeRow(id: entry.id, open: $swiped, isOff: part.locked != nil, asks: { asks(entry) }, delete: {
-                                if let removal { await remove(entry, removal, withFiles: false) }
-                            }) { open(entry) }
-                        }
+                    // A part of the list has no order of its own.
+                    DragRows(items: shown, name: \.title, canMove: canMove(shown), canDelete: { _ in part.locked == nil }, asks: asks, delete: { entry, _ in
+                        if let removal { await remove(entry, removal, withFiles: false) }
+                    }) { move(shown.map(\.id), $0, $1) } content: { entry, _ in
+                        open(entry, hasHandle: canMove(shown))
+                            .asksRemoval(Binding(get: { leaves?.id == entry.id ? removal : nil }, set: { if $0 == nil { leaves = nil } }), of: entry.title) { removal, withFiles in
+                                Task { await remove(entry, removal, withFiles: withFiles) }
+                            }
                     }
                 }
             }
         }
         .refreshable { _ = await workspace.update() }
         .disabled(workspace.isBusy)
-        .asksRemoval(Binding(get: { leaves == nil ? nil : removal }, set: { if $0 == nil { leaves = nil } }), of: leaves?.title ?? "") { removal, withFiles in
-            if let leaves { Task { await remove(leaves, removal, withFiles: withFiles) } }
-        }
     }
+
+    private func canMove(_ shown: [Entry]) -> Bool { part.sortable && search.isEmpty && shown.count > 1 }
 
     /// Nothing to ask when nothing links to the entry and it has no files of its own: a draft can come back.
     private func asks(_ entry: Entry) -> Bool {
@@ -166,13 +155,13 @@ struct EntriesView: View {
         do { try await workspace.remove(part, entry.id, removal, withFiles: withFiles) } catch { failure = error.localizedDescription }
     }
 
-    private func open(_ entry: Entry) -> some View {
+    private func open(_ entry: Entry, hasHandle: Bool) -> some View {
         NavigationLink { EditorView(workspace: workspace, part: part, id: entry.id) } label: {
             HStack(spacing: 12) {
                 RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
                 Spacer(minLength: 0)
                 if let draft = workspace.drafts.first(where: { $0.part == part && $0.entry == entry.id }) { StatusPill(kind: .draft, text: draft.review.isNew ? "New" : "Changed") }
-                Chevron()
+                if !hasHandle { Chevron() }
             }
         }
         .buttonStyle(RowButton())
@@ -243,12 +232,12 @@ struct SettingsView: View {
             KeyView(line: app.publicLine)
             VStack(alignment: .leading, spacing: 6) {
                 Button("Take the website off this phone") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true))
+                    .confirmationDialog("Take the website off this phone?", isPresented: $asks, titleVisibility: .visible) {
+                        Button("Take it off", role: .destructive) { dismiss(); app.disconnect() }
+                    } message: { Text("The website itself stays as it is.") }
                 if !workspace.drafts.isEmpty || workspace.waiting > 0 { Help("This also removes what is not published yet.") }
             }
         }
         .tint(Color.malachite)
-        .confirmationDialog("Take the website off this phone?", isPresented: $asks, titleVisibility: .visible) {
-            Button("Take it off", role: .destructive) { dismiss(); app.disconnect() }
-        } message: { Text("The website itself stays as it is.") }
     }
 }

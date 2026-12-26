@@ -56,7 +56,7 @@ public struct RichText: Hashable, Sendable {
 
     public enum Kind: Hashable, Sendable {
         case text, heading(Int), bullet, number, quote
-        /// Something that the app shows and does not change, such as a table.
+        /// Something that stands alone in the text, such as an image or a table.
         case fixed(JSON)
     }
 
@@ -113,7 +113,7 @@ public struct RichText: Hashable, Sendable {
         return found
     }
 
-    private static func runs(_ nodes: [JSON]) -> [Run]? {
+    static func runs(_ nodes: [JSON]) -> [Run]? {
         var found: [Run] = []
         for node in nodes {
             if node["type"]?.string == "hardBreak" { found.append(Run(lineBreak)); continue }
@@ -166,7 +166,7 @@ public struct RichText: Hashable, Sendable {
         return nodes
     }
 
-    private static func inline(_ runs: [Run]) -> [JSON] {
+    static func inline(_ runs: [Run]) -> [JSON] {
         var pieces: [Run] = []
         for run in runs {
             for (index, text) in run.text.components(separatedBy: lineBreak).enumerated() {
@@ -192,7 +192,82 @@ public struct RichText: Hashable, Sendable {
         }
     }
 
-    private static func node(_ type: String, _ content: [JSON], _ attrs: [String: JSON]? = nil) -> JSON {
+    static func node(_ type: String, _ content: [JSON], _ attrs: [String: JSON]? = nil) -> JSON {
         .object(["type": .text(type), "content": .list(content)].merging(attrs.map { ["attrs": .object($0)] } ?? [:]) { $1 })
+    }
+}
+
+// MARK: The parts of a text
+
+extension RichText {
+    /// What people arrange as one: a paragraph, a whole list, a quote, or a piece such as a table.
+    public var sections: [Range<Int>] {
+        func group(_ line: Line) -> Int? { switch line.kind { case .bullet, .number: 1; case .quote: 2; default: nil } }
+        return lines.indices.reduce(into: []) { found, index in
+            if let last = found.last, let one = group(lines[index]), one == group(lines[index - 1]) { found[found.count - 1] = last.lowerBound..<(index + 1) } else { found.append(index..<(index + 1)) }
+        }
+    }
+
+    /// `to` is the place among the sections after the section is taken out. Gives its first line: its neighbours can become one list.
+    @discardableResult public mutating func moveSection(from: Int, to: Int) -> Int {
+        var parts = sections.map { Array(lines[$0]) }
+        parts.insert(parts.remove(at: from), at: to)
+        lines = parts.flatMap { $0 }
+        return parts[..<to].reduce(0) { $0 + $1.count }
+    }
+
+    /// Puts a piece in the place of an empty line, or after the paragraph or the list with this line. Gives its line.
+    public mutating func insert(_ piece: JSON, at line: Int) -> Int {
+        guard lines.indices.contains(line) else { lines.append(Line(.fixed(piece))); return lines.count - 1 }
+        if lines[line].kind == .text, lines[line].runs.allSatisfy(\.text.isEmpty) { lines[line] = Line(.fixed(piece)); return line }
+        let place = sections.first { $0.contains(line) }!.upperBound
+        lines.insert(Line(.fixed(piece)), at: place)
+        return place
+    }
+
+    /// A table: the first row is its header, and a cell is one line of text.
+    public struct Table: Hashable, Sendable {
+        public struct Row: Identifiable, Hashable, Sendable {
+            public let id = UUID()
+            public var cells: [[Run]]
+            public var words: String { cells.map { $0.map(\.text).joined() }.filter { !$0.isEmpty }.joined(separator: " · ") }
+        }
+        public var rows: [Row]
+        public var width: Int { rows.map(\.cells.count).max() ?? 0 }
+
+        public init(rows: Int, columns: Int) { self.rows = (0..<rows).map { _ in Row(cells: Array(repeating: [], count: columns)) } }
+
+        /// Nil for a table that the app cannot give back as it is.
+        public init?(_ node: JSON) {
+            guard node["type"]?.string == "table" else { return nil }
+            rows = []
+            for row in node["content"]?.array ?? [] {
+                var cells: [[Run]] = []
+                for cell in row["content"]?.array ?? [] {
+                    let parts = cell["content"]?.array ?? []
+                    guard parts.count <= 1, let runs = RichText.runs(parts.first?["content"]?.array ?? []) else { return nil }
+                    cells.append(runs)
+                }
+                rows.append(Row(cells: cells))
+            }
+            let width = width
+            guard width > 0 else { return nil }
+            for index in rows.indices { rows[index].cells += Array(repeating: [], count: width - rows[index].cells.count) }
+        }
+
+        public var node: JSON {
+            RichText.node("table", rows.enumerated().map { index, row in
+                RichText.node("tableRow", row.cells.map { RichText.node(index == 0 ? "tableHeader" : "tableCell", [$0.isEmpty ? .object(["type": .text("paragraph")]) : RichText.node("paragraph", RichText.inline($0))]) })
+            })
+        }
+
+        public mutating func addRow(after row: Int) { rows.insert(Row(cells: Array(repeating: [], count: width)), at: row + 1) }
+        public mutating func addColumn(after column: Int) { for index in rows.indices { rows[index].cells.insert([], at: column + 1) } }
+        /// `to` is the place after the row is taken out.
+        public mutating func moveRow(from: Int, to: Int) { rows.insert(rows.remove(at: from), at: to) }
+        public mutating func moveColumn(from: Int, to: Int) { for index in rows.indices { rows[index].cells.insert(rows[index].cells.remove(at: from), at: to) } }
+        /// A table has one row and one column at least.
+        public mutating func removeRow(_ row: Int) { if rows.count > 1 { rows.remove(at: row) } }
+        public mutating func removeColumn(_ column: Int) { if width > 1 { for index in rows.indices { rows[index].cells.remove(at: column) } } }
     }
 }
