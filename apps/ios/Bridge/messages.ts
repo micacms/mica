@@ -8,7 +8,7 @@ type Text = string | ((all: string[]) => string);
 
 const german = ([
   [/^Order$/, "Reihenfolge"],
-  [/^"(.+)" still links to this\.$/, "«$1» verweist noch darauf."],
+  [/^Still linked from (.+)\. Remove those links first, or publish them together\.$/, "Wird noch verwendet in: $1. Ändere das zuerst."],
   [`^${N} is required\\.$`, "«$1» fehlt noch."],
   [`^${N} needs alt text\\.$`, "«$1» braucht eine Beschreibung für Menschen, die das Bild nicht sehen."],
   [`^${N} needs at least one (?:tag|item|block|value)\\.$`, "«$1» braucht mindestens einen Eintrag."],

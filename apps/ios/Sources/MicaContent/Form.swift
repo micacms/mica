@@ -116,7 +116,33 @@ public struct Review: Decodable, Sendable {
     public struct Change: Decodable, Hashable, Sendable { public let label: String, before: String, after: String }
     public let title: String
     public let isNew: Bool, isRemoved: Bool
-    /// What Publish refuses.
-    public let problems: [String]
     public let changes: [Change]
+}
+
+/// An image of the media library.
+public struct LibraryImage: Decodable, Identifiable, Hashable, Sendable {
+    /// Its path as the content holds it, such as `/media/team/anna.jpg`.
+    public let path: String, name: String
+    /// Its folder in words, such as "Team › Anna"; empty for the library itself.
+    public let folder: String
+    public var id: String { path }
+}
+
+/// Where the files of the library are used.
+public struct Uses: Decodable, Sendable {
+    public struct Place: Decodable, Hashable, Sendable {
+        /// The name of the part, and the entry in it; nil for a singleton.
+        public let part: String, id: String?
+        public let title: String
+    }
+    struct File: Decodable, Sendable { let by: [Place], alts: [String] }
+    let files: [String: File]
+    /// False when Mica cannot read a part of the content: then a use can be missing.
+    public let isKnown: Bool
+
+    public func places(_ path: String) -> [Place] { files[path]?.by ?? [] }
+    /// The descriptions that the image has in other places.
+    public func descriptions(_ path: String) -> [String] { files[path]?.alts ?? [] }
+    /// Nothing uses it, for sure.
+    public func isUnused(_ path: String) -> Bool { isKnown && places(path).isEmpty }
 }

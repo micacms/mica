@@ -15,7 +15,7 @@ public final class Editor {
 
     @ObservationIgnored private weak var workspace: Workspace?
     @ObservationIgnored private let engine: Engine
-    @ObservationIgnored private var draft: Int
+    @ObservationIgnored private(set) var draft: Int
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private(set) var isDirty = false
     /// The entry is gone: a late save must not bring it back.
@@ -29,6 +29,7 @@ public final class Editor {
         engine = workspace.engine
         draft = try engine.call("edit", [part.name, id])
         form = try engine.call("form", [draft])
+        workspace.open.add(self)
     }
 
     isolated deinit { try? engine.run("close", [draft]) }
@@ -60,11 +61,20 @@ public final class Editor {
     public func setPhoto(_ node: Node, _ index: Int, _ data: Data) async {
         do {
             let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
-            let path: String = try engine.call("newPhotoPath", [draft])
+            if let same = workspace?.sameImage(jpeg) { return setImage(node, index, same) }
+            let path: String = try engine.call("newPhotoPath", [draft, await workspace?.removedImages() ?? []])
             try workspace?.write([String(path.dropFirst()): jpeg])
-            change(moves: true) { try $0.run("setFile", [draft, node.id, index, path]) }
+            setImage(node, index, path)
         } catch { problem = error.localizedDescription }
     }
+
+    /// Uses an image of the media library at this place.
+    public func setImage(_ node: Node, _ index: Int, _ path: String) {
+        change(moves: true) { try $0.run("setFile", [draft, node.id, index, path]) }
+        workspace?.imagesChanged()
+    }
+    /// The folder in the library for the images of this document, such as `/media/team/anna/`.
+    public var ownFolder: String { (try? engine.call("ownFolder", [draft])) ?? "" }
 
     private func change(moves: Bool = false, _ action: (Engine) throws -> Void) {
         do {
@@ -96,6 +106,13 @@ public final class Editor {
             problem = nil
             workspace?.documentSaved(self)
         } catch { problem = error.localizedDescription }
+    }
+
+    /// Lets go what is not saved: somebody discarded the change.
+    func forget() {
+        saving?.cancel()
+        isDirty = false
+        hasProblem = false
     }
 
     /// Reads the files again, when nothing here waits to be saved.

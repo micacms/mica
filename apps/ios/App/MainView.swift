@@ -10,6 +10,8 @@ struct MainView: View {
         TabView {
             NavigationStack { WebsiteView(workspace: workspace) }
                 .tabItem { Image("files"); Text("Content") }
+            NavigationStack { LibraryView(workspace: workspace) }
+                .tabItem { Image("image"); Text("Images") }
             NavigationStack { PublishView(workspace: workspace) }
                 .tabItem { Image("send"); Text("Publish") }
                 .badge(workspace.drafts.count)
@@ -119,7 +121,7 @@ struct EntriesView: View {
         } content: {
             if let broken = list?.unreadable, !broken.isEmpty { Notice(kind: .error, text: Text("Mica cannot read: \(broken.joined(separator: ", "))")) }
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            if all.count > 7, !arranges { SearchInput(text: $search) }
+            if all.count > 7 || !search.isEmpty, !arranges { SearchInput(text: $search) }
             if part.sortable, all.count > 1, search.isEmpty {
                 Button(arranges ? "Done" : "Arrange") { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { arranges.toggle() } }
                     .buttonStyle(MicaButton()).frame(maxWidth: .infinity, alignment: .trailing)

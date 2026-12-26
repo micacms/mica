@@ -13,7 +13,7 @@ struct PublishView: View {
         guard workspace.waiting > 0 else { return false }
         switch outcome { case .conflict, .refused, .failed: return false; default: return true }
     }
-    private var hasProblems: Bool { workspace.drafts.contains { !$0.review.problems.isEmpty } }
+    private var hasProblems: Bool { workspace.drafts.contains { !$0.problems.isEmpty } }
 
     var body: some View {
         Page(title: String(localized: "Publish")) {
@@ -41,19 +41,19 @@ struct PublishView: View {
     private func card(_ draft: Draft) -> some View {
         Card {
             HStack(spacing: 4) {
-                if draft.review.isRemoved { name(draft) } else {
+                if let part = draft.part, !draft.review.isRemoved {
                     NavigationLink {
-                        if draft.isOrder { EntriesView(workspace: workspace, part: draft.part) } else { EditorView(workspace: workspace, part: draft.part, id: draft.entry) }
+                        if draft.kind == .order { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: draft.entry) }
                     } label: { name(draft) }
                     .buttonStyle(.plain)
-                }
+                } else { name(draft) }
                 Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
             Line()
             VStack(alignment: .leading, spacing: 16) {
                 if draft.review.isRemoved { Text("It leaves the website when you publish.").text(.help).foregroundStyle(Color.inkMuted) }
-                ForEach(draft.review.problems, id: \.self) { problem in
+                ForEach(draft.problems, id: \.self) { problem in
                     HStack(alignment: .top, spacing: 8) { Icon("circle-alert"); Text(verbatim: problem).text(.help) }.foregroundStyle(Color.danger)
                 }
                 ForEach(draft.review.changes, id: \.self) { change in
@@ -75,7 +75,7 @@ struct PublishView: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink)
-                if draft.review.title != draft.part.label { Text(verbatim: draft.part.label).text(.help).foregroundStyle(Color.inkSubtle) }
+                if draft.review.title != draft.label { Text(verbatim: draft.label).text(.help).foregroundStyle(Color.inkSubtle) }
             }
             .multilineTextAlignment(.leading)
             if draft.review.isNew { StatusPill(kind: .draft, text: "New") } else if draft.review.isRemoved { StatusPill(kind: .error, text: "Deleted") }

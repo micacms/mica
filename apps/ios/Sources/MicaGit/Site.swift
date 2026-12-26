@@ -336,6 +336,7 @@ public final class Site {
                 entry.flags &= ~UInt16(GIT_INDEX_ENTRY_STAGEMASK)
                 try check(git_index_add(index, &entry))
             }
+            try restoreMedia(of: conflict.path, from: won, to: index)
         }
         for document in documents {
             try check(git_index_remove_directory(index, document, 0))
@@ -343,9 +344,9 @@ public final class Site {
         }
     }
 
-    /// Puts a file of a document back, and the files of the media library that it uses and the other side removed.
+    /// Puts a file of a document back, with its files of the media library.
     private func restore(_ path: String, from commit: OpaquePointer, to index: OpaquePointer?) throws {
-        guard var id = file(path, in: commit), git_index_get_bypath(index, path, 0) == nil else { return }
+        guard let id = file(path, in: commit), git_index_get_bypath(index, path, 0) == nil else { return }
         try path.withCString {
             var entry = git_index_entry()
             entry.path = $0
@@ -353,7 +354,12 @@ public final class Site {
             entry.mode = GIT_FILEMODE_BLOB.rawValue
             try check(git_index_add(index, &entry))
         }
-        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc") else { return }
+        try restoreMedia(of: path, from: commit, to: index)
+    }
+
+    /// Puts back the files of the media library that a document uses and the other side removed.
+    private func restoreMedia(of path: String, from commit: OpaquePointer, to index: OpaquePointer?) throws {
+        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc"), var id = file(path, in: commit) else { return }
         var blob: OpaquePointer?
         try check(git_blob_lookup(&blob, repo, &id))
         defer { git_blob_free(blob) }

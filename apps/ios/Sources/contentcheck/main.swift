@@ -61,9 +61,9 @@ func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? [])
 }
 
 /// A photo as a phone makes it: large, turned, and with the place.
-func phonePhoto() -> Data {
+func phonePhoto(_ green: Double = 0.5) -> Data {
     let context = CGContext(data: nil, width: 4000, height: 3000, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.displayP3)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    context.setFillColor(CGColor(red: 0.1, green: 0.5, blue: 0.4, alpha: 1))
+    context.setFillColor(CGColor(red: 0.1, green: green, blue: 0.4, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
     let out = NSMutableData()
     let target = CGImageDestinationCreateWithData(out, UTType.heic.identifier as CFString, 1, nil)!
@@ -128,7 +128,7 @@ func phonePhoto() -> Data {
     list.set(price(list), nil)
     list.save()
     await site.readDrafts()
-    if case .failed = await site.publish() { expect("an empty price is a draft, but is not published", site.drafts.first?.review.problems.count == 1, "\(site.drafts)") } else { expect("an empty price is not published", false) }
+    if case .failed = await site.publish() { expect("an empty price is a draft, but is not published", site.drafts.first?.problems.count == 1, "\(site.drafts)") } else { expect("an empty price is not published", false) }
     await site.discard(site.drafts[0])
     let restored = try site.editor(part("pricing"), "men")
     expect("discard brings the published price back", site.drafts.isEmpty && price(restored).number == 45)
@@ -185,6 +185,9 @@ func phonePhoto() -> Data {
     expect("the ID follows the name", new.form.nodes.first { $0.kind == "id" }!.text == "zoe-mueller", new.form.nodes.first { $0.kind == "id" }!.text ?? "-")
     new.set(new.form.nodes.first { $0.id == "role" }!, "Barber")
     await new.setPhoto(new.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto())
+    expect("the library has the same photo once", new.form.nodes.first { $0.kind == "media" }!.files![0].path == path, "\(new.form.nodes.first { $0.kind == "media" }!.files!)")
+    await new.setPhoto(new.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(0.7))
+    expect("another photo is a new file", new.form.nodes.first { $0.kind == "media" }!.files![0].path != path)
     new.save()
     if case .failed = await site.publish() { expect("a photo needs a description", true) } else { expect("a photo needs a description", false) }
     new.setAlt(new.form.nodes.first { $0.kind == "media" }!, 0, "Zoë")
@@ -242,7 +245,7 @@ func phonePhoto() -> Data {
     expect("only a list with an order of its own can be arranged", team.sortable && !part("pricing").sortable && first.prefix(2) == ["anna", "ben"], "\(first)")
     try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
     await desk.readDrafts()
-    expect("the order is a draft with the names", people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].isOrder && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
+    expect("the order is a draft with the names", people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].kind == .order && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
     await desk.discard(desk.drafts[0])
     expect("discard brings the order back", people() == first && desk.drafts.isEmpty)
     try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
@@ -252,7 +255,7 @@ func phonePhoto() -> Data {
     let ben = try desk.removal(of: team, "ben")
     expect("a removal says who links to the entry", ben.referrers == ["Home page"] && ben.files == ["media/shop.jpg"], "\(ben)")
     try await desk.remove(team, "ben", ben, withFiles: false)
-    if case .failed = await desk.publish() { expect("an entry with a link to it stays on the website", desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example" && desk.drafts.first?.review.problems == ["«Home page» verweist noch darauf."], "\(desk.drafts)") } else { expect("an entry with a link to it stays on the website", false) }
+    if case .failed = await desk.publish() { expect("an entry with a link to it stays on the website", desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example" && desk.drafts.first?.problems == ["Wird noch verwendet in: Home page. Ändere das zuerst."], "\(desk.drafts)") } else { expect("an entry with a link to it stays on the website", false) }
     await desk.discard(desk.drafts[0])
     expect("discard brings the entry back", people().contains("ben") && desk.drafts.isEmpty)
 
@@ -280,6 +283,93 @@ func phonePhoto() -> Data {
     let gone = await desk.publish(winner: .mine)
     expect("my version takes the entry and its photo off the website", gone == .published && !git(["ls-tree", "-r", "--name-only", "main"], in: bare).contains("team/anna") && !git(["ls-tree", "-r", "--name-only", "main"], in: bare).contains(String(photoOfAnna)), "\(gone)")
     expect("nothing is left over", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+
+    // The media library: Anna's first photo is in it, and nothing uses it
+    func image(_ path: String) -> LibraryImage? { desk.images().first { $0.path == path } }
+    let old = "/media/anna.jpg", shop = "/media/shop.jpg"
+    expect("the library has the images, with their folders in words", desk.images().count == 3 && image(shop)?.folder == "" && image(shop)?.name == "shop.jpg", "\(desk.images())")
+    let known = try desk.uses()
+    expect("it knows where an image is used, and what it shows there", known.isKnown && known.places(shop).map(\.title) == ["Person: Ben Example"] && known.places(shop).first?.id == "ben" && known.descriptions(shop).count == 1 && known.isUnused(old) && !known.isUnused(shop), "\(known)")
+    do { try desk.remove(image(shop)!); expect("an image in use stays", false) } catch { expect("an image in use stays", image(shop) != nil) }
+    try desk.remove(image(old)!)
+    await desk.readDrafts()
+    expect("a deleted image is a draft of its own", image(old) == nil && desk.drafts.map(\.id) == ["media/anna.jpg"] && desk.drafts[0].kind == .image && desk.drafts[0].review.isRemoved && desk.drafts[0].problems.isEmpty, "\(desk.drafts)")
+    await desk.discard(desk.drafts[0])
+    expect("discard brings the image back", image(old) != nil && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty)
+
+    // An image that the website has, in a second place
+    let second = try desk.editor(team, "ben")
+    func benPhoto() -> Node { second.form.nodes.first { $0.kind == "media" }! }
+    second.setImage(benPhoto(), 0, old)
+    second.save()
+    expect("a document can use an image of the library", benPhoto().files![0].path == old && benPhoto().files![0].alt != "" && second.ownFolder == "/media/team/ben/", second.ownFolder)
+    try desk.remove(image(shop)!)
+    await desk.readDrafts()
+    expect("its old image can go now", desk.drafts.count == 2 && desk.drafts.allSatisfy(\.problems.isEmpty), "\(desk.drafts)")
+    await desk.discard(desk.drafts.first { $0.kind == .document }!)
+    expect("discard of the document brings its old image back", image(shop) != nil && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+
+    // Somebody else starts to use the image, or changes it, while it is deleted here
+    try desk.remove(image(old)!)
+    try somebodyElse("team/ben/index.json", "/media/shop\\.jpg", old)
+    expect("get the change of somebody else", await desk.update() == .published)
+    if case .failed = await desk.publish() { expect("a deleted image that is in use again stays on the website", desk.drafts.first?.problems == ["Wird noch verwendet in: Person: Ben Example. Ändere das zuerst."] && onHost("media/anna.jpg") != "", "\(desk.drafts)") } else { expect("a deleted image that is in use again stays on the website", false) }
+    await desk.discard(desk.drafts[0])
+    try somebodyElse("team/ben/index.json", "/media/anna\\.jpg", shop)
+    _ = await desk.update()
+    for (winner, isThere) in [(Winner.theirs, true), (.mine, false)] {
+        try desk.remove(image(old)!)
+        git(["pull", "-q", "--rebase"], in: other)
+        try phonePhoto(isThere ? 0.2 : 0.3).write(to: other.appending(path: "content/media/anna.jpg"))
+        git(["commit", "-qam", "Another photo"], in: other)
+        git(["push", "-q"], in: other)
+        let answer = await desk.publish()
+        if case .conflict = answer { expect("a deleted image that somebody changed asks", true) } else { expect("a deleted image that somebody changed asks", false, "\(answer)") }
+        let files = { git(["ls-tree", "-r", "--name-only", "main"], in: bare) }, before = files()
+        let end = await desk.publish(winner: winner)
+        expect("\(winner) wins, and no other file goes", end == .published && files() == (isThere ? before : before.split(separator: "\n").filter { $0 != "content/media/anna.jpg" }.joined(separator: "\n")) && (image(old) != nil) == isThere && desk.drafts.isEmpty, "\(end) \(files())")
+    }
+
+    // Their version of a document uses an image that is deleted here
+    let mine = phonePhoto(0.9)
+    let bens = try desk.editor(team, "ben")
+    func pictureOfBen() -> Node { bens.form.nodes.first { $0.kind == "media" }! }
+    await bens.setPhoto(pictureOfBen(), 0, mine)
+    bens.save()
+    try desk.remove(image(shop)!)
+    try somebodyElse("team/ben/index.json", #""alt": "[^"]*""#, #""alt": "Ben at work""#)
+    if case .conflict = await desk.publish() { expect("a new photo and a new description ask", true) } else { expect("a new photo and a new description ask", false, "\(String(describing: desk.outcome))") }
+    expect("their version keeps its image", await desk.publish(winner: .theirs) == .published && onHost("team/ben/index.json").contains(shop) && git(["cat-file", "-t", "main:content\(shop)"], in: bare) == "blob" && image(shop) != nil, onHost("team/ben/index.json"))
+
+    // A new photo does not take the path of a deleted image
+    await bens.setPhoto(pictureOfBen(), 0, mine)
+    bens.save()
+    expect("publish the photo of Ben", await desk.publish() == .published)
+    let firstPhoto = pictureOfBen().files![0].path!
+    await bens.setPhoto(pictureOfBen(), 0, phonePhoto(0.8))
+    bens.save()
+    try desk.remove(image(firstPhoto)!)
+    await bens.setPhoto(pictureOfBen(), 0, phonePhoto(0.6))
+    bens.save()
+    await desk.readDrafts()
+    expect("the path of a deleted image stays free until it is published", pictureOfBen().files![0].path != firstPhoto && Set(desk.drafts.map(\.id)) == ["team/ben", String(firstPhoto.dropFirst())], "\(desk.drafts.map(\.id))")
+    for draft in desk.drafts { await desk.discard(draft) }
+    expect("discard of both leaves nothing", git(["status", "--short"], in: folder).isEmpty && pictureOfBen().files![0].path == firstPhoto, git(["status", "--short"], in: folder))
+
+    // A photo in a form that cannot be saved yet
+    let fresh = try desk.editor(team, "")
+    await fresh.setPhoto(fresh.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(0.4))
+    let kept = fresh.form.nodes.first { $0.kind == "media" }!.files![0].path!
+    expect("a photo in a form that is not saved is in use", try desk.uses().places(kept).count == 1, "\(try desk.uses().places(kept))")
+    do { try desk.remove(image(kept)!); expect("and it cannot be deleted", false) } catch { expect("and it cannot be deleted", image(kept) != nil) }
+    bens.set(bens.form.nodes.first { $0.id == "role" }!, "Senior barber")
+    bens.save()
+    expect("publish of another document leaves it on the phone", await desk.publish() == .published && FileManager.default.fileExists(atPath: desk.file(kept).path) && git(["cat-file", "-t", "main:content\(kept)"], in: bare) != "blob")
+    fresh.set(fresh.form.nodes.first { $0.id == "name" }!, "Kim")
+    fresh.save()
+    await desk.readDrafts()
+    await desk.discard(desk.drafts[0])
+    expect("discard of the new entry takes its photo along", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
 
     // The messages of the core, in the language of the app
     let german = try desk.editor(part("settings"), nil)

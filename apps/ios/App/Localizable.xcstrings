@@ -112,6 +112,26 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
+    "All other images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anderen Bilder"
+          }
+        }
+      }
+    },
     "Arrange": {
       "localizations": {
         "de": {
@@ -168,6 +188,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
           }
         }
       }
@@ -332,6 +362,16 @@
         }
       }
     },
+    "Delete this image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Bild löschen"
+          }
+        }
+      }
+    },
     "Delete with %lld files": {
       "localizations": {
         "de": {
@@ -492,6 +532,26 @@
         }
       }
     },
+    "For this entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Eintrag"
+          }
+        }
+      }
+    },
+    "From the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von der Website"
+          }
+        }
+      }
+    },
     "Heading": {
       "localizations": {
         "de": {
@@ -502,12 +562,32 @@
         }
       }
     },
+    "Images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder"
+          }
+        }
+      }
+    },
+    "Images of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder der Website"
+          }
+        }
+      }
+    },
     "It leaves the website when you publish.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Eintrag verschwindet von der Website, sobald du veröffentlichst."
+            "value": "Verschwindet von der Website, sobald du veröffentlichst."
           }
         }
       }
@@ -592,12 +672,32 @@
         }
       }
     },
+    "Mica cannot read a part of the content, so it does not know every use. No image can be deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann einen Teil des Inhalts nicht lesen und kennt darum nicht jede Verwendung. Es lässt sich kein Bild löschen."
+          }
+        }
+      }
+    },
     "Mica cannot read: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mica kann das nicht lesen: %@"
+          }
+        }
+      }
+    },
+    "Mica could not check this change.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica konnte diese Änderung nicht prüfen."
           }
         }
       }
@@ -712,6 +812,16 @@
         }
       }
     },
+    "Not used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verwendet"
+          }
+        }
+      }
+    },
     "Nothing else uses %lld of its files.": {
       "localizations": {
         "de": {
@@ -768,6 +878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nichts da"
+          }
+        }
+      }
+    },
+    "Nothing on the website uses this image.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts auf der Website verwendet dieses Bild."
           }
         }
       }
@@ -1032,6 +1152,16 @@
         }
       }
     },
+    "Something uses this image now. Remove it there first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Bild wird jetzt verwendet. Entferne es zuerst dort."
+          }
+        }
+      }
+    },
     "Space on this phone": {
       "localizations": {
         "de": {
@@ -1142,6 +1272,16 @@
         }
       }
     },
+    "Text from another place:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text von einem anderen Ort:"
+          }
+        }
+      }
+    },
     "The Git host has an unknown key.": {
       "localizations": {
         "de": {
@@ -1188,6 +1328,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Verlauf der Website zeigt, wer etwas geändert hat."
+          }
+        }
+      }
+    },
+    "The images that the website has": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilder, die auf der Website sind"
           }
         }
       }
@@ -1348,6 +1498,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Andere Version nehmen"
+          }
+        }
+      }
+    },
+    "Used in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet in"
+          }
+        }
+      }
+    },
+    "Used in %lld places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %lld Orten verwendet"
           }
         }
       }

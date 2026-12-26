@@ -3,11 +3,11 @@
  * Everything here follows from the model: no website is named, and no field is special.
  */
 import {
-  BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, folderForUpload,
-  humanise, isLocalizedObject, isRecord, newRowKey, needsRowKey, createReferenceCheck, readCollectionEntry, readManifest, readOrder,
-  readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY, rowFields, serializeEntry,
-  singleValue, toId, uploadFolder, validateFields, withEmptyValues,
-  type AnyField, type BlocksField, type Collection, type ContentSource, type FieldIssue, type FieldMap, type MediaField,
+  analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
+  folderForUpload, humanise, isLocalizedObject, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath,
+  readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
+  rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
+  type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type Referrer,
   richTextFeatures, type RepeaterField, type RichTextField, type Singleton, type Site,
 } from "@micacms/core/internal";
 
@@ -347,18 +347,21 @@ function setAlt(number: number, id: string, index: number, alt: string) {
   holder[key] = (field as MediaField).multiple ? files : files[0];
 }
 
-/** The path for a new photo in the media library, by the rule of the editor. */
-async function newPhotoPath(number: number) {
+/**
+ * The path for a new photo in the media library, by the rule of the editor. `removed` has the deleted files that are
+ * not published yet: with the path of one, the new photo would be a change of that file.
+ */
+async function newPhotoPath(number: number, removed: string[]) {
   const { name, id, data } = drafts.get(number)!;
   const def = definition(name);
   const own = uploadFolder(name, def.type === "collection" ? (id ?? undefined) : undefined);
   const known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
   const folder = folderForUpload(known, own);
   const stem = toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo";
-  const taken = new Set((await source.list(folder)).map((file) => file.name));
+  const taken = new Set([...(await source.list(folder)).map((file) => `/${folder}/${file.name}`), ...removed].map((path) => path.toLowerCase()));
   for (let suffix = 1; ; suffix++) {
-    const file = `${stem}${suffix === 1 ? "" : `-${suffix}`}.jpg`;
-    if (!taken.has(file)) return `/${folder}/${file}`;
+    const path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.jpg`;
+    if (!taken.has(path.toLowerCase())) return path;
   }
 }
 
@@ -397,7 +400,7 @@ async function save(number: number) {
   return { ok: true, id: draft.id, files, remove };
 }
 
-/** What Publish refuses in a saved document, and what changed in it since `before`, the published files of its folder. */
+/** What changed in a saved document since `before`, the published files of its folder. */
 async function review(name: string, id: string | null, before: Record<string, string>) {
   const def = definition(name);
   const now = await readStored(name, id);
@@ -407,57 +410,99 @@ async function review(name: string, id: string | null, before: Record<string, st
     list: async () => Object.keys(before).map((path) => ({ name: path.split("/").at(-1)!, type: "file" as const })),
   };
   const then = id === null ? await readSingleton(old, def as Singleton, name) : await readCollectionEntry(old, def as Collection, name, id);
-  if (!now) {
-    // As in the editor: what still links to the entry must change first.
-    const { referrers } = id === null ? { referrers: [] } : await removal(name, id);
-    return {
-      title: then && def.type === "collection" ? entryTitle(def, then) : (id ?? def.label), isNew: false, isRemoved: true, changes: [],
-      problems: referrers.map((one) => inLanguage(`"${one}" still links to this.`, language)),
-    };
-  }
-  const strict = validateFields(def.fields, now);
-  const problems = [...(strict.ok ? [] : strict.issues), ...(await createReferenceCheck(site, source).issues(def.fields, now, { images: true }))];
+  if (!now) return { title: then && def.type === "collection" ? entryTitle(def, then) : (id ?? def.label), isNew: false, isRemoved: true, changes: [] };
   return {
     title: def.type === "collection" ? entryTitle(def, now) : def.label,
     isNew: then === null,
     isRemoved: false,
-    problems: problems.map((one) => inLanguage(one.message, language)),
     changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields)),
   };
 }
 
+/**
+ * What Publish refuses, by the rules of the Mica editor: the messages of each document, such as `team/anna`, `home/` or
+ * `team/_order.json`, and of each other file by its path.
+ */
+async function check(changes: ContentChange[]) {
+  const found: Record<string, string[]> = {};
+  for (const { path, issues } of (await analyseChanges(site, source, changes)).validation.problems) {
+    const owner = ownerOfPath(site, path);
+    const key = owner.kind === "entry" ? `${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `${owner.name}/` : owner.kind === "order" ? `${owner.collection}/${ORDER_FILE}` : path;
+    (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message, language)));
+  }
+  return found;
+}
+
+/** A document in words: "Person: Anna". */
+const nameOf = (one: Referrer) => (one.kind === "entry" ? labelEntry(site.collections[one.collection]!, one.id, one.title) : one.title);
+
 /** What a removal of an entry touches: who links to it, and the files of the library that only it uses. */
 async function removal(name: string, id: string) {
+  const isIt = (one: Referrer) => one.kind === "entry" && one.collection === name && one.id === id;
   const referrers: string[] = [];
-  const own = new Set<string>();
-  const others = new Set<string>();
-  let isKnown = true;
-  const look = (def: Collection | Singleton, data: Data, entry: string | null) => {
-    const isIt = def.name === name && entry === id;
-    const links = documentLinks(def.fields, data);
-    for (const link of links) if (link.kind !== "relation" && link.path !== null) (isIt ? own : others).add(link.path);
-    if (!isIt && links.some((link) => link.kind === "relation" && link.collection === name && link.id === id)) {
-      referrers.push(entry === null ? def.label : `${def.label}: ${entryTitle(def as Collection, data)}`);
+  await scanSite(site, source, ({ referrer, def, data }) => {
+    if (!isIt(referrer) && documentLinks(def.fields, data).some((link) => link.kind === "relation" && link.collection === name && link.id === id)) referrers.push(nameOf(referrer));
+  }, { unreadable: () => {} });
+  const { isKnown, files } = await uses();
+  return { referrers, folder: entryFolder(name, id), files: isKnown ? Object.keys(files).filter((path) => files[path]!.by.every((one) => one.part === name && one.id === id) && native.exists(path.slice(1))).map((path) => path.slice(1)) : [] };
+}
+
+/* ---------------------------------------------------------------- The media library */
+
+const isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
+
+/** The images of the library, folder by folder. `folder` is in words: "Team › Anna". */
+function images() {
+  const found: Array<{ path: string; name: string; folder: string }> = [];
+  const walk = (at: string, folder: string) => {
+    const items = native.list(at).filter((item) => !item.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, language, { numeric: true }));
+    for (const { name, type } of items) if (type === "file" && isImage.test(name)) found.push({ path: `/${at}/${name}`, name, folder });
+    for (const { name, type } of items) {
+      if (type !== "directory") continue;
+      const word = (at === MEDIA_DIR && (site.collections[name] ?? site.singletons[name])?.label) || humanise(name);
+      walk(`${at}/${name}`, folder ? `${folder} › ${word}` : word);
     }
   };
-  for (const def of Object.values(site.collections)) {
-    const { entries, unreadable } = await readReadableCollection(source, def, def.name);
-    // An entry that nobody can read can use a file: then no file goes away.
-    if (unreadable.length > 0) isKnown = false;
-    for (const entry of entries) look(def, entry.data, entry.id);
-  }
-  for (const def of Object.values(site.singletons)) {
-    const data = await readSingleton(source, def, def.name);
-    if (data) look(def, data, null);
-  }
-  const files = isKnown ? [...own].filter((path) => !others.has(path) && native.exists(path)) : [];
-  return { referrers, files, folder: entryFolder(name, id) };
+  walk(MEDIA_DIR, "");
+  return found;
 }
+
+/** The files that open documents use, by their number, also when they are not saved. */
+const filesOf = (numbers: number[]) => numbers.flatMap((number) => {
+  const { fields, data } = drafts.get(number)!;
+  return documentLinks(fields, data).flatMap((link) => (link.kind !== "relation" && link.path !== null ? [{ number, path: `/${link.path}` }] : []));
+});
+
+/**
+ * Where each file of the library is used, and its descriptions there. `unsaved` has the open documents that are not
+ * saved: their files are in use too. `isKnown` is false when a use can be missing.
+ */
+async function uses(unsaved: number[] = []) {
+  const found = await fileUses(site, source);
+  const files: Record<string, { by: Array<{ part: string; id: string | null; title: string }>; alts: string[] }> = {};
+  for (const [path, by] of found.uses) {
+    files[path] = { by: [...by].map((one) => (one.kind === "entry" ? { part: one.collection, id: one.id, title: nameOf(one) } : { part: one.name, id: null, title: one.title })), alts: [...(found.alts.get(path) ?? [])] };
+  }
+  for (const { number, path } of filesOf(unsaved)) {
+    const { name, id, data } = drafts.get(number)!, def = definition(name), { by } = (files[path] ??= { by: [], alts: [] });
+    if (!by.some((one) => one.part === name && one.id === id)) by.push({ part: name, id: def.type === "collection" ? (id ?? "") : null, title: def.type === "collection" ? labelEntry(def, id ?? "", entryTitle(def, data)) : def.label });
+  }
+  // A field that this version of the core does not know can use a file too.
+  return { files, isKnown: found.unreadable.length === 0 && readOnly.size === 0 };
+}
+
+/** The folder in the library of the document that is open: its files come first in a list. */
+function ownFolder(number: number) {
+  const { name, id } = drafts.get(number)!;
+  return `/${uploadFolder(name, id ?? undefined)}/`;
+}
+
+/* ---------------------------------------------------------------- The order of a list */
 
 /** The order file of a collection, with these entries first. */
 async function order(name: string, ids: string[]) {
   const all = await collectionIds(source, name);
-  return { path: `${name}/_order.json`, text: `${JSON.stringify([...ids, ...all.filter((id) => !ids.includes(id))], null, 2)}\n` };
+  return { path: `${name}/${ORDER_FILE}`, text: `${JSON.stringify([...ids, ...all.filter((id) => !ids.includes(id))], null, 2)}\n` };
 }
 
 /** The order of a collection as a change: its titles before and now. */
@@ -467,7 +512,7 @@ async function reviewOrder(name: string, before: string | null) {
   const titles = new Map(entries.map((entry) => [entry.id, entryTitle(def, entry.data)]));
   const names = (ids: unknown[] | null) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", ");
   const then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
-  return { title: def.label, isNew: false, isRemoved: false, problems: [], changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
+  return { title: def.label, isNew: false, isRemoved: false, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
 }
 
 interface Change { label: string; before: string; after: string }
@@ -498,7 +543,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, removal, order, reviewOrder, version };
+const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

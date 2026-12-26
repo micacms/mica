@@ -25,6 +25,9 @@ private struct FileInput: View {
     let index: Int
     @State private var picks = false
     @State private var shoots = false
+    @State private var chooses = false
+    /// The descriptions that the chosen image has in other places.
+    @State private var descriptions: [String] = []
     @State private var item: PhotosPickerItem?
     @State private var works = false
 
@@ -42,6 +45,7 @@ private struct FileInput: View {
                 Flow(gap: 8) {
                     Button { picks = true } label: { Titled("image", file == nil ? "Add photo" : "Replace photo") }.buttonStyle(MicaButton())
                     if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { shoots = true } label: { Titled("camera", "Camera") }.buttonStyle(MicaButton()) }
+                    if !workspace.images().isEmpty { Button { hideKeyboard(); chooses = true } label: { Titled("files", "From the website") }.buttonStyle(MicaButton()) }
                     if file != nil, !node.required || node.multiple == true {
                         Button { editor.removeFile(node, index) } label: { Titled("trash", "Remove") }.buttonStyle(MicaButton(kind: .ghost))
                     }
@@ -52,6 +56,13 @@ private struct FileInput: View {
                 Field(label: String(localized: "What the photo shows"), required: node.alt == "required", issue: file.issue) {
                     TextInput(text: Binding(get: { file.alt }, set: { editor.setAlt(node, index, $0) }), label: String(localized: "What the photo shows"),
                               prompt: String(localized: "For people who cannot see it"), isWrong: file.issue != nil)
+                    if file.alt.isEmpty, !descriptions.isEmpty {
+                        Help("Text from another place:")
+                        ForEach(descriptions.prefix(3), id: \.self) { text in
+                            Button { editor.setAlt(node, index, text) } label: { Text(verbatim: "“\(text)”").multilineTextAlignment(.leading) }
+                                .text(.label).foregroundStyle(Color.malachite).frame(minHeight: 44)
+                        }
+                    }
                 }
             }
         }
@@ -60,6 +71,12 @@ private struct FileInput: View {
             guard let chosen else { return }
             item = nil
             use { try await chosen.loadTransferable(type: Data.self) }
+        }
+        .sheet(isPresented: $chooses) {
+            ImagePicker(workspace: workspace, own: editor.ownFolder, taken: Set(node.files?.compactMap(\.path) ?? [])) { image, texts in
+                editor.setImage(node, index, image.path)
+                descriptions = texts
+            }
         }
         .fullScreenCover(isPresented: $shoots) {
             Camera { image in use { image.jpegData(compressionQuality: 0.95) } }.ignoresSafeArea()
@@ -72,6 +89,7 @@ private struct FileInput: View {
 
     private func use(_ load: @escaping () async throws -> Data?) {
         works = true
+        descriptions = []
         Task {
             if let data = try? await load() { await editor.setPhoto(node, index, data) }
             works = false

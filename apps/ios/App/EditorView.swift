@@ -60,7 +60,7 @@ struct FormScreen: View {
     }
 
     @ViewBuilder private var status: some View {
-        if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id && !$0.isOrder }) {
+        if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id && $0.kind == .document }) {
             StatusPill(kind: .draft, text: "Saved · not published")
         } else if workspace.waiting > 0 { StatusPill(kind: .busy, text: "Waits for the network") } else if editor.id != "" { StatusPill(kind: .success, text: "Published") }
     }

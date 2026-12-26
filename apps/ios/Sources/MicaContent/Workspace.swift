@@ -30,15 +30,20 @@ actor Repository {
     }
 }
 
-/// A document that is not published yet.
+/// A document that is not published yet, or a deleted image of the library.
 public struct Draft: Identifiable, Sendable {
-    public let part: Part
+    public enum Kind: Sendable { case document, order, image }
+    /// The names of the bridge: `team/anna`, `home/`, `team/_order.json`, or the path of an image.
+    public let id: String
+    public let kind: Kind
+    /// Nil for an image.
+    public let part: Part?
     public let entry: String?
     public let review: Review
-    /// The change is the order of the entries, not an entry.
-    public let isOrder: Bool
+    /// What Publish refuses.
+    public internal(set) var problems: [String] = []
     let files: [FileChange]
-    public var id: String { "\(part.name)/\(isOrder ? Self.order : entry ?? "")" }
+    public var label: String { part?.label ?? String(localized: "Images", bundle: .main) }
     static let order = "_order.json"
 }
 
@@ -99,6 +104,12 @@ public final class Workspace {
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let root: String
     @ObservationIgnored private var editors: [String: Editor] = [:]
+    /// Every document on a screen, also a new one that is not a file yet.
+    @ObservationIgnored let open = NSHashTable<Editor>.weakObjects()
+    private var unsaved: [Int] { open.allObjects.filter { $0.isDirty && !$0.isRemoved }.map(\.draft) }
+    /// The library as it was at a version of the files.
+    @ObservationIgnored private var knownImages: (version: Int, images: [LibraryImage])?
+    @ObservationIgnored private var knownUses: (version: Int, uses: Uses)?
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
 
@@ -153,6 +164,7 @@ public final class Workspace {
     public func file(_ path: String) -> URL { content.appending(path: String(path.drop { $0 == "/" })) }
 
     func write(_ files: [String: Data], remove: [String] = []) throws {
+        knownImages = nil
         for (path, data) in files {
             let file = content.appending(path: path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -186,6 +198,49 @@ public final class Workspace {
         filesChanged()
     }
 
+    // MARK: Media library
+
+    /// The images of the library, folder by folder.
+    public func images() -> [LibraryImage] {
+        if let knownImages, knownImages.version == version { return knownImages.images }
+        let images: [LibraryImage] = (try? engine.call("images", [])) ?? []
+        knownImages = (version, images)
+        return images
+    }
+
+    /// Where the images are used. It reads the whole content.
+    public func uses() throws -> Uses {
+        if let knownUses, knownUses.version == version { return knownUses.uses }
+        let uses: Uses = try engine.call("uses", [unsaved])
+        knownUses = (version, uses)
+        return uses
+    }
+
+    /// Deletes an image that nothing uses. It is a draft, as every change.
+    public func remove(_ image: LibraryImage) throws {
+        saveAll()
+        knownUses = nil
+        guard try uses().isUnused(image.path) else { throw EngineError(message: String(localized: "Something uses this image now. Remove it there first.", bundle: .main)) }
+        try write([:], remove: [String(image.path.dropFirst())])
+        filesChanged()
+    }
+
+    /// A document uses another image, and is perhaps not saved yet.
+    func imagesChanged() { version += 1 }
+
+    /// The deleted images that are not published yet.
+    func removedImages() async throws -> [String] {
+        try await repository.changes().filter { $0.isRemoved && $0.path.hasPrefix(inProject("media/")) }.map { "/" + inContent($0.path) }
+    }
+
+    /// The image of the library with the same bytes, so that the library has each photo once.
+    func sameImage(_ data: Data) -> String? {
+        images().first { image in
+            let file = file(image.path)
+            return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file)) == data
+        }?.path
+    }
+
     /// The lists show the change at once, and the drafts follow.
     private func filesChanged() {
         version += 1
@@ -205,7 +260,7 @@ public final class Workspace {
             if files[key] == nil { order.append(key) }
             files[key, default: []].append(change)
         }
-        var found: [Draft] = []
+        var found: [Draft] = [], removed: [String: String] = [:]
         for key in order {
             let pieces = key.split(separator: "/", maxSplits: 1).map(String.init)
             guard let part = parts.first(where: { $0.name == pieces[0] }) else { continue }
@@ -213,7 +268,7 @@ public final class Workspace {
             if entry == Draft.order {
                 let path = files[key]![0].path
                 guard let before = try? await repository.committed([path]), let review: Review = try? engine.call("reviewOrder", [part.name, before[path]]) else { continue }
-                found.append(Draft(part: part, entry: nil, review: review, isOrder: true, files: files[key]!))
+                found.append(Draft(id: key, kind: .order, part: part, entry: nil, review: review, files: files[key]!))
                 continue
             }
             // All files of the entry: an unchanged text belongs to the published version too.
@@ -221,11 +276,34 @@ public final class Workspace {
             let names = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
             let paths = names.filter { $0 == "index.json" || $0.hasSuffix(".mdoc") }.map { inProject("\(key)/\($0)") }
             let before = (try? await repository.committed(paths)) ?? [:]
-            let inContent = Dictionary(uniqueKeysWithValues: before.map { (String($0.key.dropFirst(root.isEmpty ? 0 : root.count + 1)), $0.value) })
-            guard let review: Review = try? engine.call("review", [part.name, entry, inContent]) else { continue }
-            found.append(Draft(part: part, entry: entry, review: review, isOrder: false, files: files[key]!))
+            let published = Dictionary(uniqueKeysWithValues: before.map { (inContent($0.key), $0.value) })
+            guard let review: Review = try? engine.call("review", [part.name, entry, published]) else { continue }
+            let id = "\(part.name)/\(entry ?? "")"
+            if review.isRemoved { removed[id] = before.values.joined(separator: "\n") }
+            found.append(Draft(id: id, kind: .document, part: part, entry: entry, review: review, files: files[key]!))
         }
-        drafts = found
+        // A deleted image belongs to the deleted entry that used it, or it is a change of its own.
+        for change in changes where !change.isNew && change.path.hasPrefix(inProject("media/")) {
+            let path = inContent(change.path)
+            if let owner = found.firstIndex(where: { removed[$0.id]?.contains("/" + path) == true }) {
+                let draft = found[owner]
+                found[owner] = Draft(id: draft.id, kind: draft.kind, part: draft.part, entry: draft.entry, review: draft.review, files: draft.files + [change])
+            } else {
+                let review = Review(title: (path as NSString).lastPathComponent, isNew: false, isRemoved: change.isRemoved, changes: [])
+                found.append(Draft(id: path, kind: .image, part: nil, entry: nil, review: review, files: [change]))
+            }
+        }
+        let all = found.flatMap(\.files).map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
+        let problems: [String: [String]]? = all.isEmpty ? [:] : try? engine.call("check", [all])
+        drafts = found.map { draft in
+            var draft = draft
+            guard let problems else {
+                draft.problems = [String(localized: "Mica could not check this change.", bundle: .main)]
+                return draft
+            }
+            draft.problems = Set([draft.id] + draft.files.map { inContent($0.path) }).sorted().flatMap { problems[$0] ?? [] }
+            return draft
+        }
     }
 
     private func inContent(_ path: String) -> String { String(path.dropFirst(root.isEmpty ? 0 : root.count + 1)) }
@@ -243,7 +321,10 @@ public final class Workspace {
     public func discard(_ draft: Draft) async {
         await exclusively {
             try await repository.discard(draft.files)
-            editors["\(draft.part.name)/\(draft.entry ?? "")"] = nil
+            if draft.kind == .document {
+                editors[draft.id]?.forget()
+                if draft.review.isNew { editors[draft.id] = nil }
+            }
             try await dropUnusedPhotos()
             // An entry that comes back needs its photos.
             let texts = draft.files.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
@@ -253,14 +334,19 @@ public final class Workspace {
         }
     }
 
-    /// A photo that was chosen and then replaced again is not part of the change.
+    /// A photo that was chosen and then replaced again is not part of the change. One in a form that is not saved stays.
     private func dropUnusedPhotos() async throws {
-        let changes = try await repository.changes()
-        let texts = changes.filter { document(of: $0.path) != nil }.compactMap { try? String(contentsOf: content.appending(path: String($0.path.dropFirst(root.isEmpty ? 0 : root.count + 1))), encoding: .utf8) }
-        let unused = changes.filter { change in
-            change.isNew && change.path.hasPrefix(inProject("media/")) && !texts.contains { $0.contains("/" + change.path.dropFirst(root.isEmpty ? 0 : root.count + 1)) }
+        struct Use: Decodable { let path: String }
+        let open: [Use] = try engine.call("filesOf", [unsaved]), inForms = Set(open.map(\.path))
+        try await repository.discard(unusedPhotos(repository.changes()).filter { !inForms.contains("/" + inContent($0.path)) })
+    }
+
+    /// The new photos that no changed document uses.
+    private func unusedPhotos(_ changes: [FileChange]) -> [FileChange] {
+        let texts = changes.filter { document(of: $0.path) != nil }.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
+        return changes.filter { change in
+            change.isNew && change.path.hasPrefix(inProject("media/")) && !texts.contains { $0.contains("/" + inContent(change.path)) }
         }
-        try await repository.discard(unused)
     }
 
     // MARK: Website
@@ -289,14 +375,15 @@ public final class Workspace {
         if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.", bundle: .main)) }
         await readDrafts()
         let ready = drafts
-        guard ready.allSatisfy(\.review.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.", bundle: .main)) }
+        guard ready.allSatisfy(\.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.", bundle: .main)) }
         return await exclusively(online: true) {
             if !ready.isEmpty {
                 try await dropUnusedPhotos()
-                let photos = try await repository.changes().filter { $0.path.hasPrefix(inProject("media/")) }
+                let changes = try await repository.changes(), unused = unusedPhotos(changes)
+                let photos = changes.filter { $0.path.hasPrefix(inProject("media/")) && !unused.contains($0) }
                 let removed = String(localized: "removed", bundle: .main)
-                let title = ready.map { $0.review.isRemoved ? "\($0.part.label): \($0.review.title) (\(removed))" : $0.review.title == $0.part.label ? $0.part.label : "\($0.part.label): \($0.review.title)" }.joined(separator: ", ")
-                try await repository.commit((ready.flatMap(\.files) + photos).map(\.path), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+                let title = ready.map { $0.review.isRemoved ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)" }.joined(separator: ", ")
+                try await repository.commit(Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
             }
             try await repository.publish(winner: winner)
         }
