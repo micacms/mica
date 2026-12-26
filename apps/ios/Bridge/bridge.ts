@@ -3,8 +3,8 @@
  * Everything here follows from the model: no website is named, and no field is special.
  */
 import {
-  BLOCK_KEY, collectionIds, compareEntries, defaultValues, entryDataPath, entryFiles, entryFolder, entryTitle, folderForUpload,
-  humanise, isLocalizedObject, isRecord, newRowKey, needsRowKey, createReferenceCheck, readCollectionEntry, readManifest,
+  BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, folderForUpload,
+  humanise, isLocalizedObject, isRecord, newRowKey, needsRowKey, createReferenceCheck, readCollectionEntry, readManifest, readOrder,
   readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY, rowFields, serializeEntry,
   singleValue, toId, uploadFolder, validateFields, withEmptyValues,
   type AnyField, type BlocksField, type Collection, type ContentSource, type FieldIssue, type FieldMap, type MediaField,
@@ -13,12 +13,14 @@ import {
 
 // The Mica editor's own reader and writer, so that both write the same file for the same text.
 import { linkProblem } from "@/lib/links";
+import { inLanguage } from "./messages";
 import { readMarkdoc, TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "@/lib/markdoc";
 
 /** What Swift gives: the files of the content folder. */
 declare const native: {
   read(path: string): string | null;
   list(path: string): Array<{ name: string; type: "file" | "directory" }>;
+  exists(path: string): boolean;
 };
 
 /** The version of the core, which scripts/bundle.sh sets. */
@@ -36,6 +38,8 @@ type Titles = Map<string, Array<{ value: string; label: string }>>;
 
 let site: Site;
 let readOnly: Map<string, string>;
+/** The language of the app, for the messages of the validation. */
+let language = "en";
 
 const definition = (name: string): Collection | Singleton => {
   const def = site.collections[name] ?? site.singletons[name];
@@ -46,11 +50,14 @@ const lockOf = (name: string) => readOnly.get(`${name in site.collections ? "col
 
 /* ---------------------------------------------------------------- Lists */
 
-function open(manifest: string) {
+function open(manifest: string, appLanguage: string) {
+  language = appLanguage;
   ({ site, readOnly } = readManifest(JSON.parse(manifest)));
   const part = (def: Collection | Singleton) => ({
     name: def.name, label: def.label, help: def.description, collection: def.type === "collection",
     single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
+    // As in the editor: people arrange a list only while it shows that order.
+    sortable: def.type === "collection" && def.sortable === true && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),
   });
   return { label: site.label, parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
 }
@@ -366,7 +373,7 @@ async function save(number: number) {
   const def = definition(draft.name);
   if (lockOf(draft.name)) throw new Error("This part is read-only.");
   const result = validateFields<Data>(draft.fields, draft.data, { enforceRequired: false });
-  draft.issues = result.ok ? [] : result.issues;
+  draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
   if (!result.ok) return { ok: false, id: draft.id, files: {}, remove: [] };
 
   if (def.type === "collection" && draft.id === null) {
@@ -394,21 +401,73 @@ async function save(number: number) {
 async function review(name: string, id: string | null, before: Record<string, string>) {
   const def = definition(name);
   const now = await readStored(name, id);
-  if (!now) return { title: id ?? def.label, isNew: false, problems: [], changes: [] };
-  const strict = validateFields(def.fields, now);
-  const problems = [...(strict.ok ? [] : strict.issues), ...(await createReferenceCheck(site, source).issues(def.fields, now, { images: true }))];
   const old: ContentSource = {
     origin: "the website",
     read: async (path) => before[path] ?? null,
     list: async () => Object.keys(before).map((path) => ({ name: path.split("/").at(-1)!, type: "file" as const })),
   };
   const then = id === null ? await readSingleton(old, def as Singleton, name) : await readCollectionEntry(old, def as Collection, name, id);
+  if (!now) {
+    // As in the editor: what still links to the entry must change first.
+    const { referrers } = id === null ? { referrers: [] } : await removal(name, id);
+    return {
+      title: then && def.type === "collection" ? entryTitle(def, then) : (id ?? def.label), isNew: false, isRemoved: true, changes: [],
+      problems: referrers.map((one) => inLanguage(`"${one}" still links to this.`, language)),
+    };
+  }
+  const strict = validateFields(def.fields, now);
+  const problems = [...(strict.ok ? [] : strict.issues), ...(await createReferenceCheck(site, source).issues(def.fields, now, { images: true }))];
   return {
     title: def.type === "collection" ? entryTitle(def, now) : def.label,
     isNew: then === null,
-    problems: problems.map((one) => one.message),
+    isRemoved: false,
+    problems: problems.map((one) => inLanguage(one.message, language)),
     changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields)),
   };
+}
+
+/** What a removal of an entry touches: who links to it, and the files of the library that only it uses. */
+async function removal(name: string, id: string) {
+  const referrers: string[] = [];
+  const own = new Set<string>();
+  const others = new Set<string>();
+  let isKnown = true;
+  const look = (def: Collection | Singleton, data: Data, entry: string | null) => {
+    const isIt = def.name === name && entry === id;
+    const links = documentLinks(def.fields, data);
+    for (const link of links) if (link.kind !== "relation" && link.path !== null) (isIt ? own : others).add(link.path);
+    if (!isIt && links.some((link) => link.kind === "relation" && link.collection === name && link.id === id)) {
+      referrers.push(entry === null ? def.label : `${def.label}: ${entryTitle(def as Collection, data)}`);
+    }
+  };
+  for (const def of Object.values(site.collections)) {
+    const { entries, unreadable } = await readReadableCollection(source, def, def.name);
+    // An entry that nobody can read can use a file: then no file goes away.
+    if (unreadable.length > 0) isKnown = false;
+    for (const entry of entries) look(def, entry.data, entry.id);
+  }
+  for (const def of Object.values(site.singletons)) {
+    const data = await readSingleton(source, def, def.name);
+    if (data) look(def, data, null);
+  }
+  const files = isKnown ? [...own].filter((path) => !others.has(path) && native.exists(path)) : [];
+  return { referrers, files, folder: entryFolder(name, id) };
+}
+
+/** The order file of a collection, with these entries first. */
+async function order(name: string, ids: string[]) {
+  const all = await collectionIds(source, name);
+  return { path: `${name}/_order.json`, text: `${JSON.stringify([...ids, ...all.filter((id) => !ids.includes(id))], null, 2)}\n` };
+}
+
+/** The order of a collection as a change: its titles before and now. */
+async function reviewOrder(name: string, before: string | null) {
+  const def = site.collections[name]!;
+  const { entries } = await readReadableCollection(source, def, name);
+  const titles = new Map(entries.map((entry) => [entry.id, entryTitle(def, entry.data)]));
+  const names = (ids: unknown[] | null) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", ");
+  const then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
+  return { title: def.label, isNew: false, isRemoved: false, problems: [], changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
 }
 
 interface Change { label: string; before: string; after: string }
@@ -439,7 +498,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version };
+const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

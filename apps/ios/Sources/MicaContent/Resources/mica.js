@@ -155,8 +155,8 @@
     let value = { ...field }, object2 = { kind: "object" };
     for (let option of OBJECT_OPTIONS)
       value[option] !== void 0 && (object2[option] = value[option]), delete value[option];
-    let { required: required2, default: initial, ...each } = value, name = field.label ?? humanise(key), order = [locales.defaultLocale, ...locales.locales.filter((locale) => locale !== locales.defaultLocale)];
-    return object2.fields = Object.fromEntries(order.map((locale) => {
+    let { required: required2, default: initial, ...each } = value, name = field.label ?? humanise(key), order2 = [locales.defaultLocale, ...locales.locales.filter((locale) => locale !== locales.defaultLocale)];
+    return object2.fields = Object.fromEntries(order2.map((locale) => {
       let own2 = locale === locales.defaultLocale, one = { ...each, label: `${name} (${locale.toUpperCase()})` };
       return own2 && required2 !== void 0 && (one.required = required2), own2 && initial !== void 0 && (one.default = initial), [locale, one];
     })), object2;
@@ -1590,10 +1590,10 @@
     let units = str.length;
     if (!highSurrogate.test(str))
       return units;
-    let count = units;
+    let count2 = units;
     for (let i = 0; i < units - 1; i++)
-      (str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320 && (count--, i++);
-    return count;
+      (str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320 && (count2--, i++);
+    return count2;
   }
   function getLengthableOrigin(input2) {
     return Array.isArray(input2) ? "array" : typeof input2 == "string" ? "string" : "unknown";
@@ -4592,8 +4592,8 @@ ${content.join(`
   }
 
   // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/be.js
-  function getBelarusianPlural(count, one, few, many) {
-    let absCount = Math.abs(count), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
+  function getBelarusianPlural(count2, one, few, many) {
+    let absCount = Math.abs(count2), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
     return lastTwoDigits >= 11 && lastTwoDigits <= 19 ? many : lastDigit === 1 ? one : lastDigit >= 2 && lastDigit <= 4 ? few : many;
   }
   var error3 = () => {
@@ -6691,8 +6691,8 @@ ${content.join(`
   }
 
   // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hy.js
-  function getArmenianPlural(count, one, many) {
-    return Math.abs(count) === 1 ? one : many;
+  function getArmenianPlural(count2, one, many) {
+    return Math.abs(count2) === 1 ? one : many;
   }
   function withDefiniteArticle(word) {
     if (!word)
@@ -8897,8 +8897,8 @@ ${content.join(`
   }
 
   // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ru.js
-  function getRussianPlural(count, one, few, many) {
-    let absCount = Math.abs(count), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
+  function getRussianPlural(count2, one, few, many) {
+    let absCount = Math.abs(count2), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
     return lastTwoDigits >= 11 && lastTwoDigits <= 19 ? many : lastDigit === 1 ? one : lastDigit >= 2 && lastDigit <= 4 ? few : many;
   }
   var error46 = () => {
@@ -17115,8 +17115,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "comment":
         return { content: token.meta?.variable || token.content };
       case "fence": {
-        let [language] = token.info.split(" ", 1);
-        return language === "" || language === OPEN ? { content: token.content } : { content: token.content, language };
+        let [language2] = token.info.split(" ", 1);
+        return language2 === "" || language2 === OPEN ? { content: token.content } : { content: token.content, language: language2 };
       }
       case "td":
       case "th": {
@@ -19989,7 +19989,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       } else (lastChar & 64512) === 55296 && (lastChar = 65533);
       let pos = start;
       for (; pos < max2 && this.src.charCodeAt(pos) === marker; ) pos++;
-      let count = pos - start, nextChar = pos < max2 ? this.src.charCodeAt(pos) : 32;
+      let count2 = pos - start, nextChar = pos < max2 ? this.src.charCodeAt(pos) : 32;
       if ((nextChar & 64512) === 55296) {
         let lowSurr = this.src.charCodeAt(pos + 1);
         nextChar = (lowSurr & 64512) === 56320 ? 65536 + (nextChar - 55296 << 10) + (lowSurr - 56320) : 65533;
@@ -19998,7 +19998,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       return {
         can_open: left_flanking && (canSplitWord || !right_flanking || isLastPunctChar),
         can_close: right_flanking && (canSplitWord || !left_flanking || isNextPunctChar),
-        length: count
+        length: count2
       };
     }
   };
@@ -21897,15 +21897,15 @@ ${body}
   function label(field, key) {
     return field.label ?? key;
   }
-  function lengthLimit(name, limit, count) {
+  function lengthLimit(name, limit, count2) {
     let verb = limit === "least" ? "needs at least" : "can have at most";
     return (issue2) => {
       let now = typeof issue2.input == "string" ? ` (now ${issue2.input.length})` : "";
-      return `${name} ${verb} ${count} character${count === 1 ? "" : "s"}${now}.`;
+      return `${name} ${verb} ${count2} character${count2 === 1 ? "" : "s"}${now}.`;
     };
   }
-  function countLimit(name, limit, count, noun) {
-    return `${name} ${limit === "least" ? "needs at least" : "allows at most"} ${count} ${noun}${count === 1 ? "" : "s"}.`;
+  function countLimit(name, limit, count2, noun) {
+    return `${name} ${limit === "least" ? "needs at least" : "allows at most"} ${count2} ${noun}${count2 === 1 ? "" : "s"}.`;
   }
   function mediaValue(alt, name, options, path, resolved) {
     let text3 = external_exports.preprocess((value) => value === void 0 || typeof value == "string" && value.trim() === "" ? null : value, external_exports.string({ error: `${name}: the alt text must be text.` }).trim().nullable()), properties = external_exports.record(external_exports.string(), external_exports.unknown(), { error: `${name}: the properties must be an object.` }).optional(), word = (key) => external_exports.string({ error: `${name} needs ${key}.` }).min(1, { error: `${name} needs ${key}.` }), size = (key) => external_exports.number({ error: `${name}: the ${key} must be a whole number above 0.` }).int().positive().optional(), file2 = external_exports.object({ source: external_exports.literal("file"), path, alt: text3, properties }), external = external_exports.object({
@@ -22819,6 +22819,47 @@ ${body}
     return ALLOWED.test(href.trim()) ? null : "Start the address with https://, http://, mailto:, tel: or /.";
   }
 
+  // Bridge/messages.ts
+  var N = "(.+?)", count = (one, many) => (all) => all[2] === "1" ? one : many, german = [
+    [/^Order$/, "Reihenfolge"],
+    [/^"(.+)" still links to this\.$/, "«$1» verweist noch darauf."],
+    [`^${N} is required\\.$`, "«$1» fehlt noch."],
+    [`^${N} needs alt text\\.$`, "«$1» braucht eine Beschreibung für Menschen, die das Bild nicht sehen."],
+    [`^${N} needs at least one (?:tag|item|block|value)\\.$`, "«$1» braucht mindestens einen Eintrag."],
+    [`^${N} needs at least (\\d+) characters?(?: \\(now (\\d+)\\))?\\.$`, (all) => `«$1» braucht mindestens $2 Zeichen${all[3] ? ", jetzt sind es $3" : ""}.`],
+    [`^${N} can have at most (\\d+) characters?(?: \\(now (\\d+)\\))?\\.$`, (all) => `«$1» darf höchstens $2 Zeichen haben${all[3] ? ", jetzt sind es $3" : ""}.`],
+    [`^${N} needs at least (\\d+) \\w+\\.$`, count("«$1» braucht mindestens $2 Eintrag.", "«$1» braucht mindestens $2 Einträge.")],
+    [`^${N} allows at most (\\d+) \\w+\\.$`, count("«$1» darf höchstens $2 Eintrag haben.", "«$1» darf höchstens $2 Einträge haben.")],
+    [`^${N} does not have the expected form\\.$`, "«$1» hat nicht die erwartete Form."],
+    [`^${N} must be a number\\.$`, "«$1» muss eine Zahl sein."],
+    [`^${N} must be a whole number\\.$`, "«$1» muss eine ganze Zahl sein."],
+    [`^${N} must be at least (-?[\\d.]+)\\.$`, "«$1» muss mindestens $2 sein."],
+    [`^${N} must be at most (-?[\\d.]+)\\.$`, "«$1» darf höchstens $2 sein."],
+    [`^${N} (?:is not a valid date|must be a date \\(YYYY-MM-DD\\)|must be an ISO 8601 timestamp)\\.$`, "«$1» ist kein gültiges Datum."],
+    [`^${N} must be on or after (.+)\\.$`, "«$1» darf nicht vor dem $2 sein."],
+    [`^${N} must be on or before (.+)\\.$`, "«$1» darf nicht nach dem $2 sein."],
+    [`^${N} must be a valid email address\\.$`, "«$1» ist keine gültige E-Mail-Adresse."],
+    [`^${N} must be a valid URL\\.$`, "«$1» ist keine gültige Webadresse."],
+    [`^${N} must start with http:// or https://\\.$`, "«$1» muss mit http:// oder https:// beginnen."],
+    [`^${N} needs a web address that starts with http:// or https://\\.$`, "«$1» braucht eine Webadresse, die mit http:// oder https:// beginnt."],
+    [`^${N}: the (?:latitude|longitude) must be (?:a number|between (\\S+) and (\\S+))\\.$`, "«$1» ist kein gültiger Ort."],
+    [`^${N} may only contain lowercase letters, numbers and hyphens\\.$`, "«$1» darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten."],
+    [`^${N} must be one of: (.+)\\.$`, "«$1» muss einer dieser Werte sein: $2."],
+    [`^${N} must be a hex colour such as #1a2b3c\\.$`, "«$1» muss eine Farbe wie #1a2b3c sein."],
+    [`^${N} has the tag "(.+)" twice\\.$`, "«$1» hat das Schlagwort «$2» zweimal."],
+    [/^The (?:image|file) "(.+)" does not exist\.$/, "Die Datei «$1» gibt es nicht."],
+    [/^Links to "(.+)" in (.+), which does not exist\.$/, "Verweist auf «$1» in «$2», das es nicht mehr gibt."],
+    [/^"(.+)" is also the (\S+) value of "(.+)"\. Each page needs its own\.$/, "«$1» ist auch der Wert von «$3» ($2). Jede Seite braucht einen eigenen."]
+  ].map(([pattern, text3]) => [typeof pattern == "string" ? new RegExp(pattern) : pattern, text3]);
+  function inLanguage(message, language2) {
+    if (language2 !== "de") return message;
+    for (let [pattern, text3] of german) {
+      let found = pattern.exec(message);
+      if (found) return message.replace(pattern, typeof text3 == "string" ? text3 : text3([...found]));
+    }
+    return message;
+  }
+
   // ../../packages/editor-ui/src/lib/markdoc.ts
   var TEXT_BLOCK = "textBlock";
   function escapeText(text3, inCell = !1) {
@@ -22880,8 +22921,8 @@ ${body}
       case "table":
         return table4(node4);
       case "codeBlock": {
-        let language = String(node4.attrs?.language ?? ""), text3 = node4.content?.map((child) => child.text ?? "").join("") ?? "";
-        return `\`\`\`${language}
+        let language2 = String(node4.attrs?.language ?? ""), text3 = node4.content?.map((child) => child.text ?? "").join("") ?? "";
+        return `\`\`\`${language2}
 ${text3}
 \`\`\``;
       }
@@ -23120,20 +23161,22 @@ ${text3}
     origin: "the phone",
     read: async (path) => native.read(path),
     list: async (path) => native.list(path)
-  }, site, readOnly, definition = (name) => {
+  }, site, readOnly, language = "en", definition = (name) => {
     let def = site.collections[name] ?? site.singletons[name];
     if (!def) throw new Error(`The model has no "${name}".`);
     return def;
   }, lockOf = (name) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
-  function open2(manifest) {
-    ({ site, readOnly } = readManifest(JSON.parse(manifest)));
+  function open2(manifest, appLanguage) {
+    language = appLanguage, { site, readOnly } = readManifest(JSON.parse(manifest));
     let part = (def) => ({
       name: def.name,
       label: def.label,
       help: def.description,
       collection: def.type === "collection",
       single: "labelSingular" in def ? def.labelSingular : void 0,
-      locked: lockOf(def.name)
+      locked: lockOf(def.name),
+      // As in the editor: people arrange a list only while it shows that order.
+      sortable: def.type === "collection" && def.sortable === !0 && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name)
     });
     return { label: site.label, parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
   }
@@ -23339,7 +23382,7 @@ ${lead}`);
     let draft = drafts.get(number4), def = definition(draft.name);
     if (lockOf(draft.name)) throw new Error("This part is read-only.");
     let result = validateFields(draft.fields, draft.data, { enforceRequired: !1 });
-    if (draft.issues = result.ok ? [] : result.issues, !result.ok) return { ok: !1, id: draft.id, files: {}, remove: [] };
+    if (draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) })), !result.ok) return { ok: !1, id: draft.id, files: {}, remove: [] };
     if (def.type === "collection" && draft.id === null) {
       let base2 = toId(entryTitle(def, result.data));
       if (!base2 || entryTitle(def, result.data) === "Untitled") return { ok: !0, id: null, files: {}, remove: [] };
@@ -23351,19 +23394,56 @@ ${lead}`);
     return { ok: !0, id: draft.id, files, remove };
   }
   async function review(name, id, before) {
-    let def = definition(name), now = await readStored(name, id);
-    if (!now) return { title: id ?? def.label, isNew: !1, problems: [], changes: [] };
-    let strict = validateFields(def.fields, now), problems = [...strict.ok ? [] : strict.issues, ...await createReferenceCheck(site, source).issues(def.fields, now, { images: !0 })], old = {
+    let def = definition(name), now = await readStored(name, id), old = {
       origin: "the website",
       read: async (path) => before[path] ?? null,
       list: async () => Object.keys(before).map((path) => ({ name: path.split("/").at(-1), type: "file" }))
     }, then = id === null ? await readSingleton(old, def, name) : await readCollectionEntry(old, def, name, id);
+    if (!now) {
+      let { referrers } = id === null ? { referrers: [] } : await removal(name, id);
+      return {
+        title: then && def.type === "collection" ? entryTitle(def, then) : id ?? def.label,
+        isNew: !1,
+        isRemoved: !0,
+        changes: [],
+        problems: referrers.map((one) => inLanguage(`"${one}" still links to this.`, language))
+      };
+    }
+    let strict = validateFields(def.fields, now), problems = [...strict.ok ? [] : strict.issues, ...await createReferenceCheck(site, source).issues(def.fields, now, { images: !0 })];
     return {
       title: def.type === "collection" ? entryTitle(def, now) : def.label,
       isNew: then === null,
-      problems: problems.map((one) => one.message),
+      isRemoved: !1,
+      problems: problems.map((one) => inLanguage(one.message, language)),
       changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields))
     };
+  }
+  async function removal(name, id) {
+    let referrers = [], own2 = /* @__PURE__ */ new Set(), others = /* @__PURE__ */ new Set(), isKnown = !0, look = (def, data, entry) => {
+      let isIt = def.name === name && entry === id, links = documentLinks(def.fields, data);
+      for (let link3 of links) link3.kind !== "relation" && link3.path !== null && (isIt ? own2 : others).add(link3.path);
+      !isIt && links.some((link3) => link3.kind === "relation" && link3.collection === name && link3.id === id) && referrers.push(entry === null ? def.label : `${def.label}: ${entryTitle(def, data)}`);
+    };
+    for (let def of Object.values(site.collections)) {
+      let { entries: entries2, unreadable } = await readReadableCollection(source, def, def.name);
+      unreadable.length > 0 && (isKnown = !1);
+      for (let entry of entries2) look(def, entry.data, entry.id);
+    }
+    for (let def of Object.values(site.singletons)) {
+      let data = await readSingleton(source, def, def.name);
+      data && look(def, data, null);
+    }
+    let files = isKnown ? [...own2].filter((path) => !others.has(path) && native.exists(path)) : [];
+    return { referrers, files, folder: entryFolder(name, id) };
+  }
+  async function order(name, ids) {
+    let all = await collectionIds(source, name);
+    return { path: `${name}/_order.json`, text: `${JSON.stringify([...ids, ...all.filter((id) => !ids.includes(id))], null, 2)}
+` };
+  }
+  async function reviewOrder(name, before) {
+    let def = site.collections[name], { entries: entries2 } = await readReadableCollection(source, def, name), titles = new Map(entries2.map((entry) => [entry.id, entryTitle(def, entry.data)])), names = (ids) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", "), then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
+    return { title: def.label, isNew: !1, isRemoved: !1, problems: [], changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
   }
   function compare(fields, a, b, at, titles) {
     return Object.entries(fields).flatMap(([key, field]) => {
@@ -23385,7 +23465,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, edit, close, form, set: set2, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version: version2 };
+  var actions = { open: open2, entries, edit, close, form, set: set2, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

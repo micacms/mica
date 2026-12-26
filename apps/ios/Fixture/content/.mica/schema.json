@@ -113,6 +113,11 @@
           "kind": "richText",
           "label": "About us",
           "toolbar": "full"
+        },
+        "host": {
+          "kind": "relation",
+          "label": "Welcomes you",
+          "collection": "team"
         }
       }
     },

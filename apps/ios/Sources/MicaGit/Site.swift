@@ -19,6 +19,7 @@ public enum Winner { case mine, theirs }
 public struct FileChange: Equatable, Sendable {
     public let path: String
     public let isNew: Bool
+    public let isRemoved: Bool
 }
 
 /// A commit, as the history of the website shows it.
@@ -130,7 +131,8 @@ public final class Site {
         defer { git_status_list_free(list) }
         return (0..<git_status_list_entrycount(list)).compactMap { index in
             guard let entry = git_status_byindex(list, index)?.pointee, let delta = entry.index_to_workdir ?? entry.head_to_index else { return nil }
-            return FileChange(path: String(cString: delta.pointee.new_file.path), isNew: entry.status.rawValue & GIT_STATUS_WT_NEW.rawValue != 0)
+            return FileChange(path: String(cString: delta.pointee.new_file.path), isNew: entry.status.rawValue & GIT_STATUS_WT_NEW.rawValue != 0,
+                              isRemoved: entry.status.rawValue & GIT_STATUS_WT_DELETED.rawValue != 0)
         }
     }
 
@@ -214,7 +216,7 @@ public final class Site {
             defer { git_index_free(index) }
             if git_index_has_conflicts(index) == 1 {
                 guard let winner else { throw SiteError.conflict(conflicts(in: index).map(\.path)) }
-                try settle(index, for: winner)
+                try settle(index, for: winner, won: winner == .mine ? commit : onto, lost: winner == .mine ? onto : commit)
             }
             var tree = git_oid()
             try check(git_index_write_tree_to(&tree, index, repo))
@@ -318,8 +320,14 @@ public final class Site {
     }
 
     /// Takes each file in conflict from one side as a whole, so that it is always a file that somebody wrote.
-    private func settle(_ index: OpaquePointer?, for winner: Winner) throws {
+    /// When one side removed a document, all its files come from the winner: a document is a folder with an `index.json`.
+    private func settle(_ index: OpaquePointer?, for winner: Winner, won: OpaquePointer, lost: OpaquePointer) throws {
+        var documents = Set<String>()
         for conflict in conflicts(in: index) {
+            let document = (conflict.path as NSString).deletingLastPathComponent
+            if conflict.mine == nil || conflict.theirs == nil, file("\(document)/index.json", in: won) != nil || file("\(document)/index.json", in: lost) != nil {
+                documents.insert(document)
+            }
             let entry = winner == .mine ? conflict.mine : conflict.theirs
             try conflict.path.withCString { path in
                 try check(git_index_conflict_remove(index, path))
@@ -329,6 +337,47 @@ public final class Site {
                 try check(git_index_add(index, &entry))
             }
         }
+        for document in documents {
+            try check(git_index_remove_directory(index, document, 0))
+            for name in names(in: document, of: won) { try restore("\(document)/\(name)", from: won, to: index) }
+        }
+    }
+
+    /// Puts a file of a document back, and the files of the media library that it uses and the other side removed.
+    private func restore(_ path: String, from commit: OpaquePointer, to index: OpaquePointer?) throws {
+        guard var id = file(path, in: commit), git_index_get_bypath(index, path, 0) == nil else { return }
+        try path.withCString {
+            var entry = git_index_entry()
+            entry.path = $0
+            entry.id = id
+            entry.mode = GIT_FILEMODE_BLOB.rawValue
+            try check(git_index_add(index, &entry))
+        }
+        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc") else { return }
+        var blob: OpaquePointer?
+        try check(git_blob_lookup(&blob, repo, &id))
+        defer { git_blob_free(blob) }
+        let text = String(decoding: UnsafeRawBufferPointer(start: git_blob_rawcontent(blob), count: Int(git_blob_rawsize(blob))), as: UTF8.self)
+        for match in text.matches(of: #/\/(media\/[^"\s)]+)/#) {
+            let name = String(match.1), folders = path.split(separator: "/").dropLast()
+            for depth in 0..<folders.count {
+                try restore((folders.prefix(depth).map(String.init) + [name.removingPercentEncoding ?? name]).joined(separator: "/"), from: commit, to: index)
+            }
+        }
+    }
+
+    private func file(_ path: String, in commit: OpaquePointer) -> git_oid? {
+        var object: OpaquePointer?
+        guard git_object_lookup_bypath(&object, commit, path, GIT_OBJECT_BLOB) == 0 else { return nil }
+        defer { git_object_free(object) }
+        return git_object_id(object).pointee
+    }
+
+    private func names(in folder: String, of commit: OpaquePointer) -> [String] {
+        var tree: OpaquePointer?
+        guard git_object_lookup_bypath(&tree, commit, folder, GIT_OBJECT_TREE) == 0 else { return [] }
+        defer { git_object_free(tree) }
+        return (0..<git_tree_entrycount(tree)).map { String(cString: git_tree_entry_name(git_tree_entry_byindex(tree, $0))) }
     }
 }
 

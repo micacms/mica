@@ -18,6 +18,8 @@ public final class Editor {
     @ObservationIgnored private var draft: Int
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private(set) var isDirty = false
+    /// The entry is gone: a late save must not bring it back.
+    @ObservationIgnored var isRemoved = false { didSet { saving?.cancel() } }
 
     /// `id` nil for a singleton, and "" for a new entry.
     init(part: Part, id: String?, workspace: Workspace) throws {
@@ -81,7 +83,7 @@ public final class Editor {
     /// Writes the draft now.
     public func save() {
         saving?.cancel()
-        guard isDirty else { return }
+        guard isDirty, !isRemoved else { return }
         do {
             let saved: Saved = try engine.call("save", [draft])
             hasProblem = !saved.ok

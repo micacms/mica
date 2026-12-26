@@ -228,6 +228,60 @@ func phonePhoto() -> Data {
         expect("the other change is there too", onHost("home/index.json").contains("Else \(theirs)") && one.waiting == 0 && one.drafts.isEmpty)
     }
 
+    // The order of a list, and an entry that goes away
+    let team = part("team")
+    let desk = try Workspace(folder: folder, remote: remote, author: "Test Person", language: "de")
+    func people() -> [String] { (try? desk.entries(of: team).entries.map(\.id)) ?? [] }
+    let first = people()
+    expect("only a list with an order of its own can be arranged", team.sortable && !part("pricing").sortable && first.prefix(2) == ["anna", "ben"], "\(first)")
+    try await desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    expect("the order is a draft with the names", people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].isOrder && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
+    await desk.discard(desk.drafts[0])
+    expect("discard brings the order back", people() == first && desk.drafts.isEmpty)
+    try await desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    expect("publish the order", await desk.publish() == .published && onHost("team/_order.json").hasPrefix("[\n  \"ben\",\n  \"anna\""), onHost("team/_order.json"))
+
+    let ben = try desk.removal(of: team, "ben")
+    expect("a removal says who links to the entry", ben.referrers == ["Home page"] && ben.files == ["media/shop.jpg"], "\(ben)")
+    try await desk.remove(team, "ben", ben, withFiles: false)
+    if case .failed = await desk.publish() { expect("an entry with a link to it stays on the website", desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example" && desk.drafts.first?.review.problems == ["«Home page» verweist noch darauf."], "\(desk.drafts)") } else { expect("an entry with a link to it stays on the website", false) }
+    await desk.discard(desk.drafts[0])
+    expect("discard brings the entry back", people().contains("ben") && desk.drafts.isEmpty)
+
+    let photoOfAnna = try desk.editor(team, "anna").form.nodes.first { $0.kind == "media" }!.files![0].path!
+    let anna = try desk.removal(of: team, "anna")
+    expect("a removal knows the files that nothing else uses", anna.referrers.isEmpty && anna.files == [String(photoOfAnna.dropFirst())], "\(anna)")
+    try await desk.remove(team, "anna", anna, withFiles: true)
+    expect("the entry and its photo are gone", !people().contains("anna") && !FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.drafts.count == 1)
+    await desk.discard(desk.drafts[0])
+    expect("discard brings the photo back too", people().contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+    let typed = try desk.editor(team, "anna")
+    typed.set(typed.form.nodes.first { $0.id == "role" }!, "Late")
+    try await desk.remove(team, "anna", desk.removal(of: team, "anna"), withFiles: true)
+    typed.save()
+    expect("a late save does not bring the entry back", !people().contains("anna"))
+
+    // Somebody else changes the entry at the same time
+    try somebodyElse("team/anna/index.json", #""role": "[^"]*""#, #""role": "Founder""#)
+    let clash = await desk.publish()
+    if case .conflict = clash { expect("a removal of a changed entry asks", true) } else { expect("a removal of a changed entry asks", false, "\(clash)") }
+    expect("their version brings back the entry with its photo", await desk.publish(winner: .theirs) == .published && onHost("team/anna/index.json").contains("Founder") && people().contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.waiting == 0)
+    try await desk.remove(team, "anna", desk.removal(of: team, "anna"), withFiles: true)
+    try somebodyElse("team/anna/index.json", #""role": "[^"]*""#, #""role": "Boss""#)
+    _ = await desk.publish()
+    let gone = await desk.publish(winner: .mine)
+    expect("my version takes the entry and its photo off the website", gone == .published && !git(["ls-tree", "-r", "--name-only", "main"], in: bare).contains("team/anna") && !git(["ls-tree", "-r", "--name-only", "main"], in: bare).contains(String(photoOfAnna)), "\(gone)")
+    expect("nothing is left over", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+
+    // The messages of the core, in the language of the app
+    let german = try desk.editor(part("settings"), nil)
+    let map = all(german.form.nodes).first { $0.id == "contact.mapsUrl" }!
+    german.set(map, "not an address")
+    german.save()
+    expect("a message is in the language of the app", all(german.form.nodes).first { $0.id == map.id }?.issue?.hasPrefix("«") == true, all(german.form.nodes).first { $0.id == map.id }?.issue ?? "-")
+    german.set(map, map.text)
+    german.save()
+
     // Get what others published, with a draft of another document and of the same one
     let last = try Workspace(folder: folder, remote: remote, author: "Test Person")
     let open = try last.editor(part("home"), nil)

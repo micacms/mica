@@ -9,6 +9,8 @@ public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public let single: String?
     /// Why this app must not change it.
     public let locked: String?
+    /// People can arrange its entries.
+    public let sortable: Bool
     public var id: String { name }
 }
 
@@ -98,13 +100,22 @@ public struct Form: Decodable, Sendable {
     }
 }
 
+/// What a removal of an entry touches.
+public struct Removal: Decodable, Sendable {
+    /// The documents that link to it.
+    public let referrers: [String]
+    /// The files of the media library that nothing else uses.
+    public let files: [String]
+    let folder: String
+}
+
 struct Saved: Decodable { let ok: Bool; let id: String?; let files: [String: String]; let remove: [String] }
 
 /// What changed in a document since it was published.
 public struct Review: Decodable, Sendable {
     public struct Change: Decodable, Hashable, Sendable { public let label: String, before: String, after: String }
     public let title: String
-    public let isNew: Bool
+    public let isNew: Bool, isRemoved: Bool
     /// What Publish refuses.
     public let problems: [String]
     public let changes: [Change]

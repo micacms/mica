@@ -9,9 +9,9 @@ public enum Photo {
         let out = NSMutableData()
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let image = small(source, longestSide),
               let target = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil)
-        else { throw EngineError(message: "This file is not a photo that the app can read.") }
+        else { throw EngineError(message: String(localized: "This file is not a photo that the app can read.", bundle: .main)) }
         CGImageDestinationAddImage(target, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        guard CGImageDestinationFinalize(target) else { throw EngineError(message: "The photo could not be saved.") }
+        guard CGImageDestinationFinalize(target) else { throw EngineError(message: String(localized: "The photo could not be saved.", bundle: .main)) }
         return out as Data
     }
 

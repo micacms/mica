@@ -207,6 +207,17 @@ struct RowButton: ButtonStyle {
     }
 }
 
+struct RowTool: View {
+    let icon: String, name: LocalizedStringKey
+    var isOff = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Icon(icon, 20).frame(width: 40, height: 44).contentShape(.rect) }
+            .foregroundStyle(Color.inkMuted).opacity(isOff ? 0.3 : 1).disabled(isOff).accessibilityLabel(name)
+    }
+}
+
 struct Chevron: View { var body: some View { Icon("chevron-right").foregroundStyle(Color.inkSubtle) } }
 
 /// A state as a word with a dot: the word carries the meaning.

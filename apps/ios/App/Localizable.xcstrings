@@ -22,6 +22,26 @@
         }
       }
     },
+    "A document has a value that is not correct yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Eintrag hat noch einen Wert, der nicht stimmt."
+          }
+        }
+      }
+    },
+    "A document is not complete yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Eintrag ist noch nicht vollständig."
+          }
+        }
+      }
+    },
     "A web address, or a page of this website, such as /contact/.": {
       "localizations": {
         "de": {
@@ -292,6 +312,86 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ löschen"
+          }
+        }
+      }
+    },
+    "Delete with %lld files": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mit der Datei löschen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mit %lld Dateien löschen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete with its file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete with %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» löschen?"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelöscht"
+          }
+        }
+      }
+    },
     "Details": {
       "localizations": {
         "de": {
@@ -398,6 +498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überschrift"
+          }
+        }
+      }
+    },
+    "It leaves the website when you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Eintrag verschwindet von der Website, sobald du veröffentlichst."
           }
         }
       }
@@ -588,6 +698,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nicht gespeichert: Korrigiere das markierte Feld"
+          }
+        }
+      }
+    },
+    "Nothing else uses %lld of its files.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei davon wird sonst nirgends gebraucht."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien davon werden sonst nirgends gebraucht."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nothing else uses one of its files."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nothing else uses %lld of its files."
+                }
+              }
+            }
           }
         }
       }
@@ -912,6 +1062,16 @@
         }
       }
     },
+    "Still links to it, change this first:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verweist noch darauf, ändere das zuerst:"
+          }
+        }
+      }
+    },
     "Strikethrough": {
       "localizations": {
         "de": {
@@ -982,6 +1142,26 @@
         }
       }
     },
+    "The Git host has an unknown key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Git-Server hat einen unbekannten Schlüssel."
+          }
+        }
+      }
+    },
+    "The app is still busy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App ist noch beschäftigt."
+          }
+        }
+      }
+    },
     "The app knows the publications since you connected this phone.": {
       "localizations": {
         "de": {
@@ -1042,6 +1222,16 @@
         }
       }
     },
+    "The photo could not be saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto konnte nicht gesichert werden."
+          }
+        }
+      }
+    },
     "The website did not accept the change. It is safe on this phone. Ask the person who looks after the website.": {
       "localizations": {
         "de": {
@@ -1092,12 +1282,32 @@
         }
       }
     },
+    "This file is not a photo that the app can read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist kein Foto, das die App lesen kann."
+          }
+        }
+      }
+    },
     "This phone": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dieses iPhone"
+          }
+        }
+      }
+    },
+    "This project has no Mica model (.mica/schema.json).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Projekt hat kein Mica-Modell (.mica/schema.json)."
           }
         }
       }
@@ -1231,6 +1441,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "noch nie"
+          }
+        }
+      }
+    },
+    "removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entfernt"
           }
         }
       }

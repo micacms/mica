@@ -23,6 +23,7 @@ final class Engine {
             let items = (try? FileManager.default.contentsOfDirectory(at: content.appending(path: path), includingPropertiesForKeys: [.isDirectoryKey])) ?? []
             return items.map { ["name": $0.lastPathComponent, "type": $0.hasDirectoryPath ? "directory" : "file"] }
         }
+        let exists: @convention(block) (String) -> Bool = { FileManager.default.fileExists(atPath: content.appending(path: $0).path) }
         // The engine has no web functions: the core needs an address parser, Base64 and random bytes.
         let address: @convention(block) (String) -> Any = { text in
             guard let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return NSNull() }
@@ -37,6 +38,7 @@ final class Engine {
         native.setObject(base64, forKeyedSubscript: "base64" as NSString)
         native.setObject(read, forKeyedSubscript: "read" as NSString)
         native.setObject(list, forKeyedSubscript: "list" as NSString)
+        native.setObject(exists, forKeyedSubscript: "exists" as NSString)
         native.setObject(address, forKeyedSubscript: "address" as NSString)
         native.setObject(random, forKeyedSubscript: "random" as NSString)
         context.setObject(native, forKeyedSubscript: "native" as NSString)

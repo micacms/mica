@@ -95,6 +95,8 @@ struct EntriesView: View {
     let workspace: Workspace
     let part: Part
     @State private var search = ""
+    @State private var arranges = false
+    @State private var failure: String?
 
     var body: some View {
         // The list reads the files again when they change.
@@ -113,12 +115,17 @@ struct EntriesView: View {
             }
         } content: {
             if let broken = list?.unreadable, !broken.isEmpty { Notice(kind: .error, text: Text("Mica cannot read: \(broken.joined(separator: ", "))")) }
-            if all.count > 7 { SearchInput(text: $search) }
+            if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
+            if all.count > 7, !arranges { SearchInput(text: $search) }
+            if part.sortable, all.count > 1, search.isEmpty {
+                Button(arranges ? "Done" : "Arrange") { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { arranges.toggle() } }
+                    .buttonStyle(MicaButton()).frame(maxWidth: .infinity, alignment: .trailing)
+            }
             if shown.isEmpty { if search.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
-                    ForEach(shown) { entry in
-                        if entry != shown.first { Line() }
-                        NavigationLink { EditorView(workspace: workspace, part: part, id: entry.id) } label: {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
+                        if index > 0 { Line() }
+                        if arranges { arrange(entry, index, all.map(\.id)) } else { NavigationLink { EditorView(workspace: workspace, part: part, id: entry.id) } label: {
                             HStack(spacing: 12) {
                                 RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
                                 Spacer(minLength: 0)
@@ -126,12 +133,29 @@ struct EntriesView: View {
                                 Chevron()
                             }
                         }
-                        .buttonStyle(RowButton())
+                        .buttonStyle(RowButton()) }
                     }
                 }
             }
         }
         .refreshable { _ = await workspace.update() }
+        .disabled(workspace.isBusy)
+    }
+
+    private func arrange(_ entry: Entry, _ index: Int, _ ids: [String]) -> some View {
+        HStack(spacing: 0) {
+            RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
+            Spacer(minLength: 8)
+            RowTool(icon: "arrow-up", name: "Move up", isOff: index == 0) { move(ids, index, -1) }
+            RowTool(icon: "arrow-down", name: "Move down", isOff: index == ids.count - 1) { move(ids, index, 1) }
+        }
+        .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 8)
+    }
+
+    private func move(_ ids: [String], _ index: Int, _ step: Int) {
+        var ids = ids
+        ids.swapAt(index, index + step)
+        Task { do { try await workspace.arrange(part, ids) } catch { failure = error.localizedDescription } }
     }
 }
 

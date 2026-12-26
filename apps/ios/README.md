@@ -45,9 +45,10 @@ The script uses the Apple account of Xcode. To use it when nobody is at the Mac,
 
 - The status page does not know whether the website's build worked: the deploy key opens the repository only.
 - The text editor changes paragraphs, headings, lists, quotes, bold, italic, strikethrough and links. A table, an image, a code block or a block of the website stays in the text as it is. A text with parts that the Mica editor cannot show either is edited as its Markdoc source.
-- The app does not delete entries, change their order, or change the ID of a saved entry.
+- The app does not change the ID of a saved entry.
 - It does not write photos into a repository with Git LFS, and it does not add files that are not photos.
-- The messages of the validation are in English.
+- The German messages of the validation are in `Bridge/messages.ts`. A message that is not there stays in English.
+- Publish finds a link to a deleted entry in the content on the device, but not a link that somebody else publishes at the same moment.
 - The Git host is gitlab.com.
 - When two people change the same part of an entry, one version of the whole entry wins.
 - The bundle has a fixed version of the core. A website with a newer format needs a new app.

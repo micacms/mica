@@ -41,24 +41,18 @@ struct PublishView: View {
     private func card(_ draft: Draft) -> some View {
         Card {
             HStack(spacing: 4) {
-                NavigationLink { EditorView(workspace: workspace, part: draft.part, id: draft.entry) } label: {
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink)
-                            if draft.review.title != draft.part.label { Text(verbatim: draft.part.label).text(.help).foregroundStyle(Color.inkSubtle) }
-                        }
-                        .multilineTextAlignment(.leading)
-                        if draft.review.isNew { StatusPill(kind: .draft, text: "New") }
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 44).contentShape(.rect)
+                if draft.review.isRemoved { name(draft) } else {
+                    NavigationLink {
+                        if draft.isOrder { EntriesView(workspace: workspace, part: draft.part) } else { EditorView(workspace: workspace, part: draft.part, id: draft.entry) }
+                    } label: { name(draft) }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
             Line()
             VStack(alignment: .leading, spacing: 16) {
+                if draft.review.isRemoved { Text("It leaves the website when you publish.").text(.help).foregroundStyle(Color.inkMuted) }
                 ForEach(draft.review.problems, id: \.self) { problem in
                     HStack(alignment: .top, spacing: 8) { Icon("circle-alert"); Text(verbatim: problem).text(.help) }.foregroundStyle(Color.danger)
                 }
@@ -75,6 +69,19 @@ struct PublishView: View {
             }
             .padding(16)
         }
+    }
+
+    private func name(_ draft: Draft) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink)
+                if draft.review.title != draft.part.label { Text(verbatim: draft.part.label).text(.help).foregroundStyle(Color.inkSubtle) }
+            }
+            .multilineTextAlignment(.leading)
+            if draft.review.isNew { StatusPill(kind: .draft, text: "New") } else if draft.review.isRemoved { StatusPill(kind: .error, text: "Deleted") }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44).contentShape(.rect)
     }
 
     private func side(_ title: LocalizedStringKey, _ value: String, _ ground: Color, _ edge: Color) -> some View {

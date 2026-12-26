@@ -34,6 +34,9 @@ struct FormScreen: View {
     let place: String?
     /// The language of the form, such as `de`; nil for the first of the website.
     @Binding var language: String?
+    @State private var removal: Removal?
+    @State private var failure: String?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let screen = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
@@ -45,6 +48,7 @@ struct FormScreen: View {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
             if let screen { FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes, language: $language) }
+            if place == nil, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id) }
         }
         .disabled(workspace.isBusy)
         .toolbar {
@@ -56,9 +60,33 @@ struct FormScreen: View {
     }
 
     @ViewBuilder private var status: some View {
-        if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id }) {
+        if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.drafts.contains(where: { $0.part == editor.part && $0.entry == editor.id && !$0.isOrder }) {
             StatusPill(kind: .draft, text: "Saved · not published")
         } else if workspace.waiting > 0 { StatusPill(kind: .busy, text: "Waits for the network") } else if editor.id != "" { StatusPill(kind: .success, text: "Published") }
+    }
+
+    @ViewBuilder private func delete(_ id: String) -> some View {
+        if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
+        Button("Delete \(editor.part.single ?? editor.form.title)") {
+            hideKeyboard()
+            do { removal = try workspace.removal(of: editor.part, id) } catch { failure = error.localizedDescription }
+        }
+        .buttonStyle(MicaButton(kind: .danger))
+        .confirmationDialog("Delete “\(editor.form.title)”?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible, presenting: removal) { removal in
+            Button("Delete", role: .destructive) { delete(id, removal, withFiles: false) }
+            if !removal.files.isEmpty { Button("Delete with \(removal.files.count) files", role: .destructive) { delete(id, removal, withFiles: true) } }
+        } message: { removal in
+            let saved = Text("It leaves the website when you publish.")
+            let links = removal.referrers.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Still links to it, change this first:") + Text(verbatim: "\n" + removal.referrers.joined(separator: "\n"))
+            let files = removal.files.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Nothing else uses \(removal.files.count) of its files.")
+            saved + links + files
+        }
+    }
+
+    private func delete(_ id: String, _ removal: Removal, withFiles: Bool) {
+        Task {
+            do { try await workspace.remove(editor.part, id, removal, withFiles: withFiles); dismiss() } catch { failure = error.localizedDescription }
+        }
     }
 
     private func switcher(_ languages: [Language]) -> some View {
@@ -261,16 +289,11 @@ struct Rows: View {
         HStack(spacing: 0) {
             name(row)
             Spacer(minLength: 8)
-            tool("arrow-up", "Move up", index == 0) { withAnimation(.easeOut(duration: 0.15)) { editor.moveRow(node, from: index, to: index - 1) } }
-            tool("arrow-down", "Move down", index == rows.count - 1) { withAnimation(.easeOut(duration: 0.15)) { editor.moveRow(node, from: index, to: index + 2) } }
-            tool("trash", "Remove", node.canRemove == false) { removes = index }
+            RowTool(icon: "arrow-up", name: "Move up", isOff: index == 0) { withAnimation(.easeOut(duration: 0.15)) { editor.moveRow(node, from: index, to: index - 1) } }
+            RowTool(icon: "arrow-down", name: "Move down", isOff: index == rows.count - 1) { withAnimation(.easeOut(duration: 0.15)) { editor.moveRow(node, from: index, to: index + 2) } }
+            RowTool(icon: "trash", name: "Remove", isOff: node.canRemove == false) { removes = index }
         }
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 8)
-    }
-
-    private func tool(_ icon: String, _ name: LocalizedStringKey, _ isOff: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Icon(icon, 20).frame(width: 40, height: 44).contentShape(.rect) }
-            .foregroundStyle(Color.inkMuted).opacity(isOff ? 0.3 : 1).disabled(isOff).accessibilityLabel(name)
     }
 
     @ViewBuilder private var add: some View {

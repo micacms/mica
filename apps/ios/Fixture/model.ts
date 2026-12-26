@@ -1,5 +1,5 @@
 /** The content model of the small website that scripts/check.sh uses. The shop and its people do not exist. */
-import { collection, defineSite, id, media, number, object, repeater, richText, singleton, text, textarea, url } from "@micacms/core";
+import { collection, defineSite, id, media, number, object, relation, repeater, richText, singleton, text, textarea, url } from "@micacms/core";
 
 export default defineSite({
   label: "Corner Barber",
@@ -49,6 +49,7 @@ export default defineSite({
           fields: { title: text({ label: "Title", required: true }), tagline: textarea({ label: "Subtitle" }) },
         }),
         about: richText({ label: "About us", toolbar: "full" }),
+        host: relation({ label: "Welcomes you", collection: "team" }),
       },
     }),
     settings: singleton({

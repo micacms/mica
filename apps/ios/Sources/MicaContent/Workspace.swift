@@ -35,8 +35,11 @@ public struct Draft: Identifiable, Sendable {
     public let part: Part
     public let entry: String?
     public let review: Review
+    /// The change is the order of the entries, not an entry.
+    public let isOrder: Bool
     let files: [FileChange]
-    public var id: String { "\(part.name)/\(entry ?? "")" }
+    public var id: String { "\(part.name)/\(isOrder ? Self.order : entry ?? "")" }
+    static let order = "_order.json"
 }
 
 public enum Outcome: Equatable, Sendable {
@@ -99,9 +102,10 @@ public final class Workspace {
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
 
-    public init(folder: URL, remote: Remote, author: String) throws {
+    /// `language`: the one of the app, for the messages of the core.
+    public init(folder: URL, remote: Remote, author: String, language: String = "en") throws {
         guard let root = Self.contentRoot(in: folder) else {
-            throw EngineError(message: "This project has no Mica model (.mica/schema.json).")
+            throw EngineError(message: String(localized: "This project has no Mica model (.mica/schema.json).", bundle: .main))
         }
         self.root = root
         self.folder = folder
@@ -109,7 +113,7 @@ public final class Workspace {
         content = root.isEmpty ? folder : folder.appending(path: root)
         repository = try Repository(folder: folder, remote: remote)
         engine = try Engine(content: content)
-        let model: Model = try engine.call("open", [String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)])
+        let model: Model = try engine.call("open", [String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8), language])
         parts = model.parts
         label = model.label
         photosLocked = [folder, content].contains {
@@ -164,6 +168,31 @@ public final class Workspace {
         Task { await readDrafts() }
     }
 
+    /// What a removal of this entry touches.
+    public func removal(of part: Part, _ id: String) throws -> Removal { try engine.call("removal", [part.name, id]) }
+
+    /// Takes an entry away, and the files that only it uses when somebody wants that. It is a draft, as every change.
+    public func remove(_ part: Part, _ id: String, _ removal: Removal, withFiles: Bool) async throws {
+        try write([:], remove: [removal.folder] + (withFiles ? removal.files : []))
+        editors.removeValue(forKey: "\(part.name)/\(id)")?.isRemoved = true
+        try await dropUnusedPhotos()
+        await filesChanged()
+    }
+
+    /// Arranges the entries of a collection.
+    public func arrange(_ part: Part, _ ids: [String]) async throws {
+        struct Order: Decodable { let path: String, text: String }
+        let order: Order = try engine.call("order", [part.name, ids])
+        try write([order.path: Data(order.text.utf8)])
+        await filesChanged()
+    }
+
+    private func filesChanged() async {
+        version += 1
+        switch outcome { case .published, .failed: outcome = nil; default: break }
+        await readDrafts()
+    }
+
     // MARK: Drafts
 
     /// Lists what is not published yet.
@@ -181,6 +210,12 @@ public final class Workspace {
             let pieces = key.split(separator: "/", maxSplits: 1).map(String.init)
             guard let part = parts.first(where: { $0.name == pieces[0] }) else { continue }
             let entry = pieces.count > 1 ? pieces[1] : nil
+            if entry == Draft.order {
+                let path = files[key]![0].path
+                guard let before = try? await repository.committed([path]), let review: Review = try? engine.call("reviewOrder", [part.name, before[path]]) else { continue }
+                found.append(Draft(part: part, entry: nil, review: review, isOrder: true, files: files[key]!))
+                continue
+            }
             // All files of the entry: an unchanged text belongs to the published version too.
             let folder = content.appending(path: key)
             let names = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
@@ -188,11 +223,12 @@ public final class Workspace {
             let before = (try? await repository.committed(paths)) ?? [:]
             let inContent = Dictionary(uniqueKeysWithValues: before.map { (String($0.key.dropFirst(root.isEmpty ? 0 : root.count + 1)), $0.value) })
             guard let review: Review = try? engine.call("review", [part.name, entry, inContent]) else { continue }
-            found.append(Draft(part: part, entry: entry, review: review, files: files[key]!))
+            found.append(Draft(part: part, entry: entry, review: review, isOrder: false, files: files[key]!))
         }
         drafts = found
     }
 
+    private func inContent(_ path: String) -> String { String(path.dropFirst(root.isEmpty ? 0 : root.count + 1)) }
     private func inProject(_ path: String) -> String { root.isEmpty ? path : "\(root)/\(path)" }
 
     /// `pricing/herren` for `content/pricing/herren/index.json`; nil for a file that is not a document of the model.
@@ -200,7 +236,7 @@ public final class Workspace {
         guard root.isEmpty || path.hasPrefix("\(root)/") else { return nil }
         let pieces = path.dropFirst(root.isEmpty ? 0 : root.count + 1).split(separator: "/").map(String.init)
         guard let part = parts.first(where: { $0.name == pieces.first }) else { return nil }
-        if part.collection { return pieces.count == 3 ? "\(pieces[0])/\(pieces[1])" : nil }
+        if part.collection { return pieces.count == 3 || pieces.count == 2 && pieces[1] == Draft.order ? "\(pieces[0])/\(pieces[1])" : nil }
         return pieces.count == 2 ? pieces[0] : nil
     }
 
@@ -209,6 +245,11 @@ public final class Workspace {
             try await repository.discard(draft.files)
             editors["\(draft.part.name)/\(draft.entry ?? "")"] = nil
             try await dropUnusedPhotos()
+            // An entry that comes back needs its photos.
+            let texts = draft.files.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
+            try await repository.discard(repository.changes().filter { change in
+                change.isRemoved && document(of: change.path) == nil && texts.contains { $0.contains("/" + inContent(change.path)) }
+            })
         }
     }
 
@@ -237,7 +278,7 @@ public final class Workspace {
     /// Sends all drafts to the website.
     @discardableResult
     public func publish(winner: Winner? = nil) async -> Outcome {
-        guard !isBusy else { return .failed("The app is still busy.") }
+        guard !isBusy else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
         let end = await publishDrafts(winner)
         outcome = end
         return end
@@ -245,15 +286,16 @@ public final class Workspace {
 
     private func publishDrafts(_ winner: Winner?) async -> Outcome {
         saveAll()
-        if editors.values.contains(where: \.hasProblem) { return .failed("A document has a value that is not correct yet.") }
+        if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.", bundle: .main)) }
         await readDrafts()
         let ready = drafts
-        guard ready.allSatisfy(\.review.problems.isEmpty) else { return .failed("A document is not complete yet.") }
+        guard ready.allSatisfy(\.review.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.", bundle: .main)) }
         return await exclusively(online: true) {
             if !ready.isEmpty {
                 try await dropUnusedPhotos()
                 let photos = try await repository.changes().filter { $0.path.hasPrefix(inProject("media/")) }
-                let title = ready.map { $0.review.title == $0.part.label ? $0.part.label : "\($0.part.label): \($0.review.title)" }.joined(separator: ", ")
+                let removed = String(localized: "removed", bundle: .main)
+                let title = ready.map { $0.review.isRemoved ? "\($0.part.label): \($0.review.title) (\(removed))" : $0.review.title == $0.part.label ? $0.part.label : "\($0.part.label): \($0.review.title)" }.joined(separator: ", ")
                 try await repository.commit((ready.flatMap(\.files) + photos).map(\.path), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
             }
             try await repository.publish(winner: winner)
@@ -282,7 +324,7 @@ public final class Workspace {
     /// One action on the project at a time. After it, the screens show the files as they are now.
     @discardableResult
     private func exclusively(online: Bool = false, _ action: () async throws -> Void) async -> Outcome {
-        guard !isBusy else { return .failed("The app is still busy.") }
+        guard !isBusy else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
         isBusy = true
         defer { isBusy = false }
         var outcome = Outcome.published
@@ -291,7 +333,7 @@ public final class Workspace {
             case .conflict(let paths): outcome = .conflict(Array(Set(paths.map(name(of:)))).sorted())
             case .offline(let detail): outcome = .waits(detail)
             case .refused(let detail): outcome = .refused(detail)
-            case .unknownHost: outcome = .refused("The Git host has an unknown key.")
+            case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key.", bundle: .main))
             case .git(let code, let message): outcome = .failed("\(message) (\(code))")
             }
         } catch { outcome = .failed(error.localizedDescription) }
@@ -346,7 +388,7 @@ public final class Workspace {
     /// A file as people know it: "Preise: herren".
     private func name(of path: String) -> String {
         guard let pieces = document(of: path)?.split(separator: "/").map(String.init), let part = parts.first(where: { $0.name == pieces[0] }) else { return path }
-        guard pieces.count > 1 else { return part.label }
+        guard pieces.count > 1, pieces[1] != Draft.order else { return part.label }
         let title = (try? entries(of: part))?.entries.first { $0.id == pieces[1] }?.title
         return "\(part.label): \(title ?? pieces[1])"
     }

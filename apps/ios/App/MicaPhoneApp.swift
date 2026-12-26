@@ -56,7 +56,7 @@ final class AppModel {
         try Remote(url: "ssh://git@gitlab.com/\(project).git", hostFingerprints: Self.gitlab, key: KeyStore.key())
     }
 
-    private func open() throws { workspace = try Workspace(folder: Self.folder, remote: remote(), author: author) }
+    private func open() throws { workspace = try Workspace(folder: Self.folder, remote: remote(), author: author, language: Bundle.main.preferredLocalizations.first ?? "en") }
 
     func connect() async {
         isConnecting = true
