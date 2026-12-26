@@ -42,6 +42,8 @@ public struct Node: Decodable, Identifiable, Sendable {
     public let required: Bool, locked: Bool
     public let integer: Bool?, positive: Bool?, withTime: Bool?, multiple: Bool?, localized: Bool?
     public let text: String?, number: Double?, on: Bool?
+    /// A formatted text without its signs, and what its toolbar offers, such as `bold`.
+    public let plain: String?, features: [String]?
     public let options: [Choice]?, chosen: [String]?
     public let files: [File]?, images: Bool?
     /// "required" or "optional", when the field asks for a description of the picture.

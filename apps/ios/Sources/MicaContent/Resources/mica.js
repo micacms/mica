@@ -176,11 +176,11 @@
   function mapBlocksFields(fields, change) {
     return Object.fromEntries(Object.entries(fields).map(([key, field]) => permitsBlocks(field) ? [key, change(field)] : [key, field.kind === "object" ? { ...field, fields: mapBlocksFields(field.fields, change) } : field]));
   }
-  var withDefinitions = (fields, blocks) => mapBlocksFields(fields, (field) => ({
+  var withDefinitions = (fields, blocks2) => mapBlocksFields(fields, (field) => ({
     ...field,
-    definitions: Object.fromEntries((Array.isArray(field.blocks) ? field.blocks : []).filter((name) => Object.hasOwn(blocks, name)).map((name) => {
-      let block5 = blocks[name];
-      return [name, field.kind === "richText" ? { ...block5, fields: withoutLocales(block5.fields) } : block5];
+    definitions: Object.fromEntries((Array.isArray(field.blocks) ? field.blocks : []).filter((name) => Object.hasOwn(blocks2, name)).map((name) => {
+      let block6 = blocks2[name];
+      return [name, field.kind === "richText" ? { ...block6, fields: withoutLocales(block6.fields) } : block6];
     }))
   }));
   function usedBlocks(fields) {
@@ -494,6 +494,9 @@
     default: ["bold", "italic", "heading", "bulletList", "orderedList", "link"],
     full: ["bold", "italic", "strike", "heading", "bulletList", "orderedList", "blockquote", "link", "horizontalRule", "table", "image"]
   };
+  function richTextFeatures(toolbar) {
+    return toolbar === void 0 ? RICH_TEXT_TOOLBARS.default : typeof toolbar == "string" ? RICH_TEXT_TOOLBARS[toolbar] : toolbar;
+  }
   var TARGET = String.raw`(?:<([^<>\n]+)>|((?:[^\s()]|\([^\s()]*\))+))`, INLINE = new RegExp(String.raw`(\]\(\s*)${TARGET}`, "g"), REFERENCE = /^(\s{0,3}\[[^\]]+\]:\s*)(?:<([^<>\n]+)>|(\S+))/gm, QUOTED = /(?<!\\)"(\/media\/(?:[^"\\\n]|\\.)*)"/g, unquoted = (source2) => source2.replace(/\\(.)/g, "$1");
   function markdocTargets(text3) {
     return [...[...text3.matchAll(INLINE), ...text3.matchAll(REFERENCE)].map((match) => match[2] ?? match[3]), ...[...text3.matchAll(QUOTED)].map((match) => unquoted(match[1]))];
@@ -504,6 +507,9 @@
   var IMAGE = new RegExp(String.raw`!\[((?:[^\]\\]|\\.)*)\]\(\s*${TARGET}`, "g");
   function markdocImages(text3) {
     return [...withoutCode(text3).matchAll(IMAGE)].map((match) => ({ target: match[2] ?? match[3], alt: match[1].replace(/\\([^\w\s])/g, "$1") }));
+  }
+  function markdocAddress(path) {
+    return /[\s()<>]|[^\x00-\x7f]/.test(path) ? encodeURI(path).replace(/\(/g, "%28").replace(/\)/g, "%29") : path;
   }
   function isWebAddress(target) {
     return /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//") || target.startsWith("#");
@@ -1656,9 +1662,9 @@
     constructor(..._args) {
     }
   };
-  function members(proto, table4) {
-    for (let key in table4) {
-      let desc = Object.getOwnPropertyDescriptor(table4, key);
+  function members(proto, table5) {
+    for (let key in table5) {
+      let desc = Object.getOwnPropertyDescriptor(table5, key);
       desc.get ? Object.defineProperty(proto, key, { ...desc, enumerable: !1 }) : defineBound(proto, key, desc.value);
     }
   }
@@ -1669,10 +1675,10 @@
     return own(inst, key, value, !1);
   }
   // @__NO_SIDE_EFFECTS__
-  function derived(computes, table4) {
+  function derived(computes, table5) {
     for (let key in computes) {
       let compute = computes[key];
-      Object.defineProperty(table4, key, {
+      Object.defineProperty(table5, key, {
         configurable: !0,
         enumerable: !0,
         get() {
@@ -1683,7 +1689,7 @@
         }
       });
     }
-    return table4;
+    return table5;
   }
   function defineBound(proto, key, fn) {
     Object.defineProperty(proto, key, {
@@ -16826,10 +16832,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         break;
       }
       case "table": {
-        let table4 = [...formatChildren(n, increment(no))];
+        let table42 = [...formatChildren(n, increment(no))];
         if (o.parent && o.parent.type === "tag" && o.parent.tag === "table") {
-          for (let i = 0; i < table4.length; i++) {
-            let row = table4[i];
+          for (let i = 0; i < table42.length; i++) {
+            let row = table42[i];
             if (typeof row == "string")
               row.trim().length && (yield NL, yield row);
             else {
@@ -16841,10 +16847,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           yield NL;
         } else {
           let widths = [];
-          for (let row of table4)
+          for (let row of table42)
             for (let i = 0; i < row.length; i++)
               widths[i] = widths[i] ? Math.max(widths[i], row[i].length) : row[i].length;
-          let [head, ...rows] = table4;
+          let [head, ...rows] = table42;
           yield NL, yield* formatTableRow(
             head.map((cell, i) => cell + SPACE.repeat(widths[i] - cell.length))
           ), yield NL, yield* formatTableRow(head.map((_cell, i) => "-".repeat(widths[i]))), yield NL;
@@ -17016,15 +17022,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       location: node22.location
     };
   }
-  function transform2(document2, conditionalTags = ["if"]) {
-    for (let node22 of document2.walk()) {
+  function transform2(document22, conditionalTags = ["if"]) {
+    for (let node22 of document22.walk()) {
       if (node22.type !== "tag" || node22.tag !== "table") continue;
       let [first, ...rest] = node22.children;
       if (!first || first.type === "table") continue;
-      let table4 = new ast_default.Node("table", node22.attributes, [
+      let table42 = new ast_default.Node("table", node22.attributes, [
         new ast_default.Node("thead"),
         new ast_default.Node("tbody")
-      ]), [thead2, tbody2] = table4.children;
+      ]), [thead2, tbody2] = table42.children;
       first.type === "list" && thead2.push(convertToRow(first, "th"));
       for (let row of rest) {
         if (row.type === "list") convertToRow(row);
@@ -17046,7 +17052,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         } else continue;
         tbody2.push(row);
       }
-      node22.children = [table4];
+      node22.children = [table42];
     }
   }
   var transforms_default = [transform2], mappings = {
@@ -21781,7 +21787,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return value ?? null;
   }
-  var FILE_MEDIA_KEYS = ["path", "alt", "properties"], PROVIDER_MEDIA_KEYS = ["provider", "id", "alt", "url", "type", "width", "height", "properties"];
+  var FILE_MEDIA_KEYS = ["path", "alt", "properties"], PROVIDER_MEDIA_KEYS = ["provider", "id", "alt", "url", "type", "width", "height", "properties"], projectFields = (fields, values, documents, stored) => project(fields, values, [], documents, stored);
   function asDocument(value) {
     if (typeof value != "string")
       return null;
@@ -21805,21 +21811,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   var trimBody = (body) => body.trimEnd().replace(/^(?:[^\S\n]*\n)+/, "");
   function readTextBlocks(field, text3) {
-    let definitions = field.definitions ?? {}, blocks = [], problems = [];
+    let definitions = field.definitions ?? {}, blocks2 = [], problems = [];
     if (Object.keys(definitions).length === 0 || !text3.includes("{%"))
-      return { blocks, problems };
-    let document2;
+      return { blocks: blocks2, problems };
+    let document3;
     try {
-      document2 = Markdoc.parse(text3);
+      document3 = Markdoc.parse(text3);
     } catch (error63) {
-      return { blocks, problems: [`Mica cannot read the tags in this text: ${error63 instanceof Error ? error63.message : String(error63)}`] };
+      return { blocks: blocks2, problems: [`Mica cannot read the tags in this text: ${error63 instanceof Error ? error63.message : String(error63)}`] };
     }
     let sourceOf = tagSources(text3);
-    for (let node4 of document2.children) {
+    for (let node4 of document3.children) {
       if (!isTag(node4) || !Object.hasOwn(definitions, node4.tag))
         continue;
       let { fields } = definitions[node4.tag], { body, ...place2 } = sourceOf(node4), values = { ...node4.attributes }, key = bodyField(fields), before = problems.length;
-      isPlain(values) || problems.push(`The block "${node4.tag}" has a variable or a function. Mica reads only plain values.`), key !== void 0 && Object.hasOwn(values, key) ? problems.push(`The block "${node4.tag}" has "${key}" as an attribute. Put this text between the tags.`) : key !== void 0 && body ? values[key] = body : body && problems.push(`The block "${node4.tag}" has text between its tags, but no field for it.`), blocks.push({ name: node4.tag, fields, values, ...place2, lossy: problems.length > before || node4.errors.length > 0 });
+      isPlain(values) || problems.push(`The block "${node4.tag}" has a variable or a function. Mica reads only plain values.`), key !== void 0 && Object.hasOwn(values, key) ? problems.push(`The block "${node4.tag}" has "${key}" as an attribute. Put this text between the tags.`) : key !== void 0 && body ? values[key] = body : body && problems.push(`The block "${node4.tag}" has text between its tags, but no field for it.`), blocks2.push({ name: node4.tag, fields, values, ...place2, lossy: problems.length > before || node4.errors.length > 0 });
     }
     let visit2 = (node4, top) => {
       for (let error63 of node4.errors)
@@ -21828,21 +21834,44 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         for (let child of node4.children)
           visit2(child, !1);
     };
-    for (let node4 of document2.children)
+    for (let node4 of document3.children)
       visit2(node4, !0);
-    return { blocks, problems };
+    return { blocks: blocks2, problems };
   }
   var isPlain = (value) => typeof value != "object" || value === null || !Markdoc.Ast.isAst(value) && Object.values(value).every(isPlain), isTag = (node4) => node4.type === "tag" && node4.tag !== void 0;
-  function withoutTextBlocks(text3, blocks) {
-    return replaceBlocks(text3, blocks, ({ source: source2 }) => source2.replace(/[^\r\n]/g, " "));
+  function withoutTextBlocks(text3, blocks2) {
+    return replaceBlocks(text3, blocks2, ({ source: source2 }) => source2.replace(/[^\r\n]/g, " "));
   }
-  function replaceBlocks(text3, blocks, replace2) {
+  function replaceBlocks(text3, blocks2, replace2) {
     let result = "", from = 0;
-    for (let block5 of blocks)
-      result += text3.slice(from, block5.start) + replace2(block5), from = block5.end;
+    for (let block6 of blocks2)
+      result += text3.slice(from, block6.start) + replace2(block6), from = block6.end;
     return result + text3.slice(from);
   }
+  function writeTextBlock(name, fields, values) {
+    let attributes = Object.entries(withoutEmpty(fields, projectFields(fields, values, {}, values))).map(([key, value]) => `${key}=${writeValue(value)}`), text3 = values[bodyField(fields) ?? ""], body = typeof text3 == "string" ? trimBody(text3) : "", open3 = [`{% ${name}`, ...attributes].join(attributes.length > 1 ? `
+   ` : " ");
+    return body ? `${open3} %}
+${body}
+{% /${name} %}` : `${open3} /%}`;
+  }
+  function withoutEmpty(fields, values) {
+    let result = {};
+    for (let [key, value] of Object.entries(values)) {
+      let field = fields[key];
+      if (!field) {
+        result[key] = value;
+        continue;
+      }
+      let next = value;
+      field.kind === "object" && isRecord(value) && (next = withoutEmpty(field.fields, value)), field.kind === "repeater" && Array.isArray(value) && (next = value.map((row) => isRecord(row) ? withoutEmpty(field.fields, row) : row)), next == null || next === "" || next === !1 || Array.isArray(next) && next.length === 0 || isRecord(next) && Object.keys(next).length === 0 || (result[key] = next);
+    }
+    return result;
+  }
   var NOT_TEXT = new RegExp("[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]|\\p{Surrogate}", "gu");
+  function writeValue(value) {
+    return typeof value == "string" ? JSON.stringify(value.replace(NOT_TEXT, "")) : typeof value == "number" && String(value).includes("e") ? value.toLocaleString("en-US", { useGrouping: !1, maximumFractionDigits: 20 }) : Array.isArray(value) ? `[${value.map(writeValue).join(", ")}]` : isRecord(value) ? `{${Object.entries(value).filter(([, one]) => one !== void 0).map(([key, one]) => `${/^[a-zA-Z][\w-]*$/.test(key) ? key : writeValue(key)}: ${writeValue(one)}`).join(", ")}}` : JSON.stringify(value ?? null);
+  }
 
   // ../../packages/core/dist/validation.js
   var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -21916,21 +21945,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }));
   }
   function blockItem(field, name, options) {
-    let key = options.rowKeys === !1 ? {} : { [ROW_KEY]: external_exports.string().optional().catch(void 0) }, known = Object.entries(field.definitions ?? {}).map(([block5, def]) => fieldsSchema(def.fields, options).extend({ ...key, [BLOCK_KEY]: external_exports.literal(block5) })), names = Object.keys(field.definitions ?? {}), other = external_exports.object({ [BLOCK_KEY]: external_exports.literal(""), item: external_exports.unknown() });
+    let key = options.rowKeys === !1 ? {} : { [ROW_KEY]: external_exports.string().optional().catch(void 0) }, known = Object.entries(field.definitions ?? {}).map(([block6, def]) => fieldsSchema(def.fields, options).extend({ ...key, [BLOCK_KEY]: external_exports.literal(block6) })), names = Object.keys(field.definitions ?? {}), other = external_exports.object({ [BLOCK_KEY]: external_exports.literal(""), item: external_exports.unknown() });
     return external_exports.preprocess((value) => isRecord(value) && !names.includes(value[BLOCK_KEY]) ? { [BLOCK_KEY]: "", item: value } : value, external_exports.discriminatedUnion(BLOCK_KEY, [other, ...known], { error: `${name} must be a list of blocks.` })).transform((value, context) => {
       if (value[BLOCK_KEY] !== "")
         return value;
       if (options.enforceRequired !== !1) {
-        let block5 = value.item[BLOCK_KEY], problem = typeof block5 == "string" && block5 !== "" ? `the block "${block5}" is not permitted here` : `an item has no block name in \`${BLOCK_KEY}\``;
+        let block6 = value.item[BLOCK_KEY], problem = typeof block6 == "string" && block6 !== "" ? `the block "${block6}" is not permitted here` : `an item has no block name in \`${BLOCK_KEY}\``;
         context.addIssue({ code: "custom", message: `${name}: ${problem}. Permitted: ${names.join(", ")}.` });
       }
       return value.item;
     });
   }
   function checkTextBlocks(field, text3, name, options, context) {
-    let { blocks, problems } = readTextBlocks(field, text3);
-    for (let [index, block5] of blocks.entries()) {
-      let result = fieldsSchema(block5.fields, { enforceRequired: options.enforceRequired ?? !0 }).safeParse(block5.values);
+    let { blocks: blocks2, problems } = readTextBlocks(field, text3);
+    for (let [index, block6] of blocks2.entries()) {
+      let result = fieldsSchema(block6.fields, { enforceRequired: options.enforceRequired ?? !0 }).safeParse(block6.values);
       for (let issue2 of result.error?.issues ?? [])
         context.addIssue({ code: "custom", path: [index, ...issue2.path], message: issue2.message });
     }
@@ -22073,7 +22102,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     let pluginProblem2 = options.plugins === void 0 ? null : pluginsProblem(options.plugins, Object.keys(options.collections));
     if (pluginProblem2)
       throw new ModelError(`The site's plugins are not valid: ${pluginProblem2}.`);
-    let blocks = Object.fromEntries(Object.entries(options.blocks ?? {}).map(([name, def]) => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }])), siteFields = (fields, at) => withDefinitions(localizedFields(fields, locales, at), blocks), collections = {};
+    let blocks2 = Object.fromEntries(Object.entries(options.blocks ?? {}).map(([name, def]) => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }])), siteFields = (fields, at) => withDefinitions(localizedFields(fields, locales, at), blocks2), collections = {};
     for (let [name, def] of Object.entries(options.collections)) {
       let idKey = resolveIdField(def);
       if ((idKey === void 0 ? void 0 : def.fields[idKey])?.localized)
@@ -22084,7 +22113,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     for (let [name, def] of Object.entries(options.singletons ?? {}))
       singletons[name] = { ...def, name, fields: siteFields(def.fields, `singletons.${name}`) };
     let site2 = options.root === void 0 ? { collections, singletons } : { root: options.root, collections, singletons };
-    return options.label !== void 0 && (site2.label = options.label), locales && (site2.locales = locales.locales, site2.defaultLocale = locales.defaultLocale, Object.keys(locales.fallback).length > 0 && (site2.fallback = locales.fallback), options.prefixDefaultLocale && (site2.prefixDefaultLocale = !0)), options.references && Object.keys(options.references).length > 0 && (site2.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]))), Object.keys(blocks).length > 0 && (site2.blocks = blocks), options.plugins && options.plugins.length > 0 && (site2.plugins = options.plugins.map((plugin5) => ({ ...plugin5 }))), assertValidSite(site2), site2;
+    return options.label !== void 0 && (site2.label = options.label), locales && (site2.locales = locales.locales, site2.defaultLocale = locales.defaultLocale, Object.keys(locales.fallback).length > 0 && (site2.fallback = locales.fallback), options.prefixDefaultLocale && (site2.prefixDefaultLocale = !0)), options.references && Object.keys(options.references).length > 0 && (site2.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]))), Object.keys(blocks2).length > 0 && (site2.blocks = blocks2), options.plugins && options.plugins.length > 0 && (site2.plugins = options.plugins.map((plugin5) => ({ ...plugin5 }))), assertValidSite(site2), site2;
   }
   function localizedFields(fields, locales, at) {
     try {
@@ -22168,7 +22197,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         throw new ModelError(`Singleton "${name}" has the url "${def.url}": ${pageProblem}.`);
     }
   }
-  function checkFields(fields, path, collectionNames, blocks, locales = !1) {
+  function checkFields(fields, path, collectionNames, blocks2, locales = !1) {
     for (let [key, field] of Object.entries(fields)) {
       let here = `${path}.${key}`;
       if (!locales && !NAME_PATTERN.test(key))
@@ -22204,12 +22233,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       if (field.kind === "repeater" && field.itemLabel && !field.fields[field.itemLabel])
         throw new ModelError(`Repeater "${here}" uses itemLabel "${field.itemLabel}", which is not a child field.`);
       if (field.kind === "blocks") {
-        let problem = blocksProblem(field.blocks, blocks);
+        let problem = blocksProblem(field.blocks, blocks2);
         if (problem)
           throw new ModelError(`Blocks field "${here}" ${problem}.`);
       }
       if (field.kind === "richText" && field.blocks !== void 0) {
-        let problem = blocksProblem(field.blocks, blocks);
+        let problem = blocksProblem(field.blocks, blocks2);
         if (problem)
           throw new ModelError(`Rich-text field "${here}" ${problem}.`);
         for (let [name, def] of Object.entries(field.definitions ?? {})) {
@@ -22223,18 +22252,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         if (!result.ok)
           throw new ModelError(`The default of "${here}" is not a valid value: ${result.issues[0].message}`);
       }
-      (field.kind === "object" || field.kind === "repeater") && checkFields(field.fields, here, collectionNames, field.kind === "object" ? blocks : null, isLocalizedObject(field));
+      (field.kind === "object" || field.kind === "repeater") && checkFields(field.fields, here, collectionNames, field.kind === "object" ? blocks2 : null, isLocalizedObject(field));
     }
   }
-  function blocksProblem(blocks, names) {
+  function blocksProblem(blocks2, names) {
     if (!names)
       return "is in a block or in a repeater, and cannot permit blocks there. Use it in a collection, a singleton or an object of one";
-    if (!Array.isArray(blocks) || blocks.length === 0)
+    if (!Array.isArray(blocks2) || blocks2.length === 0)
       return "must name one block or more in `blocks`";
-    let unknown2 = blocks.find((name) => !names.includes(name));
+    let unknown2 = blocks2.find((name) => !names.includes(name));
     if (unknown2 !== void 0)
       return `permits the unknown block "${String(unknown2)}". Blocks of the site: ${names.join(", ") || "(none)"}`;
-    let twice = blocks.find((name, index) => blocks.indexOf(name) !== index);
+    let twice = blocks2.find((name, index) => blocks2.indexOf(name) !== index);
     return twice === void 0 ? null : `has the block "${String(twice)}" in its list twice`;
   }
   function isValidAccept(accept) {
@@ -22432,10 +22461,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           typeof target != "string" || target === "" || found.push(field.kind === "relation" ? { kind: "relation", field: name, collection: field.collection, id: target } : { kind: "media", field: name, path: target.replace(/^\//, ""), ...altOf(isRecord(item2) && item2.alt) });
         });
       else if (field.kind === "richText" && typeof value == "string") {
-        let { blocks } = readTextBlocks(field, value);
-        found.push(...richTextLinks(withoutTextBlocks(value, blocks.filter((block5) => !block5.lossy)), here));
-        for (let [index, block5] of blocks.entries())
-          for (let link3 of documentLinks(block5.fields, block5.values))
+        let { blocks: blocks2 } = readTextBlocks(field, value);
+        found.push(...richTextLinks(withoutTextBlocks(value, blocks2.filter((block6) => !block6.lossy)), here));
+        for (let [index, block6] of blocks2.entries())
+          for (let link3 of documentLinks(block6.fields, block6.values))
             found.push({ ...link3, field: `${here}.${index}.${link3.field}` });
       }
     }), found;
@@ -22647,8 +22676,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       assertFieldMap(def?.fields, `collections.${name}`, origin);
     for (let [name, def] of Object.entries(singletons))
       assertFieldMap(def?.fields, `singletons.${name}`, origin);
-    let blocks = raw.blocks !== null && typeof raw.blocks == "object" ? raw.blocks : {};
-    for (let [name, def] of Object.entries(blocks))
+    let blocks2 = raw.blocks !== null && typeof raw.blocks == "object" ? raw.blocks : {};
+    for (let [name, def] of Object.entries(blocks2))
       assertFieldMap(def?.fields, `blocks.${name}`, origin);
     let warnings = [];
     for (let [name, def] of Object.entries(collections)) {
@@ -22661,16 +22690,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     for (let [name, def] of [...Object.entries(collections), ...Object.entries(singletons)])
       for (let path of knownToolbars(def.fields, []))
         warnings.push(`"${name}.${path}" has toolbar features that this version of Mica does not know.`);
-    for (let [name, def] of Object.entries(blocks))
+    for (let [name, def] of Object.entries(blocks2))
       for (let path of knownToolbars(def.fields, []))
         warnings.push(`The block "${name}" has toolbar features in "${path}" that this version of Mica does not know.`);
     let unknownTypes = /* @__PURE__ */ new Map();
-    for (let [kind, defs] of [["collections", collections], ["singletons", singletons], ["blocks", blocks]])
+    for (let [kind, defs] of [["collections", collections], ["singletons", singletons], ["blocks", blocks2]])
       for (let [name, def] of Object.entries(defs)) {
         let found = knownAccepts(def.fields, []);
         found.length !== 0 && unknownTypes.set(`${kind}.${name}`, `"${def.label}" uses ${found.join(", ")}, which this version of Mica does not know: a newer or an older version of Mica wrote the model. Build the site with this version's @micacms/astro, or use the version of Mica that wrote it.`);
       }
-    for (let [name, def] of Object.entries(blocks))
+    for (let [name, def] of Object.entries(blocks2))
       for (let { option, problem, ...one } of cardProblems(def))
         warnings.push(`The block "${name}" ${problem}. Mica leaves it out.`), "item" in one ? def.summaryFields = def.summaryFields.filter((item2) => item2 !== one.item) : delete def[option];
     let label2;
@@ -22698,7 +22727,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         collections,
         singletons,
         ...references ? { references } : {},
-        blocks,
+        blocks: blocks2,
         ...plugins.length > 0 ? { plugins } : {}
       });
     } catch (error63) {
@@ -22708,7 +22737,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     let readOnly2 = readOnlyParts(site2);
     for (let [kind, defs] of [["collections", site2.collections], ["singletons", site2.singletons]])
       for (let [name, def] of Object.entries(defs)) {
-        let reason = usedBlocks(def.fields).map((block5) => unknownTypes.get(`blocks.${block5}`)).find((found) => found !== void 0);
+        let reason = usedBlocks(def.fields).map((block6) => unknownTypes.get(`blocks.${block6}`)).find((found) => found !== void 0);
         reason && !unknownTypes.has(`${kind}.${name}`) && unknownTypes.set(`${kind}.${name}`, reason);
       }
     for (let [key, reason] of unknownTypes)
@@ -22745,7 +22774,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return [`"${here}" (${String(field.kind)})`];
       let known = [...COMMON_OPTIONS, ...FIELD_OPTIONS[field.kind]], options = Object.keys(field).filter((option) => !known.includes(option)).map((option) => `"${here}" (option ${option})`);
       if (field.kind === "blocks" || field.kind === "richText") {
-        let inBlocks = Object.entries(field.definitions ?? {}).flatMap(([name, block5]) => unknownFieldParts(block5.fields, [...at, key, name]));
+        let inBlocks = Object.entries(field.definitions ?? {}).flatMap(([name, block6]) => unknownFieldParts(block6.fields, [...at, key, name]));
         return [...options, ...inBlocks];
       }
       let nested = field.kind === "object" || field.kind === "repeater" ? unknownFieldParts(field.fields, [...at, key]) : [];
@@ -22782,6 +22811,308 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       (field.kind === "object" || field.kind === "repeater") && found.push(...knownAccepts(field.fields, here));
     }
     return found;
+  }
+
+  // ../../packages/editor-ui/src/lib/links.ts
+  var ALLOWED = /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/\S*)$/i;
+  function linkProblem(href) {
+    return ALLOWED.test(href.trim()) ? null : "Start the address with https://, http://, mailto:, tel: or /.";
+  }
+
+  // ../../packages/editor-ui/src/lib/markdoc.ts
+  var TEXT_BLOCK = "textBlock";
+  function escapeText(text3, inCell = !1) {
+    let inline6 = text3.replace(/([\\`*_[\]<]|\{(?=%))/g, "\\$1");
+    return inCell ? inline6 : inline6.replace(/^(\s*)(>|#(?=\s|$)|-(?!\d))/gm, "$1\\$2").replace(/^(\s*\d+)\.(?=\s|$)/gm, "$1\\.");
+  }
+  function applyMarks(text3, marks = []) {
+    let result = text3;
+    marks.some((mark) => mark.type === "code") && (result = `\`${result}\``), marks.some((mark) => mark.type === "bold") && (result = `**${result}**`), marks.some((mark) => mark.type === "italic") && (result = `_${result}_`), marks.some((mark) => mark.type === "strike") && (result = `~~${result}~~`);
+    let link3 = marks.find((mark) => mark.type === "link");
+    if (link3) {
+      let href = String(link3.attrs?.href ?? "");
+      result = `[${result}](${href})`;
+    }
+    return result;
+  }
+  function inline5(nodes2 = [], inCell = !1) {
+    return nodes2.map((node4) => {
+      if (node4.type === "hardBreak") return inCell ? " " : `\\
+`;
+      if (node4.type !== "text") return "";
+      let isCode = node4.marks?.some((mark) => mark.type === "code") ?? !1;
+      return applyMarks(isCode ? node4.text ?? "" : escapeText(node4.text ?? "", inCell), node4.marks);
+    }).join("");
+  }
+  function prefixLines(text3, first, rest) {
+    return text3.split(`
+`).map((line, index) => (index === 0 ? first : rest) + line).join(`
+`).replace(/[ \t]+$/gm, "");
+  }
+  function blocks(nodes2 = []) {
+    return nodes2.map((node4) => block5(node4)).filter((text3) => text3 !== "").join(`
+
+`);
+  }
+  function document2(nodes2, { definitions = {} }) {
+    let top = (node4) => {
+      let name = String(node4.attrs?.name);
+      return node4.type === TEXT_BLOCK && typeof node4.attrs?.source == "string" ? node4.attrs.source : node4.type === TEXT_BLOCK && definitions[name] ? writeTextBlock(name, definitions[name].fields, node4.attrs.values) : block5(node4);
+    }, text3 = nodes2.map(top).filter((one) => one !== "").join(`
+
+`);
+    return text3.startsWith("---") ? `***${text3.slice(3)}` : text3;
+  }
+  function block5(node4) {
+    switch (node4.type) {
+      case "paragraph":
+        return inline5(node4.content);
+      case "heading": {
+        let level = Number(node4.attrs?.level ?? 2);
+        return `${"#".repeat(Math.min(Math.max(level, 1), 6))} ${inline5(node4.content)}`;
+      }
+      case "blockquote":
+        return prefixLines(blocks(node4.content), "> ", "> ");
+      case "horizontalRule":
+        return "---";
+      case "image":
+        return `![${String(node4.attrs?.alt ?? "")}](${markdocAddress(String(node4.attrs?.src ?? ""))})`;
+      case "table":
+        return table4(node4);
+      case "codeBlock": {
+        let language = String(node4.attrs?.language ?? ""), text3 = node4.content?.map((child) => child.text ?? "").join("") ?? "";
+        return `\`\`\`${language}
+${text3}
+\`\`\``;
+      }
+      case "bulletList":
+      case "orderedList": {
+        let ordered = node4.type === "orderedList", start = Number(node4.attrs?.start ?? 1);
+        return (node4.content ?? []).map((item2, index) => {
+          let marker = ordered ? `${start + index}. ` : "- ";
+          return prefixLines(blocks(item2.content), marker, " ".repeat(marker.length));
+        }).join(`
+`);
+      }
+      default:
+        return node4.content ? blocks(node4.content) : "";
+    }
+  }
+  function table4(node4) {
+    let rows = (node4.content ?? []).map(
+      (row) => (row.content ?? []).map(
+        (cell) => (cell.content ?? []).map((child) => inline5(child.content, !0)).join(" ").replace(/\|/g, "\\|")
+      )
+    );
+    if (rows.length === 0) return "";
+    let width = Math.max(...rows.map((row) => row.length)), line = (cells) => `| ${Array.from({ length: width }, (_, index) => cells[index] ?? "").join(" | ")} |`;
+    return [line(rows[0]), line(Array(width).fill("---")), ...rows.slice(1).map(line)].join(`
+`);
+  }
+  function toMarkdoc(doc, field = {}) {
+    if (!doc?.content?.length) return "";
+    let text3 = document2(doc.content, field).trim();
+    return text3 === "" ? "" : `${text3}
+`;
+  }
+  var MARK_FOR = {
+    strong: "bold",
+    em: "italic",
+    s: "strike"
+  };
+  function fromInline(nodes2, marks) {
+    let result = [];
+    for (let node4 of nodes2) {
+      if (node4.type === "text") {
+        let text3 = String(node4.attributes.content ?? "");
+        text3 !== "" && result.push({ type: "text", text: text3, ...marks.length ? { marks } : {} });
+        continue;
+      }
+      if (node4.type === "softbreak") {
+        result.push({ type: "text", text: " ", ...marks.length ? { marks } : {} });
+        continue;
+      }
+      if (node4.type === "hardbreak") {
+        result.push({ type: "hardBreak" });
+        continue;
+      }
+      if (node4.type === "code") {
+        let content = String(node4.attributes.content ?? "");
+        content !== "" && result.push({ type: "text", text: content, marks: [...marks, { type: "code" }] });
+        continue;
+      }
+      if (node4.type === "link") {
+        result.push(
+          ...fromInline(node4.children, [
+            ...marks,
+            { type: "link", attrs: { href: String(node4.attributes.href ?? "") } }
+          ])
+        );
+        continue;
+      }
+      let mark = MARK_FOR[node4.type];
+      if (mark) {
+        result.push(...fromInline(node4.children, [...marks, { type: mark }]));
+        continue;
+      }
+      result.push(...fromInline(node4.children, marks));
+    }
+    return result;
+  }
+  function fromBlocks(nodes2, siteBlocks = []) {
+    let result = [], next = 0;
+    for (let node4 of nodes2)
+      switch (node4.type) {
+        case "tag": {
+          let found = siteBlocks[next];
+          if (found?.name !== node4.tag) {
+            result.push(...fromBlocks(node4.children));
+            break;
+          }
+          next += 1, result.push({ type: TEXT_BLOCK, attrs: { name: found.name, values: found.values, source: found.source.replace(/\r\n?/g, `
+`) } });
+          break;
+        }
+        // A tight list item holds its inlines directly, with no paragraph in
+        // between. ProseMirror always wants a block, so supply one.
+        case "inline":
+          result.push({ type: "paragraph", content: fromInline(node4.children, []) });
+          break;
+        case "paragraph": {
+          let inlines = node4.children.flatMap((child) => child.type === "inline" ? child.children : [child]), image3 = loneImage(inlines);
+          if (image3) {
+            result.push({ type: "image", attrs: { src: String(image3.attributes.src ?? ""), alt: String(image3.attributes.alt ?? "") } });
+            break;
+          }
+          let content = fromInline(inlines, []);
+          result.push({ type: "paragraph", ...content.length ? { content } : {} });
+          break;
+        }
+        case "table": {
+          let rows = node4.children.flatMap((part) => part.children.filter((row) => row.type === "tr"));
+          result.push({
+            type: "table",
+            content: rows.map((row, index) => ({
+              type: "tableRow",
+              content: row.children.map((cell) => {
+                let content = fromInline(cell.children.flatMap((child) => child.type === "inline" ? child.children : [child]), []);
+                return {
+                  type: index === 0 ? "tableHeader" : "tableCell",
+                  content: [{ type: "paragraph", ...content.length ? { content } : {} }]
+                };
+              })
+            }))
+          });
+          break;
+        }
+        case "heading": {
+          let content = fromInline(
+            node4.children.flatMap((child) => child.type === "inline" ? child.children : [child]),
+            []
+          );
+          result.push({
+            type: "heading",
+            attrs: { level: Number(node4.attributes.level ?? 2) },
+            ...content.length ? { content } : {}
+          });
+          break;
+        }
+        case "blockquote":
+          result.push({ type: "blockquote", content: fromBlocks(node4.children) });
+          break;
+        case "hr":
+          result.push({ type: "horizontalRule" });
+          break;
+        case "fence":
+          result.push({
+            type: "codeBlock",
+            attrs: { language: String(node4.attributes.language ?? "") || null },
+            content: [{ type: "text", text: String(node4.attributes.content ?? "").trimEnd() }]
+          });
+          break;
+        case "list": {
+          let ordered = node4.attributes.ordered === !0, start = Number(node4.attributes.start ?? 1);
+          result.push({
+            type: ordered ? "orderedList" : "bulletList",
+            ...ordered && start !== 1 ? { attrs: { start } } : {},
+            content: node4.children.filter((child) => child.type === "item").map((item2) => ({ type: "listItem", content: fromBlocks(item2.children) }))
+          });
+          break;
+        }
+        case "item":
+          result.push({ type: "listItem", content: fromBlocks(node4.children) });
+          break;
+        default:
+          result.push(...fromBlocks(node4.children));
+      }
+    return result;
+  }
+  function loneImage(inlines) {
+    let meaningful = inlines.filter((node4) => !(node4.type === "text" && String(node4.attributes.content ?? "").trim() === ""));
+    return meaningful.length === 1 && meaningful[0].type === "image" ? meaningful[0] : void 0;
+  }
+  var SUPPORTED = /* @__PURE__ */ new Set([
+    "document",
+    "paragraph",
+    "inline",
+    "text",
+    "softbreak",
+    "hardbreak",
+    "strong",
+    "em",
+    "s",
+    "code",
+    "link",
+    "heading",
+    "blockquote",
+    "hr",
+    "fence",
+    "list",
+    "item",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "image"
+  ]), NAMES = { html: "HTML", comment: "a comment" };
+  function widerRows(source2, table5) {
+    let [first, last] = [table5.lines[0], table5.lines.at(-1)];
+    if (first === void 0 || last === void 0) return !1;
+    let cells = (line) => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).length, rows = source2.split(`
+`).slice(first, last).filter((line) => line.trim() !== ""), header = rows[0] === void 0 ? 0 : cells(rows[0]);
+    return rows.slice(2).some((row) => cells(row) > header);
+  }
+  function unsupportedIn(source2, ast, siteBlocks) {
+    let found = /* @__PURE__ */ new Set(), names = new Set(siteBlocks.map((block6) => block6.name));
+    for (let { name, lossy } of siteBlocks) lossy && found.add(`a {% ${name} %} tag with something that its form has no field for`);
+    let visit2 = (node4, ancestors) => {
+      let parent = ancestors.at(-1);
+      if (!(node4.type === "tag" && ancestors.length === 1 && names.has(node4.tag ?? ""))) {
+        if (node4.type === "document" && node4.attributes.frontmatter && found.add("front matter"), node4.type === "text" && typeof node4.attributes.content != "string" && found.add("a variable such as {% $name %}"), node4.type === "tag") found.add(`a {% ${node4.tag ?? ""} %} tag`);
+        else if (!SUPPORTED.has(node4.type)) found.add(NAMES[node4.type] ?? `a "${node4.type}" node`);
+        else if (node4.type === "link" && node4.attributes.title) found.add("a link title");
+        else if ((node4.type === "th" || node4.type === "td") && node4.attributes.align) found.add("a table with aligned columns");
+        else if (node4.type === "table" && widerRows(source2, node4)) found.add("a table row with more cells than the header");
+        else if (node4.type === "image") {
+          let paragraph3 = ancestors.at(-2), alone = parent?.type === "inline" && paragraph3?.type === "paragraph" && loneImage(parent.children) === node4;
+          node4.attributes.title ? found.add("an image title") : !alone || ancestors.some((ancestor) => ancestor.type === "table") ? found.add("an image inside a line of text") : ancestors.some((ancestor) => ancestor.type === "item") && found.add("an image in a list");
+        } else (node4.type === "list" || node4.type === "fence" || node4.type === "table" || node4.type === "blockquote") && ancestors.some((ancestor) => ancestor.type === "table") && found.add("a block inside a table");
+        node4.annotations.length > 0 && found.add("an attribute such as {% .class %}"), node4.errors.length > 0 && found.add("Markdoc that does not parse");
+        for (let child of node4.children) visit2(child, [...ancestors, node4]);
+      }
+    };
+    return visit2(ast, []), [...found];
+  }
+  function docFrom(ast, siteBlocks = []) {
+    let content = ast ? fromBlocks(ast.children, siteBlocks) : [];
+    return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
+  }
+  function readMarkdoc(source2, field = {}) {
+    if (!source2?.trim()) return { unsupported: [], doc: docFrom(null) };
+    let ast = Markdoc.parse(source2), { blocks: siteBlocks } = readTextBlocks({ kind: "richText", ...field }, source2);
+    return { unsupported: unsupportedIn(source2, ast, siteBlocks), doc: docFrom(ast, siteBlocks) };
   }
 
   // Bridge/bridge.ts
@@ -22826,7 +23157,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         let items = def ? (await readReadableCollection(source, def, def.name)).entries.map(({ id, data }) => ({ value: id, label: entryTitle(def, data) })) : (await readReferenceIndex(source, field.collection) ?? []).map(({ id, title }) => ({ value: id, label: title }));
         found.set(field.collection, items);
       }
-      if ((field.kind === "object" || field.kind === "repeater") && await titlesFor(field.fields, found), field.kind === "blocks") for (let block5 of Object.values(field.definitions ?? {})) await titlesFor(block5.fields, found);
+      if ((field.kind === "object" || field.kind === "repeater") && await titlesFor(field.fields, found), field.kind === "blocks") for (let block6 of Object.values(field.definitions ?? {})) await titlesFor(block6.fields, found);
     }
     return found;
   }
@@ -22882,6 +23213,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           canAdd: field.multiple ? list3(value).length < (field.max ?? 1 / 0) : list3(value).length === 0,
           files: list3(value).filter(isRecord).map((file2, index) => ({ path: file2.path, url: file2.url, alt: file2.alt ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message }))
         };
+      case "richText":
+        return { ...base2, features: richTextFeatures(field.toolbar), plain: plainText(field, base2.text) };
       case "location": {
         let at = isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates : void 0;
         return { ...base2, longitude: at?.[0], latitude: at?.[1] };
@@ -22896,7 +23229,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           canAdd: rows.length < (field.max ?? 1 / 0),
           canRemove: rows.length > (field.min ?? 0),
           addLabel: field.addLabel,
-          blocks: field.kind === "blocks" ? Object.entries(field.definitions ?? {}).map(([value2, block5]) => ({ value: value2, label: block5.label })) : void 0,
+          blocks: field.kind === "blocks" ? Object.entries(field.definitions ?? {}).map(([value2, block6]) => ({ value: value2, label: block6.label })) : void 0,
           rows: rows.map((row, index) => rowOf(field, isRecord(row) ? row : {}, index, `${id}.${index}`, titles, issues, locked))
         };
       }
@@ -22907,8 +23240,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function rowOf(field, row, index, id, titles, issues, locked) {
     let fields = rowFields(field, row), issue2 = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message;
     if (!fields) return { id, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: !0, issue: issue2 };
-    let block5 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block5?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers[0] : void 0, summaryKeys = block5?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key].kind === "text" && !fields[key].hidden), summary = [title && block5 ? block5.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
-    return { id, title: title || block5?.label || `${index + 1}`, summary, thumbnail: firstImage(row), nodes: inside, quick, issue: issue2 };
+    let block6 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block6?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers[0] : void 0, summaryKeys = block6?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key].kind === "text" && !fields[key].hidden), summary = [title && block6 ? block6.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
+    return { id, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(row), nodes: inside, quick, issue: issue2 };
   }
   function issueAt(field, id, issues) {
     return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
@@ -22918,6 +23251,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (!field) return "";
     let value = singleValue(field, stored), kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0] : field;
     return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.find((item2) => item2.value === one)?.label ?? String(one)).join(", ") : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates.toReversed().join(", ") : "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
+  }
+  var plainTexts = /* @__PURE__ */ new Map();
+  function plainText(field, source2) {
+    if (!source2) return "";
+    let known = plainTexts.get(source2);
+    if (known !== void 0) return known;
+    let { unsupported, doc } = readMarkdoc(source2, field), read = (node4, lead = "") => {
+      if (node4.type === "text") return node4.text ?? "";
+      if (node4.type === "hardBreak") return `
+`;
+      if (node4.type === "image") return `[${String(node4.attrs?.alt || "image")}]`;
+      if (node4.type === TEXT_BLOCK) return `[${field.definitions?.[String(node4.attrs?.name)]?.label ?? String(node4.attrs?.name)}]`;
+      if (node4.type === "tableRow") return (node4.content ?? []).map((one) => read(one)).join(" | ");
+      if (node4.type === "bulletList" || node4.type === "orderedList") {
+        let sign = (index) => node4.type === "bulletList" ? "• " : `${Number(node4.attrs?.start ?? 1) + index}. `;
+        return (node4.content ?? []).map((item2, index) => sign(index) + (item2.content ?? []).map((one) => read(one, `${lead}  `)).join(`
+${lead}  `)).join(`
+${lead}`);
+      }
+      return (node4.content ?? []).map((one) => read(one, lead)).join(node4.type === "paragraph" || node4.type === "heading" || node4.type === "codeBlock" ? "" : `
+${lead}`);
+    }, text3 = unsupported.length > 0 ? source2.trim() : read(doc).trim();
+    return plainTexts.size > 200 && plainTexts.clear(), plainTexts.set(source2, text3), text3;
   }
   function firstImage(data) {
     for (let value of Array.isArray(data) ? data : isRecord(data) ? Object.values(data) : []) {
@@ -22943,15 +23299,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         draft.data[idKey] = typeof from == "string" && from.trim() ? toId(from, idField.maxLength) : null;
       }
   }
-  var setLocation = (number4, id, latitude, longitude) => {
+  function richText(number4, id) {
+    let { field, holder, key } = find(drafts.get(number4), id), { unsupported, doc } = readMarkdoc(holder[key], field), blocks2 = Object.fromEntries(Object.entries(field.definitions ?? {}).map(([name, block6]) => [name, block6.label]));
+    return { doc, locked: unsupported, blocks: blocks2 };
+  }
+  var markdoc = (number4, id, doc) => toMarkdoc(doc, find(drafts.get(number4), id).field), setRichText = (number4, id, doc) => set2(number4, id, markdoc(number4, id, doc)), setLocation = (number4, id, latitude, longitude) => {
     let { holder, key } = find(drafts.get(number4), id), old = holder[key], properties = isRecord(old) && isRecord(old.properties) ? old.properties : {}, round = (degrees) => Math.round(degrees * 1e6) / 1e6;
     holder[key] = { type: "Feature", geometry: { type: "Point", coordinates: [round(longitude), round(latitude)] }, properties };
   }, rowsOf = (number4, id) => {
     let { field, holder, key } = find(drafts.get(number4), id);
     return { field, rows: holder[key] ??= [] };
   };
-  function addRow(number4, id, block5) {
-    let { field, rows } = rowsOf(number4, id), row = block5 === null ? {} : { [BLOCK_KEY]: block5 }, fields = rowFields(field, row), taken = new Set(rows.map((one) => String(one[ROW_KEY])));
+  function addRow(number4, id, block6) {
+    let { field, rows } = rowsOf(number4, id), row = block6 === null ? {} : { [BLOCK_KEY]: block6 }, fields = rowFields(field, row), taken = new Set(rows.map((one) => String(one[ROW_KEY])));
     rows.push({ ...field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}, ...row, ...defaultValues(fields) });
   }
   var removeRow = (number4, id, index) => {
@@ -23018,10 +23378,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           return inner ? compare(inner, x[index], row, [...at, title], titles) : [];
         });
       }
+      if (field.kind === "richText") {
+        let [x, y] = [before, after].map((text3) => plainText(field, typeof text3 == "string" ? text3 : void 0));
+        if (x !== y) return [{ label: label2.join(" › "), before: x, after: y }];
+      }
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, edit, close, form, set: set2, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version: version2 };
+  var actions = { open: open2, entries, edit, close, form, set: set2, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

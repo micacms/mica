@@ -4,8 +4,8 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 const editor = `${process.argv[2]}/packages/editor-ui`;
 const catalog = new URL("../App/Assets.xcassets/", import.meta.url).pathname;
 const names = [
-  "arrow-down", "arrow-up", "calendar", "camera", "check", "chevron-down", "chevron-right", "circle-alert", "circle-check", "copy", "file",
-  "files", "image", "map-pin", "plus", "search", "send", "settings", "share", "sliders-horizontal", "trash", "triangle-alert", "wifi-off", "x",
+  "arrow-down", "arrow-up", "bold", "calendar", "camera", "check", "chevron-down", "chevron-right", "circle-alert", "circle-check", "copy", "file",
+  "files", "heading-2", "heading-3", "image", "italic", "link", "list", "list-ordered", "map-pin", "plus", "search", "send", "settings", "share", "sliders-horizontal", "strikethrough", "text-quote", "trash", "triangle-alert", "undo-2", "wifi-off", "x",
 ];
 const lucide = `${editor}/node_modules/@lucide/vue/dist/esm`;
 const index = readFileSync(`${lucide}/lucide-vue.mjs`, "utf8");

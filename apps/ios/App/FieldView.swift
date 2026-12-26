@@ -30,7 +30,21 @@ struct FieldView: View {
         case "url": input().keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "id": input(.code).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "textarea": input(lines: 3...12)
-        case "richText": input(lines: 5...30)
+        case "richText":
+            if let (text, blocks) = editor.richText(node) {
+                NavigationLink { RichTextScreen(editor: editor, node: node, label: label, text: text, blocks: blocks) } label: {
+                    HStack(alignment: .top, spacing: 8) {
+                        if let plain = node.plain, !plain.isEmpty { Text(verbatim: plain).text(.body).lineLimit(8).multilineTextAlignment(.leading) } else { Text("Write a text").text(.body).foregroundStyle(Color.inkSubtle) }
+                        Spacer(minLength: 0)
+                        Chevron().padding(.top, 3)
+                    }
+                    .inputFrame(isWrong: node.issue != nil)
+                }
+                .buttonStyle(.plain)
+            } else {
+                input(lines: 5...30)
+                Help("This text has parts that only its source can show. Change the words, and leave the signs as they are.")
+            }
         case "number": NumberInput(editor: editor, node: node)
         case "date": DateInput(editor: editor, node: node, label: label)
         case "color": ColorInput(editor: editor, node: node, label: label)

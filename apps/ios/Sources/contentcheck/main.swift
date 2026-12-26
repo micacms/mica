@@ -28,7 +28,7 @@ func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? [])
 @MainActor func forms(_ folder: URL) async throws {
     let none = Remote(url: "", hostFingerprints: [], key: DeployKey())
     let site = try Workspace(folder: folder, remote: none, author: "Test")
-    var kinds: [String: Int] = [:], documents = 0
+    var kinds: [String: Int] = [:], documents = 0, texts = 0, sources = 0
     for part in site.parts {
         let list = part.collection ? try site.entries(of: part) : nil
         if let list, !list.unreadable.isEmpty { expect("\(part.name): every entry can be read", false, "\(list.unreadable)") }
@@ -37,6 +37,16 @@ func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? [])
             for node in all(editor.form.nodes) { kinds[node.kind, default: 0] += 1 }
             if part.locked != nil { continue }
             documents += 1
+            // A formatted text comes back as the web editor writes it, or the app shows its source.
+            for node in all(editor.form.nodes) where node.kind == "richText" && node.text != nil {
+                guard let (text, _) = editor.richText(node) else { sources += 1; continue }
+                texts += 1
+                let before = node.text!
+                editor.setRichText(node, text)
+                let after = all(editor.form.nodes).first { $0.id == node.id }!.text ?? ""
+                if after.trimmingCharacters(in: .whitespacesAndNewlines) != before.trimmingCharacters(in: .whitespacesAndNewlines) { print("      other source: \(part.name)/\(id ?? "") \(node.id)") }
+                editor.set(node, before)
+            }
             if let text = all(editor.form.nodes).first(where: { ["text", "textarea"].contains($0.kind) && $0.text != nil && !$0.locked }) {
                 editor.set(text, text.text! + "x")
                 editor.set(text, text.text!)
@@ -45,7 +55,7 @@ func all(_ nodes: [Node]) -> [Node] { nodes.flatMap { [$0] + all($0.nodes ?? [])
             if editor.hasProblem || editor.problem != nil { expect("\(part.name)/\(id ?? "") can be saved", false, editor.problem ?? "\(all(editor.form.nodes).compactMap(\.issue))") }
         }
     }
-    print("      \(site.parts.count) parts, \(documents) documents, fields: \(kinds.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
+    print("      \(site.parts.count) parts, \(documents) documents, texts: \(texts), as source: \(sources), fields: \(kinds.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
     let status = git(["diff", "--stat"], in: folder)
     expect("a save without a change changes no file", status.isEmpty, "\n" + status + "\n" + String(git(["diff"], in: folder).prefix(1500)))
 }
@@ -124,6 +134,28 @@ func phonePhoto() -> Data {
     expect("discard brings the published price back", site.drafts.isEmpty && price(restored).number == 45)
 
     expect("the ID of a saved entry is locked", restored.form.nodes.first { $0.kind == "id" }!.locked)
+
+    // Formatted text
+    let homePage = try site.editor(part("home"), nil)
+    func about() -> Node { homePage.form.nodes.first { $0.kind == "richText" }! }
+    let written = about().text!
+    var (text, _) = homePage.richText(about())!
+    expect("a text has lines, and a table is one piece", text.lines.count == 11 && text.lines[4] == .init(.bullet, depth: 1, [.init("with a coffee")]) && text.lines.contains { if case .fixed = $0.kind { true } else { false } }, "\(text.lines.count)")
+    homePage.setRichText(about(), text)
+    expect("a text without a change stays the same", about().text!.trimmingCharacters(in: .newlines) == written.trimmingCharacters(in: .newlines), about().text!)
+    text.lines[1].runs = [.init("We "), .init("love ", .bold), .init("your hair", [.bold, .italic]), .init(" *", []), .init("a", link: "https://a.example")]
+    text.lines[5].depth = 0
+    text.lines.append(.init(.number, start: 3, [.init("Third")]))
+    text.lines.insert(.init(.heading(3), [.init("# 1. New")]), at: 0)
+    homePage.setRichText(about(), text)
+    let changed = about().text!
+    expect("a changed text is correct Markdoc", changed.hasPrefix("### \\# 1. New\n\n## Welcome\n\nWe **love** _**your hair**_ \\*[a](https://a.example)\n\n- Come in\n- Take a seat\n\n  - with a coffee\n- or without\n\n1. Cut\n2. Wash\n\n> The best") && changed.hasSuffix("at the corner!\n\n3. Third\n"), changed)
+    expect("and the app reads it back as it is", homePage.richText(about())?.text.document == RichText(document: text.document)?.document)
+    homePage.save()
+    await site.readDrafts()
+    expect("the review shows words, not signs", site.drafts.first?.review.changes.first?.after.contains("We love your hair *a") == true, "\(site.drafts.first?.review.changes ?? [])")
+    await site.discard(site.drafts[0])
+    expect("only a link to an address is accepted", site.drafts.isEmpty && homePage.linkProblem("barber") != nil && homePage.linkProblem("https://a.example") == nil)
 
     // Photos
     let person = try site.editor(part("team"), "anna")

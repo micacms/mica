@@ -22,6 +22,16 @@
         }
       }
     },
+    "A web address, or a page of this website, such as /contact/.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Webadresse oder eine Seite dieser Website, zum Beispiel /kontakt/."
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "de": {
@@ -62,6 +72,16 @@
         }
       }
     },
+    "Address of the link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse des Links"
+          }
+        }
+      }
+    },
     "After": {
       "localizations": {
         "de": {
@@ -88,6 +108,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorher"
+          }
+        }
+      }
+    },
+    "Block": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baustein"
+          }
+        }
+      }
+    },
+    "Bold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fett"
           }
         }
       }
@@ -158,6 +198,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leeren"
+          }
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
           }
         }
       }
@@ -272,6 +322,16 @@
         }
       }
     },
+    "Divider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennlinie"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -332,6 +392,26 @@
         }
       }
     },
+    "Heading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überschrift"
+          }
+        }
+      }
+    },
+    "Italic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kursiv"
+          }
+        }
+      }
+    },
     "Keep mine": {
       "localizations": {
         "de": {
@@ -358,6 +438,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Letzter Kontakt"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
           }
         }
       }
@@ -512,6 +612,26 @@
         }
       }
     },
+    "Numbered list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummerierte Liste"
+          }
+        }
+      }
+    },
+    "Picture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
+          }
+        }
+      }
+    },
     "Problems": {
       "localizations": {
         "de": {
@@ -632,6 +752,16 @@
         }
       }
     },
+    "Quote": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zitat"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "de": {
@@ -722,6 +852,16 @@
         }
       }
     },
+    "Small heading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleine Überschrift"
+          }
+        }
+      }
+    },
     "Somebody changed this on the website too": {
       "localizations": {
         "de": {
@@ -752,6 +892,16 @@
         }
       }
     },
+    "Start the address with https://, mailto:, tel: or /.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginne die Adresse mit https://, mailto:, tel: oder /."
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "de": {
@@ -762,12 +912,32 @@
         }
       }
     },
+    "Strikethrough": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchgestrichen"
+          }
+        }
+      }
+    },
     "Suggestions": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Vorschläge"
+          }
+        }
+      }
+    },
+    "Table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle"
           }
         }
       }
@@ -932,12 +1102,32 @@
         }
       }
     },
+    "This text has parts that only its source can show. Change the words, and leave the signs as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Text hat Teile, die nur der Quelltext zeigen kann. Ändere die Wörter und lass die Zeichen, wie sie sind."
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nochmals versuchen"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
           }
         }
       }
@@ -988,6 +1178,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was das Foto zeigt"
+          }
+        }
+      }
+    },
+    "Write a text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text schreiben"
           }
         }
       }

@@ -8,8 +8,12 @@ import {
   readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY, rowFields, serializeEntry,
   singleValue, toId, uploadFolder, validateFields, withEmptyValues,
   type AnyField, type BlocksField, type Collection, type ContentSource, type FieldIssue, type FieldMap, type MediaField,
-  type RepeaterField, type Singleton, type Site,
+  richTextFeatures, type RepeaterField, type RichTextField, type Singleton, type Site,
 } from "@micacms/core/internal";
+
+// The Mica editor's own reader and writer, so that both write the same file for the same text.
+import { linkProblem } from "@/lib/links";
+import { readMarkdoc, TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "@/lib/markdoc";
 
 /** What Swift gives: the files of the content folder. */
 declare const native: {
@@ -147,6 +151,8 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
         ...base, alt: field.alt, images: acceptsImages(field), canAdd: field.multiple ? list(value).length < (field.max ?? Infinity) : list(value).length === 0,
         files: list(value).filter(isRecord).map((file, index) => ({ path: file["path"], url: file["url"], alt: file["alt"] ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message })),
       };
+    case "richText":
+      return { ...base, features: richTextFeatures(field.toolbar), plain: plainText(field, base.text) };
     case "location": {
       const at = isRecord(value) && isRecord(value["geometry"]) ? (value["geometry"]["coordinates"] as number[]) : undefined;
       return { ...base, longitude: at?.[0], latitude: at?.[1] };
@@ -209,6 +215,32 @@ function preview(field: AnyField | undefined, stored: unknown, titles: Titles): 
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** A formatted text as a person reads it, without the signs of Markdoc. A source with parts that the editor cannot show stays as it is. */
+const plainTexts = new Map<string, string>();
+function plainText(field: RichTextField, source: string | undefined): string {
+  if (!source) return "";
+  const known = plainTexts.get(source);
+  if (known !== undefined) return known;
+  const { unsupported, doc } = readMarkdoc(source, field);
+  const read = (node: ProseMirrorNode, lead = ""): string => {
+    if (node.type === "text") return node.text ?? "";
+    if (node.type === "hardBreak") return "\n";
+    if (node.type === "image") return `[${String(node.attrs?.["alt"] || "image")}]`;
+    if (node.type === TEXT_BLOCK) return `[${field.definitions?.[String(node.attrs?.["name"])]?.label ?? String(node.attrs?.["name"])}]`;
+    if (node.type === "tableRow") return (node.content ?? []).map((one) => read(one)).join(" | ");
+    if (node.type === "bulletList" || node.type === "orderedList") {
+      const sign = (index: number) => (node.type === "bulletList" ? "• " : `${Number(node.attrs?.["start"] ?? 1) + index}. `);
+      return (node.content ?? []).map((item, index) => sign(index) + (item.content ?? []).map((one) => read(one, `${lead}  `)).join(`\n${lead}  `)).join(`\n${lead}`);
+    }
+    const inside = (node.content ?? []).map((one) => read(one, lead));
+    return inside.join(node.type === "paragraph" || node.type === "heading" || node.type === "codeBlock" ? "" : `\n${lead}`);
+  };
+  const text = unsupported.length > 0 ? source.trim() : read(doc).trim();
+  if (plainTexts.size > 200) plainTexts.clear();
+  plainTexts.set(source, text);
+  return text;
+}
+
 function firstImage(data: unknown): string | undefined {
   for (const value of Array.isArray(data) ? data : isRecord(data) ? Object.values(data) : []) {
     if (isRecord(value) && typeof value["path"] === "string" && /\.(jpe?g|png|webp|avif|gif)$/i.test(value["path"])) return value["path"];
@@ -253,6 +285,17 @@ function set(number: number, id: string, value: unknown) {
     draft.data[idKey] = typeof from === "string" && from.trim() ? toId(from, idField.maxLength) : null;
   }
 }
+
+/** The document of a formatted text; `locked` says what the text has that a document cannot hold. */
+function richText(number: number, id: string) {
+  const { field, holder, key } = find(drafts.get(number)!, id);
+  const { unsupported, doc } = readMarkdoc(holder[key] as string | null, field as RichTextField);
+  const blocks = Object.fromEntries(Object.entries((field as RichTextField).definitions ?? {}).map(([name, block]) => [name, block.label]));
+  return { doc, locked: unsupported, blocks };
+}
+/** The Markdoc of a document, without a change to the draft: to check that Swift can give a text back as it was. */
+const markdoc = (number: number, id: string, doc: ProseMirrorNode) => toMarkdoc(doc, find(drafts.get(number)!, id).field as RichTextField);
+const setRichText = (number: number, id: string, doc: ProseMirrorNode) => set(number, id, markdoc(number, id, doc));
 
 const setLocation = (number: number, id: string, latitude: number, longitude: number) => {
   const { holder, key } = find(drafts.get(number)!, id);
@@ -385,13 +428,18 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
         return inner ? compare(inner, x[index]!, row, [...at, title], titles) : [];
       });
     }
+    if (field.kind === "richText") {
+      const [x, y] = [before, after].map((text) => plainText(field, typeof text === "string" ? text : undefined));
+      // Only the format changed: the source shows it.
+      if (x !== y) return [{ label: label.join(" › "), before: x!, after: y! }];
+    }
     return [{ label: label.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
   });
 }
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, close, form, set, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version };
+const actions = { open, entries, edit, close, form, set, richText, markdoc, setRichText, linkProblem, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

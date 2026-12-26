@@ -12,6 +12,7 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `Bridge/bridge.ts`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model.
 - `Sources/MicaContent`: runs the bridge in the JavaScript engine of iOS. It has the open documents, the drafts, the photos and Publish.
 - `App`: the SwiftUI screens, in English and German. They draw what the bridge describes.
+- `App/RichTextView.swift`, `Sources/MicaContent/RichText.swift`: the editor for formatted text. The bridge reads and writes the Markdoc with the converter of the Mica editor (`packages/editor-ui/src/lib/markdoc.ts`), so both write the same file.
 - `App/StatusView.swift`: the status of the website's repository, from the clone on the phone: the last contact, what is open, the last publications, and a report for a developer.
 - `App/Theme.swift`, `App/Pieces.swift`: the look of the Mica editor, after `docs/brand`: colours, type styles, fields, cards, buttons and statuses. The fonts, the Lucide icons and the logo are copies from the editor.
 - `Vendor/libgit2`: `libgit2` 1.9.1, `libssh2` and OpenSSL 3.5.2, built by [swift-libgit2](https://github.com/swift-developer-tools/swift-libgit2). The binaries are not in this repository: Xcode loads them from one fixed commit of that project and compares their checksums. The package description is a copy, because that package cannot be added as a normal dependency.
@@ -43,7 +44,7 @@ The script uses the Apple account of Xcode. To use it when nobody is at the Mac,
 ## Limits
 
 - The status page does not know whether the website's build worked: the deploy key opens the repository only.
-- Rich text is shown and edited as its Markdoc source.
+- The text editor changes paragraphs, headings, lists, quotes, bold, italic, strikethrough and links. A table, an image, a code block or a block of the website stays in the text as it is. A text with parts that the Mica editor cannot show either is edited as its Markdoc source.
 - The app does not delete entries, change their order, or change the ID of a saved entry.
 - It does not write photos into a repository with Git LFS, and it does not add files that are not photos.
 - The messages of the validation are in English.

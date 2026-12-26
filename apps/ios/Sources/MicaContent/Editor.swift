@@ -32,6 +32,17 @@ public final class Editor {
     isolated deinit { try? engine.run("close", [draft]) }
 
     public func set(_ node: Node, _ value: Any?) { change { try $0.run("set", [draft, node.id, value]) } }
+    /// A formatted text as lines; nil when the app cannot give it back as it is, so that only its source can change.
+    public func richText(_ node: Node) -> (text: RichText, blocks: [String: String])? {
+        struct Answer: Decodable { let doc: JSON; let locked: [String]; let blocks: [String: String] }
+        guard let answer: Answer = try? engine.call("richText", [draft, node.id]), answer.locked.isEmpty, let text = RichText(document: answer.doc),
+              let old: String = try? engine.call("markdoc", [draft, node.id, answer.doc.any]),
+              let new: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), old == new else { return nil }
+        return (text, answer.blocks)
+    }
+    public func setRichText(_ node: Node, _ text: RichText) { change { try $0.run("setRichText", [draft, node.id, text.document.any]) } }
+    /// Why a text cannot be the address of a link; nil when it can.
+    public func linkProblem(_ address: String) -> String? { (try? engine.call("linkProblem", [address]) as String?) ?? nil }
     public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
     public func setAlt(_ node: Node, _ index: Int, _ text: String) { change { try $0.run("setAlt", [draft, node.id, index, text]) } }
     public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }

@@ -108,6 +108,11 @@
               "label": "Subtitle"
             }
           }
+        },
+        "about": {
+          "kind": "richText",
+          "label": "About us",
+          "toolbar": "full"
         }
       }
     },
