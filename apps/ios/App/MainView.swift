@@ -97,6 +97,9 @@ struct EntriesView: View {
     @State private var search = ""
     @State private var arranges = false
     @State private var failure: String?
+    @State private var swiped: String?
+    @State private var leaves: Entry?
+    @State private var removal: Removal?
 
     var body: some View {
         // The list reads the files again when they change.
@@ -123,39 +126,60 @@ struct EntriesView: View {
             }
             if shown.isEmpty { if search.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 { Line() }
-                        if arranges { arrange(entry, index, all.map(\.id)) } else { NavigationLink { EditorView(workspace: workspace, part: part, id: entry.id) } label: {
-                            HStack(spacing: 12) {
-                                RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
-                                Spacer(minLength: 0)
-                                if let draft = workspace.drafts.first(where: { $0.part == part && $0.entry == entry.id }) { StatusPill(kind: .draft, text: draft.review.isNew ? "New" : "Changed") }
-                                Chevron()
-                            }
+                    if arranges {
+                        DragRows(items: all, name: \.title) { move(all.map(\.id), $0, $1) } content: { entry, _ in
+                            RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 16).padding(.vertical, 8)
                         }
-                        .buttonStyle(RowButton()) }
+                    } else {
+                        ForEach(shown) { entry in
+                            if entry != shown.first { Line() }
+                            SwipeRow(id: entry.id, open: $swiped, isOff: part.locked != nil, asks: { asks(entry) }, delete: {
+                                if let removal { await remove(entry, removal, withFiles: false) }
+                            }) { open(entry) }
+                        }
                     }
                 }
             }
         }
         .refreshable { _ = await workspace.update() }
         .disabled(workspace.isBusy)
-    }
-
-    private func arrange(_ entry: Entry, _ index: Int, _ ids: [String]) -> some View {
-        HStack(spacing: 0) {
-            RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
-            Spacer(minLength: 8)
-            RowTool(icon: "arrow-up", name: "Move up", isOff: index == 0) { move(ids, index, -1) }
-            RowTool(icon: "arrow-down", name: "Move down", isOff: index == ids.count - 1) { move(ids, index, 1) }
+        .asksRemoval(Binding(get: { leaves == nil ? nil : removal }, set: { if $0 == nil { leaves = nil } }), of: leaves?.title ?? "") { removal, withFiles in
+            if let leaves { Task { await remove(leaves, removal, withFiles: withFiles) } }
         }
-        .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 8)
     }
 
-    private func move(_ ids: [String], _ index: Int, _ step: Int) {
+    /// Nothing to ask when nothing links to the entry and it has no files of its own: a draft can come back.
+    private func asks(_ entry: Entry) -> Bool {
+        do {
+            let found = try workspace.removal(of: part, entry.id)
+            removal = found
+            if found.referrers.isEmpty, found.files.isEmpty { return false }
+            leaves = entry
+        } catch { failure = error.localizedDescription }
+        return true
+    }
+
+    private func remove(_ entry: Entry, _ removal: Removal, withFiles: Bool) async {
+        do { try await workspace.remove(part, entry.id, removal, withFiles: withFiles) } catch { failure = error.localizedDescription }
+    }
+
+    private func open(_ entry: Entry) -> some View {
+        NavigationLink { EditorView(workspace: workspace, part: part, id: entry.id) } label: {
+            HStack(spacing: 12) {
+                RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
+                Spacer(minLength: 0)
+                if let draft = workspace.drafts.first(where: { $0.part == part && $0.entry == entry.id }) { StatusPill(kind: .draft, text: draft.review.isNew ? "New" : "Changed") }
+                Chevron()
+            }
+        }
+        .buttonStyle(RowButton())
+    }
+
+    private func move(_ ids: [String], _ from: Int, _ to: Int) {
         var ids = ids
-        ids.swapAt(index, index + step)
-        Task { do { try await workspace.arrange(part, ids) } catch { failure = error.localizedDescription } }
+        ids.insert(ids.remove(at: from), at: to)
+        do { try workspace.arrange(part, ids) } catch { failure = error.localizedDescription }
     }
 }
 

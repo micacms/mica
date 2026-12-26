@@ -163,9 +163,7 @@ public final class Workspace {
 
     func documentSaved(_ editor: Editor) {
         if let id = editor.id { editors["\(editor.part.name)/\(id)"] = editor }
-        version += 1
-        switch outcome { case .published, .failed: outcome = nil; default: break }
-        Task { await readDrafts() }
+        filesChanged()
     }
 
     /// What a removal of this entry touches.
@@ -176,21 +174,23 @@ public final class Workspace {
         try write([:], remove: [removal.folder] + (withFiles ? removal.files : []))
         editors.removeValue(forKey: "\(part.name)/\(id)")?.isRemoved = true
         try await dropUnusedPhotos()
-        await filesChanged()
+        filesChanged()
+        await readDrafts()
     }
 
     /// Arranges the entries of a collection.
-    public func arrange(_ part: Part, _ ids: [String]) async throws {
+    public func arrange(_ part: Part, _ ids: [String]) throws {
         struct Order: Decodable { let path: String, text: String }
         let order: Order = try engine.call("order", [part.name, ids])
         try write([order.path: Data(order.text.utf8)])
-        await filesChanged()
+        filesChanged()
     }
 
-    private func filesChanged() async {
+    /// The lists show the change at once, and the drafts follow.
+    private func filesChanged() {
         version += 1
         switch outcome { case .published, .failed: outcome = nil; default: break }
-        await readDrafts()
+        Task { await readDrafts() }
     }
 
     // MARK: Drafts

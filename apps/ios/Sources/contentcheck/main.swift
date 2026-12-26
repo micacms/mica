@@ -228,17 +228,25 @@ func phonePhoto() -> Data {
         expect("the other change is there too", onHost("home/index.json").contains("Else \(theirs)") && one.waiting == 0 && one.drafts.isEmpty)
     }
 
+    // A row that somebody drags
+    let sizes: [CGFloat] = [50, 50, 100, 50]
+    let drops = [(0, 0.0, 0), (0, 20, 0), (0, 30, 1), (0, 80, 1), (0, 110, 2), (0, 999, 3), (3, -40, 3), (3, -60, 2), (3, -999, 0), (2, -20, 2), (2, -30, 1), (2, 30, 3)].map { (DragOrder.target(of: $0.0, offset: $0.1, heights: sizes), $0.2) }
+    expect("a dragged row lands where its edge passes the middle of another", drops.allSatisfy { $0.0 == $0.1 }, "\(drops)")
+    expect("the way of a dragged row is the height of the rows that it passes", DragOrder.distance(from: 0, to: 2, heights: sizes) == 150 && DragOrder.distance(from: 3, to: 1, heights: sizes) == -150 && DragOrder.distance(from: 1, to: 1, heights: sizes) == 0)
+
     // The order of a list, and an entry that goes away
     let team = part("team")
     let desk = try Workspace(folder: folder, remote: remote, author: "Test Person", language: "de")
     func people() -> [String] { (try? desk.entries(of: team).entries.map(\.id)) ?? [] }
     let first = people()
     expect("only a list with an order of its own can be arranged", team.sortable && !part("pricing").sortable && first.prefix(2) == ["anna", "ben"], "\(first)")
-    try await desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    await desk.readDrafts()
     expect("the order is a draft with the names", people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].isOrder && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
     await desk.discard(desk.drafts[0])
     expect("discard brings the order back", people() == first && desk.drafts.isEmpty)
-    try await desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    await desk.readDrafts()
     expect("publish the order", await desk.publish() == .published && onHost("team/_order.json").hasPrefix("[\n  \"ben\",\n  \"anna\""), onHost("team/_order.json"))
 
     let ben = try desk.removal(of: team, "ben")

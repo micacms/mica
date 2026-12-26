@@ -602,6 +602,16 @@
         }
       }
     },
+    "Move %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verschieben"
+          }
+        }
+      }
+    },
     "Move down": {
       "localizations": {
         "de": {
@@ -928,16 +938,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
-          }
-        }
-      }
-    },
-    "Remove this?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das entfernen?"
           }
         }
       }

@@ -72,15 +72,7 @@ struct FormScreen: View {
             do { removal = try workspace.removal(of: editor.part, id) } catch { failure = error.localizedDescription }
         }
         .buttonStyle(MicaButton(kind: .danger))
-        .confirmationDialog("Delete “\(editor.form.title)”?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible, presenting: removal) { removal in
-            Button("Delete", role: .destructive) { delete(id, removal, withFiles: false) }
-            if !removal.files.isEmpty { Button("Delete with \(removal.files.count) files", role: .destructive) { delete(id, removal, withFiles: true) } }
-        } message: { removal in
-            let saved = Text("It leaves the website when you publish.")
-            let links = removal.referrers.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Still links to it, change this first:") + Text(verbatim: "\n" + removal.referrers.joined(separator: "\n"))
-            let files = removal.files.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Nothing else uses \(removal.files.count) of its files.")
-            saved + links + files
-        }
+        .asksRemoval($removal, of: editor.form.title) { delete(id, $0, withFiles: $1) }
     }
 
     private func delete(_ id: String, _ removal: Removal, withFiles: Bool) {
@@ -232,7 +224,7 @@ struct Rows: View {
     let help: String?
     @Binding var language: String?
     @State private var arranges = false
-    @State private var removes: Int?
+    @State private var swiped: String?
 
     private var rows: [Row] { node.rows ?? [] }
 
@@ -246,21 +238,25 @@ struct Rows: View {
                 }
                 .padding(.vertical, 6)
                 Spacer(minLength: 0)
-                if !rows.isEmpty, !node.locked { Button(arranges ? "Done" : "Arrange") { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { arranges.toggle() } }.buttonStyle(MicaButton(kind: .ghost)) }
+                if rows.count > 1, !node.locked { Button(arranges ? "Done" : "Arrange") { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { arranges.toggle() } }.buttonStyle(MicaButton(kind: .ghost)) }
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 48)
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+            if arranges, rows.count > 1 {
                 Line()
-                if arranges { arrange(row, index) } else { open(row) }
+                DragRows(items: rows, name: \.title) { editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1) } content: { row, _ in
+                    name(row).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 16).padding(.vertical, 8)
+                }
+            } else {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    Line()
+                    SwipeRow(id: row.id, open: $swiped, isOff: node.locked || node.canRemove == false, delete: { editor.removeRow(node, index) }) { open(row) }
+                }
             }
             if node.canAdd == true, !node.locked {
                 Line()
                 add
             }
         }
-        .confirmationDialog("Remove this?", isPresented: Binding(get: { removes != nil }, set: { if !$0 { removes = nil } }), titleVisibility: .visible, presenting: removes) { index in
-            Button("Remove", role: .destructive) { editor.removeRow(node, index) }
-        } message: { index in if rows.indices.contains(index) { Text(verbatim: rows[index].title) } }
     }
 
     private func open(_ row: Row) -> some View {
@@ -285,17 +281,6 @@ struct Rows: View {
         }
     }
 
-    private func arrange(_ row: Row, _ index: Int) -> some View {
-        HStack(spacing: 0) {
-            name(row)
-            Spacer(minLength: 8)
-            RowTool(icon: "arrow-up", name: "Move up", isOff: index == 0) { withAnimation(.easeOut(duration: 0.15)) { editor.moveRow(node, from: index, to: index - 1) } }
-            RowTool(icon: "arrow-down", name: "Move down", isOff: index == rows.count - 1) { withAnimation(.easeOut(duration: 0.15)) { editor.moveRow(node, from: index, to: index + 2) } }
-            RowTool(icon: "trash", name: "Remove", isOff: node.canRemove == false) { removes = index }
-        }
-        .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 8)
-    }
-
     @ViewBuilder private var add: some View {
         let label = (node.addLabel.map { Titled("plus", verbatim: $0) } ?? Titled("plus", "Add")).text(.strong).foregroundStyle(Color.ink)
         if let blocks = node.blocks {
@@ -303,5 +288,20 @@ struct Rows: View {
                 label.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 4).contentShape(.rect)
             }
         } else { Button { editor.addRow(node) } label: { label }.buttonStyle(RowButton()) }
+    }
+}
+
+extension View {
+    /// Asks before an entry goes: what still links to it, and what happens to the files that only it uses.
+    func asksRemoval(_ removal: Binding<Removal?>, of title: String, delete: @escaping (Removal, Bool) -> Void) -> some View {
+        confirmationDialog("Delete “\(title)”?", isPresented: Binding(get: { removal.wrappedValue != nil }, set: { if !$0 { removal.wrappedValue = nil } }), titleVisibility: .visible, presenting: removal.wrappedValue) { removal in
+            Button("Delete", role: .destructive) { delete(removal, false) }
+            if !removal.files.isEmpty { Button("Delete with \(removal.files.count) files", role: .destructive) { delete(removal, true) } }
+        } message: { removal in
+            let saved = Text("It leaves the website when you publish.")
+            let links = removal.referrers.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Still links to it, change this first:") + Text(verbatim: "\n" + removal.referrers.joined(separator: "\n"))
+            let files = removal.files.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Nothing else uses \(removal.files.count) of its files.")
+            saved + links + files
+        }
     }
 }
