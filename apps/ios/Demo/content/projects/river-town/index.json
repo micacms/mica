@@ -1,0 +1,49 @@
+{
+  "title": {
+    "en": "River town",
+    "de": "Stadt am Fluss"
+  },
+  "id": "river-town",
+  "cover": {
+    "path": "/media/projects/river-town/river-town-1.jpg",
+    "alt": "Houses with lit windows by a river, part 1"
+  },
+  "summary": {
+    "en": "A wall of 14 metres for a primary school, painted in four days.",
+    "de": "Eine Wand von 14 Metern für eine Primarschule, gemalt in vier Tagen."
+  },
+  "kind": "mural",
+  "year": 2025,
+  "featured": true,
+  "tags": [
+    "city"
+  ],
+  "colour": "#d9572b",
+  "people": [
+    "jonas-berg"
+  ],
+  "link": null,
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/river-town/river-town-2.jpg",
+      "alt": "Houses with lit windows by a river, part 2"
+    },
+    {
+      "path": "/media/projects/river-town/river-town-3.jpg",
+      "alt": "Houses with lit windows by a river, part 3"
+    },
+    {
+      "path": "/media/projects/river-town/river-town-4.jpg",
+      "alt": "Houses with lit windows by a river, part 4"
+    },
+    {
+      "path": "/media/projects/river-town/river-town-5.jpg",
+      "alt": "Houses with lit windows by a river, part 5"
+    },
+    {
+      "path": "/media/projects/river-town/river-town-6.jpg",
+      "alt": "Houses with lit windows by a river, part 6"
+    }
+  ]
+}

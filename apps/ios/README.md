@@ -11,7 +11,7 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `Sources/MicaGit`: Git on `libgit2`. A clone of the newest state only, drafts as files that are not committed, commit without a network, and publish on top of what others published.
 - `Sources/MicaGit/Address.swift`: the Git hosts that the app knows, with their SSH fingerprints, and the address of a project as a person copies it from the browser.
 - `App/MicaPhoneApp.swift`, `App/SetupView.swift`, `App/KeyStore.swift`: the websites of the phone, the connection of a new one, and the keys in the Keychain. The app can read a key after the first unlock of the phone, because it also sends changes in the background. When a sync brings another content model, the app opens the website again, because the old forms do not know each field.
-- `App/WelcomeView.swift`: the first screen, with a demo. The demo is the website of `Fixture`, which is in the app. It has a Git host of its own in its folder (`Site.create`), so each step is the same as for a real website, and nothing leaves the phone.
+- `App/WelcomeView.swift`: the first screen, with a demo. The demo is the website of `Demo`, which is in the app: the personal website of an illustrator who does not exist, with each kind of field, blocks, and texts in two languages. Its labels are in the language of the phone (`Demo/schema.de.json`). `Fixture` is a smaller website for the checks. It has a Git host of its own in its folder (`Site.create`), so each step is the same as for a real website, and nothing leaves the phone.
 - `App/Background.swift`: finishes a publish when the app leaves the screen, and asks iOS for a start when a change still waits. iOS decides when that is.
 - `Sources/MicaGit/LargeFiles.swift`, `Sources/MicaGit/SecureShell.swift`: the images and the other files of a website that uses Git LFS. The project folder has only the pointers, and the files are in `.git/lfs`. An image comes to the phone when it is on the screen, or almost, and another file when somebody opens it. Both stay there. Before a push, the app sends the new files. When one does not arrive, nothing is pushed. The access comes from `git-lfs-authenticate` over SSH, with the same deploy key and for a short time. `.gitattributes` decides which files are in Git LFS, and the app never changes it. The app ignores `.lfsconfig`, so the repository cannot send the access to another server.
 - `Bridge/bridge.ts`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model. What the Mica editor also needs is in the core, such as where a file is used and what Publish refuses. The check of a new file is the one of the Mica server (`packages/runtime/src/lib/file-type.ts`).
@@ -49,9 +49,13 @@ Measure each step with a large website. Without a folder, the script invents one
 
     scripts/check-speed.sh [<folder of a website>]
 
-Make the bridge, the model of `Fixture` and the licence texts again after a change to `Bridge/bridge.ts`, to `Fixture/model.ts` or to the core. Run `rush build` first. Commit the result:
+Make the bridge, the models of `Fixture` and `Demo` and the licence texts again after a change to `Bridge/bridge.ts`, to a `model.ts` or to the core. Run `rush build` first. Commit the result:
 
     scripts/bundle.sh
+
+Draw the pictures and the slides of the demo again. No other person has rights in them. The portraits are those of `examples/company-site` (see its `IMAGES.md`):
+
+    swift scripts/demo-art.swift Demo/content/media
 
 Take the fonts, the icons, the logo and the launch screen's colour from the Mica editor and the brand book again. Run `rush install` first:
 

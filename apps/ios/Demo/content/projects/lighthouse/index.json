@@ -1,0 +1,43 @@
+{
+  "title": {
+    "en": "Five lighthouses",
+    "de": "Fünf Leuchttürme"
+  },
+  "id": "lighthouse",
+  "cover": {
+    "path": "/media/projects/lighthouse/lighthouse-1.jpg",
+    "alt": "Red and white lighthouse over a patterned sea, number 1"
+  },
+  "summary": {
+    "en": "A series for a ferry line that nobody takes in winter.",
+    "de": "Eine Serie für eine Fährlinie, die im Winter niemand nimmt."
+  },
+  "kind": "poster",
+  "year": 2023,
+  "featured": false,
+  "tags": [
+    "ink"
+  ],
+  "colour": "#d9572b",
+  "people": [],
+  "link": null,
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/lighthouse/lighthouse-2.jpg",
+      "alt": "Red and white lighthouse over a patterned sea, number 2"
+    },
+    {
+      "path": "/media/projects/lighthouse/lighthouse-3.jpg",
+      "alt": "Red and white lighthouse over a patterned sea, number 3"
+    },
+    {
+      "path": "/media/projects/lighthouse/lighthouse-4.jpg",
+      "alt": "Red and white lighthouse over a patterned sea, number 4"
+    },
+    {
+      "path": "/media/projects/lighthouse/lighthouse-5.jpg",
+      "alt": "Red and white lighthouse over a patterned sea, number 5"
+    }
+  ]
+}

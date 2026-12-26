@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en": "Posters for small stages",
+    "de": "Plakate für kleine Bühnen"
+  },
+  "id": "posters-for-small-stages",
+  "start": "2026-10-03T17:30:00+02:00",
+  "venue": "Kulturhaus Hafen, Zürich",
+  "place": {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        8.5188,
+        47.3872
+      ]
+    },
+    "properties": {}
+  },
+  "seats": 60,
+  "price": 0,
+  "text": {},
+  "tickets": null,
+  "slides": null
+}

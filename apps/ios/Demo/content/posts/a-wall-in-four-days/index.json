@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "A wall in four days",
+    "de": "Eine Wand in vier Tagen"
+  },
+  "id": "a-wall-in-four-days",
+  "date": "2026-09-14",
+  "topic": "travel",
+  "cover": {
+    "path": "/media/posts/a-wall-in-four-days/wall.jpg",
+    "alt": "The finished wall with houses by a river"
+  },
+  "text": {},
+  "related": [
+    "river-town"
+  ]
+}

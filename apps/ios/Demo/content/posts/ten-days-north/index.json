@@ -1,0 +1,18 @@
+{
+  "title": {
+    "en": "Ten days north",
+    "de": "Zehn Tage Norden"
+  },
+  "id": "ten-days-north",
+  "date": "2026-02-20",
+  "topic": "travel",
+  "cover": {
+    "path": "/media/posts/ten-days-north/fjord.jpg",
+    "alt": "Orange light over a dark fjord"
+  },
+  "text": {},
+  "related": [
+    "northern-lights",
+    "lighthouse"
+  ]
+}

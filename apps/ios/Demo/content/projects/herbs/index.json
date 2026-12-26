@@ -1,0 +1,62 @@
+{
+  "title": {
+    "en": "The herb book",
+    "de": "Das Kräuterbuch"
+  },
+  "id": "herbs",
+  "cover": {
+    "path": "/media/projects/herbs/herbs-1.jpg",
+    "alt": "Herb with leaves on both sides of its stem, plate 1"
+  },
+  "summary": {
+    "en": "Nine herbs that grow between paving stones.",
+    "de": null
+  },
+  "kind": "book",
+  "year": 2024,
+  "featured": false,
+  "tags": [
+    "ink",
+    "nature"
+  ],
+  "colour": "#2f6b4f",
+  "people": [
+    "asha-menon"
+  ],
+  "link": null,
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/herbs/herbs-2.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 2"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-3.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 3"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-4.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 4"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-5.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 5"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-6.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 6"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-7.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 7"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-8.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 8"
+    },
+    {
+      "path": "/media/projects/herbs/herbs-9.jpg",
+      "alt": "Herb with leaves on both sides of its stem, plate 9"
+    }
+  ]
+}

@@ -9,11 +9,13 @@
 /* Begin PBXBuildFile section */
 		A00000000000000000000007 /* MicaContent in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000009 /* MicaContent */; };
 		A00000000000000000000017 /* content in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* content */; };
+		A00000000000000000000019 /* schema.de.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* schema.de.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A00000000000000000000006 /* MicaPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MicaPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A00000000000000000000016 /* content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = content; path = Fixture/content; sourceTree = "<group>"; };
+		A00000000000000000000016 /* content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = content; path = Demo/content; sourceTree = "<group>"; };
+		A00000000000000000000018 /* schema.de.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = schema.de.json; path = Demo/schema.de.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -41,6 +43,7 @@
 			children = (
 				A00000000000000000000004 /* App */,
 				A00000000000000000000016 /* content */,
+				A00000000000000000000018 /* schema.de.json */,
 				A00000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -116,6 +119,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A00000000000000000000017 /* content in Resources */,
+				A00000000000000000000019 /* schema.de.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

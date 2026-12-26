@@ -1,0 +1,59 @@
+{
+  "name": "Mira Solberg",
+  "job": {
+    "en": "Illustrator and poster designer",
+    "de": "Illustratorin und Plakatgestalterin"
+  },
+  "portrait": {
+    "path": "/media/mira/portrait.jpg",
+    "alt": "Mira Solberg in a dark blue cardigan"
+  },
+  "email": "hello@mirasolberg.example",
+  "phone": "+41 31 555 01 42",
+  "studio": {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        7.4512,
+        46.9583
+      ]
+    },
+    "properties": {}
+  },
+  "open": true,
+  "colour": "#d9572b",
+  "menu": [
+    {
+      "label": {
+        "en": "About me",
+        "de": "Über mich"
+      },
+      "page": "about"
+    },
+    {
+      "label": {
+        "en": "Work with me",
+        "de": "Zusammenarbeiten"
+      },
+      "page": "work-with-me"
+    },
+    {
+      "label": {
+        "en": "Contact",
+        "de": "Kontakt"
+      },
+      "page": "contact"
+    }
+  ],
+  "social": [
+    {
+      "label": "Pictures",
+      "url": "https://pictures.example/mira"
+    },
+    {
+      "label": "Newsletter",
+      "url": "https://letters.example/mira"
+    }
+  ]
+}

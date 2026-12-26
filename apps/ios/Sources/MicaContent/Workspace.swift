@@ -149,8 +149,10 @@ public final class Workspace {
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
 
-    /// Makes a website that stays on this device.
-    public nonisolated static func create(from content: URL, to folder: URL) throws { try Site.create(from: content, to: folder) }
+    /// Makes a website that stays on this device. `model` takes the place of the one in `content`, such as one in another language.
+    public nonisolated static func create(from content: URL, to folder: URL, model: URL? = nil) throws {
+        try Site.create(from: content, to: folder, replacing: model.map { [".mica/schema.json": $0] } ?? [:])
+    }
 
     /// Gets what is on the host for a website that does not open: its model can be correct there by now.
     public nonisolated static func catchUp(_ folder: URL, remote: Remote) throws {

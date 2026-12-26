@@ -897,6 +897,36 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("discard brings back what the website has", site.drafts.isEmpty && back == list && git(["status", "--short"], in: folder.appending(path: "site")).isEmpty)
 }
 
+/// The demo of the app, in both languages: each document is complete, and there is something to find, to translate and to clean up.
+@MainActor func showcase(_ demo: URL, in folder: URL) async throws {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for language in ["en", "de"] {
+        let place = folder.appending(path: language)
+        try Workspace.create(from: demo.appending(path: "content"), to: place, model: language == "de" ? demo.appending(path: "schema.de.json") : nil)
+        let site = try Workspace(folder: place, remote: .device, author: "You", language: language), projects = site.parts.first { $0.name == "projects" }!
+        expect("the demo speaks \(language)", projects.label == (language == "de" ? "Projekte" : "Projects"))
+        let list = try await site.entries(of: projects), uses = try await site.uses(), files = await site.library()
+        expect("it has projects to search and to filter", list.entries.count > 7 && list.unreadable.isEmpty && list.filters(with: []).count >= 3 && list.entries.allSatisfy { $0.thumbnail != nil }, "\(list.filters(with: []).map(\.key))")
+        let free = files.filter { uses.isUnused($0.path) }.map(\.name)
+        expect("some of its files are free", uses.isKnown && free.count == 3 && free.allSatisfy { $0.hasPrefix("sketch") }, "\(free)")
+        // A change in each document: Publish then looks at all of them
+        var firsts: [String?] = []
+        for part in site.parts {
+            for id in part.collection ? try await site.entries(of: part).entries.map({ Optional($0.id) }) : [nil] {
+                let editor = try site.editor(part, id), text = all(editor.form.nodes).first { ["text", "textarea"].contains($0.kind) && !$0.locked && $0.text?.isEmpty == false && $0.id.hasSuffix(language) } ?? editor.form.nodes.first { $0.id == "name" }!
+                if firsts.isEmpty { firsts = all(editor.form.nodes).filter { $0.localized == true }.map { $0.nodes?.first?.id } }
+                editor.set(text, text.text! + " 2"); editor.save()
+            }
+        }
+        await site.readDrafts()
+        let problems = site.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0)" } }
+        expect("each document of it can be published", site.drafts.count == 25 && problems.isEmpty, "\(site.drafts.count) \(problems)")
+        expect("its own language comes first", !firsts.isEmpty && firsts.allSatisfy { $0?.hasSuffix(".\(language)") == true }, "\(firsts)")
+        let end = await site.publish()
+        expect("and Publish works", end == .published, "\(end)")
+    }
+}
+
 let arg = CommandLine.arguments
 switch arg[1] {
 case "forms": try await forms(URL(filePath: arg[2]))
@@ -907,6 +937,7 @@ case "demo":
     try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
     try await files(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "files"))
     try await lists(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "lists"))
+case "showcase": try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
 case "speed": try await speed(URL(filePath: arg[2]))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))

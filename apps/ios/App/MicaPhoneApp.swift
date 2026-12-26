@@ -234,7 +234,9 @@ final class AppModel {
         defer { connecting.remove(demo.id) }
         let content = Bundle.main.url(forResource: "content", withExtension: nil)!, folder = Self.folder(of: demo.id), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
         defer { try? Self.files.removeItem(at: new) }
-        try await Task.detached { try Workspace.create(from: content, to: new) }.value
+        // The website speaks the language of the phone: the model has the names of the fields.
+        let model = Bundle.main.preferredLocalizations.first == "de" ? Bundle.main.url(forResource: "schema.de", withExtension: "json") : nil
+        try await Task.detached { try Workspace.create(from: content, to: new, model: model) }.value
         try? Self.files.removeItem(at: folder)
         try Self.files.moveItem(at: new, to: folder)
         try add(demo)
