@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
 
+import { t } from "@/lib/language";
 import { useToast } from "@/stores/toast";
 
 const { toasts, dismiss } = useToast();
@@ -54,7 +55,7 @@ const DOTS: Record<string, string> = {
           @click="dismiss(toast.id)"
         >
           <X :size="16" aria-hidden="true" />
-          <span class="sr-only">Dismiss</span>
+          <span class="sr-only">{{ t("Dismiss") }}</span>
         </button>
       </div>
     </div>

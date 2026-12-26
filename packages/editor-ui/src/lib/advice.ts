@@ -1,6 +1,7 @@
 /** Advice of plugins about a saved text: finding its words again after an edit, and what the editor chose to ignore. */
 
 import type { Advice } from "@/api";
+import { plural } from "@/lib/language";
 import { store, stored } from "@/lib/local-storage";
 
 /** Where occurrence `occurrence` of `quote` starts in `text`, or -1: the words are gone. */
@@ -71,5 +72,5 @@ export function ignoreAdvice(key: string): string[] {
 
 /** "1 thing to check", "3 things to check". */
 export function toCheck(count: number): string {
-  return `${count} thing${count === 1 ? "" : "s"} to check`;
+  return plural(count, "{count} thing to check", "{count} things to check");
 }

@@ -24,6 +24,7 @@ import Markdoc, { type Node as MarkdocNode } from "@markdoc/markdoc";
 import { markdocAddress, readTextBlocks, writeTextBlock, type TextBlock } from "@micacms/core/internal";
 
 import type { BlockDefinitions } from "@/lib/blocks";
+import { t } from "@/lib/language";
 
 /** The name of the editor's node for a block of the site, with the attributes `name`, `values` and `source`: the values as the tag has them, and the tag itself while nobody changed them. */
 export const TEXT_BLOCK = "textBlock";
@@ -413,7 +414,7 @@ const SUPPORTED = new Set([
   "table", "thead", "tbody", "tr", "th", "td", "image",
 ]);
 
-const NAMES: Record<string, string> = { html: "HTML", comment: "a comment" };
+const nodeName = (type: string): string => (type === "html" ? "HTML" : type === "comment" ? t("a comment") : t('a "{type}" node', { type }));
 
 /** Whether a body row of a table has more cells than its header: Markdown drops them, and a save would lose them. */
 function widerRows(source: string, table: MarkdocNode): boolean {
@@ -437,32 +438,32 @@ export function unsupportedMarkdoc(source: string | null | undefined, field: Blo
 function unsupportedIn(source: string, ast: MarkdocNode, siteBlocks: TextBlock[]): string[] {
   const found = new Set<string>();
   const names = new Set(siteBlocks.map((block) => block.name));
-  for (const { name, lossy } of siteBlocks) if (lossy) found.add(`a {% ${name} %} tag with something that its form has no field for`);
+  for (const { name, lossy } of siteBlocks) if (lossy) found.add(t("a {% {name} %} tag with something that its form has no field for", { name }));
 
   // `ancestors` is the path from the document down to the parent of `node`.
   const visit = (node: MarkdocNode, ancestors: MarkdocNode[]): void => {
     const parent = ancestors.at(-1);
     // A block of the site: its own form shows the text in it.
     if (node.type === "tag" && ancestors.length === 1 && names.has(node.tag ?? "")) return;
-    if (node.type === "document" && node.attributes["frontmatter"]) found.add("front matter");
+    if (node.type === "document" && node.attributes["frontmatter"]) found.add(t("front matter"));
     // A variable or a function, such as `{% $name %}`, is a text node without a string.
-    if (node.type === "text" && typeof node.attributes["content"] !== "string") found.add("a variable such as {% $name %}");
-    if (node.type === "tag") found.add(`a {% ${node.tag ?? ""} %} tag`);
-    else if (!SUPPORTED.has(node.type)) found.add(NAMES[node.type] ?? `a "${node.type}" node`);
-    else if (node.type === "link" && node.attributes["title"]) found.add("a link title");
-    else if ((node.type === "th" || node.type === "td") && node.attributes["align"]) found.add("a table with aligned columns");
-    else if (node.type === "table" && widerRows(source, node)) found.add("a table row with more cells than the header");
+    if (node.type === "text" && typeof node.attributes["content"] !== "string") found.add(t("a variable such as {% $name %}"));
+    if (node.type === "tag") found.add(t("a {% {name} %} tag", { name: node.tag ?? "" }));
+    else if (!SUPPORTED.has(node.type)) found.add(nodeName(node.type));
+    else if (node.type === "link" && node.attributes["title"]) found.add(t("a link title"));
+    else if ((node.type === "th" || node.type === "td") && node.attributes["align"]) found.add(t("a table with aligned columns"));
+    else if (node.type === "table" && widerRows(source, node)) found.add(t("a table row with more cells than the header"));
     else if (node.type === "image") {
       const paragraph = ancestors.at(-2);
       const alone = parent?.type === "inline" && paragraph?.type === "paragraph" && loneImage(parent.children) === node;
-      if (node.attributes["title"]) found.add("an image title");
-      else if (!alone || ancestors.some((ancestor) => ancestor.type === "table")) found.add("an image inside a line of text");
-      else if (ancestors.some((ancestor) => ancestor.type === "item")) found.add("an image in a list");
+      if (node.attributes["title"]) found.add(t("an image title"));
+      else if (!alone || ancestors.some((ancestor) => ancestor.type === "table")) found.add(t("an image inside a line of text"));
+      else if (ancestors.some((ancestor) => ancestor.type === "item")) found.add(t("an image in a list"));
     } else if ((node.type === "list" || node.type === "fence" || node.type === "table" || node.type === "blockquote") && ancestors.some((ancestor) => ancestor.type === "table")) {
-      found.add("a block inside a table");
+      found.add(t("a block inside a table"));
     }
-    if (node.annotations.length > 0) found.add("an attribute such as {% .class %}");
-    if (node.errors.length > 0) found.add("Markdoc that does not parse");
+    if (node.annotations.length > 0) found.add(t("an attribute such as {% .class %}"));
+    if (node.errors.length > 0) found.add(t("Markdoc that does not parse"));
     for (const child of node.children) visit(child, [...ancestors, node]);
   };
 

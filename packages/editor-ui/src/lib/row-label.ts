@@ -3,6 +3,7 @@
 import { singleValue, type RepeaterField } from "@micacms/core/internal";
 
 import { humanise } from "@/composables/useField";
+import { t } from "@/lib/language";
 
 /** The collection or reference set of the `itemLabel` field, when that field is a single relation. */
 export function rowLabelRelation(field: RepeaterField): string | undefined {
@@ -25,5 +26,5 @@ export function rowLabel(
   if (typeof value === "string" && value.trim()) {
     return rowLabelRelation(field) ? (titleOf(value) ?? value) : value.trim();
   }
-  return `${humanise(field.addLabel?.replace(/^Add\s+/i, "") ?? "Item")} ${index + 1}`;
+  return `${humanise(field.addLabel?.replace(/^Add\s+/i, "") ?? t("Item"))} ${index + 1}`;
 }

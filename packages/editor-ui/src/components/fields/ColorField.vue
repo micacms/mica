@@ -5,6 +5,7 @@ import type { ColorField } from "@micacms/core/internal";
 
 import FieldShell from "./FieldShell.vue";
 import { useField, type FieldProps } from "@/composables/useField";
+import { t } from "@/lib/language";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [string | null] }>();
@@ -37,7 +38,7 @@ function emitValue(next: string): void {
         type="color"
         :value="swatchValue"
         :disabled="locked"
-        :aria-label="`${label} colour picker`"
+        :aria-label="t('{label} colour picker', { label })"
         class="h-9.5 w-12 shrink-0 cursor-pointer rounded-sm border border-line bg-raised p-1"
         @input="emitValue(($event.target as HTMLInputElement).value)"
       />
@@ -72,7 +73,7 @@ function emitValue(next: string): void {
         :style="{ backgroundColor: preset }"
         @click="emitValue(preset)"
       >
-        <span class="sr-only">Use {{ preset }}</span>
+        <span class="sr-only">{{ t("Use {value}", { value: preset }) }}</span>
       </button>
     </div>
   </FieldShell>

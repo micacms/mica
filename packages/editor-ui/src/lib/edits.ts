@@ -12,6 +12,8 @@
  */
 
 import type { CompareTarget, FileChange, StagingProblem } from "@/api";
+import { listOf, t, type Text } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 
 /** One thing an editor recognises in the pending change set. */
 export interface Edit {
@@ -53,7 +55,7 @@ export function toEdits(fileChanges: FileChange[]): Edit[] {
       edit = {
         key,
         // A media file that no other edit takes is its own edit, so that it can be published or discarded alone.
-        label: owner.kind === "media" ? `${owner.label}: ${change.path.split("/").at(-1)}` : owner.label,
+        label: owner.kind === "media" ? `${inLanguage(owner.label)}: ${change.path.split("/").at(-1)}` : owner.kind === "order" ? inLanguage(owner.label) : owner.label,
         // A rename's edit can start with a deleted file of the old ID.
         link:
           owner.kind === "entry" && (change.kind !== "delete" || owner.renamedFrom)
@@ -136,15 +138,16 @@ export function problemsByEdit(edits: Edit[], problems: StagingProblem[]): Map<s
 export function publishSummary(edits: Edit[]): string {
   if (edits.length === 0) return "";
   const states = new Set(edits.map((edit) => edit.state));
-  const verb = states.size === 1 && states.has("new") ? "Add" : states.size === 1 && states.has("removed") ? "Remove" : "Update";
   const [first, second] = edits.map((edit) => edit.label);
-  const named =
+  const names =
     edits.length === 1
-      ? first
+      ? first!
       : edits.length === 2
-        ? `${first} and ${second}`
-        : `${first}, ${second} and ${edits.length - 2} more`;
-  return `${verb} ${named}`.slice(0, 500);
+        ? listOf([first!, second!])
+        : t("{first}, {second} and {count} more", { first: first!, second: second!, count: edits.length - 2 });
+  const only = states.size === 1 ? edits[0]!.state : "changed";
+  const text: Text = only === "new" ? "Add {names}" : only === "removed" ? "Remove {names}" : "Update {names}";
+  return t(text, { names }).slice(0, 500);
 }
 
 /**

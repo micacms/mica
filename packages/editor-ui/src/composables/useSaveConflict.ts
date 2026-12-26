@@ -14,6 +14,7 @@
 import { ref, shallowRef } from "vue";
 
 import { ApiError } from "@/api";
+import { inLanguage } from "@/lib/messages";
 
 export type ConflictState = "none" | "loading" | "loaded" | "missing";
 
@@ -84,7 +85,7 @@ export function useSaveConflict<Version extends SavedVersion>(read: () => Promis
       return { kind: "done", result };
     } catch (error) {
       if (!(error instanceof ApiError && error.code === "conflict")) throw error;
-      return (await show(opened)) ? { kind: "conflict" } : { kind: "refused", message: error.message };
+      return (await show(opened)) ? { kind: "conflict" } : { kind: "refused", message: inLanguage(error.message) };
     }
   }
 

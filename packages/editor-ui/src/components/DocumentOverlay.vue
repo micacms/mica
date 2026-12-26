@@ -17,6 +17,7 @@ import { ChevronLeft } from "@lucide/vue";
 import { usePreviewPane } from "@/composables/usePreviewPane";
 import { withoutOverlay } from "@/lib/overlay-address";
 import { focusField } from "@/lib/focus";
+import { t } from "@/lib/language";
 import { useSchema } from "@/stores/schema";
 
 // Loaded when needed, as the router loads them.
@@ -65,7 +66,7 @@ const documentKey = computed(() => (target.value ? `${target.value.kind}:${targe
  */
 const mainTitle = ref("");
 /** Always says where it goes: "Back to page Haus A". */
-const backLabel = computed(() => (mainTitle.value ? `Back to page ${mainTitle.value}` : "Back to the page"));
+const backLabel = computed(() => (mainTitle.value ? t("Back to page {title}", { title: mainTitle.value }) : t("Back to the page")));
 watch(
   () => !!target.value,
   (open) => {
@@ -154,7 +155,7 @@ function onKeydown(event: KeyboardEvent): void {
       <section
         ref="panel"
         data-document-form
-        :aria-label="`Edit ${documentLabel}`"
+        :aria-label="t('Edit {title}', { title: documentLabel })"
         class="overlay-panel sticky top-2 mt-2 mr-2 flex h-[calc(100vh-1rem)] flex-col overflow-clip rounded-r-xl border border-l-0 border-line bg-ground shadow-xl"
         @keydown="onKeydown"
       >

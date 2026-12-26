@@ -13,6 +13,7 @@
 
 import FieldTranslations from "./FieldTranslations.vue";
 import { useFieldTranslations } from "@/composables/useFormLocale";
+import { t } from "@/lib/language";
 
 const translations = useFieldTranslations();
 
@@ -41,7 +42,7 @@ withDefaults(
     <legend :class="['field-label', translations && 'pr-8']">
       {{ label }}
       <span v-if="required" class="text-danger" aria-hidden="true">*</span>
-      <span v-if="required" class="sr-only">(required)</span>
+      <span v-if="required" class="sr-only">{{ t("(required)") }}</span>
     </legend>
     <div v-if="translations" class="absolute top-0 right-0">
       <FieldTranslations :translations="translations" />
@@ -60,12 +61,12 @@ withDefaults(
       <label v-if="as === 'label'" :for="inputId" class="field-label">
         {{ label }}
         <span v-if="required" class="text-danger" aria-hidden="true">*</span>
-        <span v-if="required" class="sr-only">(required)</span>
+        <span v-if="required" class="sr-only">{{ t("(required)") }}</span>
       </label>
       <p v-else :id="`${inputId}-label`" class="field-label">
         {{ label }}
         <span v-if="required" class="text-danger" aria-hidden="true">*</span>
-        <span v-if="required" class="sr-only">(required)</span>
+        <span v-if="required" class="sr-only">{{ t("(required)") }}</span>
       </p>
       <FieldTranslations v-if="translations" :translations="translations" />
     </div>

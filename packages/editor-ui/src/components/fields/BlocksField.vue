@@ -19,7 +19,9 @@ import { useFormLocale } from "@/composables/useFormLocale";
 import { useRows, type Row } from "@/composables/useRows";
 import { blockCard, blockLabel, blockOf, type BlockCard } from "@/lib/blocks";
 import { focusField, formRootOf } from "@/lib/focus";
+import { t } from "@/lib/language";
 import { missingTranslations } from "@/lib/locales";
+import { shownIssue } from "@/lib/messages";
 
 const props = defineProps<
   FieldProps & { modelValue: unknown; collection?: string; entryId?: string }
@@ -60,7 +62,7 @@ function rowMissing(row: Row): number {
   return form.value && block ? missingTranslations(block.fields, row, form.value.locale.value, form.value.locales) : 0;
 }
 
-const rowIssue = (index: number): string | undefined => props.issues?.find((issue) => issue.path === `${props.path}.${index}`)?.message;
+const rowIssue = (index: number): string | undefined => shownIssue(props.issues?.find((issue) => issue.path === `${props.path}.${index}`)) ?? undefined;
 const hasIssue = (index: number): boolean =>
   props.issues?.some((issue) => issue.path === `${props.path}.${index}` || issue.path.startsWith(`${props.path}.${index}.`)) ?? false;
 
@@ -97,14 +99,13 @@ async function add(name: string): Promise<void> {
     <legend class="field-label mb-1.5">
       {{ label }}
       <span v-if="field.required" class="text-danger" aria-hidden="true">*</span>
-      <span v-if="field.required" class="sr-only">(required)</span>
+      <span v-if="field.required" class="sr-only">{{ t("(required)") }}</span>
     </legend>
 
     <p v-if="field.description" class="field-hint -mt-1 mb-2">{{ field.description }}</p>
 
     <p :id="`${inputId}-order-help`" class="sr-only">
-      To move a block with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again
-      to drop it. Escape puts it back. The arrows at the end of the row move it one step.
+      {{ t("To move a block with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again to drop it. Escape puts it back. The arrows at the end of the row move it one step.") }}
     </p>
 
     <ol v-if="rows.length" class="space-y-2">
@@ -156,8 +157,7 @@ async function add(name: string): Promise<void> {
               @update:model-value="list.update(index, $event)"
             />
             <p v-else class="text-sm text-muted">
-              You cannot edit this block here, because this list does not permit it. Mica keeps its content. Remove the
-              block to publish the page, or ask your developer.
+              {{ t("You cannot edit this block here, because this list does not permit it. Mica keeps its content. Remove the block to publish the page, or ask your developer.") }}
             </p>
             <p v-if="rowIssue(index)" class="field-error">{{ rowIssue(index) }}</p>
           </div>
@@ -166,11 +166,11 @@ async function add(name: string): Promise<void> {
     </ol>
 
     <p v-else class="rounded-lg border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
-      No blocks yet.
+      {{ t("No blocks yet.") }}
     </p>
 
-    <BlockMenu ref="menu" class="mt-2" :blocks="field.definitions ?? {}" :label="field.addLabel ?? 'Add block'" :disabled="locked || atMax" @add="add">
-      <span v-if="atMax" class="ml-2 text-xs text-muted">Maximum of {{ field.max }} reached.</span>
+    <BlockMenu ref="menu" class="mt-2" :blocks="field.definitions ?? {}" :label="field.addLabel ?? t('Add block')" :disabled="locked || atMax" @add="add">
+      <span v-if="atMax" class="ml-2 text-xs text-muted">{{ t("Maximum of {max} reached.", { max: field.max ?? "" }) }}</span>
     </BlockMenu>
 
     <p v-if="error" class="field-error">{{ error }}</p>

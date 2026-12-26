@@ -25,13 +25,28 @@ import { useSaveConflict, type ConflictState, type SaveBasis, type SavedVersion 
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import { debounce } from "@/lib/debounce";
 import { focusField } from "@/lib/focus";
+import { t, type Text } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
 
+const MESSAGES = {
+  entry: {
+    load: "Could not load this entry.",
+    save: "Could not save this entry.",
+    conflict: "Somebody else saved this entry meanwhile. Open it again to choose a version.",
+  },
+  settings: {
+    load: "Could not load these settings.",
+    save: "Could not save these settings.",
+    conflict: "Somebody else saved these settings meanwhile. Open it again to choose a version.",
+  },
+} as const satisfies Record<string, Record<string, Text>>;
+
 /** What differs between an entry and settings. */
 export interface DocumentSource<Version extends SavedVersion, Saved extends { revision: string }> {
-  /** "this entry", "these settings": for the messages. */
-  noun: string;
+  /** What the messages are about. */
+  kind: keyof typeof MESSAGES;
   /** Where this tab keeps the unsaved values. */
   key: () => string;
   /** The key of its edit in the pending changes; null while it is not saved yet. */
@@ -46,7 +61,7 @@ export interface DocumentSource<Version extends SavedVersion, Saved extends { re
   /** After a save: says so, unless it was an autosave. False when the view moved to another page, so there is nothing to read back. */
   saved: (result: Saved, auto: boolean) => Promise<boolean>;
   /** The message for a 409 on a new document. */
-  duplicate?: string;
+  duplicate?: Text;
   /** The element around the form: a form and its overlay can show the same field. */
   root?: () => ParentNode | null;
   /** A field whose change waits for a button, such as a new URL: autosave writes its saved value. Null while none waits. */
@@ -77,14 +92,14 @@ export function saveStateOf(form: {
   /** A held field waits for its button. */
   held: boolean;
 }): SaveState {
-  if (form.isNew) return { kind: "new", label: "Not saved yet", tone: "" };
-  if (form.conflict === "loaded") return { kind: "conflict", label: "Not saved: choose a version", tone: "status-error" };
-  if (form.conflict !== "none") return { kind: "conflict", label: "Not saved", tone: "status-error" };
-  if (form.saving) return { kind: "saving", label: "Saving…", tone: "status-busy" };
-  if (form.failed) return { kind: "failed", label: "Not saved", tone: "status-error", message: form.failed };
-  if (form.changed) return { kind: "invalid", label: "Not saved: check the fields", tone: "status-warning" };
-  if (form.held) return { kind: "waiting", label: "Saved · new ID waits", tone: "" };
-  return { kind: "saved", label: "Saved", tone: "status-success" };
+  if (form.isNew) return { kind: "new", label: t("Not saved yet"), tone: "" };
+  if (form.conflict === "loaded") return { kind: "conflict", label: t("Not saved: choose a version"), tone: "status-error" };
+  if (form.conflict !== "none") return { kind: "conflict", label: t("Not saved"), tone: "status-error" };
+  if (form.saving) return { kind: "saving", label: t("Saving…"), tone: "status-busy" };
+  if (form.failed) return { kind: "failed", label: t("Not saved"), tone: "status-error", message: form.failed };
+  if (form.changed) return { kind: "invalid", label: t("Not saved: check the fields"), tone: "status-warning" };
+  if (form.held) return { kind: "waiting", label: t("Saved · new ID waits"), tone: "" };
+  return { kind: "saved", label: t("Saved"), tone: "status-success" };
 }
 
 /** The pause in typing after which a document saves by itself. */
@@ -123,6 +138,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
   const route = useRoute();
   const staging = useStaging();
   const toast = useToast();
+  const messages = MESSAGES[source.kind];
 
   const values = ref<Record<string, unknown>>({});
   /** The version this form was opened against; `null` on a new document, so a duplicate is a conflict. */
@@ -142,7 +158,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
   const dirty = unsaved.dirty;
   // Kept in this tab, so that signing in again after the session ended loses nothing.
   const kept = useKeptChanges(source.key, values, revision, unsaved);
-  const conflict = useSaveConflict<Version>(() => (source.read ? source.read() : Promise.reject(new Error("Not saved yet."))));
+  const conflict = useSaveConflict<Version>(() => (source.read ? source.read() : Promise.reject(new Error(t("Not saved yet.")))));
 
   /** Its saved changes that are not on the website yet. */
   const pending = computed(() => {
@@ -222,7 +238,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
       kept.check();
       return true;
     } catch (error) {
-      loadError.value = messageOf(error, `Could not load ${source.noun}.`);
+      loadError.value = messageOf(error, t(messages.load));
       return false;
     } finally {
       loading.value = false;
@@ -249,7 +265,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
       setBaseline(await source.read());
       if (success) toast.success(success);
     } catch (error) {
-      toast.error(messageOf(error, `Could not load ${source.noun}.`));
+      toast.error(messageOf(error, t(messages.load)));
     }
   }
 
@@ -314,7 +330,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
         else toast.error(outcome.message);
       }
       // The form closed before a colleague's newer version came: their version waits, and the tab keeps these changes.
-      if (outcome.kind === "conflict" && !mounted) toast.error(`Somebody else saved ${source.noun} meanwhile. Open it again to choose a version.`);
+      if (outcome.kind === "conflict" && !mounted) toast.error(t(messages.conflict));
       if (outcome.kind !== "done") return;
 
       revision.value = outcome.result.revision;
@@ -327,21 +343,21 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
       if (mounted && (await source.saved(outcome.result, !!options.auto))) await readBack(sent, written, !!options.auto);
     } catch (error) {
       if (error instanceof ApiError && error.code === "conflict") {
-        toast.error(source.duplicate ?? error.message);
+        toast.error(source.duplicate ? t(source.duplicate) : inLanguage(error.message));
       } else if (!mounted) {
         // The form is gone: say so, and the tab offers the changes when it opens again.
-        toast.error(messageOf(error, `Could not save ${source.noun}.`), "Open it again: Mica offers your changes.");
+        toast.error(messageOf(error, t(messages.save)), t("Open it again: Mica offers your changes."));
       } else if (error instanceof ApiError && error.issues.length > 0) {
         form.set(error.issues);
         if (options.auto) invalid.value = true;
         else {
-          toast.error(error.message, `${error.issues.length} field(s) need attention.`);
+          toast.error(inLanguage(error.message), t("{count} field(s) need attention.", { count: error.issues.length }));
           await showIssues();
         }
       } else if (options.auto) {
-        failed.value = messageOf(error, `Could not save ${source.noun}.`);
+        failed.value = messageOf(error, t(messages.save));
       } else {
-        toast.error(messageOf(error, `Could not save ${source.noun}.`));
+        toast.error(messageOf(error, t(messages.save)));
       }
     } finally {
       saving.value = false;
@@ -406,7 +422,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
     autosaveSoon.cancel();
     unsaved.flush();
     if (!form.checkAll()) {
-      toast.error("Some fields need attention before you can save.");
+      toast.error(t("Some fields need attention before you can save."));
       await showIssues();
       return;
     }

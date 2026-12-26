@@ -12,6 +12,8 @@ import { computed, ref, watch } from "vue";
 import { api, ApiError, messageOf, type PublishOutcome } from "@/api";
 import { useComparisons } from "@/composables/useComparisons";
 import { blockedEdits, problemsByEdit, publishSummary, reviewedPaths, shownRevisions, withNeeds, withoutDependents, type Edit } from "@/lib/edits";
+import { t } from "@/lib/language";
+import { inLanguage, shownIssue } from "@/lib/messages";
 import { pageOfOwner } from "@/lib/pages";
 import { useSchema } from "@/stores/schema";
 import { useStaging } from "@/stores/staging";
@@ -166,19 +168,19 @@ export function usePublishReview() {
       } else if (isTree.value) {
         // Only the sending failed. Keep "Try again" visible: Publish again would publish nothing new.
         pendingPush.value = outcome;
-        toast.error("Published here, but not sent to the website.", outcome.pushError);
+        toast.error(t("Published here, but not sent to the website."), outcome.pushError);
       } else {
-        toast.error("Published in Mica, not on the website yet.", "Mica tries again every minute.");
+        toast.error(t("Published in Mica, not on the website yet."), t("Mica tries again every minute."));
       }
 
       await staging.refresh();
     } catch (error) {
       if (error instanceof ApiError) {
-        toast.error(error.message, error.issues[0]?.message);
+        toast.error(inLanguage(error.message), shownIssue(error.issues[0]) ?? undefined);
         // A conflict or a validation refusal means the list moved: show the truth, comparisons included.
         await refresh();
       } else {
-        toast.error("Could not publish.");
+        toast.error(t("Could not publish."));
       }
     } finally {
       publishing.value = false;
@@ -194,11 +196,11 @@ export function usePublishReview() {
         published.value = { revision: outcome.revision, pages: [] };
       } else {
         pendingPush.value = outcome;
-        toast.error("It could not be sent again.", outcome.pushError);
+        toast.error(t("It could not be sent again."), outcome.pushError);
       }
       await staging.refresh();
     } catch (error) {
-      toast.error(messageOf(error, "Could not send it to the website."));
+      toast.error(messageOf(error, t("Could not send it to the website.")));
     } finally {
       pushing.value = false;
     }
@@ -211,11 +213,11 @@ export function usePublishReview() {
     discarding.value = true;
     try {
       await api.staging.discard(reviewedPaths([edit], shownRevisionsOf));
-      toast.success(`Discarded the changes to ${edit.label}.`);
+      toast.success(t("Discarded the changes to {title}.", { title: edit.label }));
       discardTarget.value = null;
       await staging.refresh();
     } catch (error) {
-      toast.error(messageOf(error, "Could not discard."));
+      toast.error(messageOf(error, t("Could not discard.")));
       // Someone saved again: show their version before anything is discarded.
       if (error instanceof ApiError && error.status === 409) {
         discardTarget.value = null;
@@ -233,7 +235,7 @@ export function usePublishReview() {
       await api.staging.sync();
       await refresh();
     } catch (error) {
-      toast.error(messageOf(error, "Could not reach the website's files."));
+      toast.error(messageOf(error, t("Could not reach the website's files.")));
     } finally {
       syncing.value = false;
     }

@@ -9,6 +9,7 @@ import { newRowKey, ROW_KEY } from "@micacms/core/internal";
 
 import { useReorder } from "./useReorder";
 import { announce } from "@/lib/announce";
+import { t } from "@/lib/language";
 
 export type Row = Record<string, unknown>;
 
@@ -103,7 +104,7 @@ export function useRows(options: RowsOptions) {
     next.splice(index + 1, 0, withKey(JSON.parse(JSON.stringify(source)) as Row));
     const label = options.label(source, index);
     emit(next);
-    announce(`Copied "${label}".`);
+    announce(t('Copied "{name}".', { name: label }));
   }
 
   function remove(index: number): void {
@@ -112,7 +113,7 @@ export function useRows(options: RowsOptions) {
     const label = options.label(row, index);
     emit(rows().filter((_, position) => position !== index));
     toggled.value = new Set([...toggled.value].filter((id) => id !== rowId(row)));
-    announce(`Removed "${label}".`);
+    announce(t('Removed "{name}".', { name: label }));
     // After the button is enabled again: the list can have been full.
     void nextTick(() => options.addButton()?.focus({ preventScroll: true }));
   }

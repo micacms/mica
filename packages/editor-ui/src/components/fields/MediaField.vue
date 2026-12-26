@@ -27,7 +27,9 @@ import { useField, type FieldProps } from "@/composables/useField";
 import { useReorder } from "@/composables/useReorder";
 import { useUploads } from "@/composables/useUploads";
 import { focusListItem, reportListItem } from "@/lib/focus";
+import { plural, t } from "@/lib/language";
 import { MEDIA_FOLDER } from "@/lib/media-folder";
+import { shownIssue } from "@/lib/messages";
 import { addPaths, roomFor } from "@/lib/uploads";
 
 interface Value {
@@ -82,9 +84,9 @@ const items = computed(() =>
     isImage: /\.(jpe?g|png|webp|avif|gif)$/i.test(value.path),
     altId: `${inputId}-alt-${index}`,
     altErrorId: `${inputId}-alt-${index}-error`,
-    altError:
-      props.issues?.find((issue) => issue.path === (field.value.multiple ? `${props.path}.${index}.alt` : `${props.path}.alt`))
-        ?.message ?? null,
+    altError: shownIssue(
+      props.issues?.find((issue) => issue.path === (field.value.multiple ? `${props.path}.${index}.alt` : `${props.path}.alt`)),
+    ),
   })),
 );
 
@@ -152,8 +154,8 @@ function addUploaded(uploaded: MediaItem[], notSent: number): void {
   }
   if (notSent > 0) {
     dropNote.value = field.value.multiple
-      ? `This field takes at most ${field.value.max} files, so ${notSent === 1 ? "one file was" : `${notSent} files were`} not added.`
-      : "This field takes one file, so only the first one was added.";
+      ? plural(notSent, "This field takes at most {max} files, so one file was not added.", "This field takes at most {max} files, so {count} files were not added.", { max: field.value.max ?? "" })
+      : t("This field takes one file, so only the first one was added.");
   }
 }
 
@@ -197,8 +199,7 @@ function setAlt(index: number, text: string): void {
       @drop.prevent="onDrop"
     >
       <p v-if="field.multiple" :id="`${inputId}-order-help`" class="sr-only">
-        To move a file with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again
-        to drop it. Escape puts it back. The arrows move it one step earlier or later.
+        {{ t("To move a file with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again to drop it. Escape puts it back. The arrows move it one step earlier or later.") }}
       </p>
       <ul
         v-if="items.length"
@@ -245,9 +246,9 @@ function setAlt(index: number, text: string): void {
 
           <div v-if="field.alt" class="px-1.5 pb-1.5">
             <label :for="item.altId" class="text-[11px] font-medium">
-              Alt text
+              {{ t("Alt text") }}
               <span v-if="field.alt === 'required'" class="text-danger" aria-hidden="true">*</span>
-              <span v-if="field.alt === 'required'" class="sr-only">(required)</span>
+              <span v-if="field.alt === 'required'" class="sr-only">{{ t("(required)") }}</span>
             </label>
             <input
               :id="item.altId"
@@ -287,7 +288,7 @@ function setAlt(index: number, text: string): void {
               @click="removeAt(index)"
             >
               <X :size="14" aria-hidden="true" />
-              <span class="sr-only">Remove {{ item.filename }}</span>
+              <span class="sr-only">{{ t("Remove {name}", { name: item.filename }) }}</span>
             </button>
             <ReorderArrows
               v-if="field.multiple"
@@ -312,14 +313,14 @@ function setAlt(index: number, text: string): void {
         @click="pickerOpen = true"
       >
         <Plus :size="16" aria-hidden="true" />
-        {{ items.length && !field.multiple ? "Replace" : "Add" }}
+        {{ items.length && !field.multiple ? t("Replace") : t("Add") }}
       </button>
 
       <span v-if="atLimit" class="ml-2 text-xs text-muted">
-        Maximum of {{ field.max }} reached.
+        {{ t("Maximum of {max} reached.", { max: field.max ?? "" }) }}
       </span>
       <span v-else-if="!locked && !items.length" class="ml-2 text-xs text-muted">
-        Or drop {{ field.multiple ? "files" : "a file" }} here.
+        {{ field.multiple ? t("Or drop files here.") : t("Or drop a file here.") }}
       </span>
 
       <p v-if="dropNote" class="mt-2 text-xs text-muted" role="status">{{ dropNote }}</p>

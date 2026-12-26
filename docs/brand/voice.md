@@ -31,6 +31,12 @@ Mica speaks in one voice with three registers. The facts are the same everywhere
 | Keep mine, Use theirs | Force, overwrite remote |
 | Website | Repository, remote, branch |
 
+**In the editor in German**, use the same register, with these words:
+
+- Address the reader as *du*. Use Swiss spelling (*ss*, not *ß*) and «…» for quotes.
+- Use *Speichern*, *Veröffentlichen*, *Verwerfen*, *Eintrag*, *Baustein* (block), *Mediathek* and *Einstellungen*.
+- Do not translate word for word. Write what a person says: *Das Löschen hat nicht geklappt.*
+
 **On the website and in the docs**, Git words are fine when the reader is a developer: *repository*, *commit*, *branch*.
 
 **Avoid everywhere:** *simply*, *just*, *easy*, *seamless*, *blazing*, *revolutionary*, *powerful*, *headless* as a selling word, and exclamation marks.

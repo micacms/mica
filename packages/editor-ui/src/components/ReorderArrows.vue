@@ -3,6 +3,8 @@
 import { computed } from "vue";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "@lucide/vue";
 
+import { t } from "@/lib/language";
+
 const props = defineProps<{
   label: string;
   target: string;
@@ -25,11 +27,11 @@ const button = computed(() =>
   <span class="flex shrink-0 items-center gap-0.5">
     <button type="button" :class="button" :data-reorder-up="target" :disabled="disabled || first" @click="emit('move', -1)">
       <component :is="grid ? ArrowLeft : ArrowUp" :size="overlay ? 14 : 16" aria-hidden="true" />
-      <span class="sr-only">Move “{{ label }}” {{ grid ? "earlier" : "up" }}</span>
+      <span class="sr-only">{{ t(grid ? "Move “{label}” earlier" : "Move “{label}” up", { label }) }}</span>
     </button>
     <button type="button" :class="button" :data-reorder-down="target" :disabled="disabled || last" @click="emit('move', 1)">
       <component :is="grid ? ArrowRight : ArrowDown" :size="overlay ? 14 : 16" aria-hidden="true" />
-      <span class="sr-only">Move “{{ label }}” {{ grid ? "later" : "down" }}</span>
+      <span class="sr-only">{{ t(grid ? "Move “{label}” later" : "Move “{label}” down", { label }) }}</span>
     </button>
   </span>
 </template>

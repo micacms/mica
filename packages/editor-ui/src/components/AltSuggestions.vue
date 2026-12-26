@@ -3,6 +3,7 @@
 
 import { computed, onMounted } from "vue";
 
+import { t } from "@/lib/language";
 import { useMediaUses } from "@/stores/media-uses";
 
 const props = defineProps<{ path: string }>();
@@ -19,7 +20,7 @@ onMounted(() => {
 
 <template>
   <div v-if="texts.length" class="mt-1 text-[11px] text-muted">
-    <p>Text from another place:</p>
+    <p>{{ t("Text from another place:") }}</p>
     <button
       v-for="text in texts"
       :key="text"
@@ -27,7 +28,7 @@ onMounted(() => {
       class="mt-0.5 block text-left font-medium text-accent underline underline-offset-2"
       @click="emit('choose', text)"
     >
-      <span class="sr-only">Use the text </span>“{{ text }}”
+      <span class="sr-only">{{ t("Use the text") }} </span>“{{ text }}”
     </button>
   </div>
 </template>

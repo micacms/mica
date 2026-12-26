@@ -37,6 +37,7 @@ import { usePreview } from "@/composables/usePreview";
 import { usePreviewPage } from "@/composables/usePreviewPane";
 import type { Edit } from "@/lib/edits";
 import { formRootOf } from "@/lib/focus";
+import { inSentence, plural, t } from "@/lib/language";
 import { MEDIA_FOLDER } from "@/lib/media-folder";
 import { movedPage as movedPageOf, pageHref } from "@/lib/pages";
 import { describeReferrer } from "@/lib/referrers";
@@ -63,7 +64,7 @@ const updateLinks = ref(true);
 const formElement = ref<HTMLFormElement | null>(null);
 
 const doc = useDocumentEditor<EntryDetail, SavedEntry>({
-  noun: "this entry",
+  kind: "entry",
   // ":new" is no valid ID, so it never names a saved entry.
   key: () => `${props.collection}/${props.id ?? ":new"}`,
   editKey: () => (props.id ? `entry:${props.collection}/${props.id}` : null),
@@ -84,8 +85,8 @@ const doc = useDocumentEditor<EntryDetail, SavedEntry>({
   saved: async (saved, auto) => {
     if (auto) return true;
     toast.success(
-      saved.renamed ? `Saved as “${saved.id}”.` : "Saved.",
-      saved.relinked > 0 ? `Updated the links in ${saved.relinked} other entr${saved.relinked === 1 ? "y or page" : "ies or pages"}.` : undefined,
+      saved.renamed ? t("Saved as “{id}”.", { id: saved.id }) : t("Saved."),
+      saved.relinked > 0 ? plural(saved.relinked, "Updated the links in {count} other entry or page.", "Updated the links in {count} other entries or pages.") : undefined,
     );
     // The server derives and de-duplicates the ID and can move the entry: open it at what it decided.
     if (saved.id === props.id) return true;
@@ -177,10 +178,10 @@ const page = computed(() =>
 
 const title = computed(() => {
   const def = definition.value;
-  if (!def) return "Entry";
+  if (!def) return t("Entry");
   const value = def.titleField ? singleValue(def.fields[def.titleField], values.value[def.titleField]) : undefined;
   if (typeof value === "string" && value.trim()) return value.trim();
-  return isNew ? `New ${def.labelSingular.toLowerCase()}` : "Untitled";
+  return isNew ? t("New {entry}", { entry: inSentence(def.labelSingular) }) : t("Untitled");
 });
 
 /** The entry's folder, from the server, below the form. */
@@ -192,7 +193,7 @@ onMounted(async () => {
     return;
   }
   if (await doc.open(props.embedded ? (props.focus ?? null) : undefined)) return;
-  toast.error(doc.loadError.value ?? "Could not open this entry.");
+  toast.error(doc.loadError.value ?? t("Could not open this entry."));
   if (props.embedded) return emit("close");
   await router.replace({ name: "collection", params: { collection: props.collection } });
 });
@@ -250,17 +251,23 @@ async function remove(): Promise<void> {
     if (outcome.kind === "refused") toast.error(outcome.message);
     if (outcome.kind !== "done") return;
     doc.unsaved.release();
-    toast.success("Deleted.");
+    toast.success(t("Deleted."));
     if (deleteFiles.value) {
-      await api.media.remove(ownFiles.value).catch((error: unknown) => toast.error("The files of the entry are still in the media library.", messageOf(error, "")));
+      await api.media.remove(ownFiles.value).catch((error: unknown) => toast.error(t("The files of the entry are still in the media library."), messageOf(error, "")));
     }
     void staging.refresh();
     await router.replace({ name: "collection", params: { collection: props.collection } });
   } catch (error) {
-    toast.error(messageOf(error, "Could not delete this entry."));
+    toast.error(messageOf(error, t("Could not delete this entry.")));
   } finally {
     confirmDelete.value = false;
   }
+}
+
+/** The names of the first files, and whether there are more. */
+function namesOf(paths: string[]): string {
+  const names = paths.slice(0, 5).map((path) => path.split("/").at(-1)).join(", ");
+  return paths.length > 5 ? t("{names} and more", { names }) : names;
 }
 
 /** "Keep the old ID": the ID field goes back to the saved one. */
@@ -290,12 +297,12 @@ defineExpose({ atRisk: doc.atRisk });
       <PageLink v-if="page" :href="page" />
       <template v-if="!definition.readOnly">
         <button v-if="isNew" type="button" class="btn-primary" :disabled="saving" @click="doc.save()">
-          {{ saving ? "Creating…" : "Create" }}
+          {{ saving ? t("Creating…") : t("Create") }}
         </button>
         <button v-else-if="failed" type="button" class="btn-secondary" :disabled="saving" :title="failed" @click="doc.retry()">
-          Try again
+          {{ t("Try again") }}
         </button>
-        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">Publish…</RouterLink>
+        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">{{ t("Publish…") }}</RouterLink>
       </template>
 
       <template v-if="formLocale && localized && !loading" #toolbar>
@@ -304,7 +311,7 @@ defineExpose({ atRisk: doc.atRisk });
     </PageHeader>
 
     <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-      <p v-if="loading" role="status" class="text-sm text-muted">Loading…</p>
+      <p v-if="loading" role="status" class="text-sm text-muted">{{ t("Loading…") }}</p>
 
       <template v-else>
         <ModelNotice v-if="!definition.readOnly" class="mb-5" />
@@ -315,11 +322,11 @@ defineExpose({ atRisk: doc.atRisk });
           role="alert"
           class="mb-5 rounded-md border border-warning/15 bg-warning-soft p-4"
         >
-          <p class="text-sm font-medium text-warning">This entry was changed on the website while you edited</p>
+          <p class="text-sm font-medium text-warning">{{ t("This entry was changed on the website while you edited") }}</p>
           <p class="mt-1 text-xs text-muted">
-            Your saved version is kept. Choose which version to publish on the Publish page.
+            {{ t("Your saved version is kept. Choose which version to publish on the Publish page.") }}
           </p>
-          <RouterLink :to="{ name: 'changes' }" class="btn-secondary mt-2.5 inline-flex">Choose a version</RouterLink>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary mt-2.5 inline-flex">{{ t("Choose a version") }}</RouterLink>
         </div>
 
         <SaveConflict
@@ -330,7 +337,7 @@ defineExpose({ atRisk: doc.atRisk });
           :fields="definition.fields"
           :busy="saving"
           @keep="doc.save({ keepMine: true })"
-          @take="doc.reopen('Loaded their version.')"
+          @take="doc.reopen(t('Loaded their version.'))"
         />
 
         <KeptChangesNotice v-if="kept.offered.value" :at="kept.offered.value.at" @restore="kept.restore()" @forget="kept.forget()" />
@@ -338,37 +345,33 @@ defineExpose({ atRisk: doc.atRisk });
         <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" :values="values" />
 
         <div v-if="idChanging" role="status" class="mb-5 rounded-md border border-line bg-subtle p-4">
-          <p v-if="newId" class="text-sm font-medium">The ID changes from “{{ id }}” to “{{ newId }}” when you choose Change ID</p>
-          <p v-else class="text-sm font-medium">The ID is empty. Change ID makes a new one from the title</p>
-          <p v-if="movedPage" class="mt-1 text-xs text-muted">The page moves from {{ movedPage.from }} to {{ movedPage.to }}.</p>
-          <p class="mt-1 text-xs text-muted">Your other changes save as usual.</p>
+          <p v-if="newId" class="text-sm font-medium">{{ t("The ID changes from “{from}” to “{to}” when you choose Change ID", { from: id!, to: newId }) }}</p>
+          <p v-else class="text-sm font-medium">{{ t("The ID is empty. Change ID makes a new one from the title") }}</p>
+          <p v-if="movedPage" class="mt-1 text-xs text-muted">{{ t("The page moves from {from} to {to}.", { from: movedPage.from, to: movedPage.to }) }}</p>
+          <p class="mt-1 text-xs text-muted">{{ t("Your other changes save as usual.") }}</p>
           <template v-if="linkers?.length">
             <p class="mt-1 text-xs text-muted">
-              {{ linkers.length }} other entr{{ linkers.length === 1 ? "y or page links" : "ies or pages link" }} to it:
-              {{ linkers.map(describeReferrer).join(", ") }}.
+              {{ plural(linkers.length, "{count} other entry or page links to it: {names}.", "{count} other entries or pages link to it: {names}.", { names: linkers.map(describeReferrer).join(", ") }) }}
             </p>
             <p v-if="linkers.some((item) => item.readOnly)" class="mt-1 text-xs font-medium text-warning">
-              This version of Mica cannot change
-              {{ linkers.filter((item) => item.readOnly).map(describeReferrer).join(", ") }}. Their links keep the old
-              ID until a developer changes them.
+              {{ t("This version of Mica cannot change {names}. Their links keep the old ID until a developer changes them.", { names: linkers.filter((item) => item.readOnly).map(describeReferrer).join(", ") }) }}
             </p>
             <label class="mt-2 flex items-center gap-2 text-xs">
               <input v-model="updateLinks" type="checkbox" class="h-4 w-4" />
-              Update their links when the ID changes
+              {{ t("Update their links when the ID changes") }}
             </label>
             <p v-if="!updateLinks" class="mt-1 text-xs font-medium text-warning">
-              Their links then point to an ID that does not exist, and Publish waits until they are changed.
+              {{ t("Their links then point to an ID that does not exist, and Publish waits until they are changed.") }}
             </p>
           </template>
           <p v-if="definition.url" class="mt-1 text-xs text-muted">
-            Visitors who use the old URL, from a bookmark or a search engine, need a redirect. Ask the developer of
-            the website for one.
+            {{ t("Visitors who use the old URL, from a bookmark or a search engine, need a redirect. Ask the developer of the website for one.") }}
           </p>
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" class="btn-primary" :disabled="saving" @click="doc.save()">
-              {{ saving ? "Saving…" : "Change ID" }}
+              {{ saving ? t("Saving…") : t("Change ID") }}
             </button>
-            <button type="button" class="btn-secondary" :disabled="saving" @click="keepId">Keep the old ID</button>
+            <button type="button" class="btn-secondary" :disabled="saving" @click="keepId">{{ t("Keep the old ID") }}</button>
           </div>
         </div>
 
@@ -383,13 +386,13 @@ defineExpose({ atRisk: doc.atRisk });
           />
 
           <!-- Enter in a text input should save, not do nothing. -->
-          <button v-if="!definition.readOnly" type="submit" class="sr-only">Save</button>
+          <button v-if="!definition.readOnly" type="submit" class="sr-only">{{ t("Save") }}</button>
         </form>
 
         <div v-if="!isNew" class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-          <p class="text-xs text-muted">Folder: <span class="font-mono">{{ location }}</span></p>
+          <p class="text-xs text-muted">{{ t("Folder:") }} <span class="font-mono">{{ location }}</span></p>
           <button v-if="!definition.readOnly && !embedded" type="button" class="btn-danger" @click="askDelete">
-            Delete this {{ definition.labelSingular.toLowerCase() }}
+            {{ t("Delete this {entry}", { entry: inSentence(definition.labelSingular) }) }}
           </button>
         </div>
       </template>
@@ -397,21 +400,19 @@ defineExpose({ atRisk: doc.atRisk });
 
     <ConfirmDialog
       :open="confirmDelete"
-      :title="`Delete “${title}”?`"
-      confirm-label="Delete"
+      :title="t('Delete “{title}”?', { title })"
+      :confirm-label="t('Delete')"
       destructive
       @cancel="confirmDelete = false"
       @confirm="remove"
     >
       <p>
-        Like any change, the removal is saved first, and the entry leaves the website when you
-        publish.
+        {{ t("Like any change, the removal is saved first, and the entry leaves the website when you publish.") }}
       </p>
 
       <div v-if="references.length" class="mt-3 rounded-md border border-warning/15 bg-warning-soft p-4">
         <p class="text-sm font-medium text-warning">
-          {{ references.length }} other entr{{ references.length === 1 ? "y or page links" : "ies or pages link" }} to
-          this one:
+          {{ plural(references.length, "{count} other entry or page links to this one:", "{count} other entries or pages link to this one:") }}
         </p>
         <ul class="mt-1 list-inside list-disc text-xs">
           <li v-for="(item, index) in references" :key="index">{{ item }}</li>
@@ -422,8 +423,7 @@ defineExpose({ atRisk: doc.atRisk });
         <label class="flex items-start gap-2">
           <input v-model="deleteFiles" type="checkbox" class="mt-0.5" />
           <span>
-            Also delete {{ ownFiles.length === 1 ? "the file" : `the ${ownFiles.length} files` }} that nothing else uses:
-            {{ ownFiles.slice(0, 5).map((path) => path.split("/").at(-1)).join(", ") }}{{ ownFiles.length > 5 ? " and more" : "" }}
+            {{ plural(ownFiles.length, "Also delete the file that nothing else uses: {names}", "Also delete the {count} files that nothing else uses: {names}", { names: namesOf(ownFiles) }) }}
           </span>
         </label>
       </div>
@@ -431,6 +431,6 @@ defineExpose({ atRisk: doc.atRisk });
   </template>
 
   <div v-else class="p-8 text-center text-sm text-muted">
-    There is no collection called "{{ collection }}".
+    {{ t('There is no collection called "{name}".', { name: collection }) }}
   </div>
 </template>

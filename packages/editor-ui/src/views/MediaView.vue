@@ -29,8 +29,10 @@ import PageHeader from "@/components/PageHeader.vue";
 import PagerNav from "@/components/PagerNav.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
+import Words from "@/components/Words.vue";
 import { useUploads } from "@/composables/useUploads";
 import { formatBytes } from "@/lib/format";
+import { byName, plural, t, type Text } from "@/lib/language";
 import { allFolders, folderLabel, foldersIn, isBelow, pathIn, toFolder, withoutExtension } from "@/lib/media-folder";
 import { pageOf } from "@/lib/paging";
 import { describeReferrer, referrerRoute } from "@/lib/referrers";
@@ -69,9 +71,9 @@ async function loadUses(options?: { fresh: boolean }): Promise<boolean> {
   try {
     await uses.load(options);
     const unreadable = uses.known.value?.unreadable ?? [];
-    usageProblem.value = unreadable.length > 0 ? `Mica cannot read ${unreadable.join(", ")}, so it cannot tell whether a file is used there.` : null;
+    usageProblem.value = unreadable.length > 0 ? t("Mica cannot read {names}, so it cannot tell whether a file is used there.", { names: unreadable.join(", ") }) : null;
   } catch (error) {
-    usageProblem.value = messageOf(error, "Could not check where the files are used.");
+    usageProblem.value = messageOf(error, t("Could not check where the files are used."));
   }
   return usageProblem.value === null;
 }
@@ -102,6 +104,8 @@ const neverPublished = computed(
 const blocked = ref<Array<{ path: string; users: Referrer[] }>>([]);
 const confirming = ref<string[] | null>(null);
 const deleting = ref(false);
+/** The files to delete that Discard cannot bring back. */
+const gone = computed(() => (confirming.value ?? []).filter((path) => neverPublished.value.has(path)));
 
 const details = ref<HTMLElement | null>(null);
 const searchInput = ref<HTMLInputElement | null>(null);
@@ -139,12 +143,12 @@ async function remove(): Promise<void> {
   deleting.value = true;
   try {
     await api.media.remove(paths);
-    toast.success(`Deleted ${paths.length} file${paths.length === 1 ? "" : "s"}.`, "They leave the website when you publish.");
+    toast.success(plural(paths.length, "Deleted {count} file.", "Deleted {count} files."), t("They leave the website when you publish."));
     confirming.value = null;
     chosen.value = new Set();
     await reload();
   } catch (error) {
-    toast.error(messageOf(error, "Could not delete."));
+    toast.error(messageOf(error, t("Could not delete.")));
   } finally {
     deleting.value = false;
   }
@@ -191,7 +195,7 @@ const matching = computed(() => {
         shown(item) &&
         (!term || item.path.toLowerCase().includes(term)),
     )
-    .sort((a, b) => folderLabel(a.path).localeCompare(folderLabel(b.path)) || a.path.localeCompare(b.path));
+    .sort((a, b) => byName(folderLabel(a.path), folderLabel(b.path)) || byName(a.path, b.path));
 });
 
 /** The page in the address (`?page=2`), so that the way back comes to the same files. */
@@ -222,18 +226,18 @@ const groups = computed(() => {
     if (group) group.push(item);
     else found.set(name, [item]);
   }
-  return [...found].sort(([a], [b]) => a.localeCompare(b));
+  return [...found].sort(([a], [b]) => byName(a, b));
 });
 
 const empty = computed(() => {
-  if (search.value) return { title: `Nothing matches "${search.value}".`, message: undefined };
+  if (search.value) return { title: t('Nothing matches "{text}".', { text: search.value }), message: undefined };
   if (show.value === "unused") {
-    if (usageProblem.value) return { title: "Mica cannot tell which files are not used.", message: usageProblem.value };
-    return uses.known.value ? { title: "Every file here is used.", message: undefined } : { title: "Checking where the files are used…", message: undefined };
+    if (usageProblem.value) return { title: t("Mica cannot tell which files are not used."), message: usageProblem.value };
+    return uses.known.value ? { title: t("Every file here is used."), message: undefined } : { title: t("Checking where the files are used…"), message: undefined };
   }
-  if (show.value !== "all" && inFolder.value.length > 0) return { title: "No files of this kind here.", message: undefined };
-  if (folder.value && inFolder.value.length === 0) return { title: "This folder is empty.", message: "Drag files here. The folder is saved with its first file." };
-  return { title: "No files yet.", message: "Drag files anywhere on this page to upload them." };
+  if (show.value !== "all" && inFolder.value.length > 0) return { title: t("No files of this kind here."), message: undefined };
+  if (folder.value && inFolder.value.length === 0) return { title: t("This folder is empty."), message: t("Drag files here. The folder is saved with its first file.") };
+  return { title: t("No files yet."), message: t("Drag files anywhere on this page to upload them.") };
 });
 
 /** As many files as an editor can still look through before a delete. */
@@ -249,7 +253,7 @@ const NAMING = {
   rename: { title: "Rename the file", label: "Name", confirm: "Rename" },
   move: { title: "Move to a folder", label: "Folder", confirm: "Move" },
   "rename-folder": { title: "Rename the folder", label: "Name", confirm: "Rename" },
-} as const;
+} as const satisfies Record<string, Record<string, Text>>;
 const wording = computed(() => NAMING[naming.value?.kind ?? "rename"]);
 const nameOf = (path: string): string => path.split("/").at(-1)!;
 const extensionOf = (path: string): string => /\.[^.]*$/.exec(nameOf(path))?.[0] ?? "";
@@ -257,9 +261,9 @@ const above = computed(() => folder.value.split("/").slice(0, -1).join("/"));
 
 const namingHint = computed(() => {
   if (!naming.value) return null;
-  if (naming.value.kind === "move") return "Choose a folder, or write a new one, such as cities/hamburg. Leave it empty for the top of the library.";
-  if (naming.value.kind === "new-folder") return "The folder is saved with its first file.";
-  return "Mica corrects all pages that use " + (naming.value.kind === "rename" ? "the file." : "the files in the folder.");
+  if (naming.value.kind === "move") return t("Choose a folder, or write a new one, such as cities/hamburg. Leave it empty for the top of the library.");
+  if (naming.value.kind === "new-folder") return t("The folder is saved with its first file.");
+  return naming.value.kind === "rename" ? t("Mica corrects all pages that use the file.") : t("Mica corrects all pages that use the files in the folder.");
 });
 
 function ask(kind: "new-folder" | "rename" | "move" | "rename-folder", paths: string[] = []): void {
@@ -279,19 +283,19 @@ async function applyNaming(): Promise<void> {
     const from = dialog.paths[0]!;
     const wanted = withoutExtension(typed, extensionOf(from));
     const name = toId(wanted);
-    if (!name) return refuse("Use letters and digits in the name.");
+    if (!name) return refuse(t("Use letters and digits in the name."));
     const current = nameOf(from).slice(0, -extensionOf(from).length || undefined);
     if (wanted === current) return void (naming.value = null);
-    if (name === current.toLowerCase()) return refuse("The new name is the same, without its capital letters. Write another name.");
+    if (name === current.toLowerCase()) return refuse(t("The new name is the same, without its capital letters. Write another name."));
     const to = pathIn(folderLabel(from), `${name}${extensionOf(from).toLowerCase()}`);
-    if (items.value.some((item) => item.path.toLowerCase() === to.toLowerCase())) return refuse(`This folder has a file "${nameOf(to)}" already.`);
+    if (items.value.some((item) => item.path.toLowerCase() === to.toLowerCase())) return refuse(t('This folder has a file "{name}" already.', { name: nameOf(to) }));
     naming.value = null;
-    await move([{ from, to }], "Renamed the file.");
+    await move([{ from, to }], t("Renamed the file."));
     return;
   }
 
   const target = toFolder(dialog.kind === "move" ? typed : pathIn(dialog.kind === "new-folder" ? folder.value : above.value, typed).replace("/media/", ""), folderNames.value);
-  if (target === null || (dialog.kind !== "move" && (typed === "" || target === ""))) return refuse("Use letters and digits in the name of a folder.");
+  if (target === null || (dialog.kind !== "move" && (typed === "" || target === ""))) return refuse(t("Use letters and digits in the name of a folder."));
   if (dialog.kind === "new-folder") {
     naming.value = null;
     await router.push(folderRoute(target));
@@ -300,15 +304,17 @@ async function applyNaming(): Promise<void> {
   if (dialog.kind === "move") {
     naming.value = null;
     const moves = dialog.paths.filter((path) => folderLabel(path) !== target).map((from) => ({ from, to: pathIn(target, nameOf(from)) }));
-    if (moves.length > 0) await move(moves, `Moved ${moves.length} file${moves.length === 1 ? "" : "s"} to ${target || "the top of the library"}.`);
+    if (moves.length > 0) await move(moves, target
+      ? plural(moves.length, "Moved {count} file to {folder}.", "Moved {count} files to {folder}.", { folder: target })
+      : plural(moves.length, "Moved {count} file to the top of the library.", "Moved {count} files to the top of the library."));
     return;
   }
   if (target === folder.value) return void (naming.value = null);
-  if (folderNames.value.includes(target)) return refuse("There is a folder with this name already. Move the files into it instead.");
+  if (folderNames.value.includes(target)) return refuse(t("There is a folder with this name already. Move the files into it instead."));
   naming.value = null;
   const from = `/media/${folder.value}/`;
   const moves = inFolder.value.map((item) => ({ from: item.path, to: `/media/${target}/${item.path.slice(from.length)}` }));
-  if (await move(moves, "Renamed the folder.")) await router.replace(folderRoute(target));
+  if (await move(moves, t("Renamed the folder."))) await router.replace(folderRoute(target));
 }
 
 /** A change is on its way. The buttons then do nothing, and stay enabled, so that they keep the focus. */
@@ -324,14 +330,17 @@ async function move(moves: Array<{ from: string; to: string }>, done: string): P
     await reload(moved.find((item) => item.from === open)?.to ?? open);
     return true;
   } catch (error) {
-    toast.error(messageOf(error, "Could not move the files."));
+    toast.error(messageOf(error, t("Could not move the files.")));
     return false;
   } finally {
     moving.value = false;
   }
 }
 const corrected = (documents: number): string =>
-  `${documents > 0 ? `Mica corrected the path in ${documents} place${documents === 1 ? "" : "s"}. ` : ""}The website changes when you publish.`;
+  [
+    documents > 0 ? plural(documents, "Mica corrected the path in {count} place.", "Mica corrected the path in {count} places.") : "",
+    t("The website changes when you publish."),
+  ].filter(Boolean).join(" ");
 
 const replaceInput = ref<HTMLInputElement | null>(null);
 /** Puts another file in the place of the selected one: all pages that use it show the new file. */
@@ -342,13 +351,13 @@ async function replaceSelected(files: FileList | null): Promise<void> {
   moving.value = true;
   try {
     const next = await api.media.replace(old.path, file);
-    if (next.existing && next.path === old.path) toast.info("This is the same file.", "Nothing changed.");
+    if (next.existing && next.path === old.path) toast.info(t("This is the same file."), t("Nothing changed."));
     else {
-      toast.success("Replaced the file.", next.existing ? `The library had this file already, so Mica uses "${next.path.replace("/media/", "")}".` : "All pages that use it show the new file when you publish.");
+      toast.success(t("Replaced the file."), next.existing ? t('The library had this file already, so Mica uses "{file}".', { file: next.path.replace("/media/", "") }) : t("All pages that use it show the new file when you publish."));
     }
     await reload(next.path);
   } catch (error) {
-    toast.error(messageOf(error, "Could not replace the file."));
+    toast.error(messageOf(error, t("Could not replace the file.")));
   } finally {
     moving.value = false;
     if (replaceInput.value) replaceInput.value.value = "";
@@ -373,7 +382,7 @@ async function load(open?: string): Promise<void> {
     const stillThere = items.value.find((item) => item.path === (open ?? selected.value?.path));
     selected.value = stillThere ?? null;
   } catch (error) {
-    loadError.value = messageOf(error, "Something went wrong.");
+    loadError.value = messageOf(error, t("Something went wrong."));
   } finally {
     loading.value = false;
   }
@@ -402,7 +411,7 @@ async function retry(): Promise<void> {
 async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
   if (uploaded.length === 0) return;
   const added = uploaded.filter((item) => !item.existing).length;
-  if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
+  if (added > 0 && uploads.failed.value.length === 0) toast.success(plural(added, "Uploaded {count} file.", "Uploaded {count} files."));
   await load();
   // A file that was in the library before can be in another folder: show it.
   const first = items.value.find((item) => item.path === uploaded[0]!.path);
@@ -417,18 +426,18 @@ async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
 async function copyPath(path: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(path);
-    toast.success("Path copied.");
+    toast.success(t("Path copied."));
   } catch {
     // Clipboard access is denied in some browsers unless the page is focused.
-    toast.error("Could not copy. Select the path and copy it by hand.");
+    toast.error(t("Could not copy. Select the path and copy it by hand."));
   }
 }
 </script>
 
 <template>
   <PageHeader
-    title="Media"
-    :subtitle="`${items.length} file${items.length === 1 ? '' : 's'} · ${formatBytes(totalBytes)}`"
+    :title="t('Media')"
+    :subtitle="`${plural(items.length, '{count} file', '{count} files')} · ${formatBytes(totalBytes)}`"
   >
     <label class="btn-primary focus-within-ring cursor-pointer">
       <input
@@ -439,9 +448,9 @@ async function copyPath(path: string): Promise<void> {
         :disabled="uploading"
         @change="upload(($event.target as HTMLInputElement).files)"
       />
-      {{ uploading ? "Uploading…" : "Upload files" }}
+      {{ uploading ? t("Uploading…") : t("Upload files") }}
     </label>
-    <button type="button" class="btn-secondary" @click="ask('new-folder')">New folder</button>
+    <button type="button" class="btn-secondary" @click="ask('new-folder')">{{ t("New folder") }}</button>
   </PageHeader>
 
   <div
@@ -456,14 +465,14 @@ async function copyPath(path: string): Promise<void> {
   >
     <UploadList :states="uploads.states.value" :busy="uploads.busy.value" class="mb-3" @retry="retry" @dismiss="uploads.clear()" />
 
-    <nav v-if="folder" aria-label="Folders" class="mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-      <RouterLink :to="folderRoute('')" class="text-accent underline underline-offset-2">All media</RouterLink>
+    <nav v-if="folder" :aria-label="t('Folders')" class="mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+      <RouterLink :to="folderRoute('')" class="text-accent underline underline-offset-2">{{ t("All media") }}</RouterLink>
       <template v-for="part in trail" :key="part.folder">
         <span aria-hidden="true" class="text-muted">/</span>
         <span v-if="part.folder === folder" aria-current="page" class="font-medium">{{ part.name }}</span>
         <RouterLink v-else :to="folderRoute(part.folder)" class="text-accent underline underline-offset-2">{{ part.name }}</RouterLink>
       </template>
-      <button v-if="inFolder.length" type="button" class="btn-ghost ml-1" @click="ask('rename-folder')">Rename folder</button>
+      <button v-if="inFolder.length" type="button" class="btn-ghost ml-1" @click="ask('rename-folder')">{{ t("Rename folder") }}</button>
     </nav>
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
@@ -471,45 +480,49 @@ async function copyPath(path: string): Promise<void> {
         ref="searchInput"
         v-model="search"
         type="search"
-        placeholder="Search by name or folder…"
+        :placeholder="t('Search by name or folder…')"
         class="input max-w-64"
-        aria-label="Search media"
+        :aria-label="t('Search media')"
       />
-      <select v-model="show" class="input w-auto" aria-label="Show files">
-        <option value="all">All files</option>
-        <option value="images">Images</option>
-        <option value="files">Other files</option>
-        <option value="unused">Not used</option>
+      <select v-model="show" class="input w-auto" :aria-label="t('Show files')">
+        <option value="all">{{ t("All files") }}</option>
+        <option value="images">{{ t("Images") }}</option>
+        <option value="files">{{ t("Other files") }}</option>
+        <option value="unused">{{ t("Not used") }}</option>
       </select>
       <template v-if="chosen.size > 0">
-        <span class="text-sm text-muted">{{ chosen.size }} selected</span>
-        <button type="button" class="btn-secondary" @click="ask('move', [...chosen])">Move</button>
-        <button type="button" class="btn-danger" @click="askDelete([...chosen])">Delete</button>
-        <button type="button" class="btn-ghost" @click="chosen = new Set()">Clear selection</button>
+        <span class="text-sm text-muted">{{ t("{count} selected", { count: chosen.size }) }}</span>
+        <button type="button" class="btn-secondary" @click="ask('move', [...chosen])">{{ t("Move") }}</button>
+        <button type="button" class="btn-danger" @click="askDelete([...chosen])">{{ t("Delete") }}</button>
+        <button type="button" class="btn-ghost" @click="chosen = new Set()">{{ t("Clear selection") }}</button>
       </template>
       <button v-if="matching.length > 1 && chosen.size < Math.min(matching.length, MAX_CHOSEN)" type="button" class="btn-ghost" @click="chooseAll">
-        {{ matching.length > MAX_CHOSEN ? `Select the first ${MAX_CHOSEN}` : `Select all ${matching.length}` }}
+        {{ matching.length > MAX_CHOSEN ? t("Select the first {count}", { count: MAX_CHOSEN }) : t("Select all {count}", { count: matching.length }) }}
       </button>
     </div>
 
     <div v-if="blocked.length" role="alert" class="mb-3 rounded-md border border-warning/15 bg-warning-soft p-4">
       <p class="text-sm font-medium text-warning">
-        Not deleted: {{ blocked.length === 1 ? "this file is" : "these files are" }} still used
+        {{ plural(blocked.length, "Not deleted: this file is still used", "Not deleted: these files are still used") }}
       </p>
       <ul class="mt-1.5 space-y-1 text-xs">
         <li v-for="item in blocked" :key="item.path">
-          <span class="font-mono">{{ item.path.split("/").at(-1) }}</span> is used by
-          <template v-for="(user, index) in item.users" :key="index">
-            {{ index > 0 ? ", " : "" }}<RouterLink :to="referrerRoute(user)" class="underline underline-offset-2">{{ describeReferrer(user) }}</RouterLink>
-          </template>.
+          <Words text="{file} is used by {names}.">
+            <template #file><span class="font-mono">{{ item.path.split("/").at(-1) }}</span></template>
+            <template #names>
+              <template v-for="(user, index) in item.users" :key="index">
+                {{ index > 0 ? ", " : "" }}<RouterLink :to="referrerRoute(user)" class="underline underline-offset-2">{{ describeReferrer(user) }}</RouterLink>
+              </template>
+            </template>
+          </Words>
         </li>
       </ul>
-      <p class="mt-1.5 text-xs text-muted">Remove the file there first, then delete it here.</p>
+      <p class="mt-1.5 text-xs text-muted">{{ t("Remove the file there first, then delete it here.") }}</p>
     </div>
 
     <StatusNotice v-if="loading" kind="loading" />
 
-    <StatusNotice v-else-if="loadError" kind="error" title="The media library could not be loaded" :message="loadError" @retry="load" />
+    <StatusNotice v-else-if="loadError" kind="error" :title="t('The media library could not be loaded')" :message="loadError" @retry="load" />
 
     <div v-else-if="matching.length === 0 && subfolders.length === 0" class="card">
       <StatusNotice kind="empty" :title="empty.title" :message="empty.message" />
@@ -518,7 +531,7 @@ async function copyPath(path: string): Promise<void> {
     <!-- The space at the end lets the last files scroll out from under the sheet. -->
     <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem]" :class="selected && 'max-lg:pb-[65vh]'">
       <div class="space-y-6">
-        <ul v-if="subfolders.length" aria-label="Folders" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <ul v-if="subfolders.length" :aria-label="t('Folders')" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           <li v-for="item in subfolders" :key="item.folder">
             <RouterLink
               :to="folderRoute(item.folder)"
@@ -530,7 +543,7 @@ async function copyPath(path: string): Promise<void> {
               <span class="min-w-0">
                 <span class="block truncate text-sm font-medium">{{ item.name }}</span>
                 <span class="flex items-center gap-1 text-[11px] text-muted">
-                  <Folder class="size-3.5" aria-hidden="true" />{{ item.count }} file{{ item.count === 1 ? "" : "s" }}
+                  <Folder class="size-3.5" aria-hidden="true" />{{ plural(item.count, "{count} file", "{count} files") }}
                 </span>
               </span>
             </RouterLink>
@@ -546,7 +559,7 @@ async function copyPath(path: string): Promise<void> {
                 type="checkbox"
                 class="absolute left-1.5 top-1.5 z-10 size-6 cursor-pointer"
                 :checked="chosen.has(item.path)"
-                :aria-label="`Select ${item.filename}`"
+                :aria-label="t('Select {name}', { name: item.filename })"
                 @change="toggleChosen(item.path)"
               />
               <button
@@ -593,15 +606,15 @@ async function copyPath(path: string): Promise<void> {
         v-if="selected"
         ref="details"
         tabindex="-1"
-        aria-label="File details"
+        :aria-label="t('File details')"
         @keydown.esc="closeDetails"
         class="card h-fit p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-[65vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:shadow-2xl lg:sticky lg:top-5"
       >
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold">File details</h2>
+          <h2 class="text-sm font-semibold">{{ t("File details") }}</h2>
           <button type="button" class="btn-ghost -mr-2 px-2" @click="closeDetails">
             <X :size="16" aria-hidden="true" />
-            <span class="sr-only">Close the file details</span>
+            <span class="sr-only">{{ t("Close the file details") }}</span>
           </button>
         </div>
 
@@ -619,15 +632,15 @@ async function copyPath(path: string): Promise<void> {
 
         <dl class="mt-4 space-y-1 text-xs text-muted">
           <div class="flex justify-between gap-3">
-            <dt>Type</dt>
+            <dt>{{ t("Type") }}</dt>
             <dd>{{ selected.mimeType }}</dd>
           </div>
           <div v-if="dimensions" class="flex justify-between gap-3">
-            <dt>Dimensions</dt>
+            <dt>{{ t("Dimensions") }}</dt>
             <dd>{{ dimensions.width }} × {{ dimensions.height }}</dd>
           </div>
           <div class="flex justify-between gap-3">
-            <dt>Size</dt>
+            <dt>{{ t("Size") }}</dt>
             <dd>{{ formatBytes(selected.size) }}</dd>
           </div>
         </dl>
@@ -635,15 +648,15 @@ async function copyPath(path: string): Promise<void> {
         <!-- The path is the file's identity: it is what a field stores and what
              appears in the diff, so it is worth being able to copy. -->
         <div class="mt-3 border-t border-line pt-3">
-          <p class="field-label">Path</p>
+          <p class="field-label">{{ t("Path") }}</p>
           <p class="mt-1 break-all font-mono text-[11px]">{{ selected.path }}</p>
         </div>
 
         <div class="mt-3 border-t border-line pt-3">
-          <p class="field-label">Used by</p>
+          <p class="field-label">{{ t("Used by") }}</p>
           <p v-if="usageProblem" class="mt-1 text-xs font-medium text-warning">{{ usageProblem }}</p>
-          <p v-else-if="usedBy === null" class="mt-1 text-xs text-muted">Checking…</p>
-          <p v-else-if="usedBy.length === 0" class="mt-1 text-xs text-muted">Nothing uses this file.</p>
+          <p v-else-if="usedBy === null" class="mt-1 text-xs text-muted">{{ t("Checking…") }}</p>
+          <p v-else-if="usedBy.length === 0" class="mt-1 text-xs text-muted">{{ t("Nothing uses this file.") }}</p>
           <ul v-if="usedBy?.length" class="mt-1 space-y-0.5 text-xs">
             <li v-for="(user, index) in usedBy" :key="index">
               <RouterLink :to="referrerRoute(user)" class="underline underline-offset-2">{{ describeReferrer(user) }}</RouterLink>
@@ -653,7 +666,7 @@ async function copyPath(path: string): Promise<void> {
 
         <div class="mt-3 flex gap-2">
           <button type="button" class="btn-secondary flex-1" @click="copyPath(selected.path)">
-            Copy path
+            {{ t("Copy path") }}
           </button>
           <a
             :href="api.media.url(selected.path)"
@@ -661,19 +674,19 @@ async function copyPath(path: string): Promise<void> {
             rel="noopener noreferrer"
             class="btn-secondary flex-1"
           >
-            Open
+            {{ t("Open") }}
           </a>
         </div>
         <div class="mt-2 grid grid-cols-3 gap-2">
-          <button type="button" class="btn-secondary" @click="ask('rename', [selected.path])">Rename</button>
-          <button type="button" class="btn-secondary" @click="ask('move', [selected.path])">Move</button>
-          <button type="button" class="btn-secondary" @click="moving || replaceInput?.click()">Replace</button>
+          <button type="button" class="btn-secondary" @click="ask('rename', [selected.path])">{{ t("Rename") }}</button>
+          <button type="button" class="btn-secondary" @click="ask('move', [selected.path])">{{ t("Move") }}</button>
+          <button type="button" class="btn-secondary" @click="moving || replaceInput?.click()">{{ t("Replace") }}</button>
           <input
             ref="replaceInput"
             type="file"
             class="hidden"
             :accept="isImage(selected) ? 'image/*' : extensionOf(selected.path)"
-            aria-label="Replace the file"
+            :aria-label="t('Replace the file')"
             @change="replaceSelected(($event.target as HTMLInputElement).files)"
           />
         </div>
@@ -683,21 +696,21 @@ async function copyPath(path: string): Promise<void> {
           :disabled="usedBy === null || usedBy.length > 0"
           @click="askDelete([selected.path])"
         >
-          Delete this file
+          {{ t("Delete this file") }}
         </button>
-        <p v-if="usedBy && usedBy.length > 0" class="mt-1 text-xs text-muted">Remove it where it is used first.</p>
+        <p v-if="usedBy && usedBy.length > 0" class="mt-1 text-xs text-muted">{{ t("Remove it where it is used first.") }}</p>
       </aside>
     </div>
   </div>
 
   <InputDialog
     :open="naming !== null"
-    :title="wording.title"
-    :label="wording.label"
+    :title="t(wording.title)"
+    :label="t(wording.label)"
     :model-value="naming?.value ?? ''"
     :hint="namingHint"
     :error="naming?.error"
-    :confirm-label="wording.confirm"
+    :confirm-label="t(wording.confirm)"
     :options="naming?.kind === 'move' ? folderNames : []"
     @update:model-value="naming = naming && { ...naming, value: $event, error: null }"
     @confirm="applyNaming"
@@ -706,22 +719,22 @@ async function copyPath(path: string): Promise<void> {
 
   <ConfirmDialog
     :open="confirming !== null"
-    :title="`Delete ${confirming?.length === 1 ? 'this file' : `${confirming?.length} files`}?`"
-    confirm-label="Delete"
+    :title="plural(confirming?.length ?? 0, 'Delete this file?', 'Delete {count} files?')"
+    :confirm-label="t('Delete')"
     destructive
     :busy="deleting"
     @cancel="confirming = null"
     @confirm="remove"
   >
     <p>
-      Nothing uses {{ confirming?.length === 1 ? "it" : "them" }}. {{ confirming?.length === 1 ? "It leaves" : "They leave" }}
-      the website when you publish. Until then, Discard on the Publish page brings
-      {{ confirming?.length === 1 ? "it" : "them" }} back.
+      {{ plural(
+        confirming?.length ?? 0,
+        "Nothing uses it. It leaves the website when you publish. Until then, Discard on the Publish page brings it back.",
+        "Nothing uses them. They leave the website when you publish. Until then, Discard on the Publish page brings them back.",
+      ) }}
     </p>
-    <p v-if="confirming?.some((path) => neverPublished.has(path))" class="mt-2 font-medium text-warning">
-      {{ confirming.filter((path) => neverPublished.has(path)).map((path) => path.split("/").at(-1)).join(", ") }}
-      {{ confirming.filter((path) => neverPublished.has(path)).length === 1 ? "was" : "were" }} never published: deleting
-      cannot be undone.
+    <p v-if="gone.length" class="mt-2 font-medium text-warning">
+      {{ plural(gone.length, "{names} was never published: deleting cannot be undone.", "{names} were never published: deleting cannot be undone.", { names: gone.map(nameOf).join(", ") }) }}
     </p>
   </ConfirmDialog>
 </template>

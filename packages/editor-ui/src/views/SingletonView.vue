@@ -31,6 +31,7 @@ import { addressOf, hasLocalizedFields } from "@/lib/locales";
 import { usePreview } from "@/composables/usePreview";
 import { usePreviewPage } from "@/composables/usePreviewPane";
 import { formRootOf } from "@/lib/focus";
+import { t } from "@/lib/language";
 import { MEDIA_FOLDER } from "@/lib/media-folder";
 import { pageHref } from "@/lib/pages";
 import { useSchema } from "@/stores/schema";
@@ -64,7 +65,7 @@ const preview = computed(() =>
 if (!props.embedded) usePreviewPage(preview, computed(() => !!definition.value?.url));
 
 const doc = useDocumentEditor<SingletonDetail, { revision: string }>({
-  noun: "these settings",
+  kind: "settings",
   key: () => `singleton:${props.name}`,
   editKey: () => `singleton:${props.name}`,
   fields: () => definition.value?.fields,
@@ -74,7 +75,7 @@ const doc = useDocumentEditor<SingletonDetail, { revision: string }>({
   values: (data) => withEmptyValues(definition.value?.fields ?? {}, data ?? {}),
   write: (data, basis) => api.singletons.save(props.name, data, basis.revision, basis.keepMine),
   saved: async (_result, auto) => {
-    if (!auto) toast.success("Settings saved.");
+    if (!auto) toast.success(t("Settings saved."));
     return true;
   },
   root: () => formRootOf(formElement.value),
@@ -109,9 +110,9 @@ defineExpose({ atRisk: doc.atRisk });
       <PageLink v-if="page" :href="page" />
       <template v-if="!definition.readOnly && !loadError">
         <button v-if="failed" type="button" class="btn-secondary" :disabled="saving" :title="failed" @click="doc.retry()">
-          Try again
+          {{ t("Try again") }}
         </button>
-        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">Publish…</RouterLink>
+        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">{{ t("Publish…") }}</RouterLink>
       </template>
 
       <template v-if="formLocale && localized && !loading && !loadError" #toolbar>
@@ -122,7 +123,7 @@ defineExpose({ atRisk: doc.atRisk });
     <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
       <StatusNotice v-if="loading" kind="loading" />
 
-      <StatusNotice v-else-if="loadError" kind="error" title="These settings could not be loaded" :message="loadError" @retry="doc.load" />
+      <StatusNotice v-else-if="loadError" kind="error" :title="t('These settings could not be loaded')" :message="loadError" @retry="doc.load" />
 
       <template v-else>
         <p v-if="definition.description" class="mb-5 text-sm text-muted">{{ definition.description }}</p>
@@ -134,11 +135,11 @@ defineExpose({ atRisk: doc.atRisk });
           role="alert"
           class="mb-5 rounded-md border border-warning/15 bg-warning-soft p-4"
         >
-          <p class="text-sm font-medium text-warning">These settings were changed on the website while you edited</p>
+          <p class="text-sm font-medium text-warning">{{ t("These settings were changed on the website while you edited") }}</p>
           <p class="mt-1 text-xs text-muted">
-            Your saved version is kept. Choose which version to publish on the Publish page.
+            {{ t("Your saved version is kept. Choose which version to publish on the Publish page.") }}
           </p>
-          <RouterLink :to="{ name: 'changes' }" class="btn-secondary mt-2.5 inline-flex">Choose a version</RouterLink>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary mt-2.5 inline-flex">{{ t("Choose a version") }}</RouterLink>
         </div>
 
         <SaveConflict
@@ -149,7 +150,7 @@ defineExpose({ atRisk: doc.atRisk });
           :fields="definition.fields"
           :busy="saving"
           @keep="doc.save({ keepMine: true })"
-          @take="doc.reopen('Loaded their version.')"
+          @take="doc.reopen(t('Loaded their version.'))"
         />
 
         <KeptChangesNotice v-if="kept.offered.value" :at="kept.offered.value.at" @restore="kept.restore()" @forget="kept.forget()" />
@@ -163,13 +164,13 @@ defineExpose({ atRisk: doc.atRisk });
             :issues="issues"
             :disabled="busy || !!definition.readOnly"
           />
-          <button v-if="!definition.readOnly" type="submit" class="sr-only">Save</button>
+          <button v-if="!definition.readOnly" type="submit" class="sr-only">{{ t("Save") }}</button>
         </form>
       </template>
     </div>
   </template>
 
   <div v-else class="p-8 text-center text-sm text-muted">
-    There are no settings called "{{ name }}".
+    {{ t('There are no settings called "{name}".', { name }) }}
   </div>
 </template>

@@ -8,6 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type LngLat } from "maplibre-gl";
 import workerScript from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
+import { t } from "@/lib/language";
 import type { Place } from "@/lib/location";
 
 export interface PickerMapOptions {
@@ -69,7 +70,15 @@ export function createPickerMap(options: PickerMapOptions): PickerMap {
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
-    locale: { "Map.Title": "Map to pick the place" },
+    locale: {
+      "Map.Title": t("Map to pick the place"),
+      "NavigationControl.ZoomIn": t("Zoom in"),
+      "NavigationControl.ZoomOut": t("Zoom out"),
+      "AttributionControl.ToggleAttribution": t("Toggle attribution"),
+      "CooperativeGesturesHandler.WindowsHelpText": t("Use Ctrl + scroll to zoom the map"),
+      "CooperativeGesturesHandler.MacHelpText": t("Use ⌘ + scroll to zoom the map"),
+      "CooperativeGesturesHandler.MobileHelpText": t("Use two fingers to move the map"),
+    },
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }));

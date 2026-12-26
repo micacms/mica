@@ -6,6 +6,7 @@ import { Plus } from "@lucide/vue";
 
 import type { Block } from "@micacms/core/internal";
 
+import { t } from "@/lib/language";
 import BlockTile from "./BlockTile.vue";
 
 const props = defineProps<{ blocks: Record<string, Block>; label: string; disabled?: boolean; buttonClass?: string }>();
@@ -64,7 +65,7 @@ function onFocusOut(event: FocusEvent): void {
 
     <slot />
 
-    <ul v-if="open" :id="id" ref="menu" aria-label="Blocks" class="card mt-2 grid gap-1 p-2 shadow-lg sm:grid-cols-2" @keydown.esc="onEscape">
+    <ul v-if="open" :id="id" ref="menu" :aria-label="t('Blocks')" class="card mt-2 grid gap-1 p-2 shadow-lg sm:grid-cols-2" @keydown.esc="onEscape">
       <li v-for="[name, block] in choices" :key="name">
         <button type="button" class="flex w-full items-center gap-3 rounded-sm p-2 text-left hover:bg-subtle focus-visible:bg-subtle" @click="add(name)">
           <BlockTile :icon="block.icon" />

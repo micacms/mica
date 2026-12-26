@@ -16,6 +16,8 @@ import StatusPopover from "@/components/StatusPopover.vue";
 import type { SaveState } from "@/composables/useDocumentEditor";
 import { problemsByEdit, reviewedPaths, type Edit } from "@/lib/edits";
 import { relativeTime } from "@/lib/format";
+import { t } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
 
@@ -36,31 +38,31 @@ const missing = computed(() => {
   const edit = props.edit;
   if (!edit) return [];
   return (problemsByEdit([edit], staging.status.value?.validation.problems ?? []).get(edit.key) ?? []).flatMap((problem) =>
-    problem.issues.map((issue) => issue.message),
+    problem.issues.map((issue) => inLanguage(issue.message)),
   );
 });
 const blocked = computed(() => missing.value.length > 0 || !!props.websiteConflict);
 
 /** The second question, in words: the dot only repeats it (brand guide, Status). */
 const change = computed(() => {
-  if (!props.edit) return props.state.kind === "new" ? null : "Nothing to publish.";
-  return props.edit.state === "new" ? "New. It is not published yet." : "Changed since the last publication.";
+  if (!props.edit) return props.state.kind === "new" ? null : t("Nothing to publish.");
+  return props.edit.state === "new" ? t("New. It is not published yet.") : t("Changed since the last publication.");
 });
 
 const saveLine = computed(() => {
   const state = props.state;
-  if (state.kind === "new") return "Create it to save it.";
-  if (state.kind === "saving") return "Saving your changes…";
-  if (state.kind === "invalid") return "Some fields break a rule, so Mica cannot save them.";
-  if (state.kind === "failed") return state.message ?? "The last save failed.";
-  if (state.kind === "conflict") return "Somebody else saved this while you were editing.";
-  const saved = props.edit?.savedAt ? `Saved ${relativeTime(props.edit.savedAt)}.` : "Everything is saved.";
-  return state.kind === "waiting" ? `${saved} The new ID is saved when you choose Change ID.` : saved;
+  if (state.kind === "new") return t("Create it to save it.");
+  if (state.kind === "saving") return t("Saving your changes…");
+  if (state.kind === "invalid") return t("Some fields break a rule, so Mica cannot save them.");
+  if (state.kind === "failed") return state.message ?? t("The last save failed.");
+  if (state.kind === "conflict") return t("Somebody else saved this while you were editing.");
+  const saved = props.edit?.savedAt ? t("Saved {time}.", { time: relativeTime(props.edit.savedAt) }) : t("Everything is saved.");
+  return state.kind === "waiting" ? `${saved} ${t("The new ID is saved when you choose Change ID.")}` : saved;
 });
 
 /** The pill's name for a screen reader: both questions. */
 const name = computed(() =>
-  [props.state.label, props.edit ? (props.edit.state === "new" ? "new, not published yet" : "changed since the last publication") : null, blocked.value ? "cannot be published yet" : null]
+  [props.state.label, props.edit ? (props.edit.state === "new" ? t("new, not published yet") : t("changed since the last publication")) : null, blocked.value ? t("cannot be published yet") : null]
     .filter(Boolean)
     .join(", "),
 );
@@ -90,13 +92,13 @@ async function discard(): Promise<void> {
   try {
     // At the revisions of the change list: a colleague's later save is refused, not discarded.
     await api.staging.discard(reviewedPaths([edit]));
-    toast.success("Discarded the changes.");
+    toast.success(t("Discarded the changes."));
     confirming.value = false;
     // Before the refresh: it removes the edit, and with it this status, which then cannot emit.
     emit("discarded", edit);
     await staging.refresh();
   } catch (error) {
-    toast.error(messageOf(error, "Could not discard."));
+    toast.error(messageOf(error, t("Could not discard.")));
   } finally {
     discarding.value = false;
   }
@@ -122,28 +124,28 @@ async function discard(): Promise<void> {
     <template #default="{ close }">
       <div>
         <p :class="state.kind === 'failed' ? 'text-danger' : ''">{{ saveLine }}</p>
-        <button v-if="state.kind === 'failed'" type="button" class="btn-secondary mt-2 px-2.5 py-1 text-xs" @click="act(close, 'retry')">Try again</button>
+        <button v-if="state.kind === 'failed'" type="button" class="btn-secondary mt-2 px-2.5 py-1 text-xs" @click="act(close, 'retry')">{{ t("Try again") }}</button>
         <button v-else-if="state.kind === 'invalid'" type="button" class="btn-secondary mt-2 px-2.5 py-1 text-xs" @click="act(close, 'fix')">
-          Show the fields
+          {{ t("Show the fields") }}
         </button>
         <button v-else-if="state.kind === 'conflict'" type="button" class="btn-secondary mt-2 px-2.5 py-1 text-xs" @click="act(close, 'fix')">
-          Choose a version
+          {{ t("Choose a version") }}
         </button>
       </div>
 
       <p v-if="change">{{ change }}</p>
 
       <div v-if="blocked" class="font-medium text-warning">
-        <p v-if="missing.length > 0">Cannot be published yet: {{ missing.join(" ") }}</p>
+        <p v-if="missing.length > 0">{{ t("Cannot be published yet: {reasons}", { reasons: missing.join(" ") }) }}</p>
         <p v-if="websiteConflict">
-          Changed on the website while you edited.
-          <RouterLink :to="{ name: 'changes' }" class="underline underline-offset-2 hover:no-underline" @click="close()">Choose a version</RouterLink>
+          {{ t("Changed on the website while you edited.") }}
+          <RouterLink :to="{ name: 'changes' }" class="underline underline-offset-2 hover:no-underline" @click="close()">{{ t("Choose a version") }}</RouterLink>
         </p>
       </div>
 
       <div v-if="edit" class="border-t border-line pt-2">
         <button type="button" class="font-medium text-muted underline-offset-2 hover:text-ink hover:underline" @click="askDiscard(close)">
-          Discard changes
+          {{ t("Discard changes") }}
         </button>
       </div>
     </template>
@@ -152,14 +154,14 @@ async function discard(): Promise<void> {
 
   <ConfirmDialog
     :open="confirming"
-    title="Discard the changes?"
-    confirm-label="Discard"
+    :title="t('Discard the changes?')"
+    :confirm-label="t('Discard')"
     destructive
     :busy="discarding"
     @cancel="confirming = false"
     @confirm="discard"
   >
-    <p v-if="edit?.state === 'new'">This deletes it. It was never published. It cannot be undone.</p>
-    <p v-else>This puts it back as it was at the last publication. It cannot be undone.</p>
+    <p v-if="edit?.state === 'new'">{{ t("This deletes it. It was never published. It cannot be undone.") }}</p>
+    <p v-else>{{ t("This puts it back as it was at the last publication. It cannot be undone.") }}</p>
   </ConfirmDialog>
 </template>

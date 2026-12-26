@@ -38,6 +38,9 @@ import type {
   SystemInfo,
 } from "@micacms/runtime";
 
+import { t } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
+
 export type {
   Advice,
   DocumentAdvice,
@@ -109,7 +112,7 @@ export class ApiError extends Error {
  */
 export function messageOf(error: unknown, fallback: string): string {
   if (!(error instanceof ApiError)) return fallback;
-  return error.status >= 500 && error.requestId ? `${error.message} Reference: ${error.requestId}.` : error.message;
+  return error.status >= 500 && error.requestId ? `${inLanguage(error.message)} ${t("Reference: {id}.", { id: error.requestId })}` : inLanguage(error.message);
 }
 
 /** The CSRF cookie is readable by design — it is echoed back as a header. `__Host-` over https. */
@@ -184,7 +187,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error;
     onUnreachable?.();
-    throw new ApiError(0, "network_error", "Could not reach Mica. Check your connection.");
+    throw new ApiError(0, "network_error", t("Could not reach Mica. Check your connection."));
   }
 
   const expires = response.headers.get("x-mica-session-expires");
@@ -226,14 +229,14 @@ interface ErrorEnvelope {
 
 const isJson = (response: Response): boolean => /[/+]json\b/.test(response.headers.get("content-type") ?? "");
 
-const unreadable = (status: number) => new ApiError(status, "unreadable_response", "Mica sent an answer that the editor cannot read. Try again.");
+const unreadable = (status: number) => new ApiError(status, "unreadable_response", t("Mica sent an answer that the editor cannot read. Try again."));
 
 /** Words for a refusal without Mica's own message, such as one from a proxy. */
 function statusMessage(status: number): string {
-  if (status === 401) return "Your session has ended. Sign in again.";
-  if (status === 413) return "This file is too large to upload. Try a smaller file.";
-  if (status === 502 || status === 503 || status === 504) return "Mica cannot be reached just now. Try again in a moment.";
-  return `The request failed (${status}). Try again.`;
+  if (status === 401) return t("Your session has ended. Sign in again.");
+  if (status === 413) return t("This file is too large to upload. Try a smaller file.");
+  if (status === 502 || status === 503 || status === 504) return t("Mica cannot be reached just now. Try again in a moment.");
+  return t("The request failed ({status}). Try again.", { status });
 }
 
 /* ------------------------------------------------------------------ *

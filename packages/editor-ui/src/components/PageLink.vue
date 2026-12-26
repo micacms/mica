@@ -3,13 +3,15 @@
 
 import { ExternalLink } from "@lucide/vue";
 
+import { t } from "@/lib/language";
+
 defineProps<{ href: string }>();
 </script>
 
 <template>
   <a :href="href" target="_blank" rel="noopener noreferrer" class="btn-ghost">
     <ExternalLink :size="15" aria-hidden="true" />
-    Open on website
-    <span class="sr-only">(opens a new tab)</span>
+    {{ t("Open on website") }}
+    <span class="sr-only">{{ t("(opens a new tab)") }}</span>
   </a>
 </template>

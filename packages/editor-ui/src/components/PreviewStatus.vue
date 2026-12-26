@@ -10,6 +10,8 @@ import { ExternalLink } from "@lucide/vue";
 
 import StatusPopover from "@/components/StatusPopover.vue";
 import { usePreview } from "@/composables/usePreview";
+import { t } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 
 const preview = usePreview();
 const status = computed(() => preview.status.value);
@@ -19,18 +21,18 @@ const unconfirmed = computed(() => status.value.state === "live" && !!status.val
 const pill = computed(() => {
   switch (status.value.state) {
     case "live":
-      return unconfirmed.value ? { label: "Preview not confirmed", tone: "status-warning" } : { label: "Preview live", tone: "status-success" };
+      return unconfirmed.value ? { label: t("Preview not confirmed"), tone: "status-warning" } : { label: t("Preview live"), tone: "status-success" };
     case "starting":
-      return { label: "Preview starting", tone: "status-busy" };
+      return { label: t("Preview starting"), tone: "status-busy" };
     case "stopped":
-      return { label: "Preview stopped", tone: "status-error" };
+      return { label: t("Preview stopped"), tone: "status-error" };
     default:
-      return { label: "No preview", tone: "" };
+      return { label: t("No preview"), tone: "" };
   }
 });
 
 const FALLBACK = { starting: "The preview is starting.", stopped: "The preview stopped.", off: "This Mica has no preview." } as const;
-const detail = computed(() => status.value.detail ?? (status.value.state === "live" ? null : FALLBACK[status.value.state]));
+const detail = computed(() => status.value.detail ? inLanguage(status.value.detail) : status.value.state === "live" ? null : t(FALLBACK[status.value.state]));
 
 /** The address without its scheme, such as `localhost:4321` or `preview.example.com/docs`. */
 const host = computed(() => {
@@ -50,20 +52,20 @@ const name = computed(() => [pill.value.label, detail.value].filter(Boolean).joi
     </template>
 
     <template #default="{ close }">
-      <p v-if="host && !unconfirmed">It shows your saved changes before you publish them.</p>
+      <p v-if="host && !unconfirmed">{{ t("It shows your saved changes before you publish them.") }}</p>
       <p v-else-if="detail" :class="unconfirmed && 'font-medium text-warning'">{{ detail }}</p>
 
       <template v-if="host && status.address">
         <p class="truncate font-mono text-ink">{{ host }}</p>
         <a :href="status.address" target="_blank" rel="noopener noreferrer" class="btn-secondary px-2.5 py-1 text-xs" @click="close()">
           <ExternalLink :size="13" aria-hidden="true" />
-          Open in a new tab
+          {{ t("Open in a new tab") }}
         </a>
       </template>
 
       <div v-if="status.state === 'stopped'" class="border-t border-line pt-2">
         <RouterLink :to="{ name: 'system' }" class="font-medium text-muted underline-offset-2 hover:text-ink hover:underline" @click="close()">
-          Open the System page
+          {{ t("Open the System page") }}
         </RouterLink>
       </div>
     </template>
