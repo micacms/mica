@@ -22,6 +22,16 @@
         }
       }
     },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld characters": {
       "localizations": {
         "de": {
@@ -398,6 +408,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version wählen"
+          }
+        }
+      }
+    },
+    "Choose another file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Datei wählen"
+          }
+        }
+      }
+    },
+    "Choose another image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Bild wählen"
           }
         }
       }
@@ -812,6 +842,16 @@
         }
       }
     },
+    "File removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei entfernt"
+          }
+        }
+      }
+    },
     "Files of the website": {
       "localizations": {
         "de": {
@@ -898,6 +938,25 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "Hold a file and drag it to its place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine Datei gedrückt und zieh sie an seinen Platz."
+          }
+        }
+      }
+    },    "Hold an image and drag it to its place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte ein Bild gedrückt und zieh es an seinen Platz."
           }
         }
       }
@@ -1122,6 +1181,16 @@
         }
       }
     },
+    "Move back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter nach hinten"
+          }
+        }
+      }
+    },
     "Move down": {
       "localizations": {
         "de": {
@@ -1138,6 +1207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nach unten: %@"
+          }
+        }
+      }
+    },
+    "Move forward": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter nach vorn"
           }
         }
       }
@@ -1438,6 +1517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffnet den Browser"
+          }
+        }
+      }
+    },
+    "Photo removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto entfernt"
           }
         }
       }
@@ -1772,12 +1861,52 @@
         }
       }
     },
+    "Show all %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld zeigen"
+          }
+        }
+      }
+    },
+    "Show as a list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Liste zeigen"
+          }
+        }
+      }
+    },
+    "Show as tiles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Kacheln zeigen"
+          }
+        }
+      }
+    },
     "Shows the file": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zeigt die Datei"
+          }
+        }
+      }
+    },
+    "Shows the photo, and what you can do with it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt das Foto und was du damit tun kannst"
           }
         }
       }
@@ -2538,6 +2667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit wem die App spricht"
+          }
+        }
+      }
+    },
+    "Without a description: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Beschreibung: %lld"
           }
         }
       }

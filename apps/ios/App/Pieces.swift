@@ -422,7 +422,7 @@ struct Waiting: View {
 }
 
 /// The next or the last input on the screen. A form does not know its inputs: they come from the model.
-/// `canScroll`: a long album has only the inputs near the screen, so the page moves first when the next one is far away.
+/// `canScroll`: a long list has only the inputs near the screen, so the page moves first when the next one is far away.
 @MainActor func moveFocus(_ step: Int, canScroll: Bool = true) {
     func inputs(_ view: UIView) -> [UIView] {
         guard !view.isHidden, view.alpha > 0, view.isUserInteractionEnabled else { return [] }

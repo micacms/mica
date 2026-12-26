@@ -106,7 +106,28 @@ public final class Editor {
             change(moves: true) { try $0.run("putRow", [self.draft, node.id, index, row.any]) }
         }
     }
-    public func removeFile(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("setFile", [draft, node.id, index, nil]) } }
+    /// Gives the way back: it puts the file where it was.
+    @discardableResult public func removeFile(_ node: Node, _ index: Int) -> () -> Void {
+        var file: JSON?
+        change(moves: true) { file = try $0.call("takeFile", [draft, node.id, index]) }
+        return { [weak self] in
+            guard let self, let file else { return }
+            change(moves: true) { try $0.run("putFile", [self.draft, node.id, index, file.any]) }
+            workspace?.filesUsed()
+        }
+    }
+
+    /// The field as it is now, for a screen that stays open while the form changes.
+    public func node(_ id: String) -> Node? {
+        func find(_ nodes: [Node]) -> Node? {
+            for node in nodes where id == node.id || id.hasPrefix(node.id + ".") {
+                if id == node.id { return node }
+                if let found = find(node.nodes ?? []) ?? node.rows.flatMap({ $0.lazy.compactMap { find($0.nodes) }.first }) { return found }
+            }
+            return nil
+        }
+        return find(form.nodes)
+    }
 
     /// `to` counts as SwiftUI does: the place before the row is taken out.
     public func moveRow(_ node: Node, from: Int, to: Int) {

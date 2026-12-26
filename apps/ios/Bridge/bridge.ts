@@ -554,6 +554,20 @@ function setFile(number: number, id: string, index: number, path: string | null)
   else files[index] = { path, ...(files[index]?.["alt"] ? { alt: files[index]["alt"] } : {}) };
   holder[key] = (field as MediaField).multiple ? files : (files[0] ?? null);
 }
+/** Gives the file, for `putFile`: a person can take the step back. */
+function takeFile(number: number, id: string, index: number) {
+  const { field, holder, key } = find(drafts.get(number)!, id);
+  const files = [...(list(holder[key]) as Data[])];
+  const [file] = files.splice(index, 1);
+  holder[key] = (field as MediaField).multiple ? files : null;
+  return file ?? null;
+}
+function putFile(number: number, id: string, index: number, file: Data) {
+  const { field, holder, key } = find(drafts.get(number)!, id);
+  const files = [...(list(holder[key]) as Data[])];
+  files.splice(index, 0, file);
+  holder[key] = (field as MediaField).multiple ? files : file;
+}
 function setAlt(number: number, id: string, index: number, alt: string) {
   const { field, holder, key } = find(drafts.get(number)!, id);
   const files = (list(holder[key]) as Data[]).map((file, at) => (at === index ? { ...file, alt: alt.trim() === "" ? null : alt } : file));
@@ -788,7 +802,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

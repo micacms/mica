@@ -23945,6 +23945,14 @@ ${lead}`);
     let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]);
     index = Math.min(index, files.length), path === null ? files.splice(index, 1) : files[index] && "path" in files[index] ? files[index] = { ...files[index], path } : files[index] = { path, ...files[index]?.alt ? { alt: files[index].alt } : {} }, holder[key] = field.multiple ? files : files[0] ?? null;
   }
+  function takeFile(number4, id, index) {
+    let { field, holder, key } = find(drafts.get(number4), id), files = [...list3(holder[key])], [file2] = files.splice(index, 1);
+    return holder[key] = field.multiple ? files : null, file2 ?? null;
+  }
+  function putFile(number4, id, index, file2) {
+    let { field, holder, key } = find(drafts.get(number4), id), files = [...list3(holder[key])];
+    files.splice(index, 0, file2), holder[key] = field.multiple ? files : file2;
+  }
   function setAlt(number4, id, index, alt) {
     let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]).map((file2, at) => at === index ? { ...file2, alt: alt.trim() === "" ? null : alt } : file2);
     holder[key] = field.multiple ? files : files[0];
@@ -24079,7 +24087,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

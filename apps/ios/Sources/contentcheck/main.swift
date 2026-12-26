@@ -414,6 +414,10 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("a dragged row lands where its edge passes the middle of another", drops.allSatisfy { $0.0 == $0.1 }, "\(drops)")
     expect("the way of a dragged row is the height of the rows that it passes", DragOrder.distance(from: 0, to: 2, heights: sizes) == 150 && DragOrder.distance(from: 3, to: 1, heights: sizes) == -150 && DragOrder.distance(from: 1, to: 1, heights: sizes) == 0)
 
+    let tiles = [(0, 90.0, 0.0, 1), (0, 40, 0, 0), (0, 0, 110, 3), (4, -110, -110, 0), (4, 300, 0, 5), (4, 0, 900, 7), (2, 0, -900, 2)].map { (DragOrder.tile(of: $0.0, offset: CGSize(width: $0.1, height: $0.2), side: 100, columns: 3, count: 8), $0.3) }
+    expect("a dragged tile lands at the nearest place", tiles.allSatisfy { $0.0 == $0.1 }, "\(tiles)")
+    expect("the way of a tile goes over the rows", DragOrder.way(from: 2, to: 3, side: 100, columns: 3) == CGSize(width: -200, height: 100))
+
     // The order of a list, and an entry that goes away
     let team = part("team")
     let desk = try Workspace(folder: folder, remote: remote, author: "Test Person", language: "de")
@@ -801,6 +805,13 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     var stopped = await meanwhile("all", slow) { settings.setFile(field("all"), 0, path) }
     let now12 = await site.library()
     expect("a newer choice wins over a slow file", stopped && field("all").files?.first?.path == path && !now12.contains { $0.name == "slow.pdf" }, "\(stopped) \(settings.fileProblem?.text ?? "-")")
+    let order = { settings.node("tracks")?.files?.map(\.path) ?? [] }, both = order()
+    settings.moveRow(field("tracks"), from: 0, to: 2)
+    expect("the files of a field change their order", both.count == 2 && order() == both.reversed(), "\(order())")
+    settings.moveRow(field("tracks"), from: 1, to: 0)
+    let putBack = settings.removeFile(field("tracks"), 0), rest = order()
+    putBack()
+    expect("a file that went away can come back to its place", rest == [both[1]] && order() == both, "\(rest) \(order())")
     settings.removeFile(field("tracks"), 1)
     stopped = await meanwhile("tracks", slowTrack, 1) { settings.removeFile(field("tracks"), 0) }
     expect("a slow file leaves no hole in a list", stopped && field("tracks").files?.isEmpty != false && !settings.hasProblem, "\(stopped) \(field("tracks").files?.count ?? -1)")

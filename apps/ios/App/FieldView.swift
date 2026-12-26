@@ -55,7 +55,7 @@ struct FieldView: View {
         case "tags":
             NavigationLink { TagsScreen(editor: editor, node: node, label: label) } label: { ChipsFrame(texts: node.chosen ?? [], empty: "New tag", isWrong: node.issue != nil) }.buttonStyle(.plain)
         case "location": PlaceInput(editor: editor, node: node, label: label)
-        case "media": PhotosInput(workspace: workspace, editor: editor, node: node)
+        case "media": PhotosInput(workspace: workspace, editor: editor, node: node, label: label)
         default: Text("This app cannot change this field yet.").text(.body).inputFrame().disabled(true)
         }
     }

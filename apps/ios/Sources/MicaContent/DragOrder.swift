@@ -14,4 +14,16 @@ public enum DragOrder {
     public static func distance(from: Int, to target: Int, heights: [CGFloat]) -> CGFloat {
         target > from ? heights[(from + 1)...target].reduce(0, +) : -heights[target..<from].reduce(0, +)
     }
+
+    /// The new place of the tile `from`, moved by `offset`: the nearest one. `side` is the width of a tile with its gap.
+    public static func tile(of from: Int, offset: CGSize, side: CGFloat, columns: Int, count: Int) -> Int {
+        guard side > 0 else { return from }
+        let column = from % columns + Int((offset.width / side).rounded()), row = from / columns + Int((offset.height / side).rounded())
+        return min(max(0, row) * columns + min(max(0, column), columns - 1), count - 1)
+    }
+
+    /// How far a tile moves from `from` to `target`.
+    public static func way(from: Int, to target: Int, side: CGFloat, columns: Int) -> CGSize {
+        CGSize(width: CGFloat(target % columns - from % columns) * side, height: CGFloat(target / columns - from / columns) * side)
+    }
 }

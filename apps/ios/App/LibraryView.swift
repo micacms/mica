@@ -3,11 +3,12 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The files of the website: where each one is used, and a swipe for one that nothing uses.
+/// The files of the website, as tiles or as a list with the place that uses each one. One that nothing uses can go.
 struct LibraryView: View {
     let workspace: Workspace
     @State private var search = ""
     @State private var showsUnused = false
+    @AppStorage("libraryIsList") private var isList = false
     @State private var uses: Uses?
     @State private var swiped: String?
     @State private var failure: String?
@@ -29,7 +30,13 @@ struct LibraryView: View {
                     filter("Not used", unused.count, isChosen: showsUnused) { showsUnused = true }
                 }
             }
-            if shown.isEmpty { if !workspace.knowsFiles { Waiting() } else if all.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
+            if !isList, !shown.isEmpty {
+                FileGrid(files: shown) { image in
+                    NavigationLink { ImageView(workspace: workspace, image: image) } label: { FileTile(workspace: workspace, path: image.path, isImage: image.isImage) }.buttonStyle(.plain)
+                        .contextMenu { if canRemove(image) { Button(role: .destructive) { Task { await remove(image) } } label: { Label("Delete", systemImage: "trash") } } }
+                        .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
+                }
+            } else if shown.isEmpty { if !workspace.knowsFiles { Waiting() } else if all.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
                     LazyVStack(spacing: 0) {
                         ForEach(shown) { image in
@@ -41,6 +48,11 @@ struct LibraryView: View {
             }
         }
         .refreshable { _ = await workspace.update() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { swiped = nil; isList.toggle() } label: { Image(isList ? "layout-grid" : "list") }.accessibilityLabel(isList ? "Show as tiles" : "Show as a list")
+            }
+        }
         .disabled(workspace.isBusy)
         .task(id: version) { await workspace.library(); uses = try? await workspace.uses() }
     }
@@ -151,8 +163,7 @@ struct FilePicker: View {
     let own: String
     /// The files that the field has already.
     let taken: Set<String>
-    /// Gives the file, and its descriptions in other places.
-    let choose: (LibraryFile, [String]) -> Void
+    let choose: (LibraryFile) -> Void
     /// Puts a photo into the library, and uses it.
     let load: (Data) -> Void
     /// Puts a file into the library, and uses it.
@@ -215,7 +226,7 @@ struct FilePicker: View {
         .onDisappear { loading?.cancel() }
     }
 
-    private func pick(_ file: LibraryFile) { choose(file, uses?.descriptions(file.path) ?? []); dismiss() }
+    private func pick(_ file: LibraryFile) { choose(file); dismiss() }
 
     /// First the images as pictures, then the other files as a list.
     private func section(_ title: LocalizedStringKey?, _ all: [LibraryFile]) -> some View {
@@ -245,19 +256,9 @@ struct FilePicker: View {
     }
 
     private func grid(_ images: [LibraryFile]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 12) {
-            ForEach(images) { image in
-                Button { pick(image) } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Color.surface.aspectRatio(1, contentMode: .fit).overlay { Picture(workspace: workspace, path: image.path, side: 360) }
-                            .clipShape(.rect(cornerRadius: 6)).overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
-                        Text(verbatim: image.name).text(.help).foregroundStyle(Color.inkMuted).lineLimit(1).truncationMode(.middle)
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+        FileGrid(files: images) { image in
+            Button { pick(image) } label: { FileTile(workspace: workspace, path: image.path, isImage: true) }.buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
-            }
         }
     }
 }
