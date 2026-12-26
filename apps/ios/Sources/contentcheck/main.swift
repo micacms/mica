@@ -924,7 +924,34 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         expect("its own language comes first", !firsts.isEmpty && firsts.allSatisfy { $0?.hasSuffix(".\(language)") == true }, "\(firsts)")
         let end = await site.publish()
         expect("and Publish works", end == .published, "\(end)")
+        try await otherLanguage(site, language == "en" ? "de" : "en", model: demo.appending(path: language == "en" ? "schema.de.json" : "content/.mica/schema.json"), in: place)
     }
+}
+
+/// A person chooses the other language while a form with a wrong value and a draft are open.
+@MainActor func otherLanguage(_ site: Workspace, _ language: String, model: URL, in place: URL) async throws {
+    func isRight(_ text: String?) -> Bool { text.map { $0.contains("fehlt noch") == (language == "de") && $0.contains("is required") == (language == "en") } == true }
+    let projects = site.parts.first { $0.name == "projects" }!, id = try await site.entries(of: projects).entries[0].id
+    let editor = try site.editor(projects, id), year = all(editor.form.nodes).first { $0.kind == "number" }!
+    editor.set(year, "abc"); editor.save()
+    let before = editor.node(year.id)?.issue
+    await site.speak(language)
+    let after = editor.node(year.id)?.issue
+    expect("an open form gives its problem in the other language", before != nil && after != nil && before != after, "\(before ?? "-") \(after ?? "-")")
+    await site.take(model: model, message: "Language")
+    expect("a form with a wrong value keeps the old model", !site.isOutdated && editor.hasProblem)
+    editor.set(year, 2020)
+    let title = all(editor.form.nodes).first { $0.kind == "text" && $0.required && !$0.locked && $0.text?.isEmpty == false }!
+    editor.set(title, ""); editor.save()
+    await site.readDrafts()
+    let problem = site.drafts.first { $0.entry == id }?.problems.first
+    expect("a draft gives its problem in the other language", isRight(problem), "\(problem ?? "-")")
+    await site.take(model: model, message: "Language")
+    let again = try Workspace(folder: place, remote: .device, author: "You", language: language)
+    await again.readDrafts()
+    expect("the other model opens again, and the draft is still there", site.isOutdated && again.parts.first { $0.name == "projects" }?.label == (language == "de" ? "Projekte" : "Projects") && again.drafts.count == 1 && again.waiting == 1, "\(again.drafts.count) \(again.waiting)")
+    await again.send()
+    expect("and the model goes to the host", again.waiting == 0 && again.drafts.count == 1, "\(again.waiting)")
 }
 
 let arg = CommandLine.arguments

@@ -313,7 +313,7 @@ struct FileCard: View {
                     FileMark(path: path).frame(width: 44, height: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: (path as NSString).lastPathComponent).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-                        if let size = workspace.size(path) { Text(verbatim: size.formatted(.byteCount(style: .file))).text(.help).foregroundStyle(Color.inkSubtle) }
+                        if let size = workspace.size(path) { Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale))).text(.help).foregroundStyle(Color.inkSubtle) }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)

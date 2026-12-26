@@ -47,7 +47,7 @@ public struct Draft: Identifiable, Sendable {
     /// What Publish refuses.
     public internal(set) var problems: [String] = []
     let files: [FileChange]
-    public var label: String { part?.label ?? String(localized: "Media", bundle: .main) }
+    public var label: String { part?.label ?? String(localized: "Media") }
     static let order = "_order.json"
 }
 
@@ -130,7 +130,8 @@ public final class Workspace {
     @ObservationIgnored private let content: URL
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let root: String
-    @ObservationIgnored private let schema: String
+    /// The model as its file has it.
+    @ObservationIgnored public let schema: String
     @ObservationIgnored private var editors: [String: Editor] = [:]
     /// Every document on a screen, also a new one that is not a file yet.
     @ObservationIgnored let open = NSHashTable<Editor>.weakObjects()
@@ -164,7 +165,7 @@ public final class Workspace {
     /// `language`: the one of the app, for the messages of the core.
     public init(folder: URL, remote: Remote, author: String, language: String = "en") throws {
         guard let root = Self.contentRoot(in: folder) else {
-            throw EngineError(message: String(localized: "This project has no Mica model (.mica/schema.json).", bundle: .main))
+            throw EngineError(message: String(localized: "This project has no Mica model (.mica/schema.json)."))
         }
         self.root = root
         self.folder = folder
@@ -271,12 +272,32 @@ public final class Workspace {
     }
 
     /// Before the folder of the website goes away.
+    /// The app speaks another language: its messages in the lists, the drafts and the open forms change.
+    public func speak(_ language: String) async {
+        try? engine.run("speak", [language])
+        for editor in open.allObjects { editor.showTitles() }
+        try? await reader.speak(language)
+        version += 1
+        await readDrafts()
+    }
+
+    /// Publishes another model, such as one in another language. The website then opens again.
+    public func take(model: URL, message: String) async {
+        saveAll()
+        guard unsaved.isEmpty, let data = try? Data(contentsOf: model) else { return }
+        let path = inProject(".mica/schema.json")
+        await exclusively {
+            try data.write(to: folder.appending(path: path), options: .atomic)
+            try await repository.commit([path], message: message, author: author)
+        }
+    }
+
     public func close() async { await site.largeFiles.close() }
 
     /// Puts a new file into the library.
     func add(_ data: Data, at path: String) throws {
         let path = String(path.dropFirst())
-        guard try !site.isIgnored(inProject(path)) else { throw EngineError(message: String(localized: "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.", bundle: .main)) }
+        guard try !site.isIgnored(inProject(path)) else { throw EngineError(message: String(localized: "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.")) }
         try write([path: site.content(of: data, at: inProject(path))])
     }
 
@@ -450,7 +471,7 @@ public final class Workspace {
         saveAll()
         var now: Int, uses: Uses
         repeat { await settle(); now = version; uses = try await self.uses() } while isBusy || isPublishing || now != version
-        guard uses.isUnused(file.path) else { throw EngineError(message: String(localized: "Something uses this file now. Remove it there first.", bundle: .main)) }
+        guard uses.isUnused(file.path) else { throw EngineError(message: String(localized: "Something uses this file now. Remove it there first.")) }
         let path = String(file.path.dropFirst()), removed = Removed(files: files(in: [path]))
         try write([:], remove: [path])
         files.removeAll { $0.path == file.path }
@@ -595,7 +616,7 @@ public final class Workspace {
         drafts = found.map { draft in
             var draft = draft
             guard let problems else {
-                draft.problems = [String(localized: "Mica could not check this change.", bundle: .main)]
+                draft.problems = [String(localized: "Mica could not check this change.")]
                 return draft
             }
             draft.problems = Set([draft.id] + draft.files.map { inContent($0.path) }).sorted().flatMap { problems[$0] ?? [] }
@@ -662,7 +683,7 @@ public final class Workspace {
 
     /// Gets what others published.
     public func update() async -> Outcome {
-        guard !isBusy, !isUpdating, !isOutdated else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        guard !isBusy, !isUpdating, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
         isUpdating = true
         defer { isUpdating = false }
         let answer = await outcome(of: { try await network.fetch() })
@@ -682,7 +703,7 @@ public final class Workspace {
     /// Sends all drafts to the website.
     @discardableResult
     public func publish(winner: Winner? = nil) async -> Outcome {
-        guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
         isPublishing = true
         defer { isPublishing = false }
         let end = await publishDrafts(winner)
@@ -693,16 +714,16 @@ public final class Workspace {
     private func publishDrafts(_ winner: Winner?) async -> Outcome {
         while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
         saveAll()
-        if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.", bundle: .main)) }
+        if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.")) }
         await readDrafts()
         let ready = drafts
-        guard ready.allSatisfy(\.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.", bundle: .main)) }
+        guard ready.allSatisfy(\.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.")) }
         return await exclusively(online: true) {
             if !ready.isEmpty {
                 try await dropUnusedPhotos()
                 let changes = try await changes(), unused = unusedPhotos(changes)
                 let photos = changes.filter { $0.path.hasPrefix(inProject("media/")) && !unused.contains($0) }
-                let removed = String(localized: "removed", bundle: .main)
+                let removed = String(localized: "removed")
                 let title = ready.map { $0.review.isRemoved ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)" }.joined(separator: ", ")
                 try await repository.commit(Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
             }
@@ -758,7 +779,7 @@ public final class Workspace {
     /// One action on the project at a time. After it, the screens show the files as they are now.
     @discardableResult
     private func exclusively(online: Bool = false, _ action: () async throws -> Void) async -> Outcome {
-        guard !isBusy else { return .failed(String(localized: "The app is still busy.", bundle: .main)) }
+        guard !isBusy else { return .failed(String(localized: "The app is still busy.")) }
         isBusy = true
         defer { isBusy = false }
         let outcome = await outcome(of: action)
@@ -788,7 +809,7 @@ public final class Workspace {
             case .refused(let detail): outcome = .refused(detail, .other)
             case .readOnly(let detail): outcome = .refused(detail, .readOnly)
             case .rule(let detail): outcome = .refused(detail, .rule)
-            case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key.", bundle: .main), .other)
+            case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key."), .other)
             case .git(let code, let message): outcome = .failed("\(message) (\(code))")
             }
         } catch { outcome = .failed(error.localizedDescription) }

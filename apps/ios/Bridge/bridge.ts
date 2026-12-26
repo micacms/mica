@@ -124,6 +124,9 @@ const lockOf = (name: string) => readOnly.get(`${name in site.collections ? "col
 
 /* ---------------------------------------------------------------- Lists */
 
+/** Another language for the app. The open documents keep their problems in English: `form` translates them. */
+const speak = (appLanguage: string) => void (language = appLanguage);
+
 function open(manifest: string, appLanguage: string) {
   language = appLanguage;
   ({ site, readOnly } = readManifest(JSON.parse(manifest)));
@@ -249,7 +252,8 @@ const readStored = (name: string, id: string | null) =>
 const close = (draft: number) => void drafts.delete(draft);
 
 function form(draft: number) {
-  const { name, id, fields, data, titles, issues, piece } = drafts.get(draft)!;
+  const { name, id, fields, data, titles, piece, ...kept } = drafts.get(draft)!;
+  const issues = kept.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
   if (piece) return { title: piece.title, nodes: nodes(fields, data, "", titles, issues, false) };
   const def = definition(name);
   const title = def.type === "collection" ? entryTitle(def, data) : def.label;
@@ -500,7 +504,7 @@ function piece(number: number): ProseMirrorNode | null {
   const draft = drafts.get(number)!, { fields, data } = draft, { node } = draft.piece!;
   const isImage = node.type === "image";
   const result = validateFields<Data>(fields, data, { enforceRequired: isImage });
-  draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
+  draft.issues = result.ok ? [] : result.issues;
   // The tag is written again.
   if (!isImage) return { ...node, attrs: { ...node.attrs, values: data, source: null } };
   const image = isRecord(data["image"]) ? data["image"] : { path: node.attrs?.["src"], alt: data["alt"] };
@@ -623,7 +627,7 @@ async function save(number: number) {
   const def = definition(draft.name);
   if (lockOf(draft.name)) throw new Error("This part is read-only.");
   const result = validateFields<Data>(draft.fields, draft.data, { enforceRequired: false });
-  draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
+  draft.issues = result.ok ? [] : result.issues;
   if (!result.ok) return { ok: false, id: draft.id, files: {}, remove: [] };
 
   if (def.type === "collection" && draft.id === null) {
@@ -802,7 +806,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, speak, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

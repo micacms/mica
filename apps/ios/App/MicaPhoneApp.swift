@@ -15,11 +15,12 @@ struct MicaPhoneApp: App {
         WindowGroup {
             Group {
                 if let workspace = app.workspace {
-                    // Another website starts at its first screen.
-                    MainView(workspace: workspace).id(ObjectIdentifier(workspace))
+                    // Another website starts at its first screen. In another language too: the tab bar keeps the widths of its old names.
+                    MainView(workspace: workspace).id([AnyHashable(ObjectIdentifier(workspace)), app.spoken])
                 } else if let website = app.website { BrokenView(website: website) } else { WelcomeView() }
             }
             .environment(app)
+            .environment(\.locale, Speech.shared.locale)
             .tint(Color.malachite)
             .task { for await path in NWPathMonitor() where path.status == .satisfied { app.each { await $0.networkReturned() } } }
             .onChange(of: phase, initial: true) { _, now in
@@ -54,6 +55,8 @@ final class AppModel {
     private(set) var problems: [Website.ID: String] = [:]
     private var connecting: Set<Website.ID> = []
     private(set) var author = ""
+    /// The language of the screens under the settings.
+    private(set) var spoken = Speech.shared.language
 
     var website: Website? { websites.first { $0.id == current } }
     var workspace: Workspace? { current.flatMap { workspaces[$0] } }
@@ -132,7 +135,7 @@ final class AppModel {
         problems[website.id] = nil
         do {
             let workspace = try Workspace(folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
-                                          language: Bundle.main.preferredLocalizations.first ?? "en")
+                                          language: Speech.shared.language)
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
                 websites[index].name = name
@@ -163,6 +166,7 @@ final class AppModel {
         for workspace in workspaces.values { Task { await workspace.refresh() } }
         if let website, workspaces[website.id] == nil { await openAgain(website) }
         await openOthers()
+        await translateDemo()
     }
 
     /// The others after the one on the screen, each after a pause: the start of the core needs a moment.
@@ -234,12 +238,33 @@ final class AppModel {
         defer { connecting.remove(demo.id) }
         let content = Bundle.main.url(forResource: "content", withExtension: nil)!, folder = Self.folder(of: demo.id), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
         defer { try? Self.files.removeItem(at: new) }
-        // The website speaks the language of the phone: the model has the names of the fields.
-        let model = Bundle.main.preferredLocalizations.first == "de" ? Bundle.main.url(forResource: "schema.de", withExtension: "json") : nil
+        let model = Self.demoModels[Speech.shared.language]
         try await Task.detached { try Workspace.create(from: content, to: new, model: model) }.value
         try? Self.files.removeItem(at: folder)
         try Self.files.moveItem(at: new, to: folder)
         try add(demo)
+    }
+
+    /// The models of the demo: they have the names of the fields.
+    private static let demoModels = ["en": Bundle.main.url(forResource: "content", withExtension: nil)!.appending(path: ".mica/schema.json"), "de": Bundle.main.url(forResource: "schema.de", withExtension: "json")!]
+
+    /// Gives the demo the names of its fields in the language of the app. A demo with another model stays as it is.
+    func translateDemo() async {
+        guard let demo = workspaces[Website.demo], let model = Self.demoModels[Speech.shared.language],
+              Self.demoModels.values.contains(where: { $0 != model && (try? String(contentsOf: $0, encoding: .utf8)) == demo.schema }) else { return }
+        await demo.take(model: model, message: String(localized: "Language"))
+    }
+
+    /// The settings are closed: the screens under them can start again in a new language.
+    func followLanguage() async {
+        spoken = Speech.shared.language
+        await translateDemo()
+    }
+
+    /// Nil: the language of the phone.
+    func speak(_ language: String?) async {
+        Speech.shared.choose(language)
+        for workspace in workspaces.values { await workspace.speak(Speech.shared.language) }
     }
 
     /// Opens a website that came to the phone, and shows it.

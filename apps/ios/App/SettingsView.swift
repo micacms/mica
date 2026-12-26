@@ -31,12 +31,15 @@ struct SettingsView: View {
                     TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true)
                 }
                 Card {
+                    LanguageRow()
+                    Line()
                     row("Help") { HelpView() }
                     Line()
                     row("Privacy") { PrivacyView() }
                     Line()
                     row("Licences") { LicencesView() }
                 }
+                if Speech.shared.needsStart { Help("What comes from iOS itself, such as the choice of a photo, changes at the next start of the app.") }
                 Help(verbatim: "Mica \(Self.version)")
             }
         }
@@ -56,6 +59,32 @@ struct SettingsView: View {
 
     private func row(_ title: LocalizedStringKey, @ViewBuilder _ page: @escaping () -> some View) -> some View {
         NavigationLink { page() } label: { HStack(spacing: 8) { Text(title).text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); Chevron() } }.buttonStyle(RowButton())
+    }
+}
+
+/// The language of the app. The names of the fields come from the website.
+private struct LanguageRow: View {
+    @Environment(AppModel.self) private var app
+    private static let names = ["en": "English", "de": "Deutsch"]
+
+    var body: some View {
+        let choice = Speech.shared.choice, name = choice.flatMap { Self.names[$0] }.map { Text(verbatim: $0) } ?? Text("As on this phone")
+        Menu {
+            Picker(selection: Binding(get: { choice }, set: { language in Task { await app.speak(language) } })) {
+                Text("As on this phone").tag(String?.none)
+                ForEach(Speech.languages, id: \.self) { Text(verbatim: Self.names[$0] ?? $0).tag(Optional($0)) }
+            } label: { Text("Language") }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 8) {
+                Text("Language").text(.body).foregroundStyle(Color.ink)
+                Spacer(minLength: 0)
+                name.text(.body).foregroundStyle(Color.inkSubtle)
+                Icon("chevron-down").foregroundStyle(Color.inkSubtle)
+            }
+        }
+        .buttonStyle(RowButton())
+        .accessibilityLabel("Language").accessibilityValue(name)
     }
 }
 

@@ -51,7 +51,7 @@ struct WebsiteView: View {
             if part.collection { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: nil) }
         }
         .refreshable { _ = await workspace.update() }
-        .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
+        .sheet(isPresented: $showsSettings, onDismiss: { Task { await app.followLanguage() } }) { SettingsView(workspace: workspace) }
     }
 
     private func pill(_ summary: (kind: StatusPill.Kind, text: LocalizedStringKey)) -> some View {

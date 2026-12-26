@@ -262,6 +262,16 @@
         }
       }
     },
+    "As on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie auf diesem iPhone"
+          }
+        }
+      }
+    },
     "At least %@": {
       "localizations": {
         "de": {
@@ -951,7 +961,8 @@
           }
         }
       }
-    },    "Hold an image and drag it to its place.": {
+    },
+    "Hold an image and drag it to its place.": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -1027,6 +1038,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schlüssel dieses iPhones"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
           }
         }
       }
@@ -2607,6 +2628,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was geht ohne Netz?"
+          }
+        }
+      }
+    },
+    "What comes from iOS itself, such as the choice of a photo, changes at the next start of the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was von iOS selbst kommt, wie die Auswahl eines Fotos, wechselt beim nächsten Start der App."
           }
         }
       }

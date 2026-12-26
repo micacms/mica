@@ -3,7 +3,8 @@ import Foundation
 /// Reads the whole content, away from the main thread. It has an engine of its own, which keeps the content in memory and
 /// reads again only the files that changed.
 actor Reader {
-    private let content: URL, schema: String, language: String
+    private let content: URL, schema: String
+    private var language: String
     private var engine: Engine?
     /// The version of the files that the engine has in its memory.
     private var seen = -1
@@ -24,6 +25,13 @@ actor Reader {
         let answer: Answer = try engine.call(action, arguments)
         if let key { answers[key] = answer }
         return answer
+    }
+
+    /// Another language. What was answered before is in the old one.
+    func speak(_ language: String) throws {
+        self.language = language
+        answers = [:]
+        try engine?.run("speak", [language])
     }
 
     private func ready() throws -> Engine {

@@ -151,13 +151,13 @@ public final class Editor {
         await bring(node, index) { stay in
             let data = try await Task.detached { try Self.read(url) }.value
             try stay()
-            guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.", bundle: .main)) }
+            guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.")) }
             let ask = { (removed: [String]) throws -> Answer in try self.engine.call("newFile", [self.draft, node.id, url.lastPathComponent, data.prefix(4096).map(Int.init), removed]) }
             let answer = try ask([])
             switch answer.problem {
-            case "video": throw EngineError(message: String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.", bundle: .main))
-            case "accept": throw EngineError(message: String(localized: "This field does not take this type of file.", bundle: .main))
-            case .some: throw EngineError(message: String(localized: "Mica cannot keep this type of file.", bundle: .main))
+            case "video": throw EngineError(message: String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it."))
+            case "accept": throw EngineError(message: String(localized: "This field does not take this type of file."))
+            case .some: throw EngineError(message: String(localized: "Mica cannot keep this type of file."))
             case nil: break
             }
             guard let type = answer.type else { return try await self.photo(data) }
@@ -182,7 +182,7 @@ public final class Editor {
         guard let workspace, !loading.contains(place) else { return }
         let stay = {
             guard (self.shape, self.reloads) == before, !self.root.isRemoved, !workspace.isOutdated else {
-                throw EngineError(message: String(localized: "The form changed while the file was on its way. Choose the file again.", bundle: .main))
+                throw EngineError(message: String(localized: "The form changed while the file was on its way. Choose the file again."))
             }
         }
         loading.insert(place)
@@ -201,7 +201,7 @@ public final class Editor {
             try stay()
             let path = try same ?? file.path(removed)
             if let files = node.files, files.indices.contains(where: { $0 != index && files[$0].path == path }) {
-                throw EngineError(message: String(localized: "This field has the file already.", bundle: .main))
+                throw EngineError(message: String(localized: "This field has the file already."))
             }
             if same == nil { try workspace.add(file.data, at: path) }
             setFile(node, index, path)
@@ -214,7 +214,7 @@ public final class Editor {
         defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
         let check = { (place: URL) in
             guard let size = try place.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > largest else { return }
-            throw EngineError(message: String(localized: "The file is larger than \(largest.formatted(.byteCount(style: .memory))). Make it smaller, then try again.", bundle: .main))
+            throw EngineError(message: String(localized: "The file is larger than \(largest.formatted(.byteCount(style: .memory).locale(Speech.shared.locale))). Make it smaller, then try again."))
         }
         // Before iCloud sends it, too.
         try check(url)
@@ -286,7 +286,7 @@ public final class Editor {
         hasProblem = false
     }
 
-    /// The names of other entries are new, or they are here now.
+    /// The names of other entries or the language are new.
     func showTitles() { if let same: Form = try? engine.call("form", [draft]) { form = same } }
 
     /// Reads the files again when somebody else changed them, and nothing here waits to be saved.

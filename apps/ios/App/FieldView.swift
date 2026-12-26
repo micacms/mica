@@ -62,7 +62,7 @@ struct FieldView: View {
 
     /// Nobody needs to read that a price is not below zero.
     private var limits: LocalizedStringKey? {
-        let words = { (number: Double) in number.formatted(.number.precision(.fractionLength(0...10))) }
+        let words = { (number: Double) in number.formatted(.number.precision(.fractionLength(0...10)).locale(Speech.shared.locale)) }
         switch (node.least, node.most) {
         case (let least?, let most?): return "From \(words(least)) to \(words(most))"
         case (nil, let most?): return "At most \(words(most))"
@@ -166,7 +166,7 @@ struct DateInput: View {
     var body: some View {
         Button { hideKeyboard(); opens = true } label: {
             HStack(spacing: 8) {
-                if let date { Text(verbatim: date.formatted(date: .long, time: withTime ? .shortened : .omitted)).text(.body) } else { Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle) }
+                if let date { Text(verbatim: date.formatted(Date.FormatStyle(date: .long, time: withTime ? .shortened : .omitted, locale: Speech.shared.locale))).text(.body) } else { Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle) }
                 Spacer(minLength: 0)
                 Icon("calendar").foregroundStyle(Color.inkSubtle)
             }

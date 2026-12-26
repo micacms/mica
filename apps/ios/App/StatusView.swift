@@ -90,8 +90,8 @@ struct StatusView: View {
         }
     }
 
-    private func moment(_ date: Date) -> String { date.formatted(date: .abbreviated, time: .shortened) }
-    private func size(_ bytes: Int) -> String { bytes.formatted(.byteCount(style: .file)) }
+    private func moment(_ date: Date) -> String { date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Speech.shared.locale)) }
+    private func size(_ bytes: Int) -> String { bytes.formatted(.byteCount(style: .file).locale(Speech.shared.locale)) }
 
     /// In English, as the report of the Mica editor: it is for a developer.
     private func report(_ status: Status) -> String {
@@ -131,7 +131,7 @@ private struct Entry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: publication.title).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named)))").text(.help).foregroundStyle(Color.inkSubtle)
+            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))").text(.help).foregroundStyle(Color.inkSubtle)
         }
         .accessibilityElement(children: .combine)
     }

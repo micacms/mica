@@ -23673,7 +23673,9 @@ ${text3}
     let def = site.collections[name] ?? site.singletons[name];
     if (!def) throw new Error(`The model has no "${name}".`);
     return def;
-  }, lockOf = (name) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
+  }, lockOf = (name) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`), speak = (appLanguage) => {
+    language = appLanguage;
+  };
   function open2(manifest, appLanguage) {
     language = appLanguage, { site, readOnly } = readManifest(JSON.parse(manifest));
     let part = (def) => ({
@@ -23746,7 +23748,7 @@ ${text3}
     drafts.delete(draft);
   };
   function form(draft) {
-    let { name, id, fields, data, titles, issues, piece: piece2 } = drafts.get(draft);
+    let { name, id, fields, data, titles, piece: piece2, ...kept } = drafts.get(draft), issues = kept.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
     if (piece2) return { title: piece2.title, nodes: nodes(fields, data, "", titles, issues, !1) };
     let def = definition(name), title = def.type === "collection" ? entryTitle(def, data) : def.label, all = nodes(fields, data, "", titles, issues, !!lockOf(name)), own2 = def.type === "collection" && id !== null ? resolveIdField(def) : void 0;
     return { title, nodes: all.map((one) => one.id === own2 ? { ...one, locked: !0 } : one) };
@@ -23916,7 +23918,7 @@ ${lead}`);
   }
   function piece(number4) {
     let draft = drafts.get(number4), { fields, data } = draft, { node: node4 } = draft.piece, isImage2 = node4.type === "image", result = validateFields(fields, data, { enforceRequired: isImage2 });
-    if (draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) })), !isImage2) return { ...node4, attrs: { ...node4.attrs, values: data, source: null } };
+    if (draft.issues = result.ok ? [] : result.issues, !isImage2) return { ...node4, attrs: { ...node4.attrs, values: data, source: null } };
     let image3 = isRecord(data.image) ? data.image : { path: node4.attrs?.src, alt: data.alt }, alt = oneLine(image3.alt);
     return result.ok && alt ? { type: "image", attrs: { src: image3.path, alt } } : null;
   }
@@ -23979,7 +23981,7 @@ ${lead}`);
     let draft = drafts.get(number4), def = definition(draft.name);
     if (lockOf(draft.name)) throw new Error("This part is read-only.");
     let result = validateFields(draft.fields, draft.data, { enforceRequired: !1 });
-    if (draft.issues = result.ok ? [] : result.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) })), !result.ok) return { ok: !1, id: draft.id, files: {}, remove: [] };
+    if (draft.issues = result.ok ? [] : result.issues, !result.ok) return { ok: !1, id: draft.id, files: {}, remove: [] };
     if (def.type === "collection" && draft.id === null) {
       let base2 = toId(entryTitle(def, result.data));
       if (!base2 || entryTitle(def, result.data) === "Untitled") return { ok: !0, id: null, files: {}, remove: [] };
@@ -24087,7 +24089,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),
