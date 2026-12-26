@@ -7,6 +7,7 @@ public typealias DeployKey = MicaGit.DeployKey
 public typealias SiteError = MicaGit.SiteError
 public typealias Winner = MicaGit.Winner
 public typealias Publication = MicaGit.Publication
+public typealias Pointer = MicaGit.Pointer
 
 /// Git, away from the screen. One action at a time.
 actor Repository {
@@ -24,7 +25,8 @@ actor Repository {
     func commit(_ paths: [String], message: String, author: String) throws {
         try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
     }
-    func publish(winner: Winner?) throws { try site.publish(winner: winner) }
+    func publish(winner: Winner?) async throws { try await site.publish(winner: winner) }
+    func cleanLargeFiles() throws { try site.cleanLargeFiles() }
     func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
         let (branch, commit) = try site.position()
         return (branch, commit, site.lastFetch, try site.published(10), try site.unsent(50))
@@ -105,14 +107,18 @@ public final class Workspace {
     public private(set) var problems: [Problem] = []
     /// Counts the changes of the files, so that a list reads them again.
     public private(set) var version = 0
-    /// Photos of this website are in Git LFS, which the app cannot write yet.
-    public let photosLocked: Bool
+    /// Counts the images that arrived from Git LFS.
+    public private(set) var arrived = 0
+    /// Counts the moments when an image that did not arrive can get another try.
+    public private(set) var tries = 0
     public var author: String
 
     @ObservationIgnored let engine: Engine
     @ObservationIgnored private let repository: Repository
     /// Asks the host for news, so that a slow network does not hold the work on the files.
     @ObservationIgnored private let network: Repository
+    /// The project folder, for what must be ready at once.
+    @ObservationIgnored private let site: Site
     @ObservationIgnored private let content: URL
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let root: String
@@ -135,15 +141,14 @@ public final class Workspace {
         self.folder = folder
         self.author = author
         content = root.isEmpty ? folder : folder.appending(path: root)
+        site = try Site.open(folder, remote: remote)
         repository = try Repository(folder: folder, remote: remote)
         network = try Repository(folder: folder, remote: remote)
         engine = try Engine(content: content)
         let model: Model = try engine.call("open", [String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8), language])
         parts = model.parts
         label = model.label
-        photosLocked = [folder, content].contains {
-            (try? String(contentsOf: $0.appending(path: ".gitattributes"), encoding: .utf8))?.contains("filter=lfs") == true
-        }
+        Task { [network] in try? await network.cleanLargeFiles() }
     }
 
     /// The folder with the model: the project itself, or a folder in it.
@@ -174,8 +179,32 @@ public final class Workspace {
         return editor
     }
 
-    /// The file of a path in the media library, such as `/media/anna.jpg`.
-    public func file(_ path: String) -> URL { content.appending(path: String(path.drop { $0 == "/" })) }
+    /// The file of a path in the media library, such as `/media/anna.jpg`. One in Git LFS is perhaps not on this device yet.
+    public func file(_ path: String) -> URL {
+        let file = content.appending(path: String(path.drop { $0 == "/" }))
+        return Pointer(at: file).map(site.largeFiles.place) ?? file
+    }
+
+    /// Gets the file from Git LFS when it is not on this device.
+    public func load(_ path: String) async {
+        guard let pointer = Pointer(at: content.appending(path: String(path.drop { $0 == "/" }))), !site.largeFiles.has(pointer) else { return }
+        do {
+            try await site.largeFiles.load(pointer)
+            arrived += 1
+        } catch {
+            // It says nothing about Git: the host perhaps has all but this image.
+            note(await outcome(of: { throw error }), online: false)
+        }
+    }
+
+    /// Before the folder of the website goes away.
+    public func close() async { await site.largeFiles.close() }
+
+    /// Puts a new image into the library.
+    func add(_ image: Data, at path: String) throws {
+        let path = String(path.dropFirst())
+        try write([path: site.content(of: image, at: inProject(path))])
+    }
 
     func write(_ files: [String: Data], remove: [String] = []) throws {
         knownImages = nil
@@ -318,8 +347,10 @@ public final class Workspace {
 
     /// The image of the library with the same bytes, so that the library has each photo once.
     func sameImage(_ data: Data) -> String? {
-        images().first { image in
-            let file = file(image.path)
+        let pointer = Pointer(of: data)
+        return images().first { image in
+            let file = content.appending(path: String(image.path.dropFirst()))
+            if let known = Pointer(at: file) { return known == pointer }
             return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file)) == data
         }?.path
     }
@@ -448,6 +479,7 @@ public final class Workspace {
         defer { isUpdating = false }
         let answer = await outcome(of: { try await network.fetch() })
         note(answer, online: true)
+        if answer == .published { tries += 1 }
         // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
         guard answer == .published, !isLocked, (try? await repository.hasNews()) != false, !isLocked else { await readDrafts(); return answer }
         saveAll()
@@ -498,6 +530,8 @@ public final class Workspace {
 
     /// The network is back. The first try can come too early, so there are a few.
     public func networkReturned() async {
+        tries += 1
+        if waiting == 0, connection != nil { _ = await update() }
         for pause in [0, 2, 5, 10] {
             guard waiting > 0 else { return }
             try? await Task.sleep(for: .seconds(pause))
@@ -561,19 +595,20 @@ public final class Workspace {
                 let folders = (try? manager.contentsOfDirectory(atPath: content.appending(path: name).path)) ?? []
                 return sum + folders.count { manager.fileExists(atPath: content.appending(path: "\(name)/\($0)/index.json").path) }
             }
-            return (entries, Self.files(in: content.appending(path: "media")), Self.files(in: folder).bytes)
+            return (entries, Self.files(in: content.appending(path: "media"), isLibrary: true), Self.files(in: folder).bytes)
         }.value
         return Status(branch: history.branch, commit: history.commit, lastSync: history.lastSync, published: history.published, unsent: history.unsent,
                       entries: entries, media: media.count, mediaBytes: media.bytes, bytes: bytes, core: core)
     }
 
-    private nonisolated static func files(in folder: URL) -> (count: Int, bytes: Int) {
+    private nonisolated static func files(in folder: URL, isLibrary: Bool = false) -> (count: Int, bytes: Int) {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
         var count = 0, bytes = 0
         for case let file as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys)) ?? .init() {
             guard let facts = try? file.resourceValues(forKeys: keys), facts.isRegularFile == true else { continue }
             if !file.lastPathComponent.hasPrefix(".") { count += 1 }
-            bytes += facts.fileSize ?? 0
+            // Of a file in Git LFS, the library has the pointer only.
+            bytes += isLibrary ? Pointer(at: file)?.size ?? facts.fileSize ?? 0 : facts.fileSize ?? 0
         }
         return (count, bytes)
     }

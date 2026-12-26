@@ -109,7 +109,7 @@ public final class Editor {
             let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
             if let same = workspace?.sameImage(jpeg) { return setImage(node, index, same) }
             let path: String = try engine.call("newPhotoPath", [root.draft, await workspace?.removedImages() ?? []])
-            try workspace?.write([String(path.dropFirst()): jpeg])
+            try workspace?.add(jpeg, at: path)
             setImage(node, index, path)
         } catch { problem = error.localizedDescription }
     }

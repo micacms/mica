@@ -25,6 +25,11 @@ let package = Package(
         .library(
             name:       "CLibgit2",
             targets:    ["CLibgit2"]
+        ),
+        // Not in the original: a command over SSH, for Git LFS.
+        .library(
+            name:       "CLibssh2",
+            targets:    ["CLibssh2"]
         )
     ],
     targets:
@@ -34,6 +39,16 @@ let package = Package(
             dependencies:
             [
                 "libgit2",
+                "libssh2",
+                "libssl",
+                "libcrypto"
+            ]
+        ),
+        
+        .target(
+            name: "CLibssh2",
+            dependencies:
+            [
                 "libssh2",
                 "libssl",
                 "libcrypto"

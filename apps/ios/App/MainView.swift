@@ -192,7 +192,7 @@ struct RowLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             if let thumbnail {
-                Picture(file: workspace.file(thumbnail), side: 120).frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 6))
+                Picture(workspace: workspace, path: thumbnail, side: 120).frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 6))
                     .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
             }
             VStack(alignment: .leading, spacing: 1) {
@@ -204,21 +204,51 @@ struct RowLabel: View {
     }
 }
 
-/// A picture of the media library, read small.
+/// A picture of the media library, read small. One in Git LFS comes to this phone when a screen shows it.
 struct Picture: View {
-    let file: URL
+    let workspace: Workspace
+    let path: String
     let side: Int
     var fills = true
     @State private var image: CGImage?
+    @State private var isLoading = false
+
+    /// On the screen, or almost: a long list does not get all its images at once.
+    @State private var isNear = false
+
+    private struct Need: Equatable { let file: URL, date: Date?, tries: Int, isNear: Bool }
 
     var body: some View {
+        // Somebody else can put another image in the same place.
+        let _ = workspace.version
+        let file = workspace.file(path), date = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        let height = UIScreen.main.bounds.height
         ZStack {
             Color.ground
-            if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: fills ? .fill : .fit) } else { Icon("image", 20).foregroundStyle(Color.inkSubtle) }
+            if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: fills ? .fill : .fit) }
+            else if isLoading { ProgressView() }
+            else { Icon("image", 20).foregroundStyle(Color.inkSubtle) }
         }
-        .task(id: file) {
-            let file = file, side = side
-            image = await Task.detached { Photo.thumbnail(of: file, longestSide: side) }.value
+        .onGeometryChange(for: Bool.self) { place in
+            let frame = place.frame(in: .global)
+            return frame.maxY > -200 && frame.minY < height + 200
+        } action: { isNear = $0 }
+        .task(id: Need(file: file, date: date, tries: date == nil ? workspace.tries : 0, isNear: date != nil || isNear)) {
+            isLoading = false
+            if date == nil {
+                image = nil
+                guard isNear else { return }
+                isLoading = true
+                // Not for a row that only passes by.
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                await workspace.load(path)
+                guard !Task.isCancelled else { return }
+                isLoading = false
+            }
+            let side = side, small = await Task.detached { Photo.thumbnail(of: file, longestSide: side) }.value
+            // Another image can be in this place by now.
+            if !Task.isCancelled { image = small }
         }
     }
 }
@@ -251,7 +281,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Button("Take the website off this phone") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true))
                     .confirmationDialog("Take the website off this phone?", isPresented: $asks, titleVisibility: .visible) {
-                        Button("Take it off", role: .destructive) { dismiss(); app.disconnect() }
+                        Button("Take it off", role: .destructive) { dismiss(); Task { await app.disconnect() } }
                     } message: { Text("The website itself stays as it is.") }
                 if !workspace.drafts.isEmpty || workspace.waiting > 0 { Help("This also removes what is not published yet.") }
             }

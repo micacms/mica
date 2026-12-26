@@ -44,7 +44,7 @@ struct LibraryView: View {
         .task(id: version) { uses = try? workspace.uses() }
     }
 
-    private func canRemove(_ image: LibraryImage) -> Bool { !workspace.photosLocked && uses?.isUnused(image.path) == true }
+    private func canRemove(_ image: LibraryImage) -> Bool { uses?.isUnused(image.path) == true }
 
     private func remove(_ image: LibraryImage) {
         do {
@@ -67,7 +67,7 @@ struct LibraryView: View {
     private func row(_ image: LibraryImage) -> some View {
         NavigationLink { ImageView(workspace: workspace, image: image) } label: {
             HStack(spacing: 12) {
-                Picture(file: workspace.file(image.path), side: 200).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
+                Picture(workspace: workspace, path: image.path, side: 200).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
                     .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: image.name).text(.body).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
@@ -101,7 +101,7 @@ struct ImageView: View {
         let version = workspace.version
         Page(title: image.name) { if !image.folder.isEmpty { Help(verbatim: image.folder) } } content: {
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            Color.surface.frame(height: 300).overlay { Picture(file: workspace.file(image.path), side: 1200, fills: false) }.clipShape(.rect(cornerRadius: 10))
+            Color.surface.frame(height: 300).overlay { Picture(workspace: workspace, path: image.path, side: 1200, fills: false) }.clipShape(.rect(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.accessibilityHidden(true)
             if let uses {
                 let places = uses.places(image.path)
@@ -115,7 +115,7 @@ struct ImageView: View {
                             }
                         }
                     }
-                } else if uses.isUnused(image.path), !workspace.photosLocked {
+                } else if uses.isUnused(image.path) {
                     VStack(alignment: .leading, spacing: 6) {
                         Button("Delete this image") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true)).disabled(workspace.isBusy)
                             .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
@@ -197,7 +197,7 @@ struct ImagePicker: View {
                 ForEach(images) { image in
                     Button { choose(image, uses?.descriptions(image.path) ?? []); dismiss() } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Color.surface.aspectRatio(1, contentMode: .fit).overlay { Picture(file: workspace.file(image.path), side: 360) }
+                            Color.surface.aspectRatio(1, contentMode: .fit).overlay { Picture(workspace: workspace, path: image.path, side: 360) }
                                 .clipShape(.rect(cornerRadius: 6)).overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
                             Text(verbatim: image.name).text(.help).foregroundStyle(Color.inkMuted).lineLimit(1).truncationMode(.middle)
                         }

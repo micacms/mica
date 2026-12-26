@@ -69,7 +69,7 @@ print("      \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
 try replaceFirst(price, folder, anyPrice, #""price": 41"#)
 try site.commit([price], message: "Change a price", author: me)
 expect("one commit waits", try site.waiting() == 1)
-try site.publish()
+try await site.publish()
 expect("the price is on the host", onHost(price) == (try read(price)).trimmingCharacters(in: .whitespacesAndNewlines))
 expect("the commit changes one line", git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)).hasPrefix("1\t1\t"),
        git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)))
@@ -78,7 +78,7 @@ expect("the commit changes one line", git(["diff", "--numstat", "main~1", "main"
 let newPhoto = try Data(contentsOf: folder.appending(path: "content/media/shop.jpg"))
 try newPhoto.write(to: folder.appending(path: photo))
 try site.commit([photo], message: "Replace a photo", author: me)
-try site.publish()
+try await site.publish()
 expect("the photo is on the host", git(["rev-parse", "main:\(photo)"], in: URL(filePath: bare)) == git(["rev-parse", "main:content/media/shop.jpg"], in: URL(filePath: bare)))
 
 // No network: the commit stays, also after the app starts again
@@ -87,7 +87,7 @@ git(["remote", "set-url", "origin", offlineUrl], in: folder)
 site = try Site.open(folder, remote: offline)
 try replaceFirst(price, folder, anyPrice, #""price": 42"#)
 try site.commit([price], message: "Change a price without a network", author: me)
-do { try site.publish(); expect("publish without a network fails", false) } catch {
+do { try await site.publish(); expect("publish without a network fails", false) } catch {
     expect("publish without a network fails", true); print("      \(error)")
 }
 expect("the change waits", try site.waiting() == 1)
@@ -96,7 +96,7 @@ site = try Site.open(folder, remote: remote)
 
 // Somebody else changed another file
 try somebodyElse(home, #""title": *"[^"]*"#, #""title": "Changed by somebody else"#)
-try site.publish()
+try await site.publish()
 expect("both changes are on the host", onHost(home).contains("Changed by somebody else") && onHost(price).contains(#""price": 42"#))
 expect("the phone has the other change", try read(home).contains("Changed by somebody else"))
 expect("nothing waits", try site.waiting() == 0)
@@ -105,7 +105,7 @@ expect("nothing waits", try site.waiting() == 0)
 try replaceFirst(price, folder, anyPrice, #""price": 43"#)
 try site.commit([price], message: "Change the same price", author: me)
 try somebodyElse(price, anyPrice, #""price": 99"#)
-do { try site.publish(); expect("the same price gives a conflict", false) } catch {
+do { try await site.publish(); expect("the same price gives a conflict", false) } catch {
     expect("the same price gives a conflict", error as? SiteError == .conflict([price]), "\(error)")
 }
 expect("the host keeps the other price", onHost(price).contains(#""price": 99"#))

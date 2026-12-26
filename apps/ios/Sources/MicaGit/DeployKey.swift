@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// An SSH key pair that is made on the device. The host gets only the public line.
-public struct DeployKey {
+public struct DeployKey: Sendable {
     private let key: Curve25519.Signing.PrivateKey
 
     public init() { key = .init() }

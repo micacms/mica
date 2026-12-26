@@ -263,6 +263,10 @@ struct PieceFace {
         let facts = try? workspace.file(path).resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         let key = "\(workspace.file(path).path) \(side) \(facts?.fileSize ?? 0) \(facts?.contentModificationDate?.timeIntervalSince1970 ?? 0)" as NSString
         if let known = Self.pictures.object(forKey: key) { return known }
+        guard facts != nil else {
+            Task { await workspace.load(path) }
+            return nil
+        }
         guard let image = Photo.thumbnail(of: workspace.file(path), longestSide: side).map({ UIImage(cgImage: $0) }) else { return nil }
         Self.pictures.setObject(image, forKey: key)
         return image

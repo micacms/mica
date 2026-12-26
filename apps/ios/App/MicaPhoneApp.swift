@@ -78,7 +78,8 @@ final class AppModel {
     }
 
     /// Takes the website off this phone. The key stays.
-    func disconnect() {
+    func disconnect() async {
+        await workspace?.close()
         workspace = nil
         try? FileManager.default.removeItem(at: Self.folder)
     }

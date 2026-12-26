@@ -9,6 +9,7 @@ The app holds a lean clone of the website's repository. It reads the content mod
 ## Parts
 
 - `Sources/MicaGit`: Git on `libgit2`. A clone of the newest state only, drafts as files that are not committed, commit without a network, and publish on top of what others published.
+- `Sources/MicaGit/LargeFiles.swift`, `Sources/MicaGit/SecureShell.swift`: the images of a website that uses Git LFS. The project folder has only the pointers, and the images are in `.git/lfs`. An image comes to the phone when it is on the screen, or almost, and stays there. Before a push, the app sends the new images. When one does not arrive, nothing is pushed. The access comes from `git-lfs-authenticate` over SSH, with the same deploy key and for a short time. `.gitattributes` decides which files are in Git LFS, and the app never changes it. The app ignores `.lfsconfig`, so the repository cannot send the access to another server.
 - `Bridge/bridge.ts`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model. What the Mica editor also needs is in the core, such as where a file is used and what Publish refuses.
 - `Sources/MicaContent`: runs the bridge in the JavaScript engine of iOS. It has the open documents, the drafts, the photos and Publish.
 - `App`: the SwiftUI screens, in English and German. They draw what the bridge describes.
@@ -16,13 +17,17 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `App/RichTextView.swift`, `App/TextPieces.swift`, `Sources/MicaContent/RichText.swift`: the editor for formatted text, with its images, tables and blocks. An image or a block opens as a document of its own (`editPiece` in the bridge), so it has the same form as a field. The bridge reads and writes the Markdoc with the converter of the Mica editor (`packages/editor-ui/src/lib/markdoc.ts`), so both write the same file.
 - `App/StatusView.swift`: the status of the website's repository, from the clone on the phone: the last contact, what is open, the last publications, and a report for a developer.
 - `App/Theme.swift`, `App/Pieces.swift`: the look of the Mica editor, after `docs/brand`: colours, fonts, fields, cards, buttons and statuses. What people know from other apps is as in iOS: the bars, the sheets, the sizes of the text, the drag handles, the swipes and the keyboard. The fonts, the Lucide icons and the logo are copies from the editor.
-- `Vendor/libgit2`: `libgit2` 1.9.1, `libssh2` and OpenSSL 3.5.2, built by [swift-libgit2](https://github.com/swift-developer-tools/swift-libgit2). The binaries are not in this repository: Xcode loads them from one fixed commit of that project and compares their checksums. The package description is a copy, because that package cannot be added as a normal dependency.
+- `Vendor/libgit2`: `libgit2` 1.9.1, `libssh2` and OpenSSL 3.5.2, built by [swift-libgit2](https://github.com/swift-developer-tools/swift-libgit2). The binaries are not in this repository: Xcode loads them from one fixed commit of that project and compares their checksums. The package description is a copy, because that package cannot be added as a normal dependency. The copy also gives the app `libssh2`, for Git LFS.
 
 ## Commands
 
 Check the way from a form to the Git host, against a temporary SSH server. The checks use the small invented website in `Fixture`:
 
     scripts/check.sh
+
+Check the images in Git LFS, against a temporary SSH server and LFS server. It needs `git-lfs`:
+
+    scripts/check-lfs.sh
 
 Open and save each document of any website with Mica. No file may change:
 
@@ -47,7 +52,7 @@ The script uses the Apple account of Xcode. To use it when nobody is at the Mac,
 - The status page does not know whether the website's build worked: the deploy key opens the repository only.
 - The text editor does not change a code block: it stays in the text as it is. A text with parts that the Mica editor cannot show either is edited as its Markdoc source.
 - The app does not change the ID of a saved entry.
-- It does not write photos into a repository with Git LFS. It shows and adds images only, and it does not move or rename a file of the library.
+- It shows and adds images only, and it does not move or rename a file of the library.
 - The German messages of the validation are in `Bridge/messages.ts`. A message that is not there stays in English.
 - Publish finds the uses of a deleted entry or image in the content on the device, but not one that somebody else publishes at the same moment.
 - The Git host is gitlab.com.

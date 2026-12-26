@@ -1692,16 +1692,6 @@
         }
       }
     },
-    "This app cannot change the photos of this website yet.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese App kann die Fotos dieser Website noch nicht ändern."
-          }
-        }
-      }
-    },
     "This app cannot change this field yet.": {
       "localizations": {
         "de": {

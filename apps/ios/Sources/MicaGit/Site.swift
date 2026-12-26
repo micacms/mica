@@ -29,7 +29,7 @@ public struct Publication: Identifiable, Equatable, Sendable {
 }
 
 /// Where the website's repository is, and how the device opens it.
-public struct Remote {
+public struct Remote: Sendable {
     let url: String
     /// SHA-256 fingerprints of the host's SSH keys, as `ssh-keygen -l` prints them.
     let hostFingerprints: Set<String>
@@ -40,11 +40,14 @@ public struct Remote {
         self.hostFingerprints = hostFingerprints
         self.key = key
     }
+
+    func trusts(_ hash: Data) -> Bool { hostFingerprints.contains(hash.base64EncodedString().trimmingCharacters(in: ["="])) }
 }
 
 /// A lean clone of a website: the newest state of one branch.
 public final class Site {
     public let folder: URL
+    public let largeFiles: LargeFiles
     private let remote: Remote
     private let repo: OpaquePointer
 
@@ -52,6 +55,7 @@ public final class Site {
         self.repo = repo
         self.folder = folder
         self.remote = remote
+        largeFiles = LargeFiles(folder: folder, remote: remote)
     }
 
     deinit { git_repository_free(repo) }
@@ -166,10 +170,16 @@ public final class Site {
 
     /// Sends the waiting commits, on top of what others published since.
     /// Without a winner, the same change by two people stops with `conflict`.
-    public func publish(winner: Winner? = nil) throws {
+    /// The files for Git LFS go first: a commit on the host never points to a file that is not there.
+    public func publish(winner: Winner? = nil, isolation: isolated (any Actor)? = #isolation) async throws {
         try fetch()
         try catchUp(winner: winner)
         guard try waiting() > 0 else { return }
+        try await largeFiles.send(newPointers())
+        try push()
+    }
+
+    private func push() throws {
         var origin: OpaquePointer?
         try check(git_remote_lookup(&origin, repo, "origin"))
         defer { git_remote_free(origin) }
@@ -180,6 +190,57 @@ public final class Site {
             options.callbacks = callbacks
             return withStrings(["\(branch):\(branch)"]) { git_remote_push(origin, $0, &options) }
         }
+    }
+
+    // MARK: Git LFS
+
+    /// What the project folder gets for a new file: the file, or its pointer when `.gitattributes` gives this path to Git LFS.
+    public func content(of data: Data, at path: String) throws -> Data {
+        var filter: UnsafePointer<CChar>?
+        try check(git_attr_get(&filter, repo, UInt32(GIT_ATTR_CHECK_FILE_THEN_INDEX), path, "filter"))
+        guard let filter, String(cString: filter) == "lfs" else { return data }
+        return try Data(largeFiles.keep(data).text.utf8)
+    }
+
+    /// The pointers in the commits that the host does not have yet, also those that a later commit replaced.
+    private func newPointers() throws -> [Pointer] {
+        var walk: OpaquePointer?
+        try check(git_revwalk_new(&walk, repo))
+        defer { git_revwalk_free(walk) }
+        var from = try head(), hidden = try id(of: upstreamName()), next = git_oid()
+        try check(git_revwalk_push(walk, &from))
+        try check(git_revwalk_hide(walk, &hidden))
+        var found: Set<Pointer> = []
+        while git_revwalk_next(&next, walk) == 0 {
+            let commit = try lookup(next)
+            defer { git_commit_free(commit) }
+            var parent: OpaquePointer?, old: OpaquePointer?, new: OpaquePointer?, diff: OpaquePointer?
+            defer { git_diff_free(diff); git_tree_free(new); git_tree_free(old); git_commit_free(parent) }
+            try check(git_commit_parent(&parent, commit, 0))
+            try check(git_commit_tree(&old, parent))
+            try check(git_commit_tree(&new, commit))
+            try check(git_diff_tree_to_tree(&diff, repo, old, new, nil))
+            for index in 0..<git_diff_num_deltas(diff) {
+                guard let delta = git_diff_get_delta(diff, index)?.pointee, delta.status != GIT_DELTA_DELETED else { continue }
+                var id = delta.new_file.id, blob: OpaquePointer?
+                guard git_blob_lookup(&blob, repo, &id) == 0 else { continue }
+                defer { git_blob_free(blob) }
+                let size = Int(git_blob_rawsize(blob))
+                guard size <= Pointer.longest, let bytes = git_blob_rawcontent(blob) else { continue }
+                if let pointer = Pointer(String(decoding: UnsafeRawBufferPointer(start: bytes, count: size), as: UTF8.self)) { found.insert(pointer) }
+            }
+        }
+        return Array(found)
+    }
+
+    /// Deletes the files of Git LFS that neither the project folder nor a waiting commit needs. The host has them, or nobody wants them.
+    public func cleanLargeFiles() throws {
+        guard FileManager.default.fileExists(atPath: folder.appending(path: ".git/lfs").path) else { return }
+        var needed = Set(try newPointers().map(\.id))
+        for case let file as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) ?? .init() {
+            if let pointer = Pointer(at: file) { needed.insert(pointer.id) }
+        }
+        largeFiles.clean(except: needed)
     }
 
     // MARK: Steps
@@ -415,8 +476,7 @@ private final class Connection {
             guard let cert, cert.pointee.cert_type == GIT_CERT_HOSTKEY_LIBSSH2 else { return me.refuse() }
             let host = UnsafeRawPointer(cert).assumingMemoryBound(to: git_cert_hostkey.self).pointee
             guard host.type.rawValue & GIT_CERT_SSH_SHA256.rawValue != 0 else { return me.refuse() }
-            let print = withUnsafeBytes(of: host.hash_sha256) { Data($0) }.base64EncodedString()
-            return me.remote.hostFingerprints.contains(print.trimmingCharacters(in: ["="])) ? 0 : me.refuse()
+            return me.remote.trusts(withUnsafeBytes(of: host.hash_sha256) { Data($0) }) ? 0 : me.refuse()
         }
         callbacks.push_update_reference = { _, status, payload in
             if let status {

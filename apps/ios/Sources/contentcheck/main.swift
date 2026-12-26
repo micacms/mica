@@ -4,8 +4,8 @@ import ImageIO
 import MicaContent
 import UniformTypeIdentifiers
 
-// Checks the content part without a screen: `forms <clone>` for any website, `run …` for the whole way to the host.
-// Start both with scripts/check.sh and scripts/check-forms.sh.
+// Checks the content part without a screen: `forms <clone>` for any website, `run …` for the whole way to the host,
+// `large …` for images in Git LFS. Start them with scripts/check-forms.sh, scripts/check.sh and scripts/check-lfs.sh.
 var failed = 0
 @MainActor func expect(_ name: String, _ ok: Bool, _ detail: String = "") {
     print(ok ? "ok    \(name)" : "FAIL  \(name) \(detail)")
@@ -560,6 +560,10 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
 }
 
 let arg = CommandLine.arguments
-if arg[1] == "forms" { try await forms(URL(filePath: arg[2])) } else { try await run(Array(arg.dropFirst(2))) }
+switch arg[1] {
+case "forms": try await forms(URL(filePath: arg[2]))
+case "large": try await large(Array(arg.dropFirst(2)))
+default: try await run(Array(arg.dropFirst(2)))
+}
 print(failed == 0 ? "All checks passed." : "\(failed) checks failed.")
 exit(failed == 0 ? 0 : 1)

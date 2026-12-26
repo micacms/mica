@@ -29,13 +29,13 @@ private struct FileInput: View {
     @State private var works = false
 
     private var file: Node.File? { node.files.flatMap { index < $0.count ? $0[index] : nil } }
-    private var canChange: Bool { node.images == true && !workspace.photosLocked && !node.locked }
+    private var canChange: Bool { node.images == true && !node.locked }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let file {
                 if let path = file.path {
-                    if node.images == true { frame { Picture(file: workspace.file(path), side: 1200, fills: false) } } else { Titled("file", verbatim: path.split(separator: "/").last.map(String.init) ?? path).text(.body).foregroundStyle(Color.ink) }
+                    if node.images == true { frame { Picture(workspace: workspace, path: path, side: 1200, fills: false) } } else { Titled("file", verbatim: path.split(separator: "/").last.map(String.init) ?? path).text(.body).foregroundStyle(Color.ink) }
                 } else if let url = file.url.flatMap(URL.init) { frame { AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { ProgressView() } } }
             }
             if canChange {
@@ -47,7 +47,7 @@ private struct FileInput: View {
                     }
                     if works { ProgressView().frame(width: 44, height: 44) }
                 }
-            } else if workspace.photosLocked { Help("This app cannot change the photos of this website yet.") }
+            }
             if let file, node.alt != nil {
                 Field(label: String(localized: "What the photo shows"), required: node.alt == "required", issue: file.issue) {
                     TextInput(text: Binding(get: { file.alt }, set: { editor.setAlt(node, index, $0) }), label: String(localized: "What the photo shows"),

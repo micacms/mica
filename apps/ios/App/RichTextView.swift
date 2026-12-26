@@ -21,7 +21,7 @@ struct RichTextScreen: View {
     }
 
     var body: some View {
-        FormattedText(text: text, tools: tools, isLocked: node.locked, face: PieceFaces(workspace: workspace, editor: editor, field: node)) { editor.setRichText(node, $0) }
+        FormattedText(text: text, tools: tools, isLocked: node.locked, face: PieceFaces(workspace: workspace, editor: editor, field: node), pictures: workspace.arrived + workspace.tries) { editor.setRichText(node, $0) }
             .ignoresSafeArea(.container, edges: .bottom)
             .background(Color.surface)
             // On the keyboard, near the thumb and the cursor.
@@ -43,7 +43,7 @@ struct RichTextScreen: View {
         let has = { (feature: String) in node.features?.contains(feature) == true }
         if has("image") || has("table") || has("horizontalRule") || !blocks.isEmpty {
             Menu {
-                if has("image"), !workspace.photosLocked { Button("Image") { tools.open(.object(["type": .text("image")]), at: nil) } }
+                if has("image") { Button("Image") { tools.open(.object(["type": .text("image")]), at: nil) } }
                 if has("table") { Button("Table") { insert(RichText.Table(rows: 3, columns: 2).node, opens: true) } }
                 if has("horizontalRule") { Button("Divider") { insert(.object(["type": .text("horizontalRule")]), opens: false) } }
                 if !blocks.isEmpty {
@@ -179,6 +179,8 @@ struct FormattedText: UIViewRepresentable {
     let isLocked: Bool
     var label: String?
     var face: PieceFaces?
+    /// Another number: an image arrived, so the pieces draw themselves again.
+    var pictures = 0
     let onChange: (RichText) -> Void
 
     func makeUIView(context: Context) -> LinesView {
@@ -189,6 +191,7 @@ struct FormattedText: UIViewRepresentable {
         // Until a person puts the cursor somewhere, a new piece goes to the end.
         view.selectedRange = NSRange(location: view.textStorage.length, length: 0)
         view.onChange = onChange
+        view.pictures = pictures
         return view
     }
     func updateUIView(_ view: LinesView, context: Context) {
@@ -196,6 +199,7 @@ struct FormattedText: UIViewRepresentable {
         // While the app changes the files, nobody can type.
         let canEdit = !isLocked && context.environment.isEnabled
         if view.isEditable != canEdit { view.isEditable = canEdit }
+        if view.pictures != pictures { view.pictures = pictures }
     }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: LinesView, context: Context) -> CGSize? {
         guard label != nil, let width = proposal.width, width > 0, width < .infinity else { return nil }
@@ -237,6 +241,8 @@ final class LinesView: UITextView, UITextViewDelegate {
     var onChange: (RichText) -> Void = { _ in }
     private let tools: TextTools
     private let face: (JSON) -> PieceFace
+    var pictures = 0 { didSet { if pictures != oldValue { hasNewPictures = true; drawPictures() } } }
+    private var hasNewPictures = false
     private let isLine: Bool, isLocked: Bool
     /// The format of the last line while it is empty: it has no character to keep it.
     private var tail = Format(.text)
@@ -470,11 +476,20 @@ final class LinesView: UITextView, UITextViewDelegate {
         show(step)
     }
 
+    /// Not in a word that the keyboard still builds: then it comes with the next change.
+    private func drawPictures() {
+        guard hasNewPictures, markedTextRange == nil else { return }
+        hasNewPictures = false
+        style(all: true)
+    }
+
     private func show(_ step: Step) {
         isTyping = false
         changing = nil
         textStorage.setAttributedString(step.text)
         tail = step.tail
+        // An image can be here that was not when this step was made.
+        style(all: true)
         selectedRange = step.selection
         changed()
     }
@@ -660,6 +675,7 @@ final class LinesView: UITextView, UITextViewDelegate {
         for range in paragraphs where range.length > 0 { textStorage.addAttribute(.format, value: format(range), range: range) }
         if !textStorage.string.hasSuffix("\n"), let last = paragraphs.last, last.length > 0 { tail = format(last) }
         changed()
+        drawPictures()
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) { if markedTextRange == nil { follow() } }
