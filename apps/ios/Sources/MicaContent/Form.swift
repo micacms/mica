@@ -144,6 +144,8 @@ public struct Removal: Decodable, Sendable {
     let folder: String
 }
 
+/// What the bridge says about a file from the device.
+struct NewFileAnswer: Decodable { let path: String?, type: String?, isPhoto: Bool?, problem: String? }
 struct Saved: Decodable { let ok: Bool; let id: String?; let files: [String: String]; let remove: [String] }
 
 /// What changed in a document since it was published.

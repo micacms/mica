@@ -118,11 +118,15 @@ public final class Site {
     private static func host(in folder: URL) -> String { folder.appending(path: ".git/host.git").path }
 
     /// Makes a website that stays on this device, with a copy of `content`. It has a host as each other website, so that all steps are the same.
-    public static func create(from content: URL, to folder: URL, replacing others: [String: URL] = [:]) throws {
+    public static func create(from content: URL, to folder: URL, adding others: [String: URL] = [:]) throws {
         git_libgit2_init()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: content, to: folder.appending(path: "content"))
-        for (path, file) in others { try Data(contentsOf: file).write(to: folder.appending(path: "content/\(path)")) }
+        for (path, file) in others {
+            let place = folder.appending(path: path)
+            try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(contentsOf: file).write(to: place)
+        }
         var options = git_repository_init_options(), repo: OpaquePointer?, host: OpaquePointer?
         git_repository_init_options_init(&options, UInt32(GIT_REPOSITORY_INIT_OPTIONS_VERSION))
         options.flags = GIT_REPOSITORY_INIT_MKDIR.rawValue

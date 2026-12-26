@@ -151,8 +151,11 @@ public final class Workspace {
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
 
     /// Makes a website that stays on this device. `model` takes the place of the one in `content`, such as one in another language.
-    public nonisolated static func create(from content: URL, to folder: URL, model: URL? = nil) throws {
-        try Site.create(from: content, to: folder, replacing: model.map { [".mica/schema.json": $0] } ?? [:])
+    public nonisolated static func create(from content: URL, to folder: URL, model: URL? = nil, icon: URL? = nil) throws {
+        var others: [String: URL] = [:]
+        others["content/.mica/schema.json"] = model
+        others["public/apple-touch-icon.png"] = icon
+        try Site.create(from: content, to: folder, adding: others)
     }
 
     /// Gets what is on the host for a website that does not open: its model can be correct there by now.
@@ -490,6 +493,48 @@ public final class Workspace {
     /// A document uses another file, and is perhaps not saved yet.
     func filesUsed() { version += 1 }
 
+    /// The files that somebody put into the library before anything uses them. Other new files go away when no document uses them.
+    /// Git cannot say that, so a file in its folder does.
+    @ObservationIgnored private lazy var added: Set<String> = Set(((try? String(contentsOf: addedList, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)) {
+        didSet { try? added.sorted().joined(separator: "\n").write(to: addedList, atomically: true, encoding: .utf8) }
+    }
+    private var addedList: URL { folder.appending(path: ".git/mica-added") }
+
+    /// Puts a photo into the library. Gives its path, and false for one that the library had already: it has each file once.
+    public func addToLibrary(photo data: Data, name: String) async throws -> (path: String, isNew: Bool) {
+        let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
+        return try await addToLibrary(jpeg, type: "image") { try self.engine.call("newLibraryPhoto", [name, $0]) }
+    }
+
+    /// The same for a file of this device.
+    public func addToLibrary(file url: URL) async throws -> (path: String, isNew: Bool) {
+        let data = try await Task.detached { try Editor.read(url) }.value, name = url.lastPathComponent
+        guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.")) }
+        let ask = { (removed: [String]) throws -> NewFileAnswer in try self.engine.call("newLibraryFile", [name, data.prefix(4096).map(Int.init), removed]) }
+        let answer = try ask([])
+        if let problem = answer.problem { throw Editor.refusal(problem) }
+        guard let type = answer.type else { return try await addToLibrary(photo: data, name: name) }
+        return try await addToLibrary(data, type: type) { try ask($0).path ?? "" }
+    }
+
+    private func addToLibrary(_ data: Data, type: String, _ place: ([String]) throws -> String) async throws -> (path: String, isNew: Bool) {
+        var removed: [String] = [], same: String?, now: Int
+        repeat {
+            await settle()
+            now = version
+            removed = try await removedFiles()
+            same = await sameFile(data, type: type)
+        } while isBusy || isPublishing || version != now
+        guard !isOutdated else { throw EngineError(message: String(localized: "The app is still busy.")) }
+        if let same { return (same, false) }
+        let path = try place(removed)
+        // First the note: without it, the file can go away again.
+        added.insert(path)
+        try add(data, at: path)
+        filesChanged()
+        return (path, true)
+    }
+
     /// The deleted files that are not published yet.
     func removedFiles() async throws -> [String] {
         try await changes().filter { $0.isRemoved && $0.path.hasPrefix(inProject("media/")) }.map { "/" + inContent($0.path) }
@@ -624,6 +669,10 @@ public final class Workspace {
                 found.append(Draft(id: path, kind: .image, part: nil, entry: nil, review: review, files: [change]))
             }
         }
+        for change in added.isEmpty ? [] : lonePhotos(changes) where added.contains("/" + inContent(change.path)) {
+            let path = inContent(change.path)
+            found.append(Draft(id: path, kind: .image, part: nil, entry: nil, review: Review(title: (path as NSString).lastPathComponent, isNew: true, isRemoved: false, changes: []), files: [change]))
+        }
         let all = found.flatMap(\.files).map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
         let problems: [String: [String]]? = all.isEmpty ? [:] : try? await reader.ask("check", [all], at: version)
         drafts = found.map { draft in
@@ -653,6 +702,7 @@ public final class Workspace {
     public func discard(_ draft: Draft) async -> Outcome {
         await exclusively {
             try await putBackFiles(draft.files)
+            if draft.kind == .image { added.remove("/" + draft.id) }
             if draft.kind == .document {
                 editors[draft.id]?.forget()
                 if draft.review.isNew { editors[draft.id] = nil }
@@ -677,8 +727,10 @@ public final class Workspace {
         return dropped
     }
 
-    /// The new photos that no changed document uses.
-    private func unusedPhotos(_ changes: [FileChange]) -> [FileChange] {
+    /// The new photos that no changed document uses, and that nobody put into the library by hand.
+    private func unusedPhotos(_ changes: [FileChange]) -> [FileChange] { lonePhotos(changes).filter { !added.contains("/" + inContent($0.path)) } }
+
+    private func lonePhotos(_ changes: [FileChange]) -> [FileChange] {
         let texts = changes.filter { document(of: $0.path) != nil }.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
         return changes.filter { change in
             change.isNew && change.path.hasPrefix(inProject("media/")) && !texts.contains { $0.contains("/" + inContent(change.path)) }
@@ -739,6 +791,7 @@ public final class Workspace {
                 let removed = String(localized: "removed")
                 let title = ready.map { $0.review.isRemoved ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)" }.joined(separator: ", ")
                 try await repository.commit(Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+                added.subtract(photos.map { "/" + inContent($0.path) })
             }
             try await repository.publish(winner: winner)
         }

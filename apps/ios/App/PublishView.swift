@@ -45,31 +45,36 @@ struct PublishView: View {
                     } message: { Text("\(draft.review.title) goes back to what is on the website.") }
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
-            Line()
-            VStack(alignment: .leading, spacing: 16) {
-                if draft.review.isRemoved { Text("It leaves the website when you publish.").text(.help).foregroundStyle(Color.inkMuted) }
-                ForEach(draft.problems, id: \.self) { problem in
-                    HStack(alignment: .top, spacing: 8) { Icon("circle-alert"); Text(verbatim: problem).text(.help) }.foregroundStyle(Color.danger)
-                }
-                ForEach(draft.review.changes, id: \.self) { change in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: change.label).text(.label).foregroundStyle(Color.ink)
-                        HStack(alignment: .top, spacing: 8) {
-                            if !draft.review.isNew { side("Before", change.before, .dangerSoft, .danger) }
-                            side("After", change.after, .malachiteSoft, .malachite)
+            if hasDetails(draft) {
+                Line()
+                VStack(alignment: .leading, spacing: 16) {
+                    if draft.kind == .image, draft.review.isNew { FileTile(workspace: workspace, path: "/" + draft.id, isImage: workspace.files.first { $0.path == "/" + draft.id }?.isImage ?? true).frame(width: 96, height: 96).clipShape(.rect(cornerRadius: 6)) }
+                    if draft.review.isRemoved { Text("It leaves the website when you publish.").text(.help).foregroundStyle(Color.inkMuted) }
+                    ForEach(draft.problems, id: \.self) { problem in
+                        HStack(alignment: .top, spacing: 8) { Icon("circle-alert"); Text(verbatim: problem).text(.help) }.foregroundStyle(Color.danger)
+                    }
+                    ForEach(draft.review.changes, id: \.self) { change in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(verbatim: change.label).text(.label).foregroundStyle(Color.ink)
+                            HStack(alignment: .top, spacing: 8) {
+                                if !draft.review.isNew { side("Before", change.before, .dangerSoft, .danger) }
+                                side("After", change.after, .malachiteSoft, .malachite)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
                         }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .padding(16)
             }
-            .padding(16)
         }
     }
+
+    private func hasDetails(_ draft: Draft) -> Bool { draft.review.isRemoved || !draft.problems.isEmpty || !draft.review.changes.isEmpty || draft.kind == .image && draft.review.isNew }
 
     private func name(_ draft: Draft) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink)
+                Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink).lineLimit(draft.kind == .image ? 1 : nil).truncationMode(.middle)
                 if draft.review.title != draft.label { Text(verbatim: draft.label).text(.help).foregroundStyle(Color.inkSubtle) }
             }
             .multilineTextAlignment(.leading)

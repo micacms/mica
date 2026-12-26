@@ -23265,7 +23265,7 @@ ${body}
     [`^${N} may only contain lowercase letters, numbers and hyphens\\.$`, "«$1» darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten."],
     [`^${N} must be one of: (.+)\\.$`, "«$1» muss einer dieser Werte sein: $2."],
     [`^${N} must be a hex colour such as #1a2b3c\\.$`, "«$1» muss eine Farbe wie #1a2b3c sein."],
-    [`^${N} has the tag "(.+)" twice\\.$`, "«$1» hat das Schlagwort «$2» zweimal."],
+    [`^${N} has the tag "(.+)" twice\\.$`, "«$1» hat das Stichwort «$2» zweimal."],
     [/^The (?:image|file) "(.+)" does not exist\.$/, "Die Datei «$1» gibt es nicht."],
     [/^Links to "(.+)" in (.+), which does not exist\.$/, "Verweist auf «$1» in «$2», das es nicht mehr gibt."],
     [/^"(.+)" is also the (\S+) value of "(.+)"\. Each page needs its own\.$/, "«$1» ist auch der Wert von «$3» ($2). Jede Seite braucht einen eigenen."]
@@ -23964,14 +23964,22 @@ ${lead}`);
     return freePath(number4, toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo", "jpg", removed);
   }
   async function newFile(number4, id, fileName, head, removed) {
-    let { accept } = find(drafts.get(number4), id).field, type = detectFileType(new Uint8Array(head), fileName);
+    return fileFor(find(drafts.get(number4), id).field.accept, fileName, head, (stem, extension) => freePath(number4, stem, extension, removed));
+  }
+  var newLibraryFile = (fileName, head, removed) => fileFor(void 0, fileName, head, (stem, extension) => freeIn(MEDIA_DIR, stem, extension, removed)), newLibraryPhoto = (name, removed) => freeIn(MEDIA_DIR, stemOf(name), "jpg", removed), stemOf = (fileName) => toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload";
+  async function fileFor(accept, fileName, head, pathFor) {
+    let type = detectFileType(new Uint8Array(head), fileName);
     if (type?.mimeType === VIDEO_TYPE) return { problem: "video" };
     if (!type || type.mimeType === SVG_TYPE) return { problem: "unknown" };
     let isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
-    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await freePath(number4, toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload", type.extension, removed) } : { problem: "accept" };
+    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await pathFor(stemOf(fileName), type.extension) } : { problem: "accept" };
   }
   async function freePath(number4, stem, extension, removed) {
-    let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known2 = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [], folder = folderForUpload(known2, own2), taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
+    let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known2 = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
+    return freeIn(folderForUpload(known2, own2), stem, extension, removed);
+  }
+  async function freeIn(folder, stem, extension, removed) {
+    let taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
     for (let suffix = 1; ; suffix++) {
       let path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
       if (!taken.has(path.toLowerCase())) return path;
@@ -24100,7 +24108,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

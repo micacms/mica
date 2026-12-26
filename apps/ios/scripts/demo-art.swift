@@ -195,5 +195,9 @@ picture("posts/ten-days-north/harbour", sea, [0xBFD7EA, 0xF7F1E5, 0xE0A526, 0x27
 picture("posts/ten-days-north/village", town, [0xDCE6E4, 0xF7E3A1, 0xB23A2E, 0x2D4A60, 0xE4DCC8, 0x7C9A92, 0x22252B, 0x46707E], 31)
 picture("posts/a-wall-in-four-days/wall", town, [0xF7E7CE, 0xF2C14E, 0xD9572B, 0x3E6990, 0xEAB595, 0x79ADA0, 0x33312E, 0x274C5E], 77, isWide: true)
 for n in 1...3 { picture("sketches/sketch-\(n)", [bird, herb, jazz][n - 1], [0xF4F0E6, 0x8C8778, 0x55524A, 0xB9B3A2, 0x6F6B60, 0x2B2A27], UInt64(n * 13)) }
+/// The icon of the website, beside its content.
+let icon = context(360, 360); var sign = Sheet(c: icon, h: 1000, r: Random(state: 3), p: birds[0]); bird(&sign)
+let iconFile = CGImageDestinationCreateWithURL(folder.deletingLastPathComponent().deletingLastPathComponent().appending(path: "icon.png") as CFURL, UTType.png.identifier as CFString, 1, nil)!
+CGImageDestinationAddImage(iconFile, icon.makeImage()!, nil); CGImageDestinationFinalize(iconFile)
 slides("talks/colour-with-three-inks/slides", ["Colour with three inks", "Paper is the first colour", "Print the light ink first", "Where two inks meet", "Leave something out"], jazz, sets[4].2)
 slides("talks/a-bird-in-twelve-shapes/worksheet", ["A bird in twelve shapes", "Start with two circles", "Now the wing", "Give it a place to stand"], bird, sets[1].2)

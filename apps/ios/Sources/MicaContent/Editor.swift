@@ -147,22 +147,26 @@ public final class Editor {
 
     /// Puts a file of this device into the media library, and uses it at this place. A photo becomes one as from the camera.
     public func addFile(_ node: Node, _ index: Int, from url: URL) async {
-        struct Answer: Decodable { let path: String?, type: String?, isPhoto: Bool?, problem: String? }
         await bring(node, index) { stay in
             let data = try await Task.detached { try Self.read(url) }.value
             try stay()
             guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.")) }
-            let ask = { (removed: [String]) throws -> Answer in try self.engine.call("newFile", [self.draft, node.id, url.lastPathComponent, data.prefix(4096).map(Int.init), removed]) }
+            let ask = { (removed: [String]) throws -> NewFileAnswer in try self.engine.call("newFile", [self.draft, node.id, url.lastPathComponent, data.prefix(4096).map(Int.init), removed]) }
             let answer = try ask([])
-            switch answer.problem {
-            case "video": throw EngineError(message: String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it."))
-            case "accept": throw EngineError(message: String(localized: "This field does not take this type of file."))
-            case .some: throw EngineError(message: String(localized: "Mica cannot keep this type of file."))
-            case nil: break
-            }
+            if let problem = answer.problem { throw Self.refusal(problem) }
             guard let type = answer.type else { return try await self.photo(data) }
             return NewFile(data: data, type: type) { try ask($0).path ?? "" }
         }
+    }
+
+    /// Why the library does not take a file, in words.
+    static func refusal(_ problem: String) -> EngineError {
+        let text = switch problem {
+        case "video": String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.")
+        case "accept": String(localized: "This field does not take this type of file.")
+        default: String(localized: "Mica cannot keep this type of file.")
+        }
+        return EngineError(message: text)
     }
 
     /// A file for the library. `path` gets the deleted files that are not published yet.
@@ -209,7 +213,7 @@ public final class Editor {
     }
 
     /// Another app can own the file, and it can be in iCloud only.
-    private nonisolated static func read(_ url: URL) throws -> Data {
+    nonisolated static func read(_ url: URL) throws -> Data {
         let isOpen = url.startAccessingSecurityScopedResource()
         defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
         let check = { (place: URL) in

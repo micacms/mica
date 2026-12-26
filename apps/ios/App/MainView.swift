@@ -45,13 +45,13 @@ struct WebsiteView: View {
         }
         .toolbar {
             if #available(iOS 26, *) { ToolbarItem(placement: .topBarLeading) { WebsitesButton() }.sharedBackgroundVisibility(.hidden) } else { ToolbarItem(placement: .topBarLeading) { WebsitesButton() } }
-            ToolbarItem(placement: .topBarTrailing) { Button { showsSettings = true } label: { Image("settings") }.accessibilityLabel("Settings of the app") }
+            ToolbarItem(placement: .topBarTrailing) { Button { showsSettings = true } label: { Image("settings") }.accessibilityLabel("Settings of the website") }
         }
         .navigationDestination(for: Part.self) { part in
             if part.collection { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: nil) }
         }
         .refreshable { _ = await workspace.update() }
-        .sheet(isPresented: $showsSettings, onDismiss: { Task { await app.followLanguage() } }) { SettingsView(workspace: workspace) }
+        .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
     }
 
     private func pill(_ summary: (kind: StatusPill.Kind, text: LocalizedStringKey)) -> some View {

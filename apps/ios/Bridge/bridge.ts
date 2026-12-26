@@ -592,7 +592,14 @@ async function newPhotoPath(number: number, removed: string[]) {
  * must become a photo first, as one from the camera; `problem` says why it cannot come. `head` has its first bytes.
  */
 async function newFile(number: number, id: string, fileName: string, head: number[], removed: string[]) {
-  const { accept } = find(drafts.get(number)!, id).field as MediaField;
+  return fileFor((find(drafts.get(number)!, id).field as MediaField).accept, fileName, head, (stem, extension) => freePath(number, stem, extension, removed));
+}
+/** The same for a file that nothing uses yet: it goes to the top of the library. */
+const newLibraryFile = (fileName: string, head: number[], removed: string[]) => fileFor(undefined, fileName, head, (stem, extension) => freeIn(MEDIA_DIR, stem, extension, removed));
+const newLibraryPhoto = (name: string, removed: string[]) => freeIn(MEDIA_DIR, stemOf(name), "jpg", removed);
+const stemOf = (fileName: string) => toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload";
+
+async function fileFor(accept: MediaField["accept"], fileName: string, head: number[], pathFor: (stem: string, extension: string) => Promise<string>) {
   const type = detectFileType(new Uint8Array(head), fileName);
   if (type?.mimeType === VIDEO_TYPE) return { problem: "video" };
   if (!type || type.mimeType === SVG_TYPE) return { problem: "unknown" };
@@ -600,7 +607,7 @@ async function newFile(number: number, id: string, fileName: string, head: numbe
   const isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
   if (!isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept)) return { problem: "accept" };
   if (isPhoto) return { isPhoto };
-  return { type: typeOf(`.${type.extension}`), path: await freePath(number, toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload", type.extension, removed) };
+  return { type: typeOf(`.${type.extension}`), path: await pathFor(stemOf(fileName), type.extension) };
 }
 
 async function freePath(number: number, stem: string, extension: string, removed: string[]) {
@@ -608,7 +615,10 @@ async function freePath(number: number, stem: string, extension: string, removed
   const def = definition(name);
   const own = uploadFolder(name, def.type === "collection" ? (id ?? undefined) : undefined);
   const known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
-  const folder = folderForUpload(known, own);
+  return freeIn(folderForUpload(known, own), stem, extension, removed);
+}
+
+async function freeIn(folder: string, stem: string, extension: string, removed: string[]) {
   const taken = new Set([...(await source.list(folder)).map((file) => `/${folder}/${file.name}`), ...removed].map((path) => path.toLowerCase()));
   for (let suffix = 1; ; suffix++) {
     const path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
@@ -822,7 +832,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, speak, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, speak, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

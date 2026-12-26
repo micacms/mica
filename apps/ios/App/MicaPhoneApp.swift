@@ -238,8 +238,8 @@ final class AppModel {
         defer { connecting.remove(demo.id) }
         let content = Bundle.main.url(forResource: "content", withExtension: nil)!, folder = Self.folder(of: demo.id), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
         defer { try? Self.files.removeItem(at: new) }
-        let model = Self.demoModels[Speech.shared.language]
-        try await Task.detached { try Workspace.create(from: content, to: new, model: model) }.value
+        let model = Self.demoModels[Speech.shared.language], icon = Bundle.main.url(forResource: "icon", withExtension: "png")
+        try await Task.detached { try Workspace.create(from: content, to: new, model: model, icon: icon) }.value
         try? Self.files.removeItem(at: folder)
         try Self.files.moveItem(at: new, to: folder)
         try add(demo)
@@ -259,6 +259,12 @@ final class AppModel {
     func followLanguage() async {
         spoken = Speech.shared.language
         await translateDemo()
+    }
+
+    static let home = URL(string: "https://mica.build")!
+    static var version: String {
+        let facts = Bundle.main.infoDictionary ?? [:]
+        return "\(facts["CFBundleShortVersionString"] ?? "?") (\(facts["CFBundleVersion"] ?? "?"))"
     }
 
     /// Nil: the language of the phone.
@@ -304,6 +310,7 @@ final class AppModel {
         workspaces[website.id] = nil
         problems[website.id] = nil
         try? Self.files.removeItem(at: Self.folder(of: website.id))
+        SiteIcons.shared.forget(website)
         setAddress("", of: website)
         websites.removeAll { $0.id == website.id }
         if current == website.id { current = websites.first?.id }

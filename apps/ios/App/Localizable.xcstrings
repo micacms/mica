@@ -12,6 +12,26 @@
         }
       }
     },
+    "%lld added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hinzugefügt"
+          }
+        }
+      }
+    },
+    "%lld added. The website had the others already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hinzugefügt. Die anderen hatte die Website schon."
+          }
+        }
+      }
+    },
     "%lld not published": {
       "localizations": {
         "de": {
@@ -88,6 +108,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eine Webadresse oder eine Seite dieser Website, zum Beispiel /kontakt/."
+          }
+        }
+      }
+    },
+    "About Mica": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Mica"
           }
         }
       }
@@ -362,16 +392,6 @@
         }
       }
     },
-    "Change texts, prices and photos": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Texte, Preise und Fotos ändern"
-          }
-        }
-      }
-    },
     "Change the address": {
       "localizations": {
         "de": {
@@ -388,6 +408,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geändert"
+          }
+        }
+      }
+    },
+    "Changes stay drafts. You see before and after, and then you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen bleiben Entwürfe. Du siehst vorher und nachher, und dann veröffentlichst du."
           }
         }
       }
@@ -488,6 +518,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leeren"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schliessen"
           }
         }
       }
@@ -812,16 +852,6 @@
         }
       }
     },
-    "Each part of your website has its own form.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeder Teil deiner Website hat sein eigenes Formular."
-          }
-        }
-      }
-    },
     "Entries": {
       "localizations": {
         "de": {
@@ -848,6 +878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du kannst alles bearbeiten und auch veröffentlichen. Die App schickt deine Änderungen, sobald das Netz zurück ist. Ist die App nicht offen, entscheidet iOS über den Zeitpunkt. Öffne die App, dann gehen sie sofort raus."
+          }
+        }
+      }
+    },
+    "File from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei von diesem iPhone"
           }
         }
       }
@@ -912,12 +952,22 @@
         }
       }
     },
-    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Apple Maps, when you search for a place or see a map.": {
+    "From the camera to the page": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+            "value": "Von der Kamera auf die Seite"
+          }
+        }
+      }
+    },
+    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit Mit deiner Website selbst für ihr Icon, wenn du ihre Adresse angibst. Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
           }
         }
       }
@@ -1002,6 +1052,16 @@
         }
       }
     },
+    "It is on this phone. You find and change things at once, also without a network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie liegen auf diesem iPhone. Du findest und änderst alles sofort, auch ohne Netz."
+          }
+        }
+      }
+    },
     "It leaves the website when you publish.": {
       "localizations": {
         "de": {
@@ -1018,6 +1078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kursiv"
+          }
+        }
+      }
+    },
+    "Its forms come from your website: texts, photos, building blocks and languages, as you need them. The content is plain files in the project of your website. It stays yours, also without Mica.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Formulare kommen aus deiner Website: Texte, Fotos, Bausteine und Sprachen, so wie du sie brauchst. Die Inhalte sind einfache Dateien im Projekt deiner Website. Sie gehören dir, auch ohne Mica."
           }
         }
       }
@@ -1192,6 +1262,36 @@
         }
       }
     },
+    "Mica is the editor for websites built with Astro.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica ist der Editor für Websites, die mit Astro gebaut sind."
+          }
+        }
+      }
+    },
+    "Mica is the editor for websites built with Astro. This app puts it in your pocket.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica ist der Editor für Websites, die mit Astro gebaut sind. Mit dieser App hast du ihn in der Tasche."
+          }
+        }
+      }
+    },
+    "More about Mica on mica.build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr über Mica auf mica.build"
+          }
+        }
+      }
+    },
     "Move %@": {
       "localizations": {
         "de": {
@@ -1312,6 +1412,16 @@
         }
       }
     },
+    "No account, no server of ours and no statistics. The app talks to your project on GitLab or GitHub.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Konto, kein Server von uns und keine Statistik. Die App spricht mit deinem Projekt auf GitLab oder GitHub."
+          }
+        }
+      }
+    },
     "No connection": {
       "localizations": {
         "de": {
@@ -1328,6 +1438,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Verbindung. Deine Änderung ist auf diesem iPhone sicher. Sie geht von selbst auf die Website, sobald wieder Netz da ist."
+          }
+        }
+      }
+    },
+    "Nobody in between": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand dazwischen"
           }
         }
       }
@@ -1552,6 +1672,16 @@
         }
       }
     },
+    "Photos from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos von diesem iPhone"
+          }
+        }
+      }
+    },
     "Previous field": {
       "localizations": {
         "de": {
@@ -1648,16 +1778,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Publish when it is ready": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veröffentlichen, wenn es stimmt"
           }
         }
       }
@@ -1862,12 +1982,12 @@
         }
       }
     },
-    "Settings of the app": {
+    "Settings of the website": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einstellungen der App"
+            "value": "Einstellungen der Website"
           }
         }
       }
@@ -1908,6 +2028,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Kacheln zeigen"
+          }
+        }
+      }
+    },
+    "Show the image large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild gross zeigen"
           }
         }
       }
@@ -2072,6 +2202,16 @@
         }
       }
     },
+    "Take a photo right where the page needs it. The app removes the place where you took it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm ein Foto direkt dort auf, wo die Seite es braucht. Die App entfernt den Aufnahmeort."
+          }
+        }
+      }
+    },
     "Take it off": {
       "localizations": {
         "de": {
@@ -2202,12 +2342,12 @@
         }
       }
     },
-    "The app then links to the pages of the website.": {
+    "The app then links to the pages of the website, and shows its icon.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dann verlinkt die App auf die Seiten der Website."
+            "value": "Dann verlinkt die App auf die Seiten der Website und zeigt ihr Icon."
           }
         }
       }
@@ -2372,6 +2512,16 @@
         }
       }
     },
+    "The website has this file already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website hat diese Datei schon."
+          }
+        }
+      }
+    },
     "The website itself stays as it is.": {
       "localizations": {
         "de": {
@@ -2502,16 +2652,6 @@
         }
       }
     },
-    "This website": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Website"
-          }
-        }
-      }
-    },
     "This website does not open.": {
       "localizations": {
         "de": {
@@ -2592,6 +2732,16 @@
         }
       }
     },
+    "Visit mica.build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mica.build besuchen"
+          }
+        }
+      }
+    },
     "Waiting for the network": {
       "localizations": {
         "de": {
@@ -2618,6 +2768,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Websites"
+          }
+        }
+      }
+    },
+    "Websites and app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites und App"
           }
         }
       }
@@ -2682,6 +2842,16 @@
         }
       }
     },
+    "What this app does for you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dir diese App bringt"
+          }
+        }
+      }
+    },
     "When does the website show my change?": {
       "localizations": {
         "de": {
@@ -2708,16 +2878,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Beschreibung: %lld"
-          }
-        }
-      }
-    },
-    "Work without a network": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Netz arbeiten"
           }
         }
       }
@@ -2762,22 +2922,22 @@
         }
       }
     },
-    "You see what changes before it goes to the website.": {
+    "You decide when it goes online": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du siehst vorher, was sich auf der Website ändert."
+            "value": "Du entscheidest, wann es online geht"
           }
         }
       }
     },
-    "Your changes stay on this phone until you publish them.": {
+    "Your content is with you": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Änderungen bleiben auf diesem iPhone, bis du sie veröffentlichst."
+            "value": "Deine Inhalte sind dabei"
           }
         }
       }
@@ -2812,12 +2972,12 @@
         }
       }
     },
-    "Your website, from your iPhone": {
+    "Your website, wherever you are": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Website, auf deinem iPhone"
+            "value": "Deine Website, wo immer du bist"
           }
         }
       }

@@ -173,7 +173,7 @@ private struct FileFrame: View {
     let file: Node.File
     var body: some View {
         if let path = file.path {
-            if file.isImage { frame { Picture(workspace: workspace, path: path, side: 1200, fills: false) } } else { FileCard(workspace: workspace, path: path).id(path) }
+            if file.isImage { Zoomable(workspace: workspace, path: path) { frame { Picture(workspace: workspace, path: path, side: 1200, fills: false) } } } else { FileCard(workspace: workspace, path: path).id(path) }
         } else if !file.isImage { Titled("file", verbatim: file.url ?? "").text(.body).foregroundStyle(Color.ink).lineLimit(2) }
         else if let url = file.url.flatMap(URL.init) { frame { AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { ProgressView() } } }
     }
@@ -342,7 +342,7 @@ struct FileMark: View {
     }
 }
 
-private struct Camera: UIViewControllerRepresentable {
+struct Camera: UIViewControllerRepresentable {
     let take: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
 

@@ -929,6 +929,39 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     }
 }
 
+/// A photo and a file that come into the library before anything uses them, and the icon of the website.
+@MainActor func library(_ demo: URL, in place: URL) async throws {
+    let icon = demo.appending(path: "icon.png")
+    try Workspace.create(from: demo.appending(path: "content"), to: place, icon: icon)
+    expect("the icon is in the project", SiteIcon.find(in: place)?.lastPathComponent == "apple-touch-icon.png")
+    let page = URL(string: "https://example.com/de/")!, html = "<link rel='mask-icon' href=/m.svg><link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg?a=1&amp;b=2\"><LINK href=../touch.png rel=apple-touch-icon sizes=180x180><link rel=stylesheet href=/a.css>"
+    expect("the icons of a page, the best one first", SiteIcon.links(in: html, at: page).map(\.absoluteString) == ["https://example.com/touch.png", "https://example.com/favicon.svg?a=1&b=2", "https://example.com/apple-touch-icon.png", "https://example.com/favicon.ico"], "\(SiteIcon.links(in: html, at: page))")
+    var site = try Workspace(folder: place, remote: .device, author: "You")
+    // Another picture than each one of the demo
+    let photo = try Data(contentsOf: icon), one = try await site.addToLibrary(photo: photo, name: "photo-2026-12-26"), again = try await site.addToLibrary(photo: photo, name: "photo-2026-12-26")
+    expect("a photo goes to the top of the library, once", one == ("/media/photo-2026-12-26.jpg", true) && again == (one.path, false), "\(one) \(again)")
+    let track = place.deletingLastPathComponent().appending(path: "Day One.csv"); try Data("a,b\n1,2\n".utf8).write(to: track)
+    let table = try await site.addToLibrary(file: track)
+    expect("a file keeps its name", table == ("/media/day-one.csv", true), "\(table)")
+    let movie = place.deletingLastPathComponent().appending(path: "film.mp4"); try (Data([0, 0, 0, 24]) + Data("ftypmp42".utf8) + Data(count: 64)).write(to: movie)
+    var refused = ""
+    do { _ = try await site.addToLibrary(file: movie) } catch { refused = error.localizedDescription }
+    expect("a video does not come", refused.contains("videos"), refused)
+    // The app starts again, and somebody chooses a photo in a form and takes it back
+    site = try Workspace(folder: place, remote: .device, author: "You")
+    await site.readDrafts()
+    expect("both wait for Publish after another start", site.drafts.map(\.id) == ["media/day-one.csv", "media/photo-2026-12-26.jpg"] && site.drafts.allSatisfy { $0.review.isNew && $0.problems.isEmpty }, "\(site.drafts.map(\.id))")
+    await site.discard(site.drafts[0])
+    expect("one goes away again", site.drafts.map(\.id) == ["media/photo-2026-12-26.jpg"])
+    let settings = site.parts.first { $0.name == "settings" }!, editor = try site.editor(settings, nil), portrait = all(editor.form.nodes).first { $0.kind == "media" }!, old = portrait.files![0].path!
+    editor.setFile(portrait, 0, one.path); editor.save(); await site.readDrafts()
+    expect("a document that uses it has it in its own change", site.drafts.map(\.id) == ["settings/"], "\(site.drafts.map(\.id))")
+    editor.setFile(portrait, 0, old); editor.setAlt(portrait, 0, portrait.files![0].alt); editor.save(); await site.readDrafts()
+    expect("without it, the photo stays for the library", site.drafts.map(\.id) == ["media/photo-2026-12-26.jpg"], "\(site.drafts.map(\.id))")
+    let end = await site.publish(), files = await site.library()
+    expect("Publish sends it", end == .published && site.drafts.isEmpty && files.contains { $0.path == one.path }, "\(end) \(site.drafts.map(\.id))")
+}
+
 /// Something typed and taken back is no change, also when the files have another order than the model gives them.
 @MainActor func noChange(_ site: Workspace, _ language: String) async {
     var left: [String] = [], shown = 0
@@ -986,7 +1019,9 @@ case "demo":
     try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
     try await files(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "files"))
     try await lists(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "lists"))
-case "showcase": try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
+case "showcase":
+    try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
+    try await library(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "library"))
 case "speed": try await speed(URL(filePath: arg[2]))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))

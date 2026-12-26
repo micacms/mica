@@ -37,7 +37,7 @@ const german = ([
   [`^${N} may only contain lowercase letters, numbers and hyphens\\.$`, "«$1» darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten."],
   [`^${N} must be one of: (.+)\\.$`, "«$1» muss einer dieser Werte sein: $2."],
   [`^${N} must be a hex colour such as #1a2b3c\\.$`, "«$1» muss eine Farbe wie #1a2b3c sein."],
-  [`^${N} has the tag "(.+)" twice\\.$`, "«$1» hat das Schlagwort «$2» zweimal."],
+  [`^${N} has the tag "(.+)" twice\\.$`, "«$1» hat das Stichwort «$2» zweimal."],
   [/^The (?:image|file) "(.+)" does not exist\.$/, "Die Datei «$1» gibt es nicht."],
   [/^Links to "(.+)" in (.+), which does not exist\.$/, "Verweist auf «$1» in «$2», das es nicht mehr gibt."],
   [/^"(.+)" is also the (\S+) value of "(.+)"\. Each page needs its own\.$/, "«$1» ist auch der Wert von «$3» ($2). Jede Seite braucht einen eigenen."],
