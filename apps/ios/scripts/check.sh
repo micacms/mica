@@ -19,6 +19,7 @@ git -C $tmp/other config user.name "Somebody Else"; git -C $tmp/other config use
 url=ssh://$USER@127.0.0.1:$port$tmp/site.git
 # An empty home folder, as in the app: no Git settings and no known hosts
 mkdir $tmp/home
+HOME=$tmp/home $here/.build/debug/contentcheck demo $here/Fixture/content $tmp/demo
 HOME=$tmp/home $tool run $tmp/phone.key $url ${url/$port/2298} $print $tmp/site.git $tmp/other $tmp/phone || { tail -20 $tmp/sshd.log; exit 1; }
 git -C $tmp/other pull -q --rebase
 HOME=$tmp/home $here/.build/debug/contentcheck run $tmp/phone.key $url ${url/$port/2298} $print $tmp/site.git $tmp/other $tmp/phone2

@@ -3,11 +3,10 @@ import MicaGit
 import SwiftUI
 
 /// Connects a website: first its address, then the key. The person who looks after the website does this once.
-/// It is the first screen of the app, and a page behind the list of the websites.
+/// It is a page behind the first screen, and behind the list of the websites.
 struct SetupView: View {
     @Environment(AppModel.self) private var app
-    /// After a website came to the others. Nil on the first screen.
-    var done: (() -> Void)?
+    let done: () -> Void
     /// Stays when the app ends while a person brings the key to the Git host.
     @AppStorage("typed") private var typed = ""
     @State private var address: Address?
@@ -15,31 +14,16 @@ struct SetupView: View {
     @State private var isWrong = false
     @State private var isConnecting = false
     @State private var problem: String?
-    private var isFirst: Bool { done == nil }
 
     var body: some View {
-        if isFirst { content } else {
-            content.navigationTitle("Add a website").navigationBarTitleDisplayMode(.inline)
-                .navigationBarBackButtonHidden(isConnecting).interactiveDismissDisabled(isConnecting)
-        }
-    }
-
-    private var content: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                if isFirst {
-                    VStack(spacing: 16) {
-                        Image("wordmark").resizable().scaledToFit().frame(height: 32).accessibilityLabel("Mica")
-                        Text("Connect a website").text(.title).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    }
-                    .padding(.top, 40)
-                }
-                Card { VStack(alignment: .leading, spacing: 20) { if let address { connects(address) } else { asks } }.padding(16) }
-            }
-            .padding(16).frame(maxWidth: 480).frame(maxWidth: .infinity)
+            Card { VStack(alignment: .leading, spacing: 20) { if let address { connects(address) } else { asks } }.padding(16) }
+                .padding(16).frame(maxWidth: 480).frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.ground)
+        .navigationTitle("Connect a website").navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(isConnecting).interactiveDismissDisabled(isConnecting)
     }
 
     @ViewBuilder private var asks: some View {
@@ -89,7 +73,7 @@ struct SetupView: View {
             do {
                 try await app.connect(address)
                 typed = ""
-                done?()
+                done()
             } catch { problem = AppModel.words(error) }
             isConnecting = false
         }
@@ -120,7 +104,7 @@ struct BrokenView: View {
     var body: some View {
         NavigationStack {
             Page(title: website.name, isLarge: true) {
-                Help(verbatim: website.address.text)
+                Help(verbatim: website.id)
             } content: {
                 Notice(kind: .error, text: Text("This website does not open."), detail: app.problems[website.id])
                 Button { tries = true; Task { await app.openAgain(website); tries = false } } label: { if tries { ProgressView().tint(Color.onMalachite) } else { Text("Try again") } }
@@ -144,7 +128,7 @@ struct TakeOffButton: View {
             Button("Take the website off this phone") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true))
                 .confirmationDialog("Take the website off this phone?", isPresented: $asks, titleVisibility: .visible) {
                     Button("Take it off", role: .destructive) { done(); Task { await app.disconnect(website) } }
-                } message: { Text("The website itself stays as it is.") }
+                } message: { if website.address == nil { Text("You can start the demo again at any time.") } else { Text("The website itself stays as it is.") } }
             if hasDrafts { Help("This also removes what is not published yet.") }
         }
     }
@@ -170,6 +154,7 @@ struct WebsitesButton: View {
 
 struct WebsitesView: View {
     @Environment(AppModel.self) private var app
+    @State private var problem: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -183,6 +168,10 @@ struct WebsitesView: View {
                     }
                 }
                 NavigationLink { SetupView { dismiss() } } label: { Titled("plus", "Add a website") }.buttonStyle(MicaButton(isWide: true))
+                if !app.websites.contains(where: { $0.address == nil }) {
+                    Button("Try the demo") { Task { do { try await app.startDemo(); dismiss() } catch { problem = AppModel.words(error) } } }.buttonStyle(MicaButton(kind: .ghost, isWide: true))
+                }
+                if let problem { Notice(kind: .error, text: Text(verbatim: problem)) }
             }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
@@ -192,7 +181,7 @@ struct WebsitesView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: website.name).text(.strong).foregroundStyle(Color.ink)
-                Text(verbatim: website.address.text).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1).truncationMode(.middle)
+                (website.address == nil ? Text("Demo, only on this phone") : Text(verbatim: website.id)).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1).truncationMode(.middle)
                 if let summary = app.workspace(of: website)?.summary { StatusPill(kind: summary.kind, text: summary.text).padding(.top, 4) }
                 else if app.problems[website.id] != nil { StatusPill(kind: .error, text: "Needs your attention").padding(.top, 4) }
             }

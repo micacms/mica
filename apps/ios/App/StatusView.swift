@@ -25,7 +25,7 @@ struct StatusView: View {
     var body: some View {
         Page(title: String(localized: "Status")) { StatusPill(kind: workspace.summary.kind, text: workspace.summary.text) } content: {
             if let problem = workspace.connection {
-                Notice(kind: .warning, text: Text("The last contact with \(app.website?.address.host.name ?? "Git") did not work. Your changes are safe on this phone."), detail: problem.text)
+                Notice(kind: .warning, text: Text("The last contact with \(app.website?.address?.host.name ?? "Git") did not work. Your changes are safe on this phone."), detail: problem.text)
             }
             if let status {
                 section("Connection") {

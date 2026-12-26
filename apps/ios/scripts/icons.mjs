@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 const editor = `${process.argv[2]}/packages/editor-ui`;
 const catalog = new URL("../App/Assets.xcassets/", import.meta.url).pathname;
 const names = [
-  "bold", "calendar", "camera", "check", "chevron-down", "chevron-right", "circle-alert", "circle-check", "copy", "file",
+  "bold", "calendar", "camera", "check", "chevron-down", "chevron-right", "circle-alert", "circle-check", "copy", "external-link", "file",
   "files", "heading-2", "heading-3", "image", "italic", "link", "list", "list-ordered", "map-pin", "plus", "search", "send", "settings", "share", "sliders-horizontal", "strikethrough", "text-quote", "trash", "triangle-alert", "undo-2", "wifi-off", "x",
 ];
 const lucide = `${editor}/node_modules/@lucide/vue/dist/esm`;
@@ -36,3 +36,14 @@ for (const [name, light, night] of [["wordmark", "mica-wordmark", "mica-wordmark
   for (const file of new Set([light, night])) copyFileSync(`${editor}/public/brand/${file}.svg`, `${catalog}${name}.imageset/${file}.svg`);
   json(`${name}.imageset/Contents.json`, { images: [{ filename: `${light}.svg`, idiom: "universal" }, { appearances: dark, filename: `${night}.svg`, idiom: "universal" }], info, properties: { "preserves-vector-representation": true } });
 }
+
+// The launch screen draws its image in its own size, so this logo has one.
+mkdirSync(`${catalog}launch.imageset`);
+writeFileSync(`${catalog}launch.imageset/launch.svg`, readFileSync(`${editor}/public/brand/mica-favicon.svg`, "utf8").replace("<svg ", '<svg width="96" height="96" '));
+json("launch.imageset/Contents.json", { images: [{ filename: "launch.svg", idiom: "universal" }], info });
+
+// The ground of the launch screen, as in App/Theme.swift.
+const { value } = JSON.parse(readFileSync(`${process.argv[2]}/docs/brand/tokens.json`, "utf8")).color.tokens.find((token) => token.name === "ground");
+const color = (hex) => ({ "color-space": "srgb", components: { alpha: "1", red: `0x${hex.slice(1, 3)}`, green: `0x${hex.slice(3, 5)}`, blue: `0x${hex.slice(5, 7)}` } });
+mkdirSync(`${catalog}ground.colorset`);
+json("ground.colorset/Contents.json", { colors: [{ color: color(value.light), idiom: "universal" }, { appearances: dark, color: color(value.dark), idiom: "universal" }], info });

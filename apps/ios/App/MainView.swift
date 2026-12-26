@@ -25,6 +25,7 @@ struct WebsiteView: View {
     let workspace: Workspace
     @State private var showsSettings = false
     @Environment(Shell.self) private var shell: Shell?
+    @Environment(AppModel.self) private var app
 
     private var name: String { workspace.label ?? String(localized: "Your website") }
 
@@ -36,13 +37,15 @@ struct WebsiteView: View {
                 else { NavigationLink { StatusView(workspace: workspace) } label: { pill(summary) } }
             }
             .buttonStyle(.plain)
+            if app.website?.address == nil { Help("This is a demo. Change what you like: it all stays on this phone.") }
         } content: {
             section("Content", "files", workspace.parts.filter(\.collection))
             section("Settings", "sliders-horizontal", workspace.parts.filter { !$0.collection })
+            if let link = app.link() { PageLink(url: link, title: "Open the website") }
         }
         .toolbar {
             if #available(iOS 26, *) { ToolbarItem(placement: .topBarLeading) { WebsitesButton() }.sharedBackgroundVisibility(.hidden) } else { ToolbarItem(placement: .topBarLeading) { WebsitesButton() } }
-            ToolbarItem(placement: .topBarTrailing) { Button { showsSettings = true } label: { Image("settings") }.accessibilityLabel("This phone") }
+            ToolbarItem(placement: .topBarTrailing) { Button { showsSettings = true } label: { Image("settings") }.accessibilityLabel("Settings of the app") }
         }
         .navigationDestination(for: Part.self) { part in
             if part.collection { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: nil) }
@@ -240,33 +243,9 @@ struct Picture: View {
     }
 }
 
-/// The connection of this phone.
-struct SettingsView: View {
-    let workspace: Workspace
-    @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
-    private var line: String? { app.website.flatMap { try? app.publicLine(of: $0.address) } }
-
-    var body: some View {
-        Sheet { page.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
-    }
-
-    private var page: some View {
-        Page(title: String(localized: "This phone")) {
-            Card {
-                NavigationLink { StatusView(workspace: workspace) } label: {
-                    HStack(spacing: 8) { Text("Status").text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); StatusPill(kind: workspace.summary.kind, text: workspace.summary.text); Chevron() }
-                }
-                .buttonStyle(RowButton())
-            }
-            Field(label: String(localized: "Your name"), help: String(localized: "The history of the website shows who changed something.")) {
-                TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true)
-            }
-            if let website = app.website {
-                Field(label: String(localized: "Project on \(website.address.host.name)")) { CodeBox(text: website.address.path) }
-                if let line { KeyView(line: line, address: website.address) }
-                TakeOffButton(website: website, hasDrafts: !workspace.knowsDrafts || !workspace.drafts.isEmpty || workspace.waiting > 0) { dismiss() }
-            }
-        }
-    }
+/// A link to a page of the website, in the browser.
+struct PageLink: View {
+    let url: URL
+    var title: LocalizedStringKey = "Open on the website"
+    var body: some View { Link(destination: url) { Titled("external-link", title) }.buttonStyle(MicaButton(kind: .ghost)).accessibilityHint("Opens the browser") }
 }

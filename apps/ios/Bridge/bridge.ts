@@ -3,8 +3,8 @@
  * Everything here follows from the model: no website is named, and no field is special.
  */
 import {
-  analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
-  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath,
+  addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
+  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pageUrl,
   readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
   rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
   type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type Referrer,
@@ -523,6 +523,14 @@ async function removal(name: string, id: string) {
   return { referrers, folder: entryFolder(name, id), files: isKnown ? Object.keys(files).filter((path) => files[path]!.by.every((one) => one.part === name && one.id === id) && native.exists(path.slice(1))).map((path) => path.slice(1)) : [] };
 }
 
+/** The path of the page of a document on the website, in `locale` or in the default one; null without a page. */
+async function page(name: string, id: string | null, locale: string | null) {
+  const { url } = definition(name);
+  const data = url && id !== null ? await readStored(name, id) : null;
+  if (!url || (id !== null && !data)) return null;
+  return pageUrl(url, id ?? undefined, data ?? undefined, addressLocale(site, locale));
+}
+
 /* ---------------------------------------------------------------- The media library */
 
 const isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
@@ -619,7 +627,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, entries, page, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

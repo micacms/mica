@@ -141,6 +141,9 @@ public final class Workspace {
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
 
+    /// Makes a website that stays on this device.
+    public nonisolated static func create(from content: URL, to folder: URL) throws { try Site.create(from: content, to: folder) }
+
     /// Gets what is on the host for a website that does not open: its model can be correct there by now.
     public nonisolated static func catchUp(_ folder: URL, remote: Remote) throws {
         let site = try Site.open(folder, remote: remote)
@@ -322,6 +325,13 @@ public final class Workspace {
         let order: Order = try engine.call("order", [part.name, ids])
         try write([order.path: Data(order.text.utf8)])
         filesChanged()
+    }
+
+    /// The path of the page of a document on the website, such as `/news/hello`; nil when the model has none for it.
+    /// `language`: the one that the form shows.
+    public func page(of part: Part, _ id: String?, language: String? = nil) -> String? {
+        guard !drafts.contains(where: { $0.part == part && $0.entry == id && $0.review.isNew }) else { return nil }
+        return (try? engine.call("page", [part.name, id, language]) as String?) ?? nil
     }
 
     // MARK: Media library
@@ -564,6 +574,13 @@ public final class Workspace {
             if case .waits = outcome { continue }
             if !isLocked, !isUpdating { return }
         }
+    }
+
+    /// Finishes what a person published, before the app stops.
+    public func finish() async {
+        await settle()
+        await readDrafts()
+        if waiting > 0 { await networkReturned() }
     }
 
     public func saveAll() { for editor in editors.values { editor.save() } }

@@ -17,25 +17,29 @@ struct MicaPhoneApp: App {
                 if let workspace = app.workspace {
                     // Another website starts at its first screen.
                     MainView(workspace: workspace).id(ObjectIdentifier(workspace))
-                } else if let website = app.website { BrokenView(website: website) } else { SetupView() }
+                } else if let website = app.website { BrokenView(website: website) } else { WelcomeView() }
             }
             .environment(app)
             .tint(Color.malachite)
             .task { for await path in NWPathMonitor() where path.status == .satisfied { app.each { await $0.networkReturned() } } }
             .onChange(of: phase, initial: true) { _, now in
                 if now == .active { Task { await app.wake() } } else { app.saveAll() }
+                if now == .background { Background.finish(app) }
             }
             .onChange(of: app.outdated) { _, website in if let website { app.open(website) } }
         }
+        .backgroundTask(.appRefresh(Background.id)) { await Background.wake(app) }
     }
 }
 
 /// A website that this phone is connected to.
 struct Website: Identifiable, Equatable {
-    let address: Address
+    /// Nil for the demo, which is on this phone only.
+    let address: Address?
     /// As the model of the website names it.
     var name: String
-    var id: String { address.text }
+    var id: String { address?.text ?? Self.demo }
+    static let demo = "demo"
 }
 
 /// The websites on this phone. Each one has its own folder and its own deploy key. All of them stay open, so that a change that waits goes out too.
@@ -61,7 +65,7 @@ final class AppModel {
     private static let support = URL.applicationSupportDirectory, folders = support.appending(path: "sites")
     /// In the folder of the website that has the one key from before.
     private static let oldKey = ".git/mica-old-key"
-    static func folder(of address: Address) -> URL { folders.appending(path: address.text.replacingOccurrences(of: "/", with: "~")) }
+    static func folder(of id: Website.ID) -> URL { folders.appending(path: id.replacingOccurrences(of: "/", with: "~")) }
     private static func isClone(_ folder: URL) -> Bool { files.fileExists(atPath: folder.appending(path: ".git/HEAD").path) }
 
     init() {
@@ -73,9 +77,11 @@ final class AppModel {
     private func load() {
         takeOver()
         let names = Self.settings.dictionary(forKey: "names") as? [String: String] ?? [:], order = Self.settings.stringArray(forKey: "order") ?? []
-        let found = ((try? Self.files.contentsOfDirectory(atPath: Self.folders.path)) ?? []).compactMap { Address($0.replacingOccurrences(of: "~", with: "/")) }
-            .filter { Self.isClone(Self.folder(of: $0)) }
-        websites = found.map { Website(address: $0, name: names[$0.text] ?? $0.path) }
+        let found = ((try? Self.files.contentsOfDirectory(atPath: Self.folders.path)) ?? []).compactMap { name -> Website? in
+            if name == Website.demo { return Website(address: nil, name: name) }
+            return Address(name.replacingOccurrences(of: "~", with: "/")).map { Website(address: $0, name: names[$0.text] ?? $0.path) }
+        }
+        websites = found.filter { Self.isClone(Self.folder(of: $0.id)) }
             .sorted { (order.firstIndex(of: $0.id) ?? .max, $0.id) < (order.firstIndex(of: $1.id) ?? .max, $1.id) }
         author = Self.settings.string(forKey: "author") ?? ""
         current = Self.settings.string(forKey: "current")
@@ -92,8 +98,11 @@ final class AppModel {
     func setAuthor(_ name: String) {
         author = name
         Self.settings.set(name, forKey: "author")
-        for workspace in workspaces.values { workspace.author = name }
+        for workspace in workspaces.values { workspace.author = signature }
     }
+
+    /// The demo starts before the app knows the person.
+    private var signature: String { author.isEmpty ? String(localized: "You") : author }
 
     /// A phone from the time of one website on GitLab. The folder moves in one step, so an end in the middle does no harm.
     private func takeOver() {
@@ -101,17 +110,19 @@ final class AppModel {
         guard Self.isClone(old) else { return }
         let lines = ((try? String(contentsOf: old.appending(path: ".git/config"), encoding: .utf8)) ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         let origin = lines.first { $0.hasPrefix("url = ") }.flatMap { Address(String($0.dropFirst(6))) }
-        guard let address = origin ?? Self.settings.string(forKey: "project").flatMap({ Address("gitlab.com/\($0)") }), !Self.isClone(Self.folder(of: address)),
+        guard let address = origin ?? Self.settings.string(forKey: "project").flatMap({ Address("gitlab.com/\($0)") }), !Self.isClone(Self.folder(of: address.text)),
               (try? Data().write(to: old.appending(path: Self.oldKey))) != nil else { return }
         try? Self.files.createDirectory(at: Self.folders, withIntermediateDirectories: true)
-        try? Self.files.moveItem(at: old, to: Self.folder(of: address))
+        try? Self.files.moveItem(at: old, to: Self.folder(of: address.text))
     }
 
     // MARK: Open
 
     func remote(of address: Address) throws -> Remote {
-        try address.remote(key: KeyStore.key(for: address, takesOld: Self.files.fileExists(atPath: Self.folder(of: address).appending(path: Self.oldKey).path)))
+        try address.remote(key: KeyStore.key(for: address, takesOld: Self.files.fileExists(atPath: Self.folder(of: address.text).appending(path: Self.oldKey).path)))
     }
+
+    private func remote(of website: Website) throws -> Remote { try website.address.map(remote(of:)) ?? .device }
 
     func publicLine(of address: Address) throws -> String { try remote(of: address).publicLine }
 
@@ -119,7 +130,7 @@ final class AppModel {
     func open(_ website: Website) {
         problems[website.id] = nil
         do {
-            let workspace = try Workspace(folder: Self.folder(of: website.address), remote: remote(of: website.address), author: author,
+            let workspace = try Workspace(folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
                                           language: Bundle.main.preferredLocalizations.first ?? "en")
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
@@ -136,8 +147,8 @@ final class AppModel {
     /// Opens a website that did not open. Its model can be correct on the host by now.
     func openAgain(_ website: Website) async {
         open(website)
-        guard workspaces[website.id] == nil, let remote = try? remote(of: website.address) else { return }
-        let folder = Self.folder(of: website.address)
+        guard workspaces[website.id] == nil, let remote = try? remote(of: website) else { return }
+        let folder = Self.folder(of: website.id)
         await Task.detached { try? Workspace.catchUp(folder, remote: remote) }.value
         if workspaces[website.id] == nil, websites.contains(where: { $0.id == website.id }) { open(website) }
     }
@@ -170,14 +181,71 @@ final class AppModel {
     func each(_ action: @escaping (Workspace) async -> Void) { for workspace in workspaces.values { Task { await action(workspace) } } }
     func saveAll() { for workspace in workspaces.values { workspace.saveAll() } }
 
+    /// A person published something that is not on the Git host yet.
+    var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.waiting > 0 } }
+
+    /// Sends what waits, on all websites at the same time.
+    func send() async {
+        for website in websites where workspaces[website.id] == nil && problems[website.id] == nil { open(website) }
+        let all = workspaces.values.map { workspace in Task { await workspace.finish() } }
+        for one in all { await one.value }
+    }
+
+    // MARK: Pages of the website
+
+    /// What a person typed as the address of each website.
+    private var addresses = settings.dictionary(forKey: "addresses") as? [String: String] ?? [:]
+    func typedAddress(of website: Website) -> String { addresses[website.id] ?? "" }
+    func setAddress(_ text: String, of website: Website) {
+        guard typedAddress(of: website) != text else { return }
+        addresses[website.id] = text.isEmpty ? nil : text
+        Self.settings.set(addresses, forKey: "addresses")
+    }
+
+    /// `www.example.com` as a person writes it.
+    static func webAddress(_ text: String) -> URL? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: text.contains("://") ? text : "https://\(text)"), ["http", "https"].contains(url.scheme?.lowercased()), let host = url.host(), host.contains("."), !host.hasSuffix(".") else { return nil }
+        return url
+    }
+
+    /// The link to a page of the website on the screen. The path comes from the model.
+    func link(to path: String = "") -> URL? {
+        guard let website, let base = Self.webAddress(typedAddress(of: website)) else { return nil }
+        let text = base.absoluteString
+        return URL(string: (text.hasSuffix("/") ? String(text.dropLast()) : text) + path)
+    }
+
     // MARK: Connect
+
+    /// Puts the demo on the phone, and shows it.
+    func startDemo() async throws {
+        let demo = Website(address: nil, name: Website.demo)
+        if let known = websites.first(where: { $0.id == demo.id }) { return show(known) }
+        guard connecting.insert(demo.id).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
+        defer { connecting.remove(demo.id) }
+        let content = Bundle.main.url(forResource: "content", withExtension: nil)!, folder = Self.folder(of: demo.id), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
+        defer { try? Self.files.removeItem(at: new) }
+        try await Task.detached { try Workspace.create(from: content, to: new) }.value
+        try? Self.files.removeItem(at: folder)
+        try Self.files.moveItem(at: new, to: folder)
+        try add(demo)
+    }
+
+    /// Opens a website that came to the phone, and shows it.
+    private func add(_ website: Website) throws {
+        open(website)
+        guard let workspace = workspaces[website.id] else { throw EngineError(message: problems.removeValue(forKey: website.id) ?? "") }
+        websites.append(Website(address: website.address, name: workspace.label ?? website.name))
+        show(website)
+    }
 
     /// Clones the website next to the others, and shows it. A website that is on the phone already stays as it is, with its drafts.
     func connect(_ address: Address) async throws {
         if let known = websites.first(where: { $0.id.lowercased() == address.text.lowercased() }) { return show(known) }
         guard connecting.insert(address.text).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
         defer { connecting.remove(address.text) }
-        let folder = Self.folder(of: address), isHere = Self.isClone(folder)
+        let folder = Self.folder(of: address.text), isHere = Self.isClone(folder)
         if !isHere {
             let remote = try remote(of: address), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
             defer { try? Self.files.removeItem(at: new) }
@@ -189,15 +257,10 @@ final class AppModel {
             if !Self.isClone(folder) { try? Self.files.removeItem(at: folder) }
             try Self.files.moveItem(at: new, to: folder)
         }
-        let website = Website(address: address, name: address.path)
-        open(website)
-        guard let workspace = workspaces[website.id] else {
-            let problem = problems.removeValue(forKey: website.id) ?? ""
+        do { try add(Website(address: address, name: address.path)) } catch {
             if !isHere { try? Self.files.removeItem(at: folder) }
-            throw EngineError(message: problem)
+            throw error
         }
-        websites.append(Website(address: address, name: workspace.label ?? address.path))
-        show(website)
     }
 
     /// Takes the website off this phone. The key stays, for another connection later.
@@ -205,7 +268,8 @@ final class AppModel {
         await workspaces[website.id]?.close()
         workspaces[website.id] = nil
         problems[website.id] = nil
-        try? Self.files.removeItem(at: Self.folder(of: website.address))
+        try? Self.files.removeItem(at: Self.folder(of: website.id))
+        setAddress("", of: website)
         websites.removeAll { $0.id == website.id }
         if current == website.id { current = websites.first?.id }
         store()

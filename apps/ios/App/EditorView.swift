@@ -93,6 +93,7 @@ struct FormScreen: View {
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(Shell.self) private var shell: Shell?
+    @Environment(AppModel.self) private var app: AppModel?
 
     struct Ending { let title: Text, kind: MicaButton.Kind; var isReady = true; let run: () -> Void }
 
@@ -106,12 +107,18 @@ struct FormScreen: View {
             if let ending {
                 Button { hideKeyboard(); ending.run() } label: { ending.title }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
             }
+            if place == nil, !editor.isPiece, !isNew, let link = link(language ?? languages.first?.id) { PageLink(url: link) }
             if place == nil, !editor.isPiece, !isNew, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id).disabled(workspace.isBusy) }
         }
         .safeAreaInset(edge: .top, spacing: 0) { if languages.count > 1 { switcher(languages).background(Color.ground) } }
         .disabled(workspace.isLocked)
         .toolbar(editor.isPiece ? .hidden : .automatic, for: .tabBar)
         .toolbar { KeyboardBar() }
+    }
+
+    private func link(_ language: String?) -> URL? {
+        guard app?.link() != nil, let path = workspace.page(of: editor.part, editor.id, language: language) else { return nil }
+        return app?.link(to: path)
     }
 
     @ViewBuilder private var status: some View {

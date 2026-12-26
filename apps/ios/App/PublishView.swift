@@ -4,6 +4,7 @@ import SwiftUI
 /// What is not on the website yet, in the words of the model, and the one button that sends it.
 struct PublishView: View {
     let workspace: Workspace
+    @Environment(AppModel.self) private var app: AppModel?
     @State private var asksWinner = false
     @State private var discards: Draft?
     @Environment(Shell.self) private var shell: Shell?
@@ -124,6 +125,7 @@ struct PublishView: View {
 
     @ViewBuilder private func result(_ outcome: Outcome) -> some View {
         switch outcome {
+        case .published where app?.website?.address == nil: Notice(kind: .success, text: Text("Published in the demo. On a real website, everybody would now see it after a few minutes."))
         case .published: Notice(kind: .success, text: Text("Published. The website shows it after its next build, often within a few minutes."))
         case .waits: EmptyView()
         case .refused(let detail, .readOnly): Notice(kind: .error, text: Text("The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access."), detail: detail)

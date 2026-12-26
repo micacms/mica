@@ -598,10 +598,56 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("git finds no damage", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil)
 }
 
+/// The demo: a website with no project and no network. Its folder can move, as the folder of an app does with an update.
+@MainActor func demo(_ content: URL, in folder: URL) async throws {
+    let first = folder.appending(path: "first"), place = folder.appending(path: "second/demo")
+    try Workspace.create(from: content, to: first)
+    try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try FileManager.default.moveItem(at: first, to: place)
+    let site = try Workspace(folder: place, remote: .device, author: "You")
+    let team = site.parts.first { $0.name == "team" }!
+    await site.readDrafts()
+    let people = try site.entries(of: team).entries.count
+    expect("the demo starts with all published", site.drafts.isEmpty && site.waiting == 0 && people == 2)
+    let anna = try site.editor(team, "anna")
+    anna.set(anna.form.nodes.first { $0.id == "role" }!, "Barber and owner")
+    let end = await site.publish(), status = await site.status()
+    expect("the demo publishes with no network", end == .published && site.waiting == 0 && site.connection == nil, "\(end)")
+    expect("and shows it in the history", status?.published.map(\.title).last == "First version" && status?.published.count == 2, "\(String(describing: status?.published.map(\.title)))")
+    let again = try Workspace(folder: place, remote: .device, author: "You")
+    let news = await again.update(), role = try again.editor(team, "anna").form.nodes.first { $0.id == "role" }?.text
+    expect("the next start has it, and finds no news", news == .published && role == "Barber and owner", "\(news)")
+}
+
+/// The pages of documents, by the `url` of a model with two languages.
+@MainActor func pages(_ content: URL, in folder: URL) async throws {
+    let copy = folder.appending(path: "content"), file = copy.appending(path: ".mica/schema.json")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: content, to: copy)
+    var model = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]
+    var collections = model["collections"] as! [String: [String: Any]], singletons = model["singletons"] as! [String: [String: Any]]
+    collections["team"]!["url"] = "/{locale}/team/{id}"
+    singletons["home"]!["url"] = "/{locale}"
+    (model["collections"], model["singletons"], model["locales"], model["defaultLocale"]) = (collections, singletons, ["de", "en"], "de")
+    try JSONSerialization.data(withJSONObject: model).write(to: file)
+    try Workspace.create(from: copy, to: folder.appending(path: "site"))
+    let site = try Workspace(folder: folder.appending(path: "site"), remote: .device, author: "You")
+    func part(_ name: String) -> Part { site.parts.first { $0.name == name }! }
+    let found = [site.page(of: part("team"), "anna"), site.page(of: part("team"), "anna", language: "en"), site.page(of: part("home"), nil), site.page(of: part("home"), nil, language: "en"), site.page(of: part("pricing"), "men"), site.page(of: part("team"), "nobody")]
+    expect("each document has the page of its language", found == ["/team/anna", "/en/team/anna", "/", "/en", nil, nil], "\(found)")
+    let new = try site.editor(part("team"), "")
+    new.set(new.form.nodes.first { $0.id == "name" }!, "Cleo")
+    new.save(); await site.readDrafts()
+    expect("an entry that is not published has no page", new.id == "cleo" && site.page(of: part("team"), "cleo") == nil)
+}
+
 let arg = CommandLine.arguments
 switch arg[1] {
 case "forms": try await forms(URL(filePath: arg[2]))
 case "host": try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(filePath: arg[4]), writer: arg.count > 5 ? URL(filePath: arg[5]) : nil)
+case "demo":
+    try await demo(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
+    try await pages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "pages"))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
 }

@@ -397,6 +397,12 @@
 
   // ../../packages/core/dist/page-url.js
   var PLACEHOLDER = /\{([^{}]*)\}/g;
+  function addressLocale(site2, locale) {
+    if (!site2?.locales)
+      return;
+    let main = site2.defaultLocale ?? "", chosen = locale ?? main;
+    return chosen === main && !site2.prefixDefaultLocale ? "" : chosen;
+  }
   function pagePlaceholders(url2) {
     return [...url2.matchAll(PLACEHOLDER)].map((match) => match[1]);
   }
@@ -437,6 +443,16 @@
       return `{${other}} must name a select, relation or date field of the collection, with one value`;
     let shared = url2.split("/").find((part) => pagePlaceholders(part).some((name) => name !== "id" && part !== `{${name}}`));
     return shared !== void 0 ? `"${shared}" must be a name alone, between two /, such as /{activity}/{id}` : null;
+  }
+  function pageUrl(url2, id, data = {}, locale) {
+    let located = locale === void 0 ? url2 : url2.replace("/{locale}", locale ? `/${locale}` : "") || "/";
+    if (id === void 0)
+      return located;
+    let empty = !1, page2 = located.replace(PLACEHOLDER, (_match, name) => {
+      let value = name === "id" ? id : data[name];
+      return (typeof value != "string" || value === "") && (empty = !0), typeof value == "string" ? encodeURIComponent(value) : "";
+    });
+    return empty ? null : page2;
   }
 
   // ../../packages/core/dist/plugin.js
@@ -23825,6 +23841,10 @@ ${lead}`);
     let { isKnown, files } = await uses();
     return { referrers, folder: entryFolder(name, id), files: isKnown ? Object.keys(files).filter((path) => files[path].by.every((one) => one.part === name && one.id === id) && native.exists(path.slice(1))).map((path) => path.slice(1)) : [] };
   }
+  async function page(name, id, locale) {
+    let { url: url2 } = definition(name), data = url2 && id !== null ? await readStored(name, id) : null;
+    return !url2 || id !== null && !data ? null : pageUrl(url2, id ?? void 0, data ?? void 0, addressLocale(site, locale));
+  }
   var isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
   function images() {
     let found = [], walk = (at, folder) => {
@@ -23885,7 +23905,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, entries, page, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

@@ -65,6 +65,10 @@ public struct Remote: Sendable {
         self.key = key
     }
 
+    /// For a website that is on this device only: it has its host in its own folder.
+    public static let device = Remote(url: "", hostFingerprints: [], key: DeployKey())
+    var isDevice: Bool { url.isEmpty }
+
     public var publicLine: String { key.publicLine }
 
     func trusts(_ hash: Data) -> Bool { hostFingerprints.contains(hash.base64EncodedString().trimmingCharacters(in: ["="])) }
@@ -103,7 +107,44 @@ public final class Site {
         git_libgit2_init()
         var repo: OpaquePointer?
         try check(git_repository_open(&repo, folder.path))
+        // The folder of an app can move with each update.
+        if remote.isDevice { try check(git_remote_set_url(repo, "origin", host(in: folder))) }
         return Site(repo: repo!, folder: folder, remote: remote)
+    }
+
+    private static func host(in folder: URL) -> String { folder.appending(path: ".git/host.git").path }
+
+    /// Makes a website that stays on this device, with a copy of `content`. It has a host as each other website, so that all steps are the same.
+    public static func create(from content: URL, to folder: URL) throws {
+        git_libgit2_init()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: content, to: folder.appending(path: "content"))
+        var options = git_repository_init_options(), repo: OpaquePointer?, host: OpaquePointer?
+        git_repository_init_options_init(&options, UInt32(GIT_REPOSITORY_INIT_OPTIONS_VERSION))
+        options.flags = GIT_REPOSITORY_INIT_MKDIR.rawValue
+        try "main".withCString { name in
+            options.initial_head = name
+            try check(git_repository_init_ext(&repo, folder.path, &options))
+        }
+        defer { git_repository_free(repo) }
+        try check(git_repository_init(&host, self.host(in: folder), 1))
+        git_repository_free(host)
+
+        var index: OpaquePointer?, treeId = git_oid(), tree: OpaquePointer?, commit = git_oid(), sign: UnsafeMutablePointer<git_signature>?, origin: OpaquePointer?
+        try check(git_repository_index(&index, repo))
+        defer { git_index_free(index) }
+        try withStrings(["*"]) { try check(git_index_add_all(index, $0, 0, nil, nil)) }
+        try check(git_index_write(index))
+        try check(git_index_write_tree(&treeId, index))
+        try check(git_tree_lookup(&tree, repo, &treeId))
+        defer { git_tree_free(tree) }
+        try check(git_signature_now(&sign, "Mica", "mica@example.invalid"))
+        defer { git_signature_free(sign) }
+        try check(git_commit_create(&commit, repo, "HEAD", sign, sign, "UTF-8", "First version", tree, 0, nil))
+        try check(git_remote_create(&origin, repo, "origin", self.host(in: folder)))
+        defer { git_remote_free(origin) }
+        try withStrings(["refs/heads/main:refs/heads/main"]) { try check(git_remote_push(origin, $0, nil)) }
+        try check(git_remote_fetch(origin, nil, nil, nil))
     }
 
     public var isShallow: Bool { git_repository_is_shallow(repo) == 1 }

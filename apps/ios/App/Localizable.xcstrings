@@ -182,6 +182,16 @@
         }
       }
     },
+    "Address of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse der Website"
+          }
+        }
+      }
+    },
     "After": {
       "localizations": {
         "de": {
@@ -278,6 +288,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ändere etwas unter «Inhalt». Es erscheint hier, bevor es auf die Website geht."
+          }
+        }
+      }
+    },
+    "Change texts, prices and photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte, Preise und Fotos ändern"
           }
         }
       }
@@ -572,6 +592,16 @@
         }
       }
     },
+    "Demo, only on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo, nur auf diesem iPhone"
+          }
+        }
+      }
+    },
     "Details": {
       "localizations": {
         "de": {
@@ -642,6 +672,16 @@
         }
       }
     },
+    "Each part of your website has its own form.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Teil deiner Website hat sein eigenes Formular."
+          }
+        }
+      }
+    },
     "Entries": {
       "localizations": {
         "de": {
@@ -658,6 +698,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alles ist veröffentlicht"
+          }
+        }
+      }
+    },
+    "Everything, also Publish. The app sends your changes when the network is back. When the app is closed, iOS decides when it can do that. Open the app to send them at once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst alles bearbeiten und auch veröffentlichen. Die App schickt deine Änderungen, sobald das Netz zurück ist. Ist die App nicht offen, entscheidet iOS über den Zeitpunkt. Öffne die App, dann gehen sie sofort raus."
           }
         }
       }
@@ -692,6 +742,16 @@
         }
       }
     },
+    "GitLab or GitHub, for the websites that you connect. Apple Maps, when you search for a place or see a map.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+          }
+        }
+      }
+    },
     "Give the entry a title first.": {
       "localizations": {
         "de": {
@@ -708,6 +768,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überschrift"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "I lost this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe das iPhone verloren"
           }
         }
       }
@@ -792,6 +872,16 @@
         }
       }
     },
+    "Licences": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenzen"
+          }
+        }
+      }
+    },
     "Link": {
       "localizations": {
         "de": {
@@ -862,12 +952,32 @@
         }
       }
     },
+    "Mica collects nothing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica sammelt nichts"
+          }
+        }
+      }
+    },
     "Mica could not check this change.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mica konnte diese Änderung nicht prüfen."
+          }
+        }
+      }
+    },
+    "Mica is open source. It contains the work of these projects.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica ist Open Source. Darin steckt die Arbeit dieser Projekte."
           }
         }
       }
@@ -1132,12 +1242,42 @@
         }
       }
     },
+    "Open Status, copy the report, and send it to the person who looks after your website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne «Status», kopiere den Bericht und schick ihn der Person, die deine Website betreut."
+          }
+        }
+      }
+    },
+    "Open on the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Website ansehen"
+          }
+        }
+      }
+    },
     "Open the deploy keys on %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Deploy-Keys auf %@ öffnen"
+          }
+        }
+      }
+    },
+    "Open the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website öffnen"
           }
         }
       }
@@ -1152,12 +1292,32 @@
         }
       }
     },
+    "Opens the browser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet den Browser"
+          }
+        }
+      }
+    },
     "Previous field": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Vorheriges Feld"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
           }
         }
       }
@@ -1242,12 +1402,32 @@
         }
       }
     },
+    "Publish when it is ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlichen, wenn es stimmt"
+          }
+        }
+      }
+    },
     "Published": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Veröffentlicht"
+          }
+        }
+      }
+    },
+    "Published in the demo. On a real website, everybody would now see it after a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Demo veröffentlicht. Auf einer echten Website wäre es nun nach wenigen Minuten für alle sichtbar."
           }
         }
       }
@@ -1328,6 +1508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bild entfernen"
+          }
+        }
+      }
+    },
+    "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entferne den Schlüssel dieses iPhones im Projekt auf GitLab oder GitHub. Danach kann das iPhone die Website nicht mehr ändern."
           }
         }
       }
@@ -1422,6 +1612,16 @@
         }
       }
     },
+    "Settings of the app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen der App"
+          }
+        }
+      }
+    },
     "Share the key": {
       "localizations": {
         "de": {
@@ -1458,6 +1658,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jemand hat das auf der Website auch geändert."
+          }
+        }
+      }
+    },
+    "Somebody else changed the same thing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat dasselbe geändert"
+          }
+        }
+      }
+    },
+    "Something does not work": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas funktioniert nicht"
           }
         }
       }
@@ -1632,6 +1852,26 @@
         }
       }
     },
+    "The app asks whose version to keep. Until you decide, nothing on the website changes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App fragt, welche Version gelten soll. Bis du entscheidest, ändert sich auf der Website nichts."
+          }
+        }
+      }
+    },
+    "The app has no account, no server of its own and no statistics.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App hat kein Konto, keinen eigenen Server und keine Statistik."
+          }
+        }
+      }
+    },
     "The app is still busy.": {
       "localizations": {
         "de": {
@@ -1652,12 +1892,42 @@
         }
       }
     },
+    "The app saves each change as a draft. Publish sends all drafts to the website. It then builds itself again, often within a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App speichert jede Änderung als Entwurf. «Veröffentlichen» schickt alle Entwürfe an die Website. Danach baut sie sich neu auf, oft in wenigen Minuten."
+          }
+        }
+      }
+    },
+    "The app then links to the pages of the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dann verlinkt die App auf die Seiten der Website."
+          }
+        }
+      }
+    },
     "The change is not published. It is safe on this phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Die Änderung ist nicht veröffentlicht. Sie ist auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "The demo is on this phone only. It has no project and no key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo ist nur auf diesem iPhone. Sie hat kein Projekt und keinen Schlüssel."
           }
         }
       }
@@ -1688,6 +1958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Bilder, die auf der Website sind"
+          }
+        }
+      }
+    },
+    "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel liegt im Schlüsselbund dieses iPhones und geht nicht auf ein anderes über. Die Inhalte der Website und deine Entwürfe verschwinden, wenn du die Website von diesem iPhone entfernst."
           }
         }
       }
@@ -1772,6 +2052,16 @@
         }
       }
     },
+    "This app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App"
+          }
+        }
+      }
+    },
     "This app cannot change this field yet.": {
       "localizations": {
         "de": {
@@ -1792,6 +2082,16 @@
         }
       }
     },
+    "This is a demo. Change what you like: it all stays on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist eine Demo. Ändere, was du willst: Alles bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
     "This is not a project on gitlab.com or github.com.": {
       "localizations": {
         "de": {
@@ -1802,12 +2102,12 @@
         }
       }
     },
-    "This phone": {
+    "This is not a web address.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses iPhone"
+            "value": "Das ist keine Webadresse."
           }
         }
       }
@@ -1832,6 +2132,16 @@
         }
       }
     },
+    "This website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website"
+          }
+        }
+      }
+    },
     "This website does not open.": {
       "localizations": {
         "de": {
@@ -1848,6 +2158,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nochmals versuchen"
+          }
+        }
+      }
+    },
+    "Try the demo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo ausprobieren"
           }
         }
       }
@@ -1932,12 +2252,72 @@
         }
       }
     },
+    "What can I do without a network?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was geht ohne Netz?"
+          }
+        }
+      }
+    },
+    "What others can see": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was andere sehen"
+          }
+        }
+      }
+    },
+    "What stays on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was auf dem iPhone bleibt"
+          }
+        }
+      }
+    },
     "What the photo shows": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Was das Foto zeigt"
+          }
+        }
+      }
+    },
+    "When does the website show my change?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann sehe ich meine Änderung auf der Website?"
+          }
+        }
+      }
+    },
+    "Who the app talks to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit wem die App spricht"
+          }
+        }
+      }
+    },
+    "Work without a network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Netz arbeiten"
           }
         }
       }
@@ -1952,12 +2332,72 @@
         }
       }
     },
+    "You": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "You can start the demo again at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die Demo jederzeit neu starten."
+          }
+        }
+      }
+    },
+    "You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du verbindest eine Website mit Mica auf GitLab oder GitHub. Die Demo braucht nichts davon und bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "You see what changes before it goes to the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst vorher, was sich auf der Website ändert."
+          }
+        }
+      }
+    },
+    "Your changes stay on this phone until you publish them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen bleiben auf diesem iPhone, bis du sie veröffentlichst."
+          }
+        }
+      }
+    },
     "Your name": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dein Name"
+          }
+        }
+      }
+    },
+    "Your name and your changes are in the history of the website. Everybody who can open the project can read it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name und deine Änderungen stehen im Verlauf der Website. Alle, die das Projekt öffnen können, können ihn lesen."
           }
         }
       }
@@ -1972,6 +2412,16 @@
         }
       }
     },
+    "Your website, from your iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Website, auf deinem iPhone"
+          }
+        }
+      }
+    },
     "empty": {
       "localizations": {
         "de": {
@@ -1981,9 +2431,6 @@
           }
         }
       }
-    },
-    "group/project": {
-      "shouldTranslate": false
     },
     "not yet": {
       "localizations": {

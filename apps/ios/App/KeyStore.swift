@@ -8,6 +8,9 @@ enum KeyStore {
     /// The one key from the time of one website. Only the project that used it can take it.
     private static let old = "deploy-key"
 
+    /// The app sends what waits also when iOS starts it on a locked phone.
+    private static let access: [CFString: Any] = [kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+
     private static func item(_ account: String) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "mica-iphone", kSecAttrAccount: account]
     }
@@ -23,17 +26,18 @@ enum KeyStore {
         let key = DeployKey()
         let added = SecItemAdd(item(account).merging([
             kSecValueData: key.rawRepresentation,
-            kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]) { $1 } as CFDictionary, nil)
+        ]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
         guard added == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(added)) }
         return key
     }
 
     private static func read(_ account: String) throws -> DeployKey? {
         var found: CFTypeRef?
-        let status = SecItemCopyMatching(item(account).merging([kSecReturnData: true]) { $1 } as CFDictionary, &found)
+        let status = SecItemCopyMatching(item(account).merging([kSecReturnData: true, kSecReturnAttributes: true]) { $1 } as CFDictionary, &found)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = found as? Data else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+        guard status == errSecSuccess, let facts = found as? [CFString: Any], let data = facts[kSecValueData] as? Data else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+        // A key from before opens only while the phone is unlocked.
+        if facts[kSecAttrAccessible] as? String != kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String { SecItemUpdate(item(account) as CFDictionary, access as CFDictionary) }
         return try DeployKey(rawRepresentation: data)
     }
 }
