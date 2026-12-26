@@ -7,6 +7,7 @@
 import { computed, ref } from "vue";
 
 import { api, messageOf, type UploadedItem } from "@/api";
+import { plural, t } from "@/lib/language";
 import { uploadEach, type UploadState } from "@/lib/uploads";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
@@ -25,8 +26,8 @@ function sayExisting(done: UploadedItem[]): void {
   if (existing.length === 0) return;
   const [first] = existing;
   useToast().info(
-    existing.length === 1 ? "This file is already in the media library." : `${existing.length} files are already in the media library.`,
-    existing.length === 1 ? `Mica uses "${first!.path.replace("/media/", "")}" and stores no copy.` : "Mica uses them and stores no copies.",
+    plural(existing.length, "This file is already in the media library.", "{count} files are already in the media library."),
+    existing.length === 1 ? t('Mica uses "{file}" and stores no copy.', { file: first!.path.replace("/media/", "") }) : t("Mica uses them and stores no copies."),
   );
 }
 
@@ -47,7 +48,7 @@ export function useUploads() {
         files,
         (file) => api.media.uploadOne(file, target),
         (next) => (states.value = next),
-        (error) => messageOf(error, "The upload failed."),
+        (error) => messageOf(error, t("The upload failed.")),
       );
       failed.value = result.failed;
       // An upload is a pending change of its own, even before the form is saved.

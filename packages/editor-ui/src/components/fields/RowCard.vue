@@ -9,6 +9,7 @@ import { ChevronDown, Copy, Trash2 } from "@lucide/vue";
 import MissingTranslations from "./MissingTranslations.vue";
 import ReorderArrows from "@/components/ReorderArrows.vue";
 import ReorderHandle from "@/components/ReorderHandle.vue";
+import { t } from "@/lib/language";
 
 defineProps<{
   label: string;
@@ -49,19 +50,19 @@ const emit = defineEmits<{ toggle: []; duplicate: []; remove: []; move: [directi
         aria-hidden="true"
       />
       <slot name="heading" />
-      <span v-if="hasIssue" class="badge shrink-0 bg-danger-soft text-danger">Needs attention</span>
+      <span v-if="hasIssue" class="badge shrink-0 bg-danger-soft text-danger">{{ t("Needs attention") }}</span>
       <MissingTranslations v-if="missing" :count="missing" />
     </component>
 
     <div class="flex shrink-0 items-center gap-0.5">
       <button v-if="!fixed" type="button" class="btn-ghost px-1.5 py-1" :disabled="locked || atMax" @click="emit('duplicate')">
         <Copy :size="16" aria-hidden="true" />
-        <span class="sr-only">Duplicate "{{ label }}"</span>
+        <span class="sr-only">{{ t("Duplicate \"{name}\"", { name: label }) }}</span>
       </button>
 
       <button type="button" class="btn-ghost px-1.5 py-1 hover:text-danger" :disabled="locked || atMin" @click="emit('remove')">
         <Trash2 :size="16" aria-hidden="true" />
-        <span class="sr-only">Remove "{{ label }}"</span>
+        <span class="sr-only">{{ t("Remove \"{name}\"", { name: label }) }}</span>
       </button>
 
       <ReorderArrows :label="label" :target="target" :first="first" :last="last" :disabled="locked" @move="emit('move', $event)" />

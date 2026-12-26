@@ -11,6 +11,8 @@ import { computed, nextTick, ref, useId, watch } from "vue";
 import type { Advice } from "@/api";
 import { useFormAdvice } from "@/composables/useAdvice";
 import { adviceId, toCheck } from "@/lib/advice";
+import { t } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 
 const props = defineProps<{ id: string; label: string; items: Advice[]; locked: boolean; lang?: string | undefined }>();
 const emit = defineEmits<{
@@ -142,7 +144,7 @@ watch(current, (item, _before, onCleanup) => {
     >
       <div :id="messageId">
         <p v-if="current.quote" :lang="lang" class="font-semibold break-words">{{ current.quote.text }}</p>
-        <p>{{ current.message }}</p>
+        <p>{{ inLanguage(current.message) }}</p>
       </div>
       <div v-if="!locked && current.suggestions.length" class="flex flex-wrap gap-1.5">
         <button
@@ -153,14 +155,14 @@ watch(current, (item, _before, onCleanup) => {
           class="rounded-sm border border-line-strong bg-surface px-2 py-1 font-medium hover:bg-subtle"
           @click="use(current, suggestion)"
         >
-          <span class="sr-only">Use </span><span :lang="lang">{{ suggestion }}</span>
+          <span class="sr-only">{{ t("Use") }} </span><span :lang="lang">{{ suggestion }}</span>
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
-        <button v-if="current.add" type="button" data-field-action class="underline underline-offset-2 hover:no-underline" @click="add(current)">{{ current.add.label }}</button>
-        <button type="button" data-field-action class="underline underline-offset-2 hover:no-underline" title="Hide this in your browser" @click="ignore(current)">Ignore</button>
+        <button v-if="current.add" type="button" data-field-action class="underline underline-offset-2 hover:no-underline" @click="add(current)">{{ inLanguage(current.add.label) }}</button>
+        <button type="button" data-field-action class="underline underline-offset-2 hover:no-underline" :title="t('Hide this in your browser')" @click="ignore(current)">{{ t("Ignore") }}</button>
         <button v-if="items.length > 1" type="button" data-field-action class="ml-auto underline underline-offset-2 hover:no-underline" @click="show(items[(index + 1) % items.length]!)">
-          Next<span class="sr-only">, this is {{ index + 1 }} of {{ items.length }}</span>
+          {{ t("Next") }}<span class="sr-only">{{ t(", this is {number} of {total}", { number: index + 1, total: items.length }) }}</span>
         </button>
       </div>
     </div>
@@ -176,7 +178,7 @@ watch(current, (item, _before, onCleanup) => {
       class="mt-1 text-xs text-info underline decoration-dotted underline-offset-2 hover:no-underline"
       @click="show(items[0]!)"
     >
-      {{ toCheck(items.length) }}<span class="sr-only"> in {{ label }}</span>
+      {{ toCheck(items.length) }}<span class="sr-only"> {{ t("in {label}", { label }) }}</span>
     </button>
   </div>
 </template>

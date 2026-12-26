@@ -5,6 +5,7 @@ import type { SelectField } from "@micacms/core/internal";
 
 import FieldShell from "./FieldShell.vue";
 import { useField, type FieldProps } from "@/composables/useField";
+import { t } from "@/lib/language";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [string | string[] | null] }>();
@@ -84,7 +85,7 @@ function toggle(value: string): void {
       :class="['input', error && 'input-invalid', locked && 'bg-subtle text-muted']"
       @change="onSelect"
     >
-      <option value="">{{ field.required ? "Choose…" : "Not set" }}</option>
+      <option value="">{{ field.required ? t("Choose…") : t("Not set") }}</option>
       <option v-for="option in field.options" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>

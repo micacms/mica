@@ -8,6 +8,7 @@
 import { computed, ref } from "vue";
 
 import type { RelationOption } from "@/lib/entry-options";
+import { inSentence, plural, t } from "@/lib/language";
 import { matchEntries } from "@/lib/order";
 
 const props = withDefaults(
@@ -147,7 +148,7 @@ function onInput(event: Event): void {
       </li>
     </ul>
     <p class="sr-only" role="status">
-      {{ open && query ? `${results.length === 0 ? "No" : results.length} matching ${results.length === 1 ? singular : listLabel.toLowerCase()}` : "" }}
+      {{ open && query ? results.length === 0 ? t("No matching {entries}", { entries: inSentence(listLabel) }) : plural(results.length, "{count} matching {entry}", "{count} matching {entries}", { entry: singular, entries: inSentence(listLabel) }) : "" }}
     </p>
   </div>
 </template>

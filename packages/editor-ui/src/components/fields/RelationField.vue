@@ -27,6 +27,7 @@ import { useReorder } from "@/composables/useReorder";
 import { announce } from "@/lib/announce";
 import { focusListItem, reportListItem } from "@/lib/focus";
 import { entryOptions, type RelationOption } from "@/lib/entry-options";
+import { inSentence, t } from "@/lib/language";
 import { addressOf } from "@/lib/locales";
 import { useSchema } from "@/stores/schema";
 
@@ -103,7 +104,7 @@ const reorder = useReorder<string>({
 async function remove(id: string): Promise<void> {
   if (locked.value) return;
   store(selected.value.filter((item) => item !== id));
-  announce(`Removed "${titleFor(id)}".`);
+  announce(t("Removed \"{name}\".", { name: titleFor(id) }));
   await nextTick();
   search.value?.input?.focus();
 }
@@ -113,10 +114,10 @@ const searchInline = computed(() => field.value.multiple || selected.value.lengt
 
 const placeholder = computed(() =>
   options.value.length === 0
-    ? `There are no ${targetLabel.value.toLowerCase()} yet`
+    ? t("There are no {entries} yet", { entries: inSentence(targetLabel.value) })
     : locked.value
-      ? selected.value.length === 0 ? "Not set" : ""
-      : `Find ${aSingular.value} to add…`,
+      ? selected.value.length === 0 ? t("Not set") : ""
+      : t("Find {entry} to add…", { entry: aSingular.value }),
 );
 
 /** The Change button of a single relation, which takes the focus when the search goes. */
@@ -132,7 +133,7 @@ async function choose(entry: RelationOption): Promise<void> {
     return;
   }
   store([entry.id]);
-  announce(`Chose "${entry.title}".`);
+  announce(t("Chose \"{name}\".", { name: entry.title }));
   await nextTick();
   changeButton.value?.focus();
 }
@@ -154,7 +155,7 @@ function changeTo(entry: RelationOption): void {
   if (locked.value) return;
   store([entry.id]);
   changing.value = false;
-  announce(`Changed to "${entry.title}".`);
+  announce(t("Changed to \"{name}\".", { name: entry.title }));
 }
 
 function onDialogKeydown(event: KeyboardEvent): void {
@@ -176,20 +177,19 @@ function onDialogKeydown(event: KeyboardEvent): void {
     :described-by="describedBy"
     @focus-block="focusListItem($event, 'ol')"
   >
-    <p v-if="loading" role="status" class="text-sm text-muted">Loading {{ targetLabel }}…</p>
+    <p v-if="loading" role="status" class="text-sm text-muted">{{ t("Loading {entries}…", { entries: targetLabel }) }}</p>
     <p v-else-if="failed" role="alert" class="text-sm text-danger">
-      Mica could not load {{ targetLabel }}. Load the page again to choose.
+      {{ t("Mica could not load {entries}. Load the page again to choose.", { entries: targetLabel }) }}
     </p>
 
     <template v-else>
       <p v-if="field.multiple" :id="`${inputId}-order-help`" class="sr-only">
-        To move an entry with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again
-        to drop it. Escape puts it back. The arrows at the end of the row move it one step.
+        {{ t("To move an entry with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again to drop it. Escape puts it back. The arrows at the end of the row move it one step.") }}
       </p>
       <ol
         v-if="selected.length > 0"
         class="mb-2 divide-y divide-line rounded-sm border border-line bg-raised"
-        :aria-label="`Chosen ${targetLabel.toLowerCase()}`"
+        :aria-label="t('Chosen {entries}', { entries: inSentence(targetLabel) })"
       >
         <li
           v-for="(id, index) in selected"
@@ -208,7 +208,7 @@ function onDialogKeydown(event: KeyboardEvent): void {
           <span class="min-w-0 flex-1 truncate">{{ titleFor(id) }}</span>
           <span class="min-w-0 shrink truncate font-mono text-[11px] text-muted" :title="addressFor(id)">{{ addressFor(id) }}</span>
           <button v-if="target && !isMissing(id)" type="button" class="btn-ghost px-1.5 py-0.5 text-xs" @click="edit(id)">
-            Edit<span class="sr-only"> "{{ titleFor(id) }}"</span>
+            {{ t("Edit") }}<span class="sr-only"> "{{ titleFor(id) }}"</span>
           </button>
           <button
             v-if="!field.multiple"
@@ -219,7 +219,7 @@ function onDialogKeydown(event: KeyboardEvent): void {
             aria-haspopup="dialog"
             @click="change"
           >
-            Change<span class="sr-only"> "{{ titleFor(id) }}"</span>
+            {{ t("Change") }}<span class="sr-only"> "{{ titleFor(id) }}"</span>
           </button>
           <button
             type="button"
@@ -227,7 +227,7 @@ function onDialogKeydown(event: KeyboardEvent): void {
             :aria-disabled="locked || undefined"
             @click="remove(id)"
           >
-            Remove<span class="sr-only"> "{{ titleFor(id) }}"</span>
+            {{ t("Remove") }}<span class="sr-only"> "{{ titleFor(id) }}"</span>
           </button>
           <ReorderArrows
             v-if="field.multiple"
@@ -270,21 +270,21 @@ function onDialogKeydown(event: KeyboardEvent): void {
             :aria-labelledby="`${dialogId}-title`"
             class="w-full max-w-md rounded-xl border border-line bg-raised p-5 shadow-2xl"
           >
-            <h2 :id="`${dialogId}-title`" class="text-base font-semibold">Change: {{ label }}</h2>
+            <h2 :id="`${dialogId}-title`" class="text-base font-semibold">{{ t("Change: {label}", { label }) }}</h2>
             <p class="mt-3 flex items-center gap-2 text-sm">
-              <span class="text-muted">Now:</span>
+              <span class="text-muted">{{ t("Now:") }}</span>
               <span class="min-w-0 flex-1 truncate">{{ titleFor(selected[0] ?? "") }}</span>
               <span class="min-w-0 shrink truncate font-mono text-[11px] text-muted">{{ addressFor(selected[0] ?? "") }}</span>
             </p>
 
-            <label :for="`${dialogId}-search`" class="field-label mt-4">Find another {{ singular }}</label>
+            <label :for="`${dialogId}-search`" class="field-label mt-4">{{ t("Find another {entry}", { entry: singular }) }}</label>
             <div class="mt-1.5">
               <RelationSearch
                 ref="changeSearch"
                 :input-id="`${dialogId}-search`"
                 :options="options"
                 :exclude="selected"
-                :placeholder="`Find ${aSingular}…`"
+                :placeholder="t('Find {entry}…', { entry: aSingular })"
                 :readonly="locked || options.length === 0"
                 :list-label="targetLabel"
                 :singular="singular"
@@ -294,7 +294,7 @@ function onDialogKeydown(event: KeyboardEvent): void {
             </div>
 
             <div class="mt-5 flex justify-end">
-              <button type="button" class="btn-secondary" @click="changing = false">Cancel</button>
+              <button type="button" class="btn-secondary" @click="changing = false">{{ t("Cancel") }}</button>
             </div>
           </div>
         </div>
@@ -304,7 +304,7 @@ function onDialogKeydown(event: KeyboardEvent): void {
     <!-- A reference whose target was deleted or renamed would silently vanish
          from the frontend; say so instead. -->
     <p v-for="id in selected.filter(isMissing)" :key="id" class="field-error">
-      "{{ titleFor(id) }}" is no longer in {{ targetLabel }}.
+      {{ t("\"{name}\" is no longer in {entries}.", { name: titleFor(id), entries: targetLabel }) }}
     </p>
   </FieldShell>
 </template>

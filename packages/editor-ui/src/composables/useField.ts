@@ -9,6 +9,7 @@ import { humanise, type AnyField, type FieldIssue } from "@micacms/core/internal
 
 import { useFieldAdvice } from "./useAdvice";
 import type { Advice } from "@/api";
+import { shownIssue } from "@/lib/messages";
 import { useFieldTranslations, useTextLanguage } from "./useFormLocale";
 
 let sequence = 0;
@@ -54,7 +55,7 @@ export function useField(props: FieldProps): UseField {
 
   const error = computed(() => {
     const match = props.issues?.find((issue) => issue.path === props.path);
-    return match?.message ?? null;
+    return shownIssue(match);
   });
 
   const describedBy = computed(() => {

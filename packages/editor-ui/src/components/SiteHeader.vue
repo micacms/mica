@@ -9,6 +9,7 @@ import { ExternalLink } from "@lucide/vue";
 
 import PreviewStatus from "@/components/PreviewStatus.vue";
 import { usePreview } from "@/composables/usePreview";
+import { t } from "@/lib/language";
 import { useSchema } from "@/stores/schema";
 
 const schema = useSchema();
@@ -28,7 +29,7 @@ const icon = `${import.meta.env.BASE_URL}brand/mica-favicon.svg`;
         <RouterLink
           :to="{ name: 'dashboard' }"
           class="line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere] text-ink transition hover:text-primary"
-          :title="`${schema.siteName.value}: Overview`"
+          :title="t('{website}: Overview', { website: schema.siteName.value })"
         >
           {{ schema.siteName.value }}
         </RouterLink>
@@ -41,7 +42,7 @@ const icon = `${import.meta.env.BASE_URL}brand/mica-favicon.svg`;
         >
           <span class="truncate">{{ schema.siteHost.value }}</span>
           <ExternalLink :size="11" class="shrink-0" aria-hidden="true" />
-          <span class="sr-only">(the published website, opens in a new tab)</span>
+          <span class="sr-only">{{ t("(the published website, opens in a new tab)") }}</span>
         </a>
       </div>
     </div>

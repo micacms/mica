@@ -11,6 +11,8 @@
 import { compareEntries, isLocalizedObject, singleValue, type AnyField, type Collection, type FieldMap } from "@micacms/core/internal";
 import type { LocationQuery } from "vue-router";
 
+import { byName, t } from "@/lib/language";
+
 /** The title's column in a sort: a key that a field does not have. */
 export const TITLE_COLUMN = "@title";
 
@@ -174,13 +176,13 @@ function filterValues(entry: ListEntry, key: string, field: AnyField | undefined
 export function filterChoices(entries: readonly ListEntry[], key: string, field: AnyField | undefined): FilterChoice[] {
   const kind = filterKind(field);
   if (!kind) return [];
-  if (kind === "boolean") return [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
+  if (kind === "boolean") return [{ value: "true", label: t("Yes") }, { value: "false", label: t("No") }];
   const present = new Set(entries.flatMap((entry) => filterValues(entry, key, field)));
   const inner = valueField(field);
   if (inner?.kind === "select") {
     return inner.options.filter((option) => present.has(String(option.value))).map((option) => ({ value: String(option.value), label: option.label }));
   }
-  const values = [...present].sort((a, b) => a.localeCompare(b));
+  const values = [...present].sort(byName);
   // The newest year first.
   if (kind === "date") values.reverse();
   return values.map((value) => ({ value, label: value }));

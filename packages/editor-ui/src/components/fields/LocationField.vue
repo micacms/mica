@@ -16,7 +16,9 @@ import type { LocationField } from "@micacms/core/internal";
 import FieldShell from "./FieldShell.vue";
 import LocationMap from "./LocationMap.vue";
 import { useField, type FieldProps } from "@/composables/useField";
+import { t } from "@/lib/language";
 import { locationParts, placeOf, typedPair, withParts, type LocationDraft, type LocationParts } from "@/lib/location";
+import { shownIssue } from "@/lib/messages";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [LocationDraft | null] }>();
@@ -30,7 +32,7 @@ const place = computed(() => placeOf(props.modelValue));
 /** Where the form check reports a problem of each box. */
 const PART_PATHS = { latitude: "geometry.coordinates.1", longitude: "geometry.coordinates.0", zoom: "properties.zoom" };
 const partError = (part: keyof LocationParts) =>
-  props.issues?.find((issue) => issue.path === `${props.path}.${PART_PATHS[part]}`)?.message ?? null;
+  shownIssue(props.issues?.find((issue) => issue.path === `${props.path}.${PART_PATHS[part]}`));
 
 /**
  * What the boxes show. It follows the value, except where the editor's text
@@ -100,14 +102,14 @@ const previewUrl = computed(() =>
   >
     <div :class="['grid gap-2', field.map ? 'grid-cols-[1fr_1fr_5.5rem]' : 'grid-cols-2']">
       <div>
-        <label :for="`${inputId}-lat`" class="sr-only">Latitude</label>
+        <label :for="`${inputId}-lat`" class="sr-only">{{ t("Latitude") }}</label>
         <input
           :id="`${inputId}-lat`"
           type="number"
           step="any"
           min="-90"
           max="90"
-          placeholder="Latitude"
+          :placeholder="t('Latitude')"
           :value="typed.latitude"
           :readonly="locked"
           :class="['input font-mono text-[13px]', partError('latitude') && 'input-invalid']"
@@ -116,14 +118,14 @@ const previewUrl = computed(() =>
         />
       </div>
       <div>
-        <label :for="`${inputId}-lng`" class="sr-only">Longitude</label>
+        <label :for="`${inputId}-lng`" class="sr-only">{{ t("Longitude") }}</label>
         <input
           :id="`${inputId}-lng`"
           type="number"
           step="any"
           min="-180"
           max="180"
-          placeholder="Longitude"
+          :placeholder="t('Longitude')"
           :value="typed.longitude"
           :readonly="locked"
           :class="['input font-mono text-[13px]', partError('longitude') && 'input-invalid']"
@@ -132,15 +134,15 @@ const previewUrl = computed(() =>
         />
       </div>
       <div v-if="field.map">
-        <label :for="`${inputId}-zoom`" class="sr-only">Zoom</label>
+        <label :for="`${inputId}-zoom`" class="sr-only">{{ t("Zoom") }}</label>
         <input
           :id="`${inputId}-zoom`"
           type="number"
           step="1"
           min="0"
           max="22"
-          placeholder="Zoom"
-          title="The zoom of the map on the website"
+          :placeholder="t('Zoom')"
+          :title="t('The zoom of the map on the website')"
           :value="typed.zoom"
           :readonly="locked || !place"
           :class="['input font-mono text-[13px]', partError('zoom') && 'input-invalid']"
@@ -154,7 +156,7 @@ const previewUrl = computed(() =>
     </p>
 
     <div class="mt-1.5 flex items-center gap-3 text-xs text-muted">
-      <span>Paste "47.3769, 8.5417" into either box to fill both.</span>
+      <span>{{ t("Paste \"47.3769, 8.5417\" into either box to fill both.") }}</span>
       <a
         v-if="previewUrl"
         :href="previewUrl"
@@ -162,7 +164,7 @@ const previewUrl = computed(() =>
         rel="noopener noreferrer"
         class="font-medium text-accent underline underline-offset-2"
       >
-        Check on the map
+        {{ t("Check on the map") }}
       </a>
       <button
         v-if="place"
@@ -171,7 +173,7 @@ const previewUrl = computed(() =>
         :disabled="locked"
         @click="emit('update:modelValue', null)"
       >
-        Clear
+        {{ t("Clear") }}
       </button>
     </div>
 

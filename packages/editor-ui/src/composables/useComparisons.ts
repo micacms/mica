@@ -11,6 +11,7 @@ import { onScopeDispose, ref } from "vue";
 import type { FieldMap } from "@micacms/core/internal";
 
 import { api, messageOf, type CompareTarget, type Comparison } from "@/api";
+import { t } from "@/lib/language";
 import { useSchema } from "@/stores/schema";
 
 export interface LoadedComparison {
@@ -62,11 +63,11 @@ export function useComparisons(against: "head" | "origin" = "head") {
         items.value[key] =
           result && "comparison" in result
             ? { loading: false, error: null, comparison: result.comparison }
-            : { loading: false, error: result?.error ?? "Could not load the comparison.", comparison: null };
+            : { loading: false, error: result?.error ?? t("Could not load the comparison."), comparison: null };
       });
     } catch (error) {
       if (sent !== generation) return;
-      const message = messageOf(error, "Could not load the comparison.");
+      const message = messageOf(error, t("Could not load the comparison."));
       for (const { key } of batch) items.value[key] = { loading: false, error: message, comparison: null };
     } finally {
       running--;

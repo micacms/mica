@@ -27,10 +27,12 @@ import ReadOnlyNotice from "@/components/ReadOnlyNotice.vue";
 import ReorderArrows from "@/components/ReorderArrows.vue";
 import ReorderHandle from "@/components/ReorderHandle.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
+import Words from "@/components/Words.vue";
 import { chooseFormLocale } from "@/composables/useFormLocale";
 import { useReorder } from "@/composables/useReorder";
 import { debounce } from "@/lib/debounce";
 import { previewValue } from "@/lib/format";
+import { inSentence, plural, t } from "@/lib/language";
 import { addressOf as defaultAddress, hasLocalizedFields } from "@/lib/locales";
 import {
   chosenSort,
@@ -220,7 +222,7 @@ async function searchNow(): Promise<void> {
   } catch (error) {
     if (run !== searches) return;
     found.value = [];
-    toast.error(messageOf(error, "Could not search."));
+    toast.error(messageOf(error, t("Could not search.")));
   }
 }
 
@@ -255,12 +257,12 @@ const matching = computed<EntrySummary[] | null>(() => {
 
 const emptyTitle = computed(() =>
   search.value
-    ? `Nothing matches "${search.value}".`
+    ? t('Nothing matches "{text}".', { text: search.value })
     : missingIn.value && Object.keys(filters.value).length === 0
-      ? `No ${missingIn.value.toUpperCase()} translations are missing.`
+      ? t("No {language} translations are missing.", { language: missingIn.value.toUpperCase() })
       : filtered.value
-        ? "Nothing matches the filters."
-        : `No ${definition.value?.label.toLowerCase()} yet.`,
+        ? t("Nothing matches the filters.")
+        : t("No {entries} yet.", { entries: inSentence(definition.value?.label ?? "") }),
 );
 
 /** With the filter on, the entry opens in the language that it misses. */
@@ -279,7 +281,7 @@ async function load(): Promise<void> {
   } catch (error) {
     entries.value = [];
     unreadable.value = [];
-    loadError.value = messageOf(error, "Something went wrong.");
+    loadError.value = messageOf(error, t("Something went wrong."));
   } finally {
     loading.value = false;
   }
@@ -317,7 +319,7 @@ async function saveOrder(next: EntrySummary[], moved: EntrySummary): Promise<voi
     savedOrder = next.map((entry) => entry.id).join("/");
     void staging.refresh();
   } catch (error) {
-    toast.error(messageOf(error, "Could not save the new order."));
+    toast.error(messageOf(error, t("Could not save the new order.")));
     await load();
   } finally {
     reordering.value = false;
@@ -359,29 +361,34 @@ const reorder = useReorder<EntrySummary>({
       :title="definition.label"
       :subtitle="
         definition.description ??
-        (loadError ? undefined : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`)
+        (loadError ? undefined : plural(entries.length, '{count} entry', '{count} entries'))
       "
     >
       <RouterLink v-if="!definition.readOnly" :to="{ name: 'entry-new', params: { collection } }" class="btn-primary">
         <Plus :size="16" aria-hidden="true" />
-        New {{ definition.labelSingular.toLowerCase() }}
+        {{ t("New {entry}", { entry: inSentence(definition.labelSingular) }) }}
       </RouterLink>
     </PageHeader>
 
     <div class="mx-auto max-w-5xl px-4 py-5 sm:px-6">
       <ReadOnlyNotice v-if="definition.readOnly" :reason="definition.readOnly" />
       <p v-if="pendingStates.removed > 0" role="status" class="mb-3 text-sm text-muted">
-        {{ pendingStates.removed }} {{ pendingStates.removed === 1 ? "entry is" : "entries are" }} removed, and
-        still on the website until you
-        <RouterLink :to="{ name: 'changes' }" class="underline">publish</RouterLink>.
+        <Words
+          :text="pendingStates.removed === 1
+            ? '{count} entry is removed, and still on the website until you {publish}.'
+            : '{count} entries are removed, and still on the website until you {publish}.'"
+          :values="{ count: pendingStates.removed }"
+        >
+          <template #publish><RouterLink :to="{ name: 'changes' }" class="underline">{{ t("publish") }}</RouterLink></template>
+        </Words>
       </p>
       <div v-if="unreadable.length > 0" role="status" class="mb-3 rounded-md border border-warning/15 bg-warning-soft p-4">
         <p class="text-sm font-medium text-warning">
-          {{ unreadable.length === 1 ? "1 entry cannot be opened" : `${unreadable.length} entries cannot be opened` }}
+          {{ plural(unreadable.length, "{count} entry cannot be opened", "{count} entries cannot be opened") }}
         </p>
         <p class="mt-1 text-xs text-muted">
-          Their files have a problem, so the list does not show them. Ask a developer to repair these files.
-          <template v-if="sortable">You can change the order again after that.</template>
+          {{ t("Their files have a problem, so the list does not show them. Ask a developer to repair these files.") }}
+          <template v-if="sortable">{{ t("You can change the order again after that.") }}</template>
         </p>
         <ul class="mt-2 space-y-1 text-xs">
           <li v-for="entry in unreadable" :key="entry.id">
@@ -394,55 +401,54 @@ const reorder = useReorder<EntrySummary>({
         <input
           v-model="search"
           type="search"
-          :placeholder="`Search ${definition.label.toLowerCase()}…`"
+          :placeholder="t('Search {entries}…', { entries: inSentence(definition.label) })"
           class="input max-w-64"
-          :aria-label="`Search ${definition.label}`"
+          :aria-label="t('Search {entries}', { entries: definition.label })"
           :aria-describedby="orderPaused ? 'order-paused' : undefined"
         />
-        <select v-if="otherLocales.length > 0" v-model="missingIn" class="input w-auto" aria-label="Translations">
-          <option value="">All entries</option>
-          <option v-for="locale in otherLocales" :key="locale" :value="locale">Missing {{ locale.toUpperCase() }} translations</option>
+        <select v-if="otherLocales.length > 0" v-model="missingIn" class="input w-auto" :aria-label="t('Translations')">
+          <option value="">{{ t("All entries") }}</option>
+          <option v-for="locale in otherLocales" :key="locale" :value="locale">{{ t("Missing {language} translations", { language: locale.toUpperCase() }) }}</option>
         </select>
         <select
           v-for="key in filterColumns"
           :key="key"
           :value="filters[key] ?? ''"
           class="input w-auto max-w-48"
-          :aria-label="`Filter by ${definition.fields[key]?.label ?? key}`"
+          :aria-label="t('Filter by {field}', { field: definition.fields[key]?.label ?? key })"
           @change="filterBy(key, ($event.target as HTMLSelectElement).value)"
         >
-          <option value="">{{ definition.fields[key]?.label ?? key }}: all</option>
+          <option value="">{{ t("{field}: all", { field: definition.fields[key]?.label ?? key }) }}</option>
           <option v-for="choice in choicesOf(key)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
         </select>
         <details v-if="offered.length > 0" ref="columnsMenu" class="relative ml-auto">
           <summary class="btn-ghost cursor-pointer list-none text-sm [&::-webkit-details-marker]:hidden">
             <Columns3 :size="16" aria-hidden="true" />
-            Columns
+            {{ t("Columns") }}
           </summary>
           <div class="card absolute right-0 z-10 mt-1 w-56 space-y-1 p-3 text-sm">
             <label v-for="key in offered" :key="key" class="flex items-center gap-2">
               <input type="checkbox" :checked="columns.includes(key)" @change="showColumn(key, ($event.target as HTMLInputElement).checked)" />
               {{ definition.fields[key]?.label ?? key }}
             </label>
-            <button type="button" class="btn-ghost mt-2 w-full justify-center text-xs" @click="resetView">Columns and order of the model</button>
+            <button type="button" class="btn-ghost mt-2 w-full justify-center text-xs" @click="resetView">{{ t("Columns and order of the model") }}</button>
           </div>
         </details>
         <button v-if="sort" type="button" class="btn-ghost text-xs" :class="offered.length > 0 ? '' : 'ml-auto'" @click="sortBy(null)">
-          {{ sortable ? "Manual order" : "Default order" }}
+          {{ sortable ? t("Manual order") : t("Default order") }}
         </button>
         <p v-if="orderPaused" id="order-paused" class="w-full text-xs text-muted">
-          Show all entries in the manual order to change the order.
+          {{ t("Show all entries in the manual order to change the order.") }}
         </p>
       </div>
       <p id="order-help" class="sr-only">
-        To move an entry with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space
-        again to drop it. Escape puts it back. The arrows at the end of the row move it one step.
+        {{ t("To move an entry with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again to drop it. Escape puts it back. The arrows at the end of the row move it one step.") }}
       </p>
 
       <StatusNotice
         v-if="loadError"
         kind="error"
-        :title="`The ${definition.label.toLowerCase()} could not be loaded`"
+        :title="t('The {entries} could not be loaded', { entries: inSentence(definition.label) })"
         :message="loadError"
         @retry="load"
       />
@@ -460,7 +466,7 @@ const reorder = useReorder<EntrySummary>({
             :to="{ name: 'entry-new', params: { collection } }"
             class="btn-primary mt-4"
           >
-            Create the first {{ definition.labelSingular.toLowerCase() }}
+            {{ t("Create the first {entry}", { entry: inSentence(definition.labelSingular) }) }}
           </RouterLink>
         </StatusNotice>
 
@@ -470,11 +476,11 @@ const reorder = useReorder<EntrySummary>({
           <thead>
             <tr class="border-b border-line text-left text-xs text-muted">
               <th v-if="canReorder" scope="col" class="w-0 py-2 pl-2">
-                <span class="sr-only">Move</span>
+                <span class="sr-only">{{ t("Move") }}</span>
               </th>
               <th scope="col" class="px-4 py-2 font-medium" :aria-sort="sortOf(TITLE_COLUMN)">
                 <button type="button" class="inline-flex items-center gap-1 hover:text-ink" @click="sortBy(TITLE_COLUMN)">
-                  Title
+                  {{ t("Title") }}
                   <ArrowUp v-if="sortOf(TITLE_COLUMN) === 'ascending'" :size="12" aria-hidden="true" />
                   <ArrowDown v-else-if="sortOf(TITLE_COLUMN) === 'descending'" :size="12" aria-hidden="true" />
                 </button>
@@ -493,7 +499,7 @@ const reorder = useReorder<EntrySummary>({
                 </button>
               </th>
               <th v-if="canReorder" scope="col" class="w-0 px-2 py-2">
-                <span class="sr-only">Move up or down</span>
+                <span class="sr-only">{{ t("Move up or down") }}</span>
               </th>
             </tr>
           </thead>
@@ -528,11 +534,11 @@ const reorder = useReorder<EntrySummary>({
                   class="count ml-2 bg-glint text-on-glint"
                 >
                   <span aria-hidden="true">{{ item.locale.toUpperCase() }} {{ item.count }}</span>
-                  <span class="sr-only">{{ item.count }} missing {{ item.locale.toUpperCase() }} translation{{ item.count === 1 ? "" : "s" }}</span>
+                  <span class="sr-only">{{ plural(item.count, "{count} missing {language} translation", "{count} missing {language} translations", { language: item.locale.toUpperCase() }) }}</span>
                 </span>
                 <span v-if="pendingStates.states.has(entry.id)" class="status status-draft ml-2">
-                  <template v-if="pendingStates.states.get(entry.id) === 'new'">New<span class="sr-only">, not published yet</span></template>
-                  <template v-else>Changed<span class="sr-only"> since the last publication</span></template>
+                  <template v-if="pendingStates.states.get(entry.id) === 'new'">{{ t("New") }}<span class="sr-only">{{ t(", not published yet") }}</span></template>
+                  <template v-else>{{ t("Changed") }}<span class="sr-only"> {{ t("since the last publication") }}</span></template>
                 </span>
                 <span class="block font-mono text-xs text-muted">{{ addressOf(entry) }}</span>
               </td>
@@ -566,6 +572,6 @@ const reorder = useReorder<EntrySummary>({
   </template>
 
   <div v-else class="p-8 text-center text-sm text-muted">
-    There is no collection called "{{ collection }}".
+    {{ t('There is no collection called "{name}".', { name: collection }) }}
   </div>
 </template>

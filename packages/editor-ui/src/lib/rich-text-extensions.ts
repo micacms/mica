@@ -9,6 +9,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { isRecord, type RichTextFeature } from "@micacms/core/internal";
 
 import type { BlockDefinitions } from "@/lib/blocks";
+import { listOf, t } from "@/lib/language";
 import { readMarkdoc, TEXT_BLOCK, type ProseMirrorNode } from "@/lib/markdoc";
 
 export interface RichTextExtensionOptions {
@@ -77,7 +78,7 @@ function textBlock({ blocks = {}, blockView, onRefuse }: RichTextExtensionOption
         getAttrs: (element) => {
           const attributes = storedBlock(element.getAttribute("data-mica-text-block"));
           if (attributes && Object.hasOwn(blocks, attributes.name)) return attributes;
-          if (attributes) onRefuse?.(`This text cannot have the block "${attributes.name}".`);
+          if (attributes) onRefuse?.(t('This text cannot have the block "{name}".', { name: attributes.name }));
           return false;
         },
       },
@@ -103,10 +104,10 @@ function storedBlock(json: string | null): { name: string; values: Record<string
  */
 export function unkeepableReason(doc: DocumentNode): string | null {
   const visit = (node: DocumentNode, inList: boolean): string | null => {
-    if (node.type.name === "image" && inList) return "An image cannot go in a list. Put it above or below the list.";
+    if (node.type.name === "image" && inList) return t("An image cannot go in a list. Put it above or below the list.");
     // Markdoc reads a tag in a code block too, and a backslash there stays visible.
     if (node.type.name === "codeBlock" && /\{%[\s\S]*?%\}/.test(node.textContent)) {
-      return "A code block cannot hold {% … %}. The website would read it as an instruction.";
+      return t("A code block cannot hold {% … %}. The website would read it as an instruction.");
     }
     if (node.isTextblock || node.isLeaf) return null;
     const nested = inList || node.type.name === "listItem";
@@ -161,16 +162,12 @@ export type RichTextLoad = { doc: ProseMirrorNode; readOnly: null } | { doc: nul
  */
 export function loadRichText(source: string | null | undefined, field: BlockDefinitions = {}): RichTextLoad {
   const { unsupported, doc } = readMarkdoc(source, field);
-  if (unsupported.length > 0) return { doc: null, readOnly: `This text contains ${list(unsupported)}, which the editor cannot show.` };
+  if (unsupported.length > 0) return { doc: null, readOnly: t("This text contains {parts}, which the editor cannot show.", { parts: listOf(unsupported) }) };
   try {
     // A document that the schema refuses would load as an empty field.
     richTextSchema.nodeFromJSON(doc);
   } catch (cause) {
-    return { doc: null, readOnly: `The editor could not load this text (${(cause as Error).message}).` };
+    return { doc: null, readOnly: t("The editor could not load this text ({reason}).", { reason: (cause as Error).message }) };
   }
   return { doc, readOnly: null };
-}
-
-function list(items: string[]): string {
-  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }

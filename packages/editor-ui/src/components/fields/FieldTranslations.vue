@@ -10,6 +10,7 @@ import { Languages } from "@lucide/vue";
 
 import type { FieldTranslations } from "@/composables/useFormLocale";
 import { previewValue, markdocText } from "@/lib/format";
+import { t } from "@/lib/language";
 import { isEmpty, translationStatus } from "@/lib/locales";
 
 const props = defineProps<{ translations: FieldTranslations }>();
@@ -28,9 +29,9 @@ const status = computed(() => {
 /** What the button says on hover, and to a screen reader. */
 const hint = computed(() => {
   const current = status.value;
-  if (current.kind === "fallback") return `Not translated: the website shows the ${current.locale.toUpperCase()} value`;
-  if (current.kind === "missing") return "Not translated: the website shows nothing";
-  return "Other languages";
+  if (current.kind === "fallback") return t("Not translated: the website shows the {language} value", { language: current.locale.toUpperCase() });
+  if (current.kind === "missing") return t("Not translated: the website shows nothing");
+  return t("Other languages");
 });
 
 const tone = computed(() => {
@@ -125,26 +126,26 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onPointerDown)
       :id="id"
       ref="panel"
       role="dialog"
-      :aria-label="`${translations.label} in other languages`"
+      :aria-label="t('{label} in other languages', { label: translations.label })"
       tabindex="-1"
       class="absolute top-full right-0 z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-md border border-line bg-surface p-3 text-left shadow-lg outline-none"
     >
-      <p class="text-xs font-semibold text-ink">{{ translations.label }} in other languages</p>
+      <p class="text-xs font-semibold text-ink">{{ t("{label} in other languages", { label: translations.label }) }}</p>
       <p v-if="status.kind === 'fallback' || status.kind === 'missing'" class="mt-0.5 text-xs text-muted">{{ hint }}.</p>
 
       <ul class="mt-2 divide-y divide-line">
         <li v-for="other in others" :key="other.locale" class="py-2 first:pt-1 last:pb-0">
           <div class="flex items-center gap-2">
             <span class="badge" :lang="other.locale">{{ other.locale.toUpperCase() }}</span>
-            <span v-if="other.shown" class="text-xs text-muted">The website shows this</span>
-            <span v-if="other.empty" class="ml-auto text-xs text-muted">Empty</span>
+            <span v-if="other.shown" class="text-xs text-muted">{{ t("The website shows this") }}</span>
+            <span v-if="other.empty" class="ml-auto text-xs text-muted">{{ t("Empty") }}</span>
             <button
               v-else-if="!translations.locked"
               type="button"
               class="btn-ghost ml-auto px-2 py-0.5 text-xs"
               @click="use(other.locale)"
             >
-              {{ replaces ? "Replace with this" : "Use" }}<span class="sr-only"> the {{ other.locale.toUpperCase() }} value</span>
+              {{ replaces ? t("Replace with this") : t("Use") }}<span class="sr-only"> {{ t("the {language} value", { language: other.locale.toUpperCase() }) }}</span>
             </button>
           </div>
           <p v-if="!other.empty" :lang="other.locale" class="mt-1 line-clamp-4 text-sm whitespace-pre-line break-words text-ink-soft">

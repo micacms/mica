@@ -12,6 +12,8 @@ import type { TagsField } from "@micacms/core/internal";
 
 import FieldShell from "./FieldShell.vue";
 import { useField, type FieldProps } from "@/composables/useField";
+import { plural, t } from "@/lib/language";
+import { shownIssue } from "@/lib/messages";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [string[]] }>();
@@ -21,7 +23,7 @@ const { inputId, label, error: ownError, describedBy: ownDescribedBy, hintId, er
 
 /** The list's own problem, or one of a single tag (`tags.2`), which names the tag in its message. */
 const error = computed(
-  () => ownError.value ?? props.issues?.find((issue) => issue.path.startsWith(`${props.path}.`))?.message ?? null,
+  () => ownError.value ?? shownIssue(props.issues?.find((issue) => issue.path.startsWith(`${props.path}.`))),
 );
 const usageId = `${inputId}-usage`;
 const describedBy = computed(() =>
@@ -75,7 +77,7 @@ function onKeydown(event: KeyboardEvent): void {
     :error-id="errorId"
   >
     <div :class="['input flex flex-wrap items-center gap-1.5', error && 'input-invalid']">
-      <span v-if="tags.length" class="sr-only">{{ label }}: {{ tags.length }} tag{{ tags.length === 1 ? "" : "s" }}</span>
+      <span v-if="tags.length" class="sr-only">{{ label }}: {{ plural(tags.length, "{count} tag", "{count} tags") }}</span>
       <ul v-if="tags.length" class="contents">
         <li
           v-for="(tag, index) in tags"
@@ -85,7 +87,7 @@ function onKeydown(event: KeyboardEvent): void {
           {{ tag }}
           <button v-if="!locked" type="button" class="text-muted hover:text-ink" @click="remove(index)">
             <X :size="12" aria-hidden="true" />
-            <span class="sr-only">Remove {{ tag }}</span>
+            <span class="sr-only">{{ t("Remove {name}", { name: tag }) }}</span>
           </button>
         </li>
       </ul>
@@ -97,7 +99,7 @@ function onKeydown(event: KeyboardEvent): void {
         class="min-w-24 flex-1 border-0 bg-transparent p-0 text-sm outline-none focus:ring-0"
         :list="field.suggestions?.length ? listId : undefined"
         :maxlength="field.maxLength"
-        :placeholder="full ? '' : 'Add a tag'"
+        :placeholder="full ? '' : t('Add a tag')"
         :readonly="locked || full"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
@@ -109,7 +111,7 @@ function onKeydown(event: KeyboardEvent): void {
       </datalist>
     </div>
     <p v-if="!locked" :id="usageId" class="field-hint">
-      {{ full ? `The most is ${field.max}.` : "Press Enter or type a comma after each tag." }}
+      {{ full ? t("The most is {max}.", { max: field.max ?? "" }) : t("Press Enter or type a comma after each tag.") }}
     </p>
   </FieldShell>
 </template>

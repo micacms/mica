@@ -11,6 +11,7 @@ import { BLOCK_KEY, ROW_KEY, rowFields, singleValue, type AnyField, type BlocksF
 
 import { humanise } from "@/composables/useField";
 import { blockCard, blockLabel } from "@/lib/blocks";
+import { t } from "@/lib/language";
 import { placeOf } from "@/lib/location";
 
 /** One changed value, named and rendered for both sides. */
@@ -149,11 +150,11 @@ function blockRows(
 ): CompareRow[] {
   const olds = blocksById(before, after);
   const news = blocksById(after, before);
-  const names = (items: Map<string, unknown>) => [...items.values()].map((item, index) => `${index + 1}. ${blockCaption(field, item)}`).join("\n") || "Empty";
+  const names = (items: Map<string, unknown>) => [...items.values()].map((item, index) => `${index + 1}. ${blockCaption(field, item)}`).join("\n") || t("Empty");
   const rows: CompareRow[] = [];
   if ([...olds.keys()].join("\n") !== [...news.keys()].join("\n")) {
     const moved = olds.size === news.size && [...olds.keys()].every((id) => news.has(id));
-    rows.push({ path: path.join("."), label: moved ? [...label, "Order"] : label, kind: field.kind, before: present.before ? names(olds) : null, after: present.after ? names(news) : null });
+    rows.push({ path: path.join("."), label: moved ? [...label, t("Order")] : label, kind: field.kind, before: present.before ? names(olds) : null, after: present.after ? names(news) : null });
   }
 
   for (const id of new Set([...news.keys(), ...olds.keys()])) {
@@ -203,9 +204,9 @@ function blocksById(items: unknown[] | null, others: unknown[] | null): Map<stri
  * only ever appears opposite a real value.
  */
 export function displayValue(field: AnyField, value: unknown): string {
-  if (value === null || value === undefined || value === "") return "Empty";
+  if (value === null || value === undefined || value === "") return t("Empty");
 
-  if (field.kind === "boolean") return value === true ? "Yes" : "No";
+  if (field.kind === "boolean") return value === true ? t("Yes") : t("No");
 
   if (field.kind === "select") {
     const values = Array.isArray(value) ? value : [value];
@@ -216,7 +217,7 @@ export function displayValue(field: AnyField, value: unknown): string {
 
   if (field.kind === "media") {
     const values = Array.isArray(value) ? value : [value];
-    if (values.length === 0) return "Empty";
+    if (values.length === 0) return t("Empty");
     return values
       .map((entry) => {
         // A media value is `{ path, alt }`, or `{ provider, id, … }` for a file at a provider.
@@ -232,7 +233,7 @@ export function displayValue(field: AnyField, value: unknown): string {
     if (place) return `${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}`;
   }
 
-  if (Array.isArray(value)) return value.length === 0 ? "Empty" : value.map(String).join(", ");
+  if (Array.isArray(value)) return value.length === 0 ? t("Empty") : value.map(String).join(", ");
   if (typeof value === "object") return canonical(value);
 
   return String(value);

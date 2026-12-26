@@ -15,6 +15,7 @@ import FieldRenderer from "./FieldRenderer.vue";
 import MissingTranslations from "./MissingTranslations.vue";
 import { useField, type FieldProps } from "@/composables/useField";
 import { provideFieldTranslations, useFormLocale } from "@/composables/useFormLocale";
+import { t } from "@/lib/language";
 import { fallbackFor, missingTranslations } from "@/lib/locales";
 
 const props = defineProps<
@@ -147,7 +148,7 @@ provideFieldTranslations(
         v-if="hasIssueInside"
         class="badge bg-danger-soft text-danger"
       >
-        Needs attention
+        {{ t("Needs attention") }}
       </span>
       <MissingTranslations v-if="missingInside" :count="missingInside" />
 

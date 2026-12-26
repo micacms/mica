@@ -17,6 +17,7 @@ import { provideFieldTranslations, provideTextLanguage } from "@/composables/use
 import { announce } from "@/lib/announce";
 import { blockCard } from "@/lib/blocks";
 import { REVEAL_FIELD } from "@/lib/focus";
+import { language, t } from "@/lib/language";
 import { copyTextBlock, moveTextBlock, removeTextBlock, TEXT_BLOCKS, textBlockPlace } from "@/lib/text-blocks";
 
 const props = defineProps(nodeViewProps);
@@ -50,7 +51,7 @@ async function move(direction: -1 | 1): Promise<void> {
   const target = place.value.place + direction;
   const wasOpen = open.value;
   view.dispatch(transaction);
-  announce(`Moved "${label.value}" ${direction === 1 ? "down" : "up"}.`);
+  announce(t(direction === 1 ? "Moved \"{name}\" down." : "Moved \"{name}\" up.", { name: label.value }));
   await nextTick();
   // The editor can make the card again at its new place, folded and without the focus.
   const moved = view.dom.querySelector(`[data-block-place="${target}"]`);
@@ -64,7 +65,7 @@ async function move(direction: -1 | 1): Promise<void> {
 function duplicate(): void {
   const position = props.getPos();
   if (position === undefined) return;
-  announce(`Copied "${label.value}".`);
+  announce(t("Copied \"{name}\".", { name: label.value }));
   props.editor.view.dispatch(copyTextBlock(props.editor.state, position));
 }
 
@@ -72,7 +73,7 @@ function remove(): void {
   const { state, view } = props.editor;
   const position = props.getPos();
   if (position === undefined) return;
-  announce(`Removed "${label.value}".`);
+  announce(t("Removed \"{name}\".", { name: label.value }));
   view.dispatch(removeTextBlock(state, position));
   view.focus();
 }
@@ -86,7 +87,7 @@ provideTextLanguage(text.lang);
   <!-- `tabindex`: a click between the fields must not give the focus to the text. `lang`: of the editor's words, in a text of another language. -->
   <NodeViewWrapper
     tabindex="-1"
-    lang="en"
+    :lang="language"
     :class="['text-block card leading-normal outline-none', selected && 'ring-2 ring-accent']"
     :data-block-place="place.place"
     @reveal-field="open = true"

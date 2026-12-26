@@ -10,6 +10,8 @@ import type { ComputedRef, InjectionKey } from "vue";
 
 import { toId } from "@micacms/core/internal";
 
+import { byName } from "@/lib/language";
+
 export const MEDIA_FOLDER: InjectionKey<ComputedRef<string>> = Symbol("media folder");
 
 /** The folder of a file in the words of the library: `projects/haus-a`, or nothing for a file at its top. */
@@ -41,7 +43,7 @@ export function foldersIn(paths: readonly string[], folder: string): Array<{ fol
     const child = parts.slice(0, depth + 1).join("/");
     counts.set(child, (counts.get(child) ?? 0) + 1);
   }
-  return [...counts].map(([child, count]) => ({ folder: child, name: child.split("/").at(-1)!, count })).sort((a, b) => a.name.localeCompare(b.name));
+  return [...counts].map(([child, count]) => ({ folder: child, name: child.split("/").at(-1)!, count })).sort((a, b) => byName(a.name, b.name));
 }
 
 /** Every folder that has a file in it or below it, sorted. */
@@ -51,7 +53,7 @@ export function allFolders(paths: readonly string[]): string[] {
     const parts = folderLabel(path).split("/").filter(Boolean);
     parts.forEach((_, index) => found.add(parts.slice(0, index + 1).join("/")));
   }
-  return [...found].sort((a, b) => a.localeCompare(b));
+  return [...found].sort(byName);
 }
 
 /**

@@ -17,6 +17,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { api, type PreviewStatus } from "@/api";
+import { t } from "@/lib/language";
 
 /** Half of the preview cookie's ten minutes. */
 const RENEW_MS = 5 * 60_000;
@@ -44,12 +45,12 @@ function load(): Promise<void> {
       const preview = await api.preview();
       if (preview.state === "live" && preview.address && preview.handover) {
         const answer = await fetch(`${preview.address}/__mica/session`, { method: "POST", credentials: "include", body: preview.handover });
-        if (!answer.ok) throw new Error("The preview did not take the sign-in.");
+        if (!answer.ok) throw new Error("no sign-in");
         handedAt = Date.now();
       } else handedAt = 0;
       status.value = { state: preview.state, address: preview.state === "live" ? preview.address : null, detail: preview.detail };
     } catch {
-      status.value = { state: "stopped", address: null, detail: "Mica could not reach the preview. Load the page again." };
+      status.value = { state: "stopped", address: null, detail: t("Mica could not reach the preview. Load the page again.") };
     } finally {
       loaded.value = true;
       inFlight = null;

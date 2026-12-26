@@ -6,6 +6,7 @@
 
 import { computed } from "vue";
 
+import { plural, t } from "@/lib/language";
 import type { UploadState } from "@/lib/uploads";
 
 const props = defineProps<{ states: UploadState[]; busy: boolean }>();
@@ -19,16 +20,16 @@ const finished = computed(() => done.value + failures.value.length);
 <template>
   <div v-if="states.length > 1 || failures.length" class="mt-2 rounded-md border border-line bg-canvas px-3 py-2 text-xs">
     <p role="status" aria-live="polite" class="flex items-center gap-2">
-      <span v-if="busy">Uploading {{ Math.min(finished + 1, states.length) }} of {{ states.length }}…</span>
-      <span v-else-if="failures.length === 0">Uploaded {{ done }} file{{ done === 1 ? "" : "s" }}.</span>
+      <span v-if="busy">{{ t("Uploading {number} of {total}…", { number: Math.min(finished + 1, states.length), total: states.length }) }}</span>
+      <span v-else-if="failures.length === 0">{{ plural(done, "Uploaded {count} file.", "Uploaded {count} files.") }}</span>
       <span v-else>
-        Uploaded {{ done }} of {{ states.length }}. {{ failures.length === 1 ? "One file" : `${failures.length} files` }} did not upload.
+        {{ t("Uploaded {done} of {total}.", { done, total: states.length }) }} {{ plural(failures.length, "One file did not upload.", "{count} files did not upload.") }}
       </span>
       <span class="flex-1" />
       <button v-if="!busy && failures.length" type="button" class="font-medium text-accent underline underline-offset-2" @click="emit('retry')">
-        Try again
+        {{ t("Try again") }}
       </button>
-      <button v-if="!busy" type="button" class="font-medium text-muted hover:text-ink" @click="emit('dismiss')">Close</button>
+      <button v-if="!busy" type="button" class="font-medium text-muted hover:text-ink" @click="emit('dismiss')">{{ t("Close") }}</button>
     </p>
     <progress v-if="busy" class="mt-1.5 h-1 w-full" :max="states.length" :value="finished" aria-hidden="true" />
     <ul v-if="failures.length" class="mt-1.5 space-y-0.5 text-danger">

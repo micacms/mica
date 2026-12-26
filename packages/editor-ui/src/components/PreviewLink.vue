@@ -7,6 +7,8 @@
 import { onUnmounted, ref } from "vue";
 import { Eye } from "@lucide/vue";
 
+import { t } from "@/lib/language";
+
 defineProps<{ href: string }>();
 
 // The same width as the shell's sidebar: from there, the preview is beside the form.
@@ -18,9 +20,9 @@ onUnmounted(() => wide.removeEventListener("change", onWidth));
 </script>
 
 <template>
-  <a v-if="!isWide" :href="href" target="_blank" rel="noopener noreferrer" class="btn-ghost" title="Opens the page with your saved changes, before you publish them">
+  <a v-if="!isWide" :href="href" target="_blank" rel="noopener noreferrer" class="btn-ghost" :title="t('Opens the page with your saved changes, before you publish them')">
     <Eye :size="15" aria-hidden="true" />
-    Preview
-    <span class="sr-only">(opens a new tab)</span>
+    {{ t("Preview") }}
+    <span class="sr-only">{{ t("(opens a new tab)") }}</span>
   </a>
 </template>

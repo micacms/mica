@@ -13,12 +13,13 @@
  * the editor, and moves there when the packages split.
  */
 
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   CircleHelp,
   Files,
   Image as ImageIcon,
+  Languages,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -36,19 +37,27 @@ import { useSession } from "@/stores/session";
 import { useStaging } from "@/stores/staging";
 import DocumentOverlay from "./DocumentOverlay.vue";
 import PreviewPane from "./PreviewPane.vue";
+import SidebarChoice from "./SidebarChoice.vue";
 import SiteHeader from "./SiteHeader.vue";
 import { useColorScheme, type ColorScheme } from "@/composables/useColorScheme";
 import { usePreviewPane } from "@/composables/usePreviewPane";
+import { chooseLanguage, languageChoice, LANGUAGES, plural, t, type LanguageChoice } from "@/lib/language";
 
 const route = useRoute();
 
 /* Appearance: the system's light or dark mode, or a choice that this browser keeps. */
 const { scheme, choose } = useColorScheme();
-const appearances: Array<{ value: ColorScheme; label: string; icon: typeof Sun }> = [
-  { value: "system", label: "System", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-];
+const appearances = computed<Array<{ value: ColorScheme; label: string; icon: Component }>>(() => [
+  { value: "system", label: t("System"), icon: Monitor },
+  { value: "light", label: t("Light"), icon: Sun },
+  { value: "dark", label: t("Dark"), icon: Moon },
+]);
+
+/* The language: the browser's, or a choice that this browser keeps. Each language has its own name, in each language. */
+const languages = computed<Array<{ value: LanguageChoice; label: string; lang?: string; icon?: Component; short?: string }>>(() => [
+  { value: "system", label: t("As in the browser"), icon: Languages },
+  ...LANGUAGES.map(({ value, name }) => ({ value, label: name, lang: value, short: value.toUpperCase() })),
+]);
 const router = useRouter();
 const session = useSession();
 const pane = usePreviewPane();
@@ -160,7 +169,7 @@ async function signOut(): Promise<void> {
 
 <template>
   <!-- Moves the focus in code: a "#main" in the address would load the page again. -->
-  <a href="#main" class="skip-link" @click.prevent="skipToContent">Skip to the content</a>
+  <a href="#main" class="skip-link" @click.prevent="skipToContent">{{ t("Skip to the content") }}</a>
   <p class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement }}</p>
 
   <div class="flex min-h-full">
@@ -185,19 +194,19 @@ async function signOut(): Promise<void> {
     >
       <SiteHeader />
 
-      <nav class="flex-1 space-y-5 overflow-y-auto px-2 py-3" aria-label="Main">
+      <nav class="flex-1 space-y-5 overflow-y-auto px-2 py-3" :aria-label="t('Main')">
         <div>
           <RouterLink :to="{ name: 'dashboard' }" class="nav-link">
             <LayoutDashboard :size="14" aria-hidden="true" />
-            Overview
+            {{ t("Overview") }}
           </RouterLink>
           <RouterLink :to="{ name: 'changes' }" class="nav-link">
             <Send :size="14" aria-hidden="true" />
-            <span class="flex-1">Publish</span>
+            <span class="flex-1">{{ t("Publish") }}</span>
             <span
               v-if="staging.editCount.value > 0"
               class="rounded-full bg-glint px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-on-glint"
-              :aria-label="`${staging.editCount.value} pending edit${staging.editCount.value === 1 ? '' : 's'}`"
+              :aria-label="plural(staging.editCount.value, '{count} pending edit', '{count} pending edits')"
             >
               {{ staging.editCount.value }}
             </span>
@@ -205,7 +214,7 @@ async function signOut(): Promise<void> {
         </div>
 
         <div v-if="collections.length">
-          <p class="nav-heading">Content</p>
+          <p class="nav-heading">{{ t("Content") }}</p>
           <RouterLink
             v-for="collection in collections"
             :key="collection.name"
@@ -217,12 +226,12 @@ async function signOut(): Promise<void> {
           </RouterLink>
           <RouterLink :to="{ name: 'media' }" class="nav-link">
             <ImageIcon :size="14" aria-hidden="true" />
-            Media
+            {{ t("Media") }}
           </RouterLink>
         </div>
 
         <div v-if="singletons.length">
-          <p class="nav-heading">Settings</p>
+          <p class="nav-heading">{{ t("Settings") }}</p>
           <RouterLink
             v-for="singleton in singletons"
             :key="singleton.name"
@@ -235,42 +244,23 @@ async function signOut(): Promise<void> {
         </div>
 
         <div>
-          <p class="nav-heading">Deployment</p>
+          <p class="nav-heading">{{ t("Deployment") }}</p>
           <RouterLink :to="{ name: 'system' }" class="nav-link">
             <Settings :size="14" aria-hidden="true" />
-            System
+            {{ t("System") }}
           </RouterLink>
           <a href="https://mica.build/docs/editing/" target="_blank" rel="noopener noreferrer" class="nav-link">
             <CircleHelp :size="14" aria-hidden="true" />
-            Help for editors
-            <span class="sr-only">(opens in a new tab)</span>
+            {{ t("Help for editors") }}
+            <span class="sr-only">{{ t("(opens in a new tab)") }}</span>
           </a>
         </div>
       </nav>
 
-      <fieldset class="border-t border-line px-3 py-2.5">
-        <legend class="sr-only">Appearance</legend>
-        <p class="mb-1.5 text-xs font-semibold text-muted" aria-hidden="true">Appearance</p>
-        <div class="grid grid-cols-3 gap-0.5 rounded-full border border-line bg-surface p-0.5">
-          <label
-            v-for="option in appearances"
-            :key="option.value"
-            :title="option.label"
-            class="flex h-7 cursor-pointer items-center justify-center rounded-full text-ink-soft transition hover:text-ink has-[:checked]:bg-primary has-[:checked]:text-on-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-info"
-          >
-            <input
-              type="radio"
-              name="appearance"
-              class="sr-only"
-              :value="option.value"
-              :checked="scheme === option.value"
-              @change="choose(option.value)"
-            />
-            <component :is="option.icon" :size="14" aria-hidden="true" />
-            <span class="sr-only">{{ option.label }}</span>
-          </label>
-        </div>
-      </fieldset>
+      <div class="space-y-2.5 border-t border-line px-3 py-2.5">
+        <SidebarChoice :model-value="scheme" :legend="t('Appearance')" name="appearance" :options="appearances" @update:model-value="choose" />
+        <SidebarChoice :model-value="languageChoice" :legend="t('Language')" name="language" :options="languages" @update:model-value="chooseLanguage" />
+      </div>
 
       <!-- Absent entirely where there is no provider: see the note above. -->
       <div v-if="session.showsIdentity.value" class="border-t border-line p-2">
@@ -290,7 +280,7 @@ async function signOut(): Promise<void> {
 
         <button type="button" class="sidebar-signout mt-1 w-full" @click="signOut">
           <LogOut :size="14" aria-hidden="true" />
-          Sign out
+          {{ t("Sign out") }}
         </button>
       </div>
     </aside>
@@ -308,7 +298,7 @@ async function signOut(): Promise<void> {
           @click="menuOpen = !menuOpen"
         >
           <Menu :size="20" aria-hidden="true" />
-          <span class="sr-only">Toggle navigation</span>
+          <span class="sr-only">{{ t("Toggle navigation") }}</span>
         </button>
         <span class="min-w-0 truncate text-sm font-semibold">{{ siteName }}</span>
       </header>
@@ -317,19 +307,19 @@ async function signOut(): Promise<void> {
       <main id="main" tabindex="-1" data-document-form :inert="!!pane.overlay.value" class="min-w-0 flex-1 bg-ground focus:outline-none">
         <div v-if="session.ended.value" role="alert" class="flex flex-wrap items-center gap-3 border-b border-line bg-danger-soft px-4 py-2.5 text-sm sm:px-6">
           <span class="min-w-0 flex-1">
-            Your session ended, so Mica cannot save. Your changes stay in this tab: sign in again, and you can restore them.
+            {{ t("Your session ended, so Mica cannot save. Your changes stay in this tab: sign in again, and you can restore them.") }}
           </span>
-          <button type="button" class="btn-primary" @click="signInAgain">Sign in again</button>
+          <button type="button" class="btn-primary" @click="signInAgain">{{ t("Sign in again") }}</button>
         </div>
         <div v-else-if="endsInMinutes !== null" role="status" class="flex flex-wrap items-center gap-3 border-b border-line bg-warning-soft px-4 py-2.5 text-sm sm:px-6">
           <span class="min-w-0 flex-1">
-            Your session ends in {{ endsInMinutes }} minute{{ endsInMinutes === 1 ? "" : "s" }}. Save your work.
+            {{ plural(endsInMinutes, "Your session ends in {count} minute. Save your work.", "Your session ends in {count} minutes. Save your work.") }}
           </span>
-          <button type="button" class="btn-secondary" @click="stayIn">Stay signed in</button>
+          <button type="button" class="btn-secondary" @click="stayIn">{{ t("Stay signed in") }}</button>
         </div>
         <div v-if="modelChanged" role="status" class="flex flex-wrap items-center gap-3 border-b border-line bg-warning-soft px-4 py-2.5 text-sm sm:px-6">
-          <span class="min-w-0 flex-1">The content model changed: there are new or changed fields. Save your work, then load the page again.</span>
-          <button type="button" class="btn-secondary" @click="reloadPage">Load again</button>
+          <span class="min-w-0 flex-1">{{ t("The content model changed: there are new or changed fields. Save your work, then load the page again.") }}</span>
+          <button type="button" class="btn-secondary" @click="reloadPage">{{ t("Load again") }}</button>
         </div>
         <slot />
       </main>

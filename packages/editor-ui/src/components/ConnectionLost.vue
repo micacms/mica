@@ -9,8 +9,10 @@ import { computed, ref, watch } from "vue";
 import { Unplug } from "@lucide/vue";
 
 import { useDialogFocus } from "@/composables/useDialogFocus";
+import { t } from "@/lib/language";
 import { useConnection } from "@/stores/connection";
 import { useSession } from "@/stores/session";
+import Words from "./Words.vue";
 
 const connection = useConnection();
 const session = useSession();
@@ -50,21 +52,22 @@ async function tryAgain(): Promise<void> {
       >
         <Unplug :size="24" class="text-muted" aria-hidden="true" />
         <h2 id="connection-lost-title" class="mt-3 text-base font-semibold">
-          {{ local ? "Mica stopped" : "Mica is not reachable" }}
+          {{ local ? t("Mica stopped") : t("Mica is not reachable") }}
         </h2>
 
         <div id="connection-lost-body" class="mt-2 space-y-2 text-sm text-muted">
           <p v-if="local">
-            Mica no longer runs on this computer, so your changes cannot be saved. To start it again, run
-            <code class="font-mono text-ink">npx mica start</code> in your project.
+            <Words text="Mica no longer runs on this computer, so your changes cannot be saved. To start it again, run {command} in your project.">
+              <template #command><code class="font-mono text-ink">npx mica start</code></template>
+            </Words>
           </p>
-          <p v-else>Mica does not answer at the moment, so your changes cannot be saved. It tries again every few seconds.</p>
-          <p>When Mica is back, this page continues where you left it. Your changes stay here until then.</p>
+          <p v-else>{{ t("Mica does not answer at the moment, so your changes cannot be saved. It tries again every few seconds.") }}</p>
+          <p>{{ t("When Mica is back, this page continues where you left it. Your changes stay here until then.") }}</p>
         </div>
 
         <div class="mt-5 flex justify-end">
           <button ref="tryButton" type="button" class="btn-secondary" :disabled="checking" @click="tryAgain">
-            {{ checking ? "Checking…" : "Try again" }}
+            {{ checking ? t("Checking…") : t("Try again") }}
           </button>
         </div>
       </div>

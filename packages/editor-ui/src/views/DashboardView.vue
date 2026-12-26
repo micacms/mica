@@ -12,6 +12,7 @@ import DeveloperDetails from "@/components/DeveloperDetails.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import { chooseFormLocale } from "@/composables/useFormLocale";
+import { plural, t } from "@/lib/language";
 import { useSession } from "@/stores/session";
 import { useStaging } from "@/stores/staging";
 
@@ -25,11 +26,10 @@ const loadError = ref<string | null>(null);
 /** Greets by name only when the provider gave one; local mode has no user. */
 const greeting = computed(() => {
   const name = session.identity.value?.name?.split(" ")[0];
-  if (!name) return "Overview";
+  if (!name) return t("Overview");
 
   const hour = new Date().getHours();
-  const part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  return `${part}, ${name}`;
+  return t(hour < 12 ? "Good morning, {name}" : hour < 18 ? "Good afternoon, {name}" : "Good evening, {name}", { name });
 });
 
 const entries = computed(() =>
@@ -42,7 +42,7 @@ async function load(): Promise<void> {
   try {
     overview.value = await api.overview();
   } catch (error) {
-    loadError.value = messageOf(error, "Something went wrong.");
+    loadError.value = messageOf(error, t("Something went wrong."));
   } finally {
     loading.value = false;
   }
@@ -54,17 +54,17 @@ onMounted(load);
 <template>
   <PageHeader
     :title="greeting"
-    :subtitle="overview ? `${entries} entr${entries === 1 ? 'y' : 'ies'}` : undefined"
+    :subtitle="overview ? plural(entries, '{count} entry', '{count} entries') : undefined"
   />
 
   <div class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
     <StatusNotice v-if="loading" kind="loading" />
 
-    <StatusNotice v-else-if="loadError" kind="error" title="The overview could not be loaded" :message="loadError" @retry="load" />
+    <StatusNotice v-else-if="loadError" kind="error" :title="t('The overview could not be loaded')" :message="loadError" @retry="load" />
 
     <template v-else-if="overview">
       <section aria-labelledby="content-heading">
-        <h2 id="content-heading" class="sr-only">Content</h2>
+        <h2 id="content-heading" class="sr-only">{{ t("Content") }}</h2>
 
         <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <li v-for="collection in overview.collections" :key="collection.name">
@@ -75,16 +75,16 @@ onMounted(load);
               <p class="text-sm text-muted">{{ collection.label }}</p>
               <p class="mt-1 text-[30px] font-normal leading-9 tabular-nums">{{ collection.total }}</p>
               <p class="mt-1 text-xs text-muted">
-                {{ collection.total === 1 ? "entry" : "entries" }}
+                {{ plural(collection.total, "entry", "entries") }}
               </p>
             </RouterLink>
           </li>
 
           <li>
             <RouterLink :to="{ name: 'media' }" class="card block p-4 transition hover:border-line-strong hover:bg-raised">
-              <p class="text-sm text-muted">Media</p>
+              <p class="text-sm text-muted">{{ t("Media") }}</p>
               <p class="mt-1 text-[30px] font-normal leading-9 tabular-nums">{{ overview.media.files }}</p>
-              <p class="mt-1 text-xs text-muted">{{ overview.media.files === 1 ? "file" : "files" }}</p>
+              <p class="mt-1 text-xs text-muted">{{ plural(overview.media.files, "file", "files") }}</p>
             </RouterLink>
           </li>
         </ul>
@@ -99,13 +99,13 @@ onMounted(load);
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="conflicts-heading" class="text-sm font-semibold text-warning">
-              Changed on the website while you edited
+              {{ t("Changed on the website while you edited") }}
             </h2>
             <p class="mt-1 text-sm text-muted">
-              Choose a version for each. Until then, nothing can be published.
+              {{ t("Choose a version for each. Until then, nothing can be published.") }}
             </p>
           </div>
-          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">Choose versions</RouterLink>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("Choose versions") }}</RouterLink>
         </div>
       </section>
 
@@ -117,32 +117,31 @@ onMounted(load);
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="pending-heading" class="text-sm font-semibold">
-              {{ staging.editCount.value }} saved change{{ staging.editCount.value === 1 ? "" : "s" }}
-              not on the website yet
+              {{ plural(staging.editCount.value, "{count} saved change not on the website yet", "{count} saved changes not on the website yet") }}
             </h2>
             <p class="mt-1 text-sm text-muted">
-              Choose which of them to publish. The others stay saved.
+              {{ t("Choose which of them to publish. The others stay saved.") }}
             </p>
           </div>
-          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">Review and publish</RouterLink>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("Review and publish") }}</RouterLink>
         </div>
       </section>
 
       <section v-if="overview.translations.length > 0" class="card p-4" aria-labelledby="translations-heading">
-        <h2 id="translations-heading" class="text-sm font-semibold">Translations</h2>
-        <p class="mt-1 text-sm text-muted">Where a translation is missing, the website shows another language.</p>
+        <h2 id="translations-heading" class="text-sm font-semibold">{{ t("Translations") }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ t("Where a translation is missing, the website shows another language.") }}</p>
 
         <ul class="mt-3 space-y-2 text-sm">
           <li v-for="item in overview.translations" :key="item.locale" class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span class="w-8 shrink-0 font-semibold">{{ item.locale.toUpperCase() }}</span>
-            <span v-if="item.collections.length === 0 && item.singletons.length === 0" class="text-muted">Nothing is missing.</span>
+            <span v-if="item.collections.length === 0 && item.singletons.length === 0" class="text-muted">{{ t("Nothing is missing.") }}</span>
             <RouterLink
               v-for="collection in item.collections"
               :key="collection.name"
               :to="{ name: 'collection', params: { collection: collection.name }, query: { missing: item.locale } }"
               class="underline"
             >
-              {{ collection.label }}: {{ collection.entries }} {{ collection.entries === 1 ? "entry" : "entries" }}
+              {{ collection.label }}: {{ plural(collection.entries, "{count} entry", "{count} entries") }}
             </RouterLink>
             <RouterLink
               v-for="singleton in item.singletons"
@@ -158,11 +157,10 @@ onMounted(load);
       </section>
 
       <section class="card p-4" aria-labelledby="storage-heading">
-        <h2 id="storage-heading" class="text-sm font-semibold">Where your content is kept</h2>
+        <h2 id="storage-heading" class="text-sm font-semibold">{{ t("Where your content is kept") }}</h2>
 
         <p class="mt-2 text-sm text-muted">
-          Every entry and every uploaded file is kept as a file next to the website's code when it
-          is published, so the website can be rebuilt from these files alone — with or without Mica.
+          {{ t("Every entry and every uploaded file is kept as a file next to the website's code when it is published, so the website can be rebuilt from these files alone — with or without Mica.") }}
         </p>
 
         <DeveloperDetails>

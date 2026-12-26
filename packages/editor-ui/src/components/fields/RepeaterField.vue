@@ -17,6 +17,7 @@ import { useField, type FieldProps } from "@/composables/useField";
 import { useFormLocale } from "@/composables/useFormLocale";
 import { useRows, type Row } from "@/composables/useRows";
 import { entryOptions } from "@/lib/entry-options";
+import { t } from "@/lib/language";
 import { addressOf, missingTranslations } from "@/lib/locales";
 import { rowLabel, rowLabelRelation } from "@/lib/row-label";
 import { useSchema } from "@/stores/schema";
@@ -92,8 +93,7 @@ const list = useRows({
     <p v-if="field.description" class="field-hint -mt-1 mb-2">{{ field.description }}</p>
 
     <p :id="`${path}-order-help`" class="sr-only">
-      To move an item with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again
-      to drop it. Escape puts it back. The arrows at the end of the row move it one step.
+      {{ t("To move an item with the keyboard, press Space on its handle, then the arrow keys, Home or End, and Space again to drop it. Escape puts it back. The arrows at the end of the row move it one step.") }}
     </p>
 
     <ol v-if="rows.length" class="space-y-2">
@@ -141,7 +141,7 @@ const list = useRows({
     </ol>
 
     <p v-else class="rounded-lg border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
-      Nothing added yet.
+      {{ t("Nothing added yet.") }}
     </p>
 
     <button
@@ -152,11 +152,11 @@ const list = useRows({
       @click="list.add(defaultValues(field.fields))"
     >
       <Plus :size="16" aria-hidden="true" />
-      {{ field.addLabel ?? "Add item" }}
+      {{ field.addLabel ?? t("Add item") }}
     </button>
 
     <span v-if="atMax" class="ml-2 text-xs text-muted">
-      Maximum of {{ field.max }} reached.
+      {{ t("Maximum of {max} reached.", { max: field.max ?? "" }) }}
     </span>
 
     <p v-if="error" class="field-error">{{ error }}</p>

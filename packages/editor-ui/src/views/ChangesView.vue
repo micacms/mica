@@ -16,11 +16,14 @@ import ModelNotice from "@/components/ModelNotice.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import SyncConflicts from "@/components/SyncConflicts.vue";
+import Words from "@/components/Words.vue";
 import { useAdviceCounts } from "@/composables/useAdvice";
 import { usePublishReview } from "@/composables/usePublishReview";
 import { toCheck } from "@/lib/advice";
 import type { Edit } from "@/lib/edits";
-import { relativeTime } from "@/lib/format";
+import { absoluteTime, relativeTime } from "@/lib/format";
+import { plural, t, type Text } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 import { useStaging } from "@/stores/staging";
 
 const staging = useStaging();
@@ -68,36 +71,28 @@ const sync = computed(() => status.value?.sync ?? null);
 
 onMounted(refresh);
 
-const stateWord: Record<Edit["state"], string> = {
+const stateWord: Record<Edit["state"], Text> = {
   new: "New",
   changed: "Changed",
   removed: "Will be removed",
 };
 
-const kindWord: Record<FileChange["kind"], string> = {
+const kindWord: Record<FileChange["kind"], Text> = {
   create: "Added",
   update: "Changed",
   delete: "Removed",
 };
 
-function since(iso: string): string {
-  return new Date(iso).toLocaleString();
-}
-
 function short(revision: string): string {
   return /^[0-9a-f]{20,}$/i.test(revision) ? revision.slice(0, 7) : revision;
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 </script>
 
 <template>
-  <PageHeader title="Publish" subtitle="Saved changes that are not on the website yet">
+  <PageHeader :title="t('Publish')" :subtitle="t('Saved changes that are not on the website yet')">
     <button type="button" class="btn-ghost px-2" :disabled="loading" @click="refresh">
       <RefreshCw :size="16" aria-hidden="true" />
-      <span class="sr-only">Refresh the list of changes</span>
+      <span class="sr-only">{{ t("Refresh the list of changes") }}</span>
     </button>
   </PageHeader>
 
@@ -105,23 +100,23 @@ function plural(count: number, one: string, many: string): string {
     <StatusNotice v-if="loading" kind="loading" />
 
     <!-- An old list is not the pending changes: Publish would be refused for it. -->
-    <StatusNotice v-else-if="staging.error.value" kind="error" title="The changes could not be loaded" :message="staging.error.value" @retry="refresh" />
+    <StatusNotice v-else-if="staging.error.value" kind="error" :title="t('The changes could not be loaded')" :message="staging.error.value" @retry="refresh" />
 
     <template v-else-if="status">
       <div v-if="published" role="status" class="rounded-md border border-success/15 bg-success-soft p-4">
-        <p class="text-sm font-medium text-success">Published</p>
+        <p class="text-sm font-medium text-success">{{ t("Published") }}</p>
         <p class="mt-1 text-xs text-muted">
-          Your website is being rebuilt now. This usually takes a few minutes.
+          {{ t("Your website is being rebuilt now. This usually takes a few minutes.") }}
         </p>
         <ul v-if="published.pages.length" class="mt-2 space-y-1 text-sm">
           <li v-for="item in published.pages" :key="item.href">
             <a :href="item.href" target="_blank" rel="noopener noreferrer" class="font-medium text-accent underline underline-offset-2">
-              Open {{ item.label }} on the website<span class="sr-only"> (opens a new tab)</span>
+              {{ t("Open {title} on the website", { title: item.label }) }}<span class="sr-only"> {{ t("(opens a new tab)") }}</span>
             </a>
           </li>
         </ul>
         <DeveloperDetails v-if="published.revision">
-          <p>Commit <span class="font-mono">{{ short(published.revision) }}</span>.</p>
+          <p><Words text="Commit {revision}."><template #revision><span class="font-mono">{{ short(published.revision) }}</span></template></Words></p>
         </DeveloperDetails>
       </div>
 
@@ -132,35 +127,33 @@ function plural(count: number, one: string, many: string): string {
         v-if="!status.publish.enabled"
         class="rounded-md border border-line bg-subtle p-4 text-sm text-muted"
       >
-        <p class="font-medium text-ink">Publishing is not available here</p>
-        <p class="mt-1">{{ status.publish.reason }}</p>
+        <p class="font-medium text-ink">{{ t("Publishing is not available here") }}</p>
+        <p class="mt-1">{{ inLanguage(status.publish.reason ?? "") }}</p>
       </div>
 
       <!-- Mica's own clone: shown only when something needs attention. -->
       <template v-if="sync">
         <div v-if="sync.error" role="alert" class="rounded-md border border-warning/15 bg-warning-soft p-4">
-          <p class="text-sm font-medium text-warning">Mica cannot bring in the website's latest version since {{ since(sync.error.since) }}</p>
+          <p class="text-sm font-medium text-warning">{{ t("Mica cannot bring in the website's latest version since {time}", { time: absoluteTime(sync.error.since) }) }}</p>
           <p class="mt-1 text-xs text-muted">
-            You can go on saving. Mica tries again every minute. If this stays, tell the person who runs Mica:
-            {{ sync.error.message }}
+            {{ t("You can go on saving. Mica tries again every minute. If this stays, tell the person who runs Mica: {reason}", { reason: sync.error.message }) }}
           </p>
           <button type="button" class="btn-secondary mt-2.5" :disabled="syncing" @click="syncNow">
-            {{ syncing ? "Trying…" : "Try again" }}
+            {{ syncing ? t("Trying…") : t("Try again") }}
           </button>
         </div>
 
         <div v-if="sync.pendingPush" role="status" class="rounded-md border border-line bg-subtle p-4">
-          <p class="text-sm font-medium">Published in Mica, not on the website yet</p>
+          <p class="text-sm font-medium">{{ t("Published in Mica, not on the website yet") }}</p>
           <p class="mt-1 text-xs text-muted">
-            Mica tries again every minute. If this stays, tell the person who runs Mica:
-            {{ sync.pendingPush.reason }}
+            {{ t("Mica tries again every minute. If this stays, tell the person who runs Mica: {reason}", { reason: sync.pendingPush.reason }) }}
           </p>
         </div>
 
         <div v-if="sync.refused" role="alert" class="rounded-md border border-danger/15 bg-danger-soft p-4">
-          <p class="text-sm font-medium text-danger">The last publication was refused</p>
+          <p class="text-sm font-medium text-danger">{{ t("The last publication was refused") }}</p>
           <p class="mt-1 text-xs text-muted">
-            Its changes are listed below again. Tell the person who runs Mica: {{ sync.refused.reason }}
+            {{ t("Its changes are listed below again. Tell the person who runs Mica: {reason}", { reason: sync.refused.reason }) }}
           </p>
         </div>
 
@@ -169,61 +162,71 @@ function plural(count: number, one: string, many: string): string {
 
       <!-- The developer's checkout: a publication that did not reach the website. -->
       <div v-if="waitingToSend" role="alert" class="rounded-md border border-warning/15 bg-warning-soft p-4">
-        <p class="text-sm font-medium text-warning">Published here, but not sent to the website yet</p>
+        <p class="text-sm font-medium text-warning">{{ t("Published here, but not sent to the website yet") }}</p>
         <p class="mt-1 text-xs text-muted">
-          {{ pendingPush?.pushError ?? "Try again to send it. Nothing is published twice." }}
+          {{ pendingPush?.pushError ?? t("Try again to send it. Nothing is published twice.") }}
         </p>
         <button type="button" class="btn-secondary mt-2.5" :disabled="pushing" @click="retryPush">
-          {{ pushing ? "Sending…" : "Try again" }}
+          {{ pushing ? t("Sending…") : t("Try again") }}
         </button>
         <DeveloperDetails>
-          <p>The commit is in your checkout. "Try again" runs <code>git push</code> and never commits again.</p>
+          <p><Words text='The commit is in your checkout. "Try again" runs {command} and never commits again.'><template #command><code>git push</code></template></Words></p>
         </DeveloperDetails>
       </div>
 
       <div v-if="detached" role="alert" class="rounded-md border border-warning/15 bg-warning-soft p-4">
-        <p class="text-sm font-medium text-warning">Publishing waits for the developer</p>
+        <p class="text-sm font-medium text-warning">{{ t("Publishing waits for the developer") }}</p>
         <p class="mt-1 text-xs text-muted">
-          The content folder is not ready to publish yet. You can go on saving. Ask the developer to set it up, then
-          publish.
+          {{ t("The content folder is not ready to publish yet. You can go on saving. Ask the developer to set it up, then publish.") }}
         </p>
         <DeveloperDetails>
           <p>
-            The {{ detached.superproject ? "content submodule" : "repository" }} at
-            <code>{{ detached.repository }}</code> is on a detached HEAD, so a commit would be on no branch. Check out
-            the branch with <code>{{ detached.command }}</code>, then publish.
+            <Words
+              :text="detached.superproject
+                ? 'The content submodule at {path} is on a detached HEAD, so a commit would be on no branch. Check out the branch with {command}, then publish.'
+                : 'The repository at {path} is on a detached HEAD, so a commit would be on no branch. Check out the branch with {command}, then publish.'"
+            >
+              <template #path><code>{{ detached.repository }}</code></template>
+              <template #command><code>{{ detached.command }}</code></template>
+            </Words>
           </p>
         </DeveloperDetails>
       </div>
 
       <div v-if="otherWork > 0" role="alert" class="rounded-md border border-warning/15 bg-warning-soft p-4">
-        <p class="text-sm font-medium text-warning">Publishing waits for other work</p>
+        <p class="text-sm font-medium text-warning">{{ t("Publishing waits for other work") }}</p>
         <p class="mt-1 text-xs text-muted">
-          This copy of the website has {{ plural(otherWork, "change", "changes") }} that
-          {{ otherWork === 1 ? "was" : "were" }} not made in Mica and {{ otherWork === 1 ? "is" : "are" }} not on the
-          website yet. Publishing would send {{ otherWork === 1 ? "it" : "them" }} too.
+          {{ plural(
+            otherWork,
+            "This copy of the website has {count} change that was not made in Mica and is not on the website yet. Publishing would send it too.",
+            "This copy of the website has {count} changes that were not made in Mica and are not on the website yet. Publishing would send them too.",
+          ) }}
         </p>
         <DeveloperDetails>
           <p>
-            {{ plural(otherWork, "commit", "commits") }} on this branch {{ otherWork === 1 ? "is" : "are" }} on no
-            remote. Push {{ otherWork === 1 ? "it" : "them" }} with <code>git push</code>, or move
-            {{ otherWork === 1 ? "it" : "them" }} to another branch. Then publish.
+            <Words
+              :text="otherWork === 1
+                ? '{count} commit on this branch is on no remote. Push it with {command}, or move it to another branch. Then publish.'
+                : '{count} commits on this branch are on no remote. Push them with {command}, or move them to another branch. Then publish.'"
+              :values="{ count: otherWork }"
+            >
+              <template #command><code>git push</code></template>
+            </Words>
           </p>
         </DeveloperDetails>
       </div>
 
       <div v-if="status.ignored.length > 0" role="alert" class="rounded-md border border-warning/15 bg-warning-soft p-4">
-        <p class="text-sm font-medium text-warning">Some saved content never reaches the website</p>
+        <p class="text-sm font-medium text-warning">{{ t("Some saved content never reaches the website") }}</p>
         <p class="mt-1 text-xs text-muted">
-          The website's setup leaves it out of every publication, so it is not in the list below. It stays saved. Ask the
-          developer to include it.
+          {{ t("The website's setup leaves it out of every publication, so it is not in the list below. It stays saved. Ask the developer to include it.") }}
         </p>
         <DeveloperDetails>
-          <p>A <code>.gitignore</code> rule matches these paths in the content folder, so Git never commits them:</p>
+          <p><Words text="A {file} rule matches these paths in the content folder, so Git never commits them:"><template #file><code>.gitignore</code></template></Words></p>
           <ul class="list-inside list-disc">
             <li v-for="path in status.ignored" :key="path"><code>{{ path }}</code></li>
           </ul>
-          <p>Remove the rule, or move the content out of its reach.</p>
+          <p>{{ t("Remove the rule, or move the content out of its reach.") }}</p>
         </DeveloperDetails>
       </div>
 
@@ -232,11 +235,11 @@ function plural(count: number, one: string, many: string): string {
         role="alert"
         class="rounded-md border border-danger/15 bg-danger-soft p-4"
       >
-        <p class="text-sm font-medium text-danger">Some changes cannot be published yet</p>
-        <p class="mt-1 text-xs text-muted">Fix them, or publish the other changes without them.</p>
+        <p class="text-sm font-medium text-danger">{{ t("Some changes cannot be published yet") }}</p>
+        <p class="mt-1 text-xs text-muted">{{ t("Fix them, or publish the other changes without them.") }}</p>
         <ul class="mt-1.5 space-y-1 text-xs text-danger">
           <li v-for="problem in status.validation.problems" :key="problem.path">
-            <span class="font-medium">{{ problem.label }}</span>
+            <span class="font-medium">{{ inLanguage(problem.label) }}</span>
             <template v-for="(issue, index) in problem.issues" :key="index">
               {{ index === 0 ? "—" : ";" }}
               <RouterLink
@@ -244,30 +247,29 @@ function plural(count: number, one: string, many: string): string {
                 :to="fixLink(problem.path, issue.path)!"
                 class="underline underline-offset-2 hover:no-underline"
               >
-                {{ issue.message }}
+                {{ inLanguage(issue.message) }}
               </RouterLink>
-              <template v-else>{{ issue.message }}</template>
+              <template v-else>{{ inLanguage(issue.message) }}</template>
             </template>
           </li>
         </ul>
       </div>
 
       <div v-if="edits.length === 0" class="card p-8 text-center">
-        <p class="text-sm font-medium">Nothing waiting to be published</p>
+        <p class="text-sm font-medium">{{ t("Nothing waiting to be published") }}</p>
         <p class="mt-1 text-sm text-muted">
-          Saved changes collect here until somebody publishes them. Right now the website has
-          everything.
+          {{ t("Saved changes collect here until somebody publishes them. Right now the website has everything.") }}
         </p>
       </div>
 
       <section v-else aria-labelledby="changes-heading" class="space-y-2">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="changes-heading" class="text-sm font-semibold">
-            {{ plural(edits.length, "saved change", "saved changes") }}
+            {{ plural(edits.length, "{count} saved change", "{count} saved changes") }}
           </h2>
           <div v-if="status.publish.enabled && selectable.length > 1" class="flex gap-1">
-            <button type="button" class="btn-ghost text-xs" @click="selectAll(true)">Select all</button>
-            <button type="button" class="btn-ghost text-xs" @click="selectAll(false)">Select none</button>
+            <button type="button" class="btn-ghost text-xs" @click="selectAll(true)">{{ t("Select all") }}</button>
+            <button type="button" class="btn-ghost text-xs" @click="selectAll(false)">{{ t("Select none") }}</button>
           </div>
         </div>
 
@@ -280,7 +282,7 @@ function plural(count: number, one: string, many: string): string {
               class="mt-1 h-4 w-4 shrink-0"
               :checked="selected.has(edit.key)"
               :disabled="blocked.has(edit.key) || publishing"
-              :aria-label="`Publish ${edit.label}`"
+              :aria-label="t('Publish {title}', { title: edit.label })"
               @change="toggle(edit.key)"
             />
 
@@ -299,28 +301,28 @@ function plural(count: number, one: string, many: string): string {
                     edit.state === 'removed' ? 'text-danger' : edit.state === 'new' ? 'text-success' : 'text-muted',
                   ]"
                 >
-                  {{ stateWord[edit.state] }}
+                  {{ t(stateWord[edit.state]) }}
                 </span>
                 <span v-if="edit.savedAt" class="text-xs text-muted">
-                  · saved {{ relativeTime(edit.savedAt) }}
+                  {{ t("· saved {time}", { time: relativeTime(edit.savedAt) }) }}
                 </span>
                 <span
                   v-if="edit.key.startsWith('media:') && edit.state === 'new' && !neededKeys.has(edit.key)"
                   class="text-xs font-medium text-warning"
                 >
-                  · not in any field yet
+                  {{ t("· not in any field yet") }}
                 </span>
                 <span v-if="adviceCounts[edit.key]" class="text-xs text-muted">· {{ toCheck(adviceCounts[edit.key]!) }}</span>
               </div>
 
               <p v-if="problems.has(edit.key)" class="mt-1 text-xs text-danger">
-                Fix this first: {{ problems.get(edit.key)!.flatMap((problem) => problem.issues.map((issue) => issue.message)).join("; ") }}
+                {{ t("Fix this first: {problems}", { problems: problems.get(edit.key)!.flatMap((problem) => problem.issues.map((issue) => inLanguage(issue.message))).join("; ") }) }}
               </p>
               <p v-else-if="blocked.has(edit.key)" class="mt-1 text-xs text-danger">
-                It uses something that must be fixed first.
+                {{ t("It uses something that must be fixed first.") }}
               </p>
               <p v-if="edit.needs.length > 0" class="mt-1 text-xs text-muted">
-                Published together with {{ edit.needs.map((key) => labelOf.get(key) ?? key).join(", ") }}, which it uses.
+                {{ t("Published together with {names}, which it uses.", { names: edit.needs.map((key) => labelOf.get(key) ?? key).join(", ") }) }}
               </p>
 
               <!-- What the change does. Edits with a document get the
@@ -328,7 +330,7 @@ function plural(count: number, one: string, many: string): string {
                    else have only their files to show. -->
               <div v-if="edit.target" :ref="observeComparison(edit.key, edit.target)">
                 <p v-if="!comparisons[edit.key] || comparisons[edit.key]?.loading" class="mt-2 text-xs text-muted">
-                  Comparing…
+                  {{ t("Comparing…") }}
                 </p>
                 <p v-else-if="comparisons[edit.key]?.error" class="mt-2 text-xs text-danger">
                   {{ comparisons[edit.key]?.error }}
@@ -352,7 +354,7 @@ function plural(count: number, one: string, many: string): string {
                       change.kind === 'delete' ? 'text-danger' : change.kind === 'create' ? 'text-success' : '',
                     ]"
                   >
-                    {{ kindWord[change.kind] }}
+                    {{ t(kindWord[change.kind]) }}
                   </span>
                   <span class="break-all font-mono">{{ change.path }}</span>
                 </li>
@@ -360,7 +362,7 @@ function plural(count: number, one: string, many: string): string {
             </div>
 
             <button type="button" class="btn-ghost shrink-0 text-xs" @click="discardTarget = edit">
-              Discard
+              {{ t("Discard") }}
             </button>
           </li>
         </ul>
@@ -368,14 +370,14 @@ function plural(count: number, one: string, many: string): string {
 
       <section v-if="edits.length > 0 && status.publish.enabled" class="card p-4" aria-labelledby="publish-heading">
         <h2 id="publish-heading" class="text-sm font-semibold">
-          {{ chosen.length === 0 ? "Choose the changes to publish" : `Publish ${plural(chosen.length, "change", "changes")}` }}
+          {{ chosen.length === 0 ? t("Choose the changes to publish") : plural(chosen.length, "Publish {count} change", "Publish {count} changes") }}
         </h2>
         <p class="mt-1 text-xs text-muted">
-          The website is rebuilt after you publish. Changes that you do not choose stay saved here.
+          {{ t("The website is rebuilt after you publish. Changes that you do not choose stay saved here.") }}
         </p>
 
         <form class="mt-3 space-y-2" @submit.prevent="canPublish && publish()">
-          <label for="publish-summary" class="field-label">Say what changed</label>
+          <label for="publish-summary" class="field-label">{{ t("Say what changed") }}</label>
           <div class="flex flex-wrap items-center gap-2">
             <input
               id="publish-summary"
@@ -386,39 +388,38 @@ function plural(count: number, one: string, many: string): string {
               :disabled="publishing"
             />
             <button type="submit" class="btn-primary" :disabled="!canPublish">
-              {{ publishing ? "Publishing…" : "Publish" }}
+              {{ publishing ? t("Publishing…") : t("Publish") }}
             </button>
           </div>
         </form>
 
         <DeveloperDetails>
           <p v-if="isTree">
-            One commit of the chosen files<template v-if="status.branch"> on branch <span class="font-mono">{{ status.branch }}</span></template><template v-if="status.head">, after <span class="font-mono">{{ short(status.head) }}</span></template>,
-            pushed with your own Git configuration. The summary is the commit message.
+            {{ t("One commit of the chosen files, pushed with your own Git configuration. The summary is the commit message.") }}
+            <template v-if="status.branch">{{ t("Branch:") }} <span class="font-mono">{{ status.branch }}</span>.</template>
+            <template v-if="status.head"> {{ t("The commit before it:") }} <span class="font-mono">{{ short(status.head) }}</span>.</template>
           </p>
           <p v-else>
-            One commit of the chosen files to the content repository, which starts your website's build. The summary
-            is the commit message.
+            {{ t("One commit of the chosen files to the content repository, which starts your website's build. The summary is the commit message.") }}
           </p>
         </DeveloperDetails>
       </section>
     </template>
 
-    <p v-else class="text-sm text-muted">The list of changes could not be loaded. Reload to try again.</p>
+    <p v-else class="text-sm text-muted">{{ t("The list of changes could not be loaded. Reload to try again.") }}</p>
   </div>
 
   <ConfirmDialog
     :open="discardTarget !== null"
-    :title="`Discard the changes to “${discardTarget?.label}”?`"
-    confirm-label="Discard"
+    :title="t('Discard the changes to “{title}”?', { title: discardTarget?.label ?? '' })"
+    :confirm-label="t('Discard')"
     destructive
     :busy="discarding"
     @cancel="discardTarget = null"
     @confirm="discard"
   >
     <p>
-      This puts it back as it was at the last publication: something new is deleted, and something changed or
-      removed comes back. It cannot be undone.
+      {{ t("This puts it back as it was at the last publication: something new is deleted, and something changed or removed comes back. It cannot be undone.") }}
     </p>
   </ConfirmDialog>
 </template>

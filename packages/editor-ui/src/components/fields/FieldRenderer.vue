@@ -7,6 +7,7 @@ import { computed } from "vue";
 
 import type { AnyField, FieldIssue } from "@micacms/core/internal";
 
+import { t } from "@/lib/language";
 import type { PageAddress } from "@/lib/pages";
 
 import { fieldComponents } from "./registry";
@@ -45,7 +46,7 @@ const extra = computed(() =>
     v-if="!component && !field.hidden"
     class="rounded-md border border-line bg-subtle px-3 py-2 text-xs text-muted"
   >
-    {{ field.label ?? path }}: the field type "{{ field.kind }}" needs a newer version of Mica.
+    {{ t("{label}: the field type \"{type}\" needs a newer version of Mica.", { label: field.label ?? path, type: field.kind }) }}
   </p>
   <component
     :is="component"

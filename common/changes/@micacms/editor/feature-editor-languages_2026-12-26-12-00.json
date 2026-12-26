@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The editor speaks English and German. It follows the browser, or the choice under Language at the end of the menu.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

@@ -9,6 +9,7 @@
 import { nextTick, ref } from "vue";
 
 import { announce } from "@/lib/announce";
+import { t } from "@/lib/language";
 import { moveItem } from "@/lib/order";
 
 export interface ReorderOptions<T> {
@@ -41,6 +42,9 @@ export function useReorder<T>(options: ReorderOptions<T>) {
   const indexOf = (id: string) => options.items().findIndex((item) => options.id(item) === id);
   const find = (id: string) => options.items().find((item) => options.id(item) === id);
 
+  const movedTo = (item: T, index: number, total: number) =>
+    t('"{name}" is now at position {position} of {total}.', { name: options.label(item), position: index + 1, total });
+
   async function focus(control: ReorderControl, item: T): Promise<void> {
     await nextTick();
     document.querySelector<HTMLElement>(`[data-reorder-${control}="${CSS.escape(target(item))}"]`)?.focus();
@@ -52,7 +56,7 @@ export function useReorder<T>(options: ReorderOptions<T>) {
     options.show([...original]);
     lifted.value = null;
     const item = find(id);
-    if (item) announce(`"${options.label(item)}" is back at position ${indexOf(id) + 1}.`);
+    if (item) announce(t('"{name}" is back at position {position}.', { name: options.label(item), position: indexOf(id) + 1 }));
   }
 
   /* The keyboard, on the handle. */
@@ -73,7 +77,7 @@ export function useReorder<T>(options: ReorderOptions<T>) {
       event.preventDefault();
       lifted.value = id;
       original = [...items];
-      announce(`Picked up "${options.label(item)}", position ${index + 1} of ${items.length}. Use the arrow keys, Home or End, then Space to drop.`);
+      announce(t('Picked up "{name}", position {position} of {total}. Use the arrow keys, Home or End, then Space to drop.', { name: options.label(item), position: index + 1, total: items.length }));
       return;
     }
 
@@ -84,12 +88,12 @@ export function useReorder<T>(options: ReorderOptions<T>) {
       event.preventDefault();
       if (to < 0 || to >= items.length || to === index) return;
       options.show(moveItem(items, index, to));
-      announce(`Position ${to + 1} of ${items.length}.`);
+      announce(t("Position {position} of {total}.", { position: to + 1, total: items.length }));
       void focus("handle", item);
     } else if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       lifted.value = null;
-      announce(`"${options.label(item)}" is now at position ${index + 1} of ${items.length}.`);
+      announce(movedTo(item, index, items.length));
       void Promise.resolve(options.commit([...items], item)).then(() => focus("handle", item));
     } else if (event.key === "Escape") {
       event.preventDefault();
@@ -159,7 +163,7 @@ export function useReorder<T>(options: ReorderOptions<T>) {
     }
     const item = find(id);
     if (!item) return;
-    announce(`"${options.label(item)}" is now at position ${indexOf(id) + 1} of ${options.items().length}.`);
+    announce(movedTo(item, indexOf(id), options.items().length));
     void options.commit([...options.items()], item);
   }
 
@@ -173,7 +177,7 @@ export function useReorder<T>(options: ReorderOptions<T>) {
     if (from < 0 || to < 0 || to >= items.length) return;
     const next = moveItem(items, from, to);
     options.show(next);
-    announce(`"${options.label(item)}" is now at position ${to + 1} of ${items.length}.`);
+    announce(movedTo(item, to, items.length));
     // At the end of the list its arrow is disabled: the other one takes the focus.
     const edge = (direction < 0 && to === 0) || (direction > 0 && to === items.length - 1);
     const control = edge ? (direction < 0 ? "down" : "up") : direction < 0 ? "up" : "down";

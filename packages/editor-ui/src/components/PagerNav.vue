@@ -3,6 +3,7 @@
 
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
+import { t } from "@/lib/language";
 import type { Page } from "@/lib/paging";
 
 defineProps<{ paged: Page<unknown>; total: number }>();
@@ -10,16 +11,16 @@ const emit = defineEmits<{ go: [page: number] }>();
 </script>
 
 <template>
-  <nav v-if="paged.pages > 1" aria-label="Pages" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-muted">
-    <p>{{ paged.first }}–{{ paged.last }} of {{ total }}</p>
+  <nav v-if="paged.pages > 1" :aria-label="t('Pages')" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-muted">
+    <p>{{ t("{range} of {total}", { range: `${paged.first}–${paged.last}`, total }) }}</p>
     <div class="flex items-center gap-1">
       <button type="button" class="btn-ghost px-2" :disabled="paged.page === 1" @click="emit('go', paged.page - 1)">
         <ChevronLeft :size="15" aria-hidden="true" />
-        Previous
+        {{ t("Previous") }}
       </button>
-      <span aria-current="page" class="px-2">Page {{ paged.page }} of {{ paged.pages }}</span>
+      <span aria-current="page" class="px-2">{{ t("Page {page} of {total}", { page: paged.page, total: paged.pages }) }}</span>
       <button type="button" class="btn-ghost px-2" :disabled="paged.page === paged.pages" @click="emit('go', paged.page + 1)">
-        Next
+        {{ t("Next") }}
         <ChevronRight :size="15" aria-hidden="true" />
       </button>
     </div>
