@@ -49,6 +49,7 @@ export default defineSite({
             }),
           },
         }),
+        sheet: media({ label: "The list as a PDF", accept: "document" }),
       },
     }),
   },

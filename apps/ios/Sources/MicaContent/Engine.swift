@@ -36,6 +36,16 @@ final class Engine {
         let base64: @convention(block) (String) -> Any = { text in
             Data(base64Encoded: text).flatMap { String(data: $0, encoding: .isoLatin1) } ?? NSNull()
         }
+        // The start of a file can end inside a letter.
+        let utf8: @convention(block) ([Int], Bool, Bool) -> Any = { bytes, isStrict, isPart in
+            var data = Data(bytes.map { UInt8(truncatingIfNeeded: $0) })
+            for _ in 0..<(isPart ? 4 : 1) {
+                if let text = String(data: data, encoding: .utf8) { return text }
+                data = data.dropLast()
+            }
+            return isStrict ? NSNull() : String(decoding: bytes.map { UInt8(truncatingIfNeeded: $0) }, as: UTF8.self)
+        }
+        native.setObject(utf8, forKeyedSubscript: "utf8" as NSString)
         native.setObject(base64, forKeyedSubscript: "base64" as NSString)
         native.setObject(read, forKeyedSubscript: "read" as NSString)
         native.setObject(list, forKeyedSubscript: "list" as NSString)
@@ -45,6 +55,10 @@ final class Engine {
         context.setObject(native, forKeyedSubscript: "native" as NSString)
         context.evaluateScript("""
         globalThis.URL = class { constructor(text) { const parts = native.address(text); if (!parts) throw new TypeError("Invalid URL"); Object.assign(this, parts); } };
+        globalThis.TextDecoder = class {
+          constructor(_, options) { this.fatal = options?.fatal === true; }
+          decode(bytes, options) { const text = native.utf8([...bytes], this.fatal, options?.stream === true); if (text === null) throw new TypeError("Not UTF-8"); return text; }
+        };
         globalThis.atob = (text) => native.base64(text + "=".repeat((4 - text.length % 4) % 4));
         globalThis.crypto = { getRandomValues: (array) => { array.set(native.random(array.length)); return array; } };
         """)

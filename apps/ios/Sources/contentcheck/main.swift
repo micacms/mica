@@ -460,9 +460,9 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("nothing is left over", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
 
     // The media library: Anna's first photo is in it, and nothing uses it
-    func image(_ path: String) -> LibraryImage? { desk.images().first { $0.path == path } }
+    func image(_ path: String) -> LibraryFile? { desk.library().first { $0.path == path } }
     let old = "/media/anna.jpg", shop = "/media/shop.jpg"
-    expect("the library has the images, with their folders in words", desk.images().count == 3 && image(shop)?.folder == "" && image(shop)?.name == "shop.jpg", "\(desk.images())")
+    expect("the library has the images, with their folders in words", desk.library().count == 3 && image(shop)?.folder == "" && image(shop)?.name == "shop.jpg", "\(desk.library())")
     let known = try desk.uses()
     expect("it knows where an image is used, and what it shows there", known.isKnown && known.places(shop).map(\.title) == ["Person: Ben Example"] && known.places(shop).first?.id == "ben" && known.descriptions(shop).count == 1 && known.isUnused(old) && !known.isUnused(shop), "\(known)")
     do { try desk.remove(image(shop)!); expect("an image in use stays", false) } catch { expect("an image in use stays", image(shop) != nil) }
@@ -475,7 +475,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     // An image that the website has, in a second place
     let second = try desk.editor(team, "ben")
     func benPhoto() -> Node { second.form.nodes.first { $0.kind == "media" }! }
-    second.setImage(benPhoto(), 0, old)
+    second.setFile(benPhoto(), 0, old)
     second.save()
     expect("a document can use an image of the library", benPhoto().files![0].path == old && benPhoto().files![0].alt != "" && second.ownFolder == "/media/team/ben/", second.ownFolder)
     try desk.remove(image(shop)!)
@@ -705,6 +705,97 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("a closed group says that something in it is wrong", value(settings, "more").hasIssue && settings.hasProblem)
 }
 
+/// Files that are not images, in fields that take one type, two types and all types.
+@MainActor func files(_ content: URL, in folder: URL) async throws {
+    let copy = folder.appending(path: "content"), schema = copy.appending(path: ".mica/schema.json"), phone = folder.appending(path: "phone")
+    try FileManager.default.createDirectory(at: phone, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: content, to: copy)
+    var model = try JSONSerialization.jsonObject(with: Data(contentsOf: schema)) as! [String: Any]
+    var singletons = model["singletons"] as! [String: [String: Any]]
+    singletons["settings"]!["fields"] = ["pdf": ["kind": "media", "accept": "document", "alt": "optional"], "tracks": ["kind": "media", "accept": ["gpx", "kml"], "multiple": true, "max": 2], "all": ["kind": "media"], "image": ["kind": "media", "accept": "image"]]
+    model["singletons"] = singletons
+    try JSONSerialization.data(withJSONObject: model).write(to: schema)
+    try Workspace.create(from: copy, to: folder.appending(path: "site"))
+    let site = try Workspace(folder: folder.appending(path: "site"), remote: .device, author: "You")
+    let settings = try site.editor(site.parts.first { $0.name == "settings" }!, nil)
+    func field(_ id: String) -> Node { settings.form.nodes.first { $0.id == id }! }
+    func file(_ name: String, _ data: Data) throws -> URL { let url = phone.appending(path: name); try data.write(to: url); return url }
+    func add(_ id: String, _ url: URL, _ index: Int = 0) async -> String? { await settings.addFile(field(id), index, from: url); return settings.fileProblem?.text }
+
+    let pdf = Data("%PDF-1.7\nA price list\n".utf8), gpx = Data("<?xml version=\"1.0\"?>\n<gpx version=\"1.1\"></gpx>".utf8)
+    expect("a field says what it takes", !field("pdf").takesImages && field("pdf").takesFiles && field("all").takesImages && field("all").takesFiles && field("image").takesImages && !field("image").takesFiles)
+    var problem = await add("pdf", try file("Preisliste Männer 2027.PDF", pdf))
+    let path = field("pdf").files?.first?.path ?? "-"
+    expect("a PDF comes into the library with its own name", problem == nil && path == "/media/preisliste-manner-2027.pdf" && field("pdf").files?.first?.isImage == false && (try? Data(contentsOf: site.file(path))) == pdf, "\(problem ?? "") \(path)")
+    problem = await add("all", try file("another name.pdf", pdf))
+    expect("the library has the same file once", problem == nil && field("all").files?.first?.path == path)
+    problem = await add("all", try file("preisliste-manner-2027.pdf", pdf + Data("new".utf8)))
+    expect("another file with the same name gets its own", field("all").files?.first?.path == "/media/preisliste-manner-2027-2.pdf", field("all").files?.first?.path ?? "-")
+    var tracks = [await add("tracks", try file("Tour.gpx", gpx))]
+    tracks.append(await add("tracks", try file("tour.kml", Data("<kml xmlns=\"x\"></kml>".utf8)), 1))
+    expect("a list takes two types, and is then full", tracks == [nil, nil] && field("tracks").files?.compactMap(\.path) == ["/media/tour.gpx", "/media/tour.kml"] && field("tracks").canAdd == false, "\(tracks) \(field("tracks").files?.compactMap(\.path) ?? [])")
+
+    let photo = phonePhoto(0.4), png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data(count: 20), video = Data([0, 0, 0, 24]) + Data("ftypisom0000".utf8)
+    var refused: [String] = []
+    for (name, data) in [("photo.pdf", photo), ("tour.gpx", gpx), ("film.mp4", video), ("letter.docx", Data([0x50, 0x4B, 3, 4]) + Data(count: 20)), ("drawing.svg", Data("<svg xmlns=\"x\"></svg>".utf8)), ("empty.pdf", Data()), ("large.pdf", pdf + Data(count: Editor.largest))] {
+        refused.append(await add("pdf", try file(name, data)) ?? "taken: \(name)")
+    }
+    expect("the content decides, not the name", Set(refused).count == 5 && !refused.contains { $0.hasPrefix("taken") } && refused[0] == refused[1] && refused[3] == refused[4] && field("pdf").files?.first?.path == path, "\(refused)")
+    problem = await add("all", try file("logo.png", png))
+    expect("a PNG stays as it is", problem == nil && field("all").files?.first?.path == "/media/logo.png" && (try? Data(contentsOf: site.file("/media/logo.png"))) == png)
+    problem = await add("all", try file("IMG_1.JPG", photo))
+    expect("a photo becomes one as from the camera", problem == nil && field("all").files?.first?.path == "/media/settings.jpg" && field("all").files?.first?.isImage == true, field("all").files?.first?.path ?? "-")
+    problem = await add("all", try file("table.csv", Data(String(repeating: "x", count: 4095).utf8) + Data("ü;1\n".utf8)))
+    expect("a letter at the edge of the first bytes does no harm", problem == nil && field("all").files?.first?.path == "/media/table.csv", problem ?? "")
+
+    // A file that needs a long time, and a person who goes on
+    func meanwhile(_ id: String, _ url: URL, _ index: Int = 0, _ act: () -> Void) async -> Bool {
+        let way = Task { await settings.addFile(field(id), index, from: url) }
+        for _ in 0..<1000 where settings.loading.isEmpty { await Task.yield() }
+        let waited = !settings.loading.isEmpty
+        act()
+        await way.value
+        return waited && settings.fileProblem?.place == "\(field(id).id)/\(index)" && settings.loading.isEmpty
+    }
+    let slow = try file("slow.pdf", pdf + Data(count: 20_000_000)), slowTrack = try file("slow.gpx", gpx + Data(repeating: 32, count: 20_000_000))
+    var stopped = await meanwhile("all", slow) { settings.setFile(field("all"), 0, path) }
+    expect("a newer choice wins over a slow file", stopped && field("all").files?.first?.path == path && !site.library().contains { $0.name == "slow.pdf" }, "\(stopped) \(settings.fileProblem?.text ?? "-")")
+    settings.removeFile(field("tracks"), 1)
+    stopped = await meanwhile("tracks", slowTrack, 1) { settings.removeFile(field("tracks"), 0) }
+    expect("a slow file leaves no hole in a list", stopped && field("tracks").files?.isEmpty != false && !settings.hasProblem, "\(stopped) \(field("tracks").files?.count ?? -1)")
+    settings.setFile(field("tracks"), 5, "/media/tour.gpx")
+    expect("a place after the end is the next one", field("tracks").files?.compactMap(\.path) == ["/media/tour.gpx"])
+    problem = await add("tracks", try file("again.gpx", gpx), 1)
+    expect("a list takes a file once", problem != nil && field("tracks").files?.count == 1, problem ?? "-")
+    settings.setFile(field("tracks"), 1, "/media/tour.kml")
+    settings.setFile(field("all"), 0, "/media/table.csv")
+
+    let media = folder.appending(path: "site/content/media"), route = Data("{\"type\":\"FeatureCollection\",\"features\":[]}".utf8)
+    try route.write(to: media.appending(path: "route.txt")); try Data("<svg/>".utf8).write(to: media.appending(path: "code.svg"))
+    problem = await add("all", try file("route.geojson", route))
+    expect("the same bytes with another type are another file", problem == nil && field("all").files?.first?.path == "/media/route.geojson", field("all").files?.first?.path ?? "-")
+    expect("the library leaves out what the Mica editor leaves out", site.library().contains { $0.name == "route.txt" } && !site.library().contains { $0.name == "code.svg" })
+    for name in ["route.txt", "code.svg"] { try FileManager.default.removeItem(at: media.appending(path: name)) }
+    let ignore = folder.appending(path: "site/.git/info/exclude")
+    try Data("*.zip\n".utf8).write(to: ignore)
+    problem = await add("all", try file("tracks.zip", Data([0x50, 0x4B, 3, 4]) + Data(count: 20)))
+    expect("a file that the project leaves out does not come", problem != nil && field("all").files?.first?.path == "/media/route.geojson" && !FileManager.default.fileExists(atPath: media.appending(path: "tracks.zip").path), problem ?? "-")
+    settings.setFile(field("all"), 0, "/media/table.csv")
+    settings.setAlt(field("pdf"), 0, "All prices")
+
+    settings.save(); await site.readDrafts()
+    let shown = await site.preview(path)
+    expect("a look at a file has its name", shown?.lastPathComponent == "preisliste-manner-2027.pdf" && site.size(path) == pdf.count)
+    let end = await site.publish(), sent = git(["ls-tree", "-r", "--name-only", "refs/remotes/origin/main", "content/media"], in: folder.appending(path: "site")).split(separator: "\n").map { String($0.dropFirst("content/media/".count)) }
+    expect("only the files in use go to the website", end == .published && Set(sent) == ["anna.jpg", "shop.jpg", "preisliste-manner-2027.pdf", "tour.gpx", "tour.kml", "table.csv"], "\(end) \(sent)")
+    let known = site.library().first { $0.path == path }, uses = try site.uses()
+    expect("the library shows the file and its use", known?.type == "pdf" && known?.isImage == false && uses.places(path).count == 1 && uses.descriptions(path) == ["All prices"])
+    problem = await add("pdf", try file("new.pdf", pdf + Data("!".utf8)))
+    settings.save(); await site.readDrafts()
+    await site.discard(site.drafts[0])
+    expect("discard takes the new file away", settings.form.nodes.first { $0.id == "pdf" }?.files?.first?.path == path && !site.library().contains { $0.name == "new.pdf" } && git(["status", "--short"], in: folder.appending(path: "site")).isEmpty)
+}
+
 let arg = CommandLine.arguments
 switch arg[1] {
 case "forms": try await forms(URL(filePath: arg[2]))
@@ -713,6 +804,7 @@ case "demo":
     try await demo(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
     try await pages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "pages"))
     try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
+    try await files(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "files"))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
 }

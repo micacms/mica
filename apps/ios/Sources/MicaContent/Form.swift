@@ -35,6 +35,7 @@ public struct Node: Decodable, Identifiable, Sendable {
         public let path: String?, url: String?
         public let alt: String
         public let issue: String?
+        public let isImage: Bool
     }
 
     /// The path of the field in the document, such as `items.0.price`.
@@ -54,7 +55,11 @@ public struct Node: Decodable, Identifiable, Sendable {
     /// A formatted text without its signs, and what its toolbar offers, such as `bold`.
     public let plain: String?, features: [String]?
     public let options: [Choice]?, chosen: [String]?
-    public let files: [File]?, images: Bool?
+    public let files: [File]?
+    /// The types of file that the field takes, such as `image` and `pdf`.
+    public let types: [String]?
+    public var takesImages: Bool { types?.contains("image") == true }
+    public var takesFiles: Bool { types?.contains { $0 != "image" } == true }
     /// "required" or "optional", when the field asks for a description of the picture.
     public let alt: String?
     public let latitude: Double?, longitude: Double?
@@ -129,12 +134,15 @@ public struct Review: Decodable, Sendable {
     public let changes: [Change]
 }
 
-/// An image of the media library.
-public struct LibraryImage: Decodable, Identifiable, Hashable, Sendable {
+/// A file of the media library.
+public struct LibraryFile: Decodable, Identifiable, Hashable, Sendable {
     /// Its path as the content holds it, such as `/media/team/anna.jpg`.
     public let path: String, name: String
     /// Its folder in words, such as "Team › Anna"; empty for the library itself.
     public let folder: String
+    /// As in the model, such as `image` or `pdf`; nil for a file that no field can take.
+    public let type: String?
+    public var isImage: Bool { type == "image" }
     public var id: String { path }
 }
 

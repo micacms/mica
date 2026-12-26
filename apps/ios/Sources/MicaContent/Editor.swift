@@ -13,6 +13,10 @@ public final class Editor {
     /// Counts how often the files were read again, for a text view: it holds the text itself.
     public private(set) var reloads = 0
     public private(set) var id: String?
+    /// The places in the form that wait for a file: see `place`.
+    public private(set) var loading: Set<String> = []
+    /// Why the last file did not come to its place.
+    public private(set) var fileProblem: (place: String, text: String)?
     public let part: Part
 
     @ObservationIgnored private weak var workspace: Workspace?
@@ -106,23 +110,99 @@ public final class Editor {
         change(moves: true) { try $0.run("moveRow", [draft, node.id, from, to > from ? to - 1 : to]) }
     }
 
+    /// The name of a place for a file, in `loading` and `fileProblem`.
+    public static func place(_ node: Node, _ index: Int) -> String { "\(node.id)/\(index)" }
+
     /// Puts a photo into the media library, and uses it at this place. The old file stays in the library.
     public func setPhoto(_ node: Node, _ index: Int, _ data: Data) async {
-        do {
-            let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
-            if let same = workspace?.sameImage(jpeg) { return setImage(node, index, same) }
-            let path: String = try engine.call("newPhotoPath", [root.draft, await workspace?.removedImages() ?? []])
-            try workspace?.add(jpeg, at: path)
-            setImage(node, index, path)
-        } catch { problem = error.localizedDescription }
+        await bring(node, index) { _ in try await self.photo(data) }
     }
 
-    /// Uses an image of the media library at this place.
-    public func setImage(_ node: Node, _ index: Int, _ path: String) {
-        change(moves: true) { try $0.run("setFile", [draft, node.id, index, path]) }
-        workspace?.imagesChanged()
+    /// The most bytes of a file, as in the Mica editor.
+    public nonisolated static let largest = 25 * 1024 * 1024
+
+    /// Puts a file of this device into the media library, and uses it at this place. A photo becomes one as from the camera.
+    public func addFile(_ node: Node, _ index: Int, from url: URL) async {
+        struct Answer: Decodable { let path: String?, type: String?, isPhoto: Bool?, problem: String? }
+        await bring(node, index) { stay in
+            let data = try await Task.detached { try Self.read(url) }.value
+            try stay()
+            guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.", bundle: .main)) }
+            let ask = { (removed: [String]) throws -> Answer in try self.engine.call("newFile", [self.draft, node.id, url.lastPathComponent, data.prefix(4096).map(Int.init), removed]) }
+            let answer = try ask([])
+            switch answer.problem {
+            case "video": throw EngineError(message: String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.", bundle: .main))
+            case "accept": throw EngineError(message: String(localized: "This field does not take this type of file.", bundle: .main))
+            case .some: throw EngineError(message: String(localized: "Mica cannot keep this type of file.", bundle: .main))
+            case nil: break
+            }
+            guard let type = answer.type else { return try await self.photo(data) }
+            return NewFile(data: data, type: type) { try ask($0).path ?? "" }
+        }
     }
-    /// The folder in the library for the images of this document, such as `/media/team/anna/`.
+
+    /// A file for the library. `path` gets the deleted files that are not published yet.
+    private struct NewFile {
+        let data: Data, type: String
+        let path: ([String]) throws -> String
+    }
+
+    private func photo(_ data: Data) async throws -> NewFile {
+        let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
+        return NewFile(data: jpeg, type: "image") { try self.engine.call("newPhotoPath", [self.root.draft, $0]) }
+    }
+
+    /// A file can need a long time, such as one in iCloud. It comes only when its place is still the same: `stay` throws when it is not.
+    private func bring(_ node: Node, _ index: Int, _ load: (_ stay: () throws -> Void) async throws -> NewFile) async {
+        let place = Self.place(node, index), before = (shape, reloads)
+        guard let workspace, !loading.contains(place) else { return }
+        let stay = {
+            guard (self.shape, self.reloads) == before, !self.root.isRemoved, !workspace.isOutdated else {
+                throw EngineError(message: String(localized: "The form changed while the file was on its way. Choose the file again.", bundle: .main))
+            }
+        }
+        loading.insert(place)
+        fileProblem = nil
+        defer { loading.remove(place) }
+        do {
+            let file = try await load(stay)
+            var removed: [String] = []
+            // Publish puts away the files that no document uses. From here to the end nothing can come between.
+            repeat { await workspace.settle(); removed = try await workspace.removedFiles() } while workspace.isBusy || workspace.isPublishing
+            try stay()
+            let same = workspace.sameFile(file.data, type: file.type), path = try same ?? file.path(removed)
+            if let files = node.files, files.indices.contains(where: { $0 != index && files[$0].path == path }) {
+                throw EngineError(message: String(localized: "This field has the file already.", bundle: .main))
+            }
+            if same == nil { try workspace.add(file.data, at: path) }
+            setFile(node, index, path)
+        } catch { fileProblem = (place, error.localizedDescription) }
+    }
+
+    /// Another app can own the file, and it can be in iCloud only.
+    private nonisolated static func read(_ url: URL) throws -> Data {
+        let isOpen = url.startAccessingSecurityScopedResource()
+        defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
+        let check = { (place: URL) in
+            guard let size = try place.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > largest else { return }
+            throw EngineError(message: String(localized: "The file is larger than \(largest.formatted(.byteCount(style: .memory))). Make it smaller, then try again.", bundle: .main))
+        }
+        // Before iCloud sends it, too.
+        try check(url)
+        var problem: NSError?, result: Result<Data, Error>?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &problem) { place in
+            result = Result { try check(place); return try Data(contentsOf: place) }
+        }
+        if let problem { throw problem }
+        return try result?.get() ?? Data()
+    }
+
+    /// Uses a file of the media library at this place.
+    public func setFile(_ node: Node, _ index: Int, _ path: String) {
+        change(moves: true) { try $0.run("setFile", [draft, node.id, index, path]) }
+        workspace?.filesUsed()
+    }
+    /// The folder in the library for the files of this document, such as `/media/team/anna/`.
     public var ownFolder: String { (try? engine.call("ownFolder", [root.draft])) ?? "" }
 
     private func change(moves: Bool = false, _ action: (Engine) throws -> Void) {
@@ -130,7 +210,7 @@ public final class Editor {
             try action(engine)
             let piece = isPiece ? try engine.call("piece", [draft]) as JSON? : nil
             form = try engine.call("form", [draft])
-            if moves { shape += 1 }
+            if moves { shape += 1; fileProblem = nil }
             isDirty = !isPiece || piece == nil
             if isPiece { onChange(piece) }
         } catch { problem = error.localizedDescription }

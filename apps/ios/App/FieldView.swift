@@ -20,7 +20,8 @@ struct FieldView: View {
                 }
             } else { Field(label: label, required: node.required, help: help, issue: node.issue) { control } }
         }
-        .disabled(node.locked)
+        // A person can still open a file that they cannot change.
+        .disabled(node.locked && node.kind != "media")
     }
 
     @ViewBuilder private var control: some View {

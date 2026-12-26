@@ -30,6 +30,8 @@ import MicaGit
     async let one: Void = site.load(anna), two: Void = site.load(anna)
     _ = await (one, two)
     expect("the image arrives, also after the access ended", (try? Data(contentsOf: site.file(anna))) == original, "\(site.problems)")
+    let shown = await site.preview(anna)
+    expect("a look at a file has its bytes and its name, not the pointer", shown?.lastPathComponent == "anna.jpg" && shown.flatMap { try? Data(contentsOf: $0) } == original && site.size(anna) == original.count)
     expect("Git sees no change", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
 
     // Upload

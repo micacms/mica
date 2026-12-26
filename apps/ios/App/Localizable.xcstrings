@@ -102,6 +102,16 @@
         }
       }
     },
+    "Add a file from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei von diesem iPhone hinzufügen"
+          }
+        }
+      }
+    },
     "Add a photo from this iPhone": {
       "localizations": {
         "de": {
@@ -228,6 +238,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle anderen Bilder"
+          }
+        }
+      }
+    },
+    "All others": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anderen"
           }
         }
       }
@@ -382,12 +402,32 @@
         }
       }
     },
+    "Choose file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei wählen"
+          }
+        }
+      }
+    },
     "Choose image": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bild wählen"
+          }
+        }
+      }
+    },
+    "Choose image or file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild oder Datei wählen"
           }
         }
       }
@@ -548,6 +588,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ löschen"
+          }
+        }
+      }
+    },
+    "Delete this file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei löschen"
           }
         }
       }
@@ -752,6 +802,16 @@
         }
       }
     },
+    "Files of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien der Website"
+          }
+        }
+      }
+    },
     "For people who cannot see it": {
       "localizations": {
         "de": {
@@ -848,16 +908,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bild"
-          }
-        }
-      }
-    },
-    "Images": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilder"
           }
         }
       }
@@ -962,6 +1012,16 @@
         }
       }
     },
+    "Mica cannot keep this type of file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Art von Datei kann Mica nicht speichern."
+          }
+        }
+      }
+    },
     "Mica cannot open this": {
       "localizations": {
         "de": {
@@ -972,12 +1032,12 @@
         }
       }
     },
-    "Mica cannot read a part of the content, so it does not know every use. No image can be deleted.": {
+    "Mica cannot read a part of the content, so it does not know every use. No file can be deleted.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mica kann einen Teil des Inhalts nicht lesen und kennt darum nicht jede Verwendung. Es lässt sich kein Bild löschen."
+            "value": "Mica kann einen Teil der Inhalte nicht lesen und kennt darum nicht jede Verwendung. Es lässt sich keine Datei löschen."
           }
         }
       }
@@ -1018,6 +1078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mica konnte diese Änderung nicht prüfen."
+          }
+        }
+      }
+    },
+    "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica speichert keine Videos, weil sie die Website gross machen. Stell das Video auf einen Videodienst und verlinke es."
           }
         }
       }
@@ -1248,6 +1318,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nichts da"
+          }
+        }
+      }
+    },
+    "Nothing on the website uses this file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts auf der Website verwendet diese Datei."
           }
         }
       }
@@ -1682,6 +1762,16 @@
         }
       }
     },
+    "Shows the file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Datei"
+          }
+        }
+      }
+    },
     "Small heading": {
       "localizations": {
         "de": {
@@ -1732,12 +1822,12 @@
         }
       }
     },
-    "Something uses this image now. Remove it there first.": {
+    "Something uses this file now. Remove it there first.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Bild wird jetzt verwendet. Entferne es zuerst dort."
+            "value": "Diese Datei wird jetzt verwendet. Entferne sie zuerst dort."
           }
         }
       }
@@ -1992,6 +2082,46 @@
         }
       }
     },
+    "The file is empty.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist leer."
+          }
+        }
+      }
+    },
+    "The file is larger than %@. Make it smaller, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist grösser als %@. Verkleinere sie und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "The file is not on this phone yet. Try again when you have a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist noch nicht auf diesem iPhone. Versuche es wieder, wenn du Netz hast."
+          }
+        }
+      }
+    },
+    "The form changed while the file was on its way. Choose the file again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Formular hat sich geändert, während die Datei unterwegs war. Wähle die Datei noch einmal."
+          }
+        }
+      }
+    },
     "The history of the website shows who changed something.": {
       "localizations": {
         "de": {
@@ -2002,12 +2132,12 @@
         }
       }
     },
-    "The images that the website has": {
+    "The images and files that the website has": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Bilder, die auf der Website sind"
+            "value": "Die Bilder und Dateien der Website"
           }
         }
       }
@@ -2092,6 +2222,16 @@
         }
       }
     },
+    "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Projekt der Website schliesst solche Dateien aus, sie würde also nicht veröffentlicht. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
     "This also removes what is not published yet.": {
       "localizations": {
         "de": {
@@ -2118,6 +2258,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese App kann dieses Feld noch nicht ändern."
+          }
+        }
+      }
+    },
+    "This field does not take this type of file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Feld nimmt diese Art von Datei nicht an."
+          }
+        }
+      }
+    },
+    "This field has the file already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Feld hat die Datei schon."
           }
         }
       }
@@ -2328,6 +2488,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was auf dem iPhone bleibt"
+          }
+        }
+      }
+    },
+    "What the file is about": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worum es in der Datei geht"
           }
         }
       }

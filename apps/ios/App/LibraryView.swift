@@ -1,8 +1,9 @@
 import MicaContent
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// The images of the website: where each one is used, and a swipe for one that nothing uses.
+/// The files of the website: where each one is used, and a swipe for one that nothing uses.
 struct LibraryView: View {
     let workspace: Workspace
     @State private var search = ""
@@ -15,12 +16,12 @@ struct LibraryView: View {
     var body: some View {
         // The list reads the files again when they change.
         let version = workspace.version
-        let all = workspace.images()
+        let all = workspace.library()
         let unused = all.filter { uses?.isUnused($0.path) == true }
         let shown = (showsUnused ? unused : all).filter { $0.fits(search, uses) }
-        Page(title: String(localized: "Images"), isLarge: true) { Help("The images that the website has") } content: {
+        Page(title: String(localized: "Media"), isLarge: true) { Help("The images and files that the website has") } content: {
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            if let uses, !uses.isKnown { Notice(kind: .warning, text: Text("Mica cannot read a part of the content, so it does not know every use. No image can be deleted.")) }
+            if let uses, !uses.isKnown { Notice(kind: .warning, text: Text("Mica cannot read a part of the content, so it does not know every use. No file can be deleted.")) }
             if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
             if showsUnused || !unused.isEmpty {
                 HStack(spacing: 4) {
@@ -44,9 +45,9 @@ struct LibraryView: View {
         .task(id: version) { uses = try? workspace.uses() }
     }
 
-    private func canRemove(_ image: LibraryImage) -> Bool { uses?.isUnused(image.path) == true }
+    private func canRemove(_ image: LibraryFile) -> Bool { uses?.isUnused(image.path) == true }
 
-    private func remove(_ image: LibraryImage) {
+    private func remove(_ image: LibraryFile) {
         do {
             let removed = try workspace.remove(image)
             failure = nil
@@ -64,11 +65,13 @@ struct LibraryView: View {
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    private func row(_ image: LibraryImage) -> some View {
+    private func row(_ image: LibraryFile) -> some View {
         NavigationLink { ImageView(workspace: workspace, image: image) } label: {
             HStack(spacing: 12) {
-                Picture(workspace: workspace, path: image.path, side: 200).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
+                if image.isImage {
+                    Picture(workspace: workspace, path: image.path, side: 200).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
+                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
+                } else { FileMark(path: image.path).frame(width: 64, height: 64) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: image.name).text(.body).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
                     if !image.folder.isEmpty, uses?.places(image.path).isEmpty != false { Text(verbatim: image.folder).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1) }
@@ -88,10 +91,10 @@ struct LibraryView: View {
     }
 }
 
-/// One image, and the way to each place that uses it.
+/// One image or file, and the way to each place that uses it.
 struct ImageView: View {
     let workspace: Workspace
-    let image: LibraryImage
+    let image: LibraryFile
     @Environment(\.dismiss) private var dismiss
     @State private var uses: Uses?
     @State private var asks = false
@@ -101,8 +104,8 @@ struct ImageView: View {
         let version = workspace.version
         Page(title: image.name) { if !image.folder.isEmpty { Help(verbatim: image.folder) } } content: {
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            Color.surface.frame(height: 300).overlay { Picture(workspace: workspace, path: image.path, side: 1200, fills: false) }.clipShape(.rect(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.accessibilityHidden(true)
+            if !image.isImage { FileCard(workspace: workspace, path: image.path) } else { Color.surface.frame(height: 300).overlay { Picture(workspace: workspace, path: image.path, side: 1200, fills: false) }.clipShape(.rect(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.accessibilityHidden(true) }
             if let uses {
                 let places = uses.places(image.path)
                 if !places.isEmpty {
@@ -117,11 +120,11 @@ struct ImageView: View {
                     }
                 } else if uses.isUnused(image.path) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Button("Delete this image") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true)).disabled(workspace.isBusy)
+                        Button(image.isImage ? "Delete this image" : "Delete this file") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true)).disabled(workspace.isBusy)
                             .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
                                 Button("Delete", role: .destructive) { do { try workspace.remove(image); dismiss() } catch { failure = error.localizedDescription } }
                             } message: { Text("It leaves the website when you publish.") }
-                        Help("Nothing on the website uses this image.")
+                        Help(image.isImage ? "Nothing on the website uses this image." : "Nothing on the website uses this file.")
                     }
                 }
             }
@@ -139,40 +142,62 @@ struct ImageView: View {
     }
 }
 
-/// The images of the website, to choose one for a field. Those of the document come first. A photo of this iPhone can join them.
-struct ImagePicker: View {
+/// The files of the website that a field takes, to choose one. Those of the document come first. A photo or a file of this iPhone can join them.
+struct FilePicker: View {
     let workspace: Workspace
+    /// The types that the field takes, such as `image` and `pdf`.
+    let types: [String]
     /// The folder of the document in the library.
     let own: String
-    /// The images that the field has already.
+    /// The files that the field has already.
     let taken: Set<String>
-    /// Gives the image, and its descriptions in other places.
-    let choose: (LibraryImage, [String]) -> Void
+    /// Gives the file, and its descriptions in other places.
+    let choose: (LibraryFile, [String]) -> Void
     /// Puts a photo into the library, and uses it.
     let load: (Data) -> Void
+    /// Puts a file into the library, and uses it.
+    let open: (URL) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var uses: Uses?
     @State private var item: PhotosPickerItem?
     @State private var loading: Task<Void, Never>?
     @State private var hasFailed = false
+    @State private var failure: String?
+    @State private var opens = false
+
+    private var takesImages: Bool { types.contains("image") }
+    private var takesFiles: Bool { types.contains { $0 != "image" } }
+    private var contentTypes: [UTType] {
+        types.compactMap { switch $0 { case "image": .image; case "csv": .commaSeparatedText; default: UTType(filenameExtension: $0) } }
+    }
 
     var body: some View {
-        let all = workspace.images().filter { !taken.contains($0.path) }, shown = all.filter { $0.fits(search, uses) }
+        let all = workspace.library().filter { !taken.contains($0.path) && $0.type.map(types.contains) == true }, shown = all.filter { $0.fits(search, uses) }
         let first = shown.filter { !own.isEmpty && $0.path.hasPrefix(own) }, others = shown.filter { own.isEmpty || !$0.path.hasPrefix(own) }
         Sheet {
-        Page(title: String(localized: "Images of the website")) {
-            PhotosPicker(selection: $item, matching: .images) {
-                HStack(spacing: 8) { if loading != nil { ProgressView() } else { Icon("plus") }; Text("Add a photo from this iPhone") }
+        Page(title: takesFiles ? String(localized: "Files of the website") : String(localized: "Images of the website")) {
+            if takesImages {
+                PhotosPicker(selection: $item, matching: .images) {
+                    HStack(spacing: 8) { if loading != nil { ProgressView() } else { Icon("plus") }; Text("Add a photo from this iPhone") }
+                }
+                .buttonStyle(MicaButton(isWide: true)).disabled(loading != nil)
             }
-            .buttonStyle(MicaButton(isWide: true)).disabled(loading != nil)
+            if takesFiles { Button { opens = true } label: { Titled("plus", "Add a file from this iPhone") }.buttonStyle(MicaButton(isWide: true)).disabled(loading != nil) }
             if hasFailed { Notice(kind: .error, text: Text("Mica cannot read this photo.")) }
+            if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
             if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
             if shown.isEmpty { Nothing(title: all.isEmpty ? "Nothing here yet" : "Nothing found") }
-            if !first.isEmpty { grid("For this entry", first) }
-            if !others.isEmpty { grid(first.isEmpty ? nil : "All other images", others) }
+            if !first.isEmpty { section("For this entry", first) }
+            if !others.isEmpty { section(first.isEmpty ? nil : takesFiles ? "All others" : "All other images", others) }
         }
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .fileImporter(isPresented: $opens, allowedContentTypes: contentTypes) { answer in
+            switch answer {
+            case .success(let url): open(url); dismiss()
+            case .failure(let error): failure = error.localizedDescription
+            }
+        }
         }
         .task { uses = try? workspace.uses() }
         .onChange(of: item) { _, chosen in
@@ -190,28 +215,54 @@ struct ImagePicker: View {
         .onDisappear { loading?.cancel() }
     }
 
-    private func grid(_ title: LocalizedStringKey?, _ images: [LibraryImage]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private func pick(_ file: LibraryFile) { choose(file, uses?.descriptions(file.path) ?? []); dismiss() }
+
+    /// First the images as pictures, then the other files as a list.
+    private func section(_ title: LocalizedStringKey?, _ all: [LibraryFile]) -> some View {
+        let images = all.filter(\.isImage), files = all.filter { !$0.isImage }
+        return VStack(alignment: .leading, spacing: 8) {
             if let title { Text(title).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader) }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 12) {
-                ForEach(images) { image in
-                    Button { choose(image, uses?.descriptions(image.path) ?? []); dismiss() } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Color.surface.aspectRatio(1, contentMode: .fit).overlay { Picture(workspace: workspace, path: image.path, side: 360) }
-                                .clipShape(.rect(cornerRadius: 6)).overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
-                            Text(verbatim: image.name).text(.help).foregroundStyle(Color.inkMuted).lineLimit(1).truncationMode(.middle)
+            if !images.isEmpty { grid(images) }
+            if !files.isEmpty {
+                Card {
+                    ForEach(files) { file in
+                        if file != files.first { Line() }
+                        Button { pick(file) } label: {
+                            HStack(spacing: 12) {
+                                FileMark(path: file.path).frame(width: 44, height: 44)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(verbatim: file.name).text(.body).foregroundStyle(Color.ink).lineLimit(2)
+                                    if let place = uses?.places(file.path).first?.title ?? (file.folder.isEmpty ? nil : file.folder) { Text(verbatim: place).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1) }
+                                }
+                                .multilineTextAlignment(.leading)
+                            }
                         }
-                        .contentShape(.rect)
+                        .buttonStyle(RowButton())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
                 }
+            }
+        }
+    }
+
+    private func grid(_ images: [LibraryFile]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 12) {
+            ForEach(images) { image in
+                Button { pick(image) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Color.surface.aspectRatio(1, contentMode: .fit).overlay { Picture(workspace: workspace, path: image.path, side: 360) }
+                            .clipShape(.rect(cornerRadius: 6)).overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
+                        Text(verbatim: image.name).text(.help).foregroundStyle(Color.inkMuted).lineLimit(1).truncationMode(.middle)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
             }
         }
     }
 }
 
-private extension LibraryImage {
+private extension LibraryFile {
     /// A file name says little: the search also reads where the image is used, and its descriptions.
     func fits(_ search: String, _ uses: Uses?) -> Bool {
         guard !search.isEmpty else { return true }

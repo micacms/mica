@@ -10,7 +10,7 @@ struct MainView: View {
             NavigationStack { WebsiteView(workspace: workspace) }
                 .tabItem { Image("files"); Text("Content") }.tag(Shell.Tab.content)
             NavigationStack { LibraryView(workspace: workspace) }
-                .tabItem { Image("image"); Text("Images") }.tag(Shell.Tab.images)
+                .tabItem { Image("image"); Text("Media") }.tag(Shell.Tab.images)
             NavigationStack { PublishView(workspace: workspace) }
                 .tabItem { Image("send"); Text("Publish") }.tag(Shell.Tab.publish)
                 .badge(workspace.drafts.count)

@@ -47,7 +47,7 @@ public struct Draft: Identifiable, Sendable {
     /// What Publish refuses.
     public internal(set) var problems: [String] = []
     let files: [FileChange]
-    public var label: String { part?.label ?? String(localized: "Images", bundle: .main) }
+    public var label: String { part?.label ?? String(localized: "Media", bundle: .main) }
     static let order = "_order.json"
 }
 
@@ -136,7 +136,7 @@ public final class Workspace {
     @ObservationIgnored let open = NSHashTable<Editor>.weakObjects()
     private var unsaved: [Int] { open.allObjects.filter { $0.isDirty && !$0.isRemoved }.map(\.draft) }
     /// The library as it was at a version of the files.
-    @ObservationIgnored private var knownImages: (version: Int, images: [LibraryImage])?
+    @ObservationIgnored private var knownFiles: (version: Int, files: [LibraryFile])?
     @ObservationIgnored private var knownUses: (version: Int, uses: Uses)?
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
@@ -226,14 +226,15 @@ public final class Workspace {
     /// Before the folder of the website goes away.
     public func close() async { await site.largeFiles.close() }
 
-    /// Puts a new image into the library.
-    func add(_ image: Data, at path: String) throws {
+    /// Puts a new file into the library.
+    func add(_ data: Data, at path: String) throws {
         let path = String(path.dropFirst())
-        try write([path: site.content(of: image, at: inProject(path))])
+        guard try !site.isIgnored(inProject(path)) else { throw EngineError(message: String(localized: "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.", bundle: .main)) }
+        try write([path: site.content(of: data, at: inProject(path))])
     }
 
     func write(_ files: [String: Data], remove: [String] = []) throws {
-        knownImages = nil
+        knownFiles = nil
         for (path, data) in files {
             let file = content.appending(path: path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -343,15 +344,34 @@ public final class Workspace {
 
     // MARK: Media library
 
-    /// The images of the library, folder by folder.
-    public func images() -> [LibraryImage] {
-        if let knownImages, knownImages.version == version { return knownImages.images }
-        let images: [LibraryImage] = (try? engine.call("images", [])) ?? []
-        knownImages = (version, images)
-        return images
+    /// The files of the library, folder by folder.
+    public func library() -> [LibraryFile] {
+        if let knownFiles, knownFiles.version == version { return knownFiles.files }
+        let files: [LibraryFile] = (try? engine.call("library", [])) ?? []
+        knownFiles = (version, files)
+        return files
     }
 
-    /// Where the images are used. It reads the whole content.
+    /// A copy of a file with its own name, for a look at it: a file in Git LFS has another name on this device. Nil when it did not arrive.
+    public func preview(_ path: String) async -> URL? {
+        await load(path)
+        let source = file(path), copy = FileManager.default.temporaryDirectory.appending(path: "preview\(path)")
+        guard Pointer(at: source) == nil else { return nil }
+        try? FileManager.default.removeItem(at: copy)
+        do {
+            try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: copy)
+        } catch { return nil }
+        return copy
+    }
+
+    /// The size of a file of the library, also when it is not on this device yet.
+    public func size(_ path: String) -> Int? {
+        let place = content.appending(path: String(path.drop { $0 == "/" }))
+        return Pointer(at: place)?.size ?? (try? place.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+    }
+
+    /// Where the files are used. It reads the whole content.
     public func uses() throws -> Uses {
         if let knownUses, knownUses.version == version { return knownUses.uses }
         let uses: Uses = try engine.call("uses", [unsaved])
@@ -359,31 +379,32 @@ public final class Workspace {
         return uses
     }
 
-    /// Deletes an image that nothing uses. It is a draft, as every change.
+    /// Deletes a file that nothing uses. It is a draft, as every change.
     @discardableResult
-    public func remove(_ image: LibraryImage) throws -> Removed {
+    public func remove(_ file: LibraryFile) throws -> Removed {
         saveAll()
         knownUses = nil
-        guard try uses().isUnused(image.path) else { throw EngineError(message: String(localized: "Something uses this image now. Remove it there first.", bundle: .main)) }
-        let path = String(image.path.dropFirst()), removed = Removed(files: files(in: [path]))
+        guard try uses().isUnused(file.path) else { throw EngineError(message: String(localized: "Something uses this file now. Remove it there first.", bundle: .main)) }
+        let path = String(file.path.dropFirst()), removed = Removed(files: files(in: [path]))
         try write([:], remove: [path])
         filesChanged()
         return removed
     }
 
-    /// A document uses another image, and is perhaps not saved yet.
-    func imagesChanged() { version += 1 }
+    /// A document uses another file, and is perhaps not saved yet.
+    func filesUsed() { version += 1 }
 
-    /// The deleted images that are not published yet.
-    func removedImages() async throws -> [String] {
+    /// The deleted files that are not published yet.
+    func removedFiles() async throws -> [String] {
         try await repository.changes().filter { $0.isRemoved && $0.path.hasPrefix(inProject("media/")) }.map { "/" + inContent($0.path) }
     }
 
-    /// The image of the library with the same bytes, so that the library has each photo once.
-    func sameImage(_ data: Data) -> String? {
+    /// The file of the library with the same type and bytes, so that the library has each one once.
+    func sameFile(_ data: Data, type: String) -> String? {
         let pointer = Pointer(of: data)
-        return images().first { image in
-            let file = content.appending(path: String(image.path.dropFirst()))
+        return library().first { one in
+            guard one.type == type else { return false }
+            let file = content.appending(path: String(one.path.dropFirst()))
             if let known = Pointer(at: file) { return known == pointer }
             return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file)) == data
         }?.path

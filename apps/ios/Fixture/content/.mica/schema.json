@@ -84,6 +84,11 @@
               }
             }
           }
+        },
+        "sheet": {
+          "kind": "media",
+          "label": "The list as a PDF",
+          "accept": "document"
         }
       }
     }

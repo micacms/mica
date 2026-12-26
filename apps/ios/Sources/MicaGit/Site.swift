@@ -264,6 +264,13 @@ public final class Site {
         }
     }
 
+    /// `.gitignore` leaves this new file out, so it would never reach the website.
+    public func isIgnored(_ path: String) throws -> Bool {
+        var ignored: Int32 = 0
+        try check(git_ignore_path_is_ignored(&ignored, repo, path))
+        return ignored != 0
+    }
+
     // MARK: Git LFS
 
     /// What the project folder gets for a new file: the file, or its pointer when `.gitattributes` gives this path to Git LFS.

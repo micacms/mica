@@ -3,8 +3,8 @@
  * Everything here follows from the model: no website is named, and no field is special.
  */
 import {
-  addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
-  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pagePlaceholders, pageUrl,
+  acceptedFileTypes, addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, defaultValues, documentLinks, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
+  folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPE_NAMES, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pagePlaceholders, pageUrl,
   readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
   rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
   type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type Referrer,
@@ -14,6 +14,8 @@ import {
 // The Mica editor's own reader and writer, so that both write the same file for the same text.
 import { linkProblem } from "@/lib/links";
 import { inLanguage } from "./messages";
+// The Mica server's own check of an upload, so that both take the same files.
+import { detectFileType, isAccepted, SVG_TYPE, VIDEO_TYPE } from "@runtime/lib/file-type";
 import { readMarkdoc, TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "@/lib/markdoc";
 
 /** What Swift gives: the files of the content folder. */
@@ -190,8 +192,8 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
       return { ...base, options: (field.presets ?? []).map((color) => ({ value: color, label: color })) };
     case "media":
       return {
-        ...base, alt: field.alt, images: acceptsImages(field), canAdd: field.multiple ? list(value).length < (field.max ?? Infinity) : list(value).length === 0,
-        files: list(value).filter(isRecord).map((file, index) => ({ path: file["path"], url: file["url"], alt: file["alt"] ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message })),
+        ...base, alt: field.alt, types: acceptedFileTypes(field.accept), canAdd: field.multiple ? list(value).length < (field.max ?? Infinity) : list(value).length === 0,
+        files: list(value).filter(isRecord).map((file, index) => ({ path: file["path"], url: file["url"], isImage: isImage.test(String(file["path"] ?? "")) || String(file["type"] ?? "").startsWith("image/"), alt: file["alt"] ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message })),
       };
     case "richText":
       return { ...base, features: richTextFeatures(field.toolbar), plain: plainText(field, base.text) };
@@ -240,7 +242,6 @@ function issueAt(field: AnyField, id: string, issues: FieldIssue[]) {
 }
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]);
-const acceptsImages = (field: MediaField) => field.accept === undefined || field.accept === "image" || field.accept === "any" || (Array.isArray(field.accept) && field.accept.includes("image"));
 
 /** A value as one short text, for a list or a comparison. */
 function preview(field: AnyField | undefined, stored: unknown, titles: Titles): string {
@@ -445,6 +446,7 @@ const moveRow = (number: number, id: string, from: number, to: number) => {
 function setFile(number: number, id: string, index: number, path: string | null) {
   const { field, holder, key } = find(drafts.get(number)!, id);
   const files = list(holder[key]) as Data[];
+  index = Math.min(index, files.length);
   if (path === null) files.splice(index, 1);
   else if (files[index] && "path" in files[index]) files[index] = { ...files[index], path };
   // A file at a provider has a size and an address of its own: only its alt text fits the new file.
@@ -462,15 +464,35 @@ function setAlt(number: number, id: string, index: number, alt: string) {
  * not published yet: with the path of one, the new photo would be a change of that file.
  */
 async function newPhotoPath(number: number, removed: string[]) {
-  const { name, id, data } = drafts.get(number)!;
+  const { name, data } = drafts.get(number)!, def = definition(name);
+  return freePath(number, toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo", "jpg", removed);
+}
+
+/**
+ * What to do with a file from the device: `path` is its place in the library, by its own name; `isPhoto` says that it
+ * must become a photo first, as one from the camera; `problem` says why it cannot come. `head` has its first bytes.
+ */
+async function newFile(number: number, id: string, fileName: string, head: number[], removed: string[]) {
+  const { accept } = find(drafts.get(number)!, id).field as MediaField;
+  const type = detectFileType(new Uint8Array(head), fileName);
+  if (type?.mimeType === VIDEO_TYPE) return { problem: "video" };
+  if (!type || type.mimeType === SVG_TYPE) return { problem: "unknown" };
+  // Websites cannot show HEIC, and a JPEG of a camera has the place where it was taken.
+  const isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
+  if (!isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept)) return { problem: "accept" };
+  if (isPhoto) return { isPhoto };
+  return { type: typeOf(`.${type.extension}`), path: await freePath(number, toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload", type.extension, removed) };
+}
+
+async function freePath(number: number, stem: string, extension: string, removed: string[]) {
+  const { name, id } = drafts.get(number)!;
   const def = definition(name);
   const own = uploadFolder(name, def.type === "collection" ? (id ?? undefined) : undefined);
   const known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
   const folder = folderForUpload(known, own);
-  const stem = toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo";
   const taken = new Set([...(await source.list(folder)).map((file) => `/${folder}/${file.name}`), ...removed].map((path) => path.toLowerCase()));
   for (let suffix = 1; ; suffix++) {
-    const path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.jpg`;
+    const path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
     if (!taken.has(path.toLowerCase())) return path;
   }
 }
@@ -568,14 +590,18 @@ async function page(name: string, id: string | null, locale: string | null, isDr
 
 /* ---------------------------------------------------------------- The media library */
 
+const typeOf = (name: string) => MEDIA_FILE_TYPE_NAMES.find((type) => MEDIA_FILE_TYPES[type].extensions.includes(name.split(".").at(-1)!.toLowerCase()));
 const isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
 
-/** The images of the library, folder by folder. `folder` is in words: "Team › Anna". */
-function images() {
-  const found: Array<{ path: string; name: string; folder: string }> = [];
+/** The files that the Mica editor lists. Others, such as an SVG, belong to the code of the website. */
+const isListed = (name: string) => typeOf(name) !== undefined || /\.(docx?|xlsx?|txt)$/i.test(name);
+
+/** The files of the library, folder by folder. `folder` is in words: "Team › Anna". `type` is as in the model, such as `pdf`. */
+function library() {
+  const found: Array<{ path: string; name: string; folder: string; type: string | undefined }> = [];
   const walk = (at: string, folder: string) => {
     const items = native.list(at).filter((item) => !item.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, language, { numeric: true }));
-    for (const { name, type } of items) if (type === "file" && isImage.test(name)) found.push({ path: `/${at}/${name}`, name, folder });
+    for (const { name, type } of items) if (type === "file" && isListed(name)) found.push({ path: `/${at}/${name}`, name, folder, type: typeOf(name) });
     for (const { name, type } of items) {
       if (type !== "directory") continue;
       const word = (at === MEDIA_DIR && (site.collections[name] ?? site.singletons[name])?.label) || humanise(name);
@@ -662,7 +688,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, page, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, entries, page, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

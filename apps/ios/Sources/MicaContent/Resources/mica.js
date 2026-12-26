@@ -394,6 +394,12 @@
     zip: { label: "ZIP archives", mimeTypes: ["application/zip"], extensions: ["zip"] },
     csv: { label: "CSV tables", mimeTypes: ["text/csv"], extensions: ["csv"] }
   }, MEDIA_FILE_TYPE_NAMES = Object.keys(MEDIA_FILE_TYPES), isMediaFileType = (name) => typeof name == "string" && Object.hasOwn(MEDIA_FILE_TYPES, name);
+  function acceptedFileTypes(accept) {
+    return accept === void 0 || accept === "any" ? MEDIA_FILE_TYPE_NAMES : accept === "image" ? ["image"] : accept === "document" ? ["pdf"] : accept;
+  }
+  function mediaFileTypeOf(mimeType) {
+    return MEDIA_FILE_TYPE_NAMES.find((name) => MEDIA_FILE_TYPES[name].mimeTypes.includes(mimeType));
+  }
 
   // ../../packages/core/dist/page-url.js
   var PLACEHOLDER = /\{([^{}]*)\}/g;
@@ -22516,7 +22522,7 @@ ${body}
   }
   var altOf = (alt) => typeof alt == "string" && alt.trim() !== "" ? { alt } : {};
   function richTextLinks(text3, field) {
-    let images2 = markdocImages(text3).filter(({ target }) => !isWebAddress(target)), found = images2.map(({ target, alt }) => ({ kind: "image", field, target, path: resolveMarkdocTarget(target), ...altOf(alt) })), imageTargets = new Set(images2.map(({ target }) => target));
+    let images = markdocImages(text3).filter(({ target }) => !isWebAddress(target)), found = images.map(({ target, alt }) => ({ kind: "image", field, target, path: resolveMarkdocTarget(target), ...altOf(alt) })), imageTargets = new Set(images.map(({ target }) => target));
     for (let target of markdocTargets(text3)) {
       if (imageTargets.has(target))
         continue;
@@ -22673,9 +22679,9 @@ ${body}
        * With `images`, also each image in rich text that is missing, or that is not in the media library.
        * A link in rich text is not checked: `/about` can be a page of the website.
        */
-      async issues(fields, data, { images: images2 = !1 } = {}) {
+      async issues(fields, data, { images = !1 } = {}) {
         let links = documentLinks(fields, data), issues = [];
-        if (images2)
+        if (images)
           for (let link3 of links) {
             let issue2 = link3.kind === "image" ? await imageIssue(link3) : null;
             issue2 && issues.push(issue2);
@@ -23242,6 +23248,56 @@ ${body}
     return message;
   }
 
+  // ../../packages/runtime/src/lib/file-type.ts
+  var startsWith = (bytes, signature, offset = 0) => signature.every((byte, index) => bytes[offset + index] === byte), ascii = (bytes, offset, length) => Array.from(bytes.slice(offset, offset + length), (byte) => String.fromCharCode(byte)).join("");
+  function detectFileType(bytes, name = "") {
+    if (bytes.length < 12) return textType(bytes, name);
+    if (startsWith(bytes, [255, 216, 255]))
+      return { mimeType: "image/jpeg", extension: "jpg" };
+    if (startsWith(bytes, [137, 80, 78, 71, 13, 10, 26, 10]))
+      return { mimeType: "image/png", extension: "png" };
+    let header = ascii(bytes, 0, 6);
+    if (header === "GIF87a" || header === "GIF89a")
+      return { mimeType: "image/gif", extension: "gif" };
+    if (ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 4) === "WEBP")
+      return { mimeType: "image/webp", extension: "webp" };
+    if (ascii(bytes, 4, 4) === "ftyp") {
+      let brand = ascii(bytes, 8, 4);
+      if (brand === "avif" || brand === "avis")
+        return { mimeType: "image/avif", extension: "avif" };
+      if (brand === "heic" || brand === "heix" || brand === "mif1")
+        return { mimeType: "image/heic", extension: "heic" };
+      if (brand === "isom" || brand === "mp42" || brand === "M4V ")
+        return { mimeType: "video/mp4", extension: "mp4" };
+    }
+    return ascii(bytes, 0, 5) === "%PDF-" ? { mimeType: "application/pdf", extension: "pdf" } : (startsWith(bytes, [80, 75, 3, 4]) || startsWith(bytes, [80, 75, 5, 6])) && hasExtension(name, "zip") ? { mimeType: "application/zip", extension: "zip" } : isSvg(bytes) ? { mimeType: "image/svg+xml", extension: "svg" } : textType(bytes, name);
+  }
+  var hasExtension = (name, extension) => name.toLowerCase().endsWith(`.${extension}`);
+  function textType(bytes, name) {
+    let text3 = utf8(bytes.slice(0, 4096));
+    if (text3 === null) return null;
+    let head = text3.replace(/^\uFEFF/, "").trimStart(), root = /^(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<(gpx|kml)[\s>]/i.exec(head)?.[1]?.toLowerCase();
+    return root === "gpx" ? { mimeType: "application/gpx+xml", extension: "gpx" } : root === "kml" ? { mimeType: "application/vnd.google-earth.kml+xml", extension: "kml" } : head.startsWith("{") && GEOJSON_TYPE.test(head) ? { mimeType: "application/geo+json", extension: "geojson" } : hasExtension(name, "csv") && head !== "" && !head.startsWith("<") ? { mimeType: "text/csv", extension: "csv" } : null;
+  }
+  var GEOJSON_TYPE = /"type"\s*:\s*"(?:FeatureCollection|Feature|Point|MultiPoint|LineString|MultiLineString|Polygon|MultiPolygon|GeometryCollection)"/;
+  function utf8(bytes) {
+    if (bytes.includes(0)) return null;
+    try {
+      return new TextDecoder("utf-8", { fatal: !0 }).decode(bytes, { stream: !0 });
+    } catch {
+      return null;
+    }
+  }
+  function isSvg(bytes) {
+    let head = new TextDecoder("utf-8", { fatal: !1 }).decode(bytes.slice(0, 1024)).trimStart().toLowerCase();
+    return head.startsWith("<svg") ? !0 : head.startsWith("<?xml") || head.startsWith("<!doctype svg") ? head.includes("<svg") : !1;
+  }
+  function isAccepted(mimeType, accept) {
+    let type = mediaFileTypeOf(mimeType);
+    return type !== void 0 && acceptedFileTypes(accept).includes(type);
+  }
+  var VIDEO_TYPE = "video/mp4", SVG_TYPE = "image/svg+xml";
+
   // ../../packages/editor-ui/src/lib/markdoc.ts
   var TEXT_BLOCK = "textBlock";
   function escapeText(text3, inCell = !1) {
@@ -23658,9 +23714,9 @@ ${text3}
         return {
           ...base2,
           alt: field.alt,
-          images: acceptsImages2(field),
+          types: acceptedFileTypes(field.accept),
           canAdd: field.multiple ? list3(value).length < (field.max ?? 1 / 0) : list3(value).length === 0,
-          files: list3(value).filter(isRecord).map((file2, index) => ({ path: file2.path, url: file2.url, alt: file2.alt ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message }))
+          files: list3(value).filter(isRecord).map((file2, index) => ({ path: file2.path, url: file2.url, isImage: isImage.test(String(file2.path ?? "")) || String(file2.type ?? "").startsWith("image/"), alt: file2.alt ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message }))
         };
       case "richText":
         return { ...base2, features: richTextFeatures(field.toolbar), plain: plainText(field, base2.text) };
@@ -23695,7 +23751,7 @@ ${text3}
   function issueAt(field, id, issues) {
     return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
   }
-  var list3 = (value) => Array.isArray(value) ? value : value == null ? [] : [value], acceptsImages2 = (field) => field.accept === void 0 || field.accept === "image" || field.accept === "any" || Array.isArray(field.accept) && field.accept.includes("image");
+  var list3 = (value) => Array.isArray(value) ? value : value == null ? [] : [value];
   function preview(field, stored, titles) {
     if (!field) return "";
     let value = singleValue(field, stored), kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0] : field;
@@ -23807,16 +23863,27 @@ ${lead}`);
   };
   function setFile(number4, id, index, path) {
     let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]);
-    path === null ? files.splice(index, 1) : files[index] && "path" in files[index] ? files[index] = { ...files[index], path } : files[index] = { path, ...files[index]?.alt ? { alt: files[index].alt } : {} }, holder[key] = field.multiple ? files : files[0] ?? null;
+    index = Math.min(index, files.length), path === null ? files.splice(index, 1) : files[index] && "path" in files[index] ? files[index] = { ...files[index], path } : files[index] = { path, ...files[index]?.alt ? { alt: files[index].alt } : {} }, holder[key] = field.multiple ? files : files[0] ?? null;
   }
   function setAlt(number4, id, index, alt) {
     let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]).map((file2, at) => at === index ? { ...file2, alt: alt.trim() === "" ? null : alt } : file2);
     holder[key] = field.multiple ? files : files[0];
   }
   async function newPhotoPath(number4, removed) {
-    let { name, id, data } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [], folder = folderForUpload(known, own2), stem = toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo", taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
+    let { name, data } = drafts.get(number4), def = definition(name);
+    return freePath(number4, toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo", "jpg", removed);
+  }
+  async function newFile(number4, id, fileName, head, removed) {
+    let { accept } = find(drafts.get(number4), id).field, type = detectFileType(new Uint8Array(head), fileName);
+    if (type?.mimeType === VIDEO_TYPE) return { problem: "video" };
+    if (!type || type.mimeType === SVG_TYPE) return { problem: "unknown" };
+    let isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
+    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await freePath(number4, toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload", type.extension, removed) } : { problem: "accept" };
+  }
+  async function freePath(number4, stem, extension, removed) {
+    let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [], folder = folderForUpload(known, own2), taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
     for (let suffix = 1; ; suffix++) {
-      let path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.jpg`;
+      let path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
       if (!taken.has(path.toLowerCase())) return path;
     }
   }
@@ -23872,11 +23939,11 @@ ${lead}`);
     let data = url2 && id !== null ? await readStored(name, id) : null;
     return !url2 || id !== null && !data ? null : pageUrl(url2, id ?? void 0, data ?? void 0, addressLocale(site, locale));
   }
-  var isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
-  function images() {
+  var typeOf = (name) => MEDIA_FILE_TYPE_NAMES.find((type) => MEDIA_FILE_TYPES[type].extensions.includes(name.split(".").at(-1).toLowerCase())), isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i"), isListed = (name) => typeOf(name) !== void 0 || /\.(docx?|xlsx?|txt)$/i.test(name);
+  function library() {
     let found = [], walk = (at, folder) => {
       let items = native.list(at).filter((item2) => !item2.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, language, { numeric: !0 }));
-      for (let { name, type } of items) type === "file" && isImage.test(name) && found.push({ path: `/${at}/${name}`, name, folder });
+      for (let { name, type } of items) type === "file" && isListed(name) && found.push({ path: `/${at}/${name}`, name, folder, type: typeOf(name) });
       for (let { name, type } of items) {
         if (type !== "directory") continue;
         let word = at === MEDIA_DIR && (site.collections[name] ?? site.singletons[name])?.label || humanise(name);
@@ -23932,7 +23999,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, page, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, ownFolder, images, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, entries, page, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),
