@@ -68,6 +68,9 @@ public final class Editor {
 
     isolated deinit { try? engine.run("close", [draft]) }
 
+    /// What a field offers.
+    public func choices(_ node: Node) -> [Choice] { workspace?.choices(node) ?? node.options ?? [] }
+
     public func set(_ node: Node, _ value: Any?) { change { try $0.run("set", [draft, node.id, value]) } }
     /// A formatted text as lines; nil when the app cannot give it back as it is, so that only its source can change.
     public func richText(_ node: Node) -> (text: RichText, blocks: [Choice])? {
@@ -166,11 +169,16 @@ public final class Editor {
         defer { loading.remove(place) }
         do {
             let file = try await load(stay)
-            var removed: [String] = []
+            var removed: [String] = [], same: String?, version: Int
             // Publish puts away the files that no document uses. From here to the end nothing can come between.
-            repeat { await workspace.settle(); removed = try await workspace.removedFiles() } while workspace.isBusy || workspace.isPublishing
+            repeat {
+                await workspace.settle()
+                version = workspace.version
+                removed = try await workspace.removedFiles()
+                same = await workspace.sameFile(file.data, type: file.type)
+            } while workspace.isBusy || workspace.isPublishing || workspace.version != version
             try stay()
-            let same = workspace.sameFile(file.data, type: file.type), path = try same ?? file.path(removed)
+            let path = try same ?? file.path(removed)
             if let files = node.files, files.indices.contains(where: { $0 != index && files[$0].path == path }) {
                 throw EngineError(message: String(localized: "This field has the file already.", bundle: .main))
             }
@@ -257,16 +265,14 @@ public final class Editor {
         hasProblem = false
     }
 
+    /// The names of other entries are new, or they are here now.
+    func showTitles() { if let same: Form = try? engine.call("form", [draft]) { form = same } }
+
     /// Reads the files again when somebody else changed them, and nothing here waits to be saved.
     func reload() {
         guard !isDirty, id != nil || !part.collection else { return }
         let files = workspace?.documentFiles(part, id) ?? [:]
-        guard files != known else {
-            // The names of other entries can be new.
-            try? engine.run("refresh", [draft])
-            if let same: Form = try? engine.call("form", [draft]) { form = same }
-            return
-        }
+        guard files != known else { return }
         guard let fresh: Int = try? engine.call("edit", [part.name, part.collection ? id : nil]),
               let newForm: Form = try? engine.call("form", [fresh]) else { return }
         try? engine.run("close", [draft])

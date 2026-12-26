@@ -18,7 +18,7 @@ actor Repository {
     func onHost(_ path: String) throws -> String? { try site.onHost(path) }
     func catchUp() throws { try site.catchUp() }
     func waiting() throws -> Int { try site.waiting() }
-    func changes() throws -> [FileChange] { try site.changes() }
+    func changes(among paths: [String]?) throws -> [FileChange] { try site.changes(among: paths) }
     func committed(_ paths: [String]) throws -> [String: String] {
         try paths.reduce(into: [:]) { $0[$1] = try site.committed($1) }
     }
@@ -135,9 +135,17 @@ public final class Workspace {
     /// Every document on a screen, also a new one that is not a file yet.
     @ObservationIgnored let open = NSHashTable<Editor>.weakObjects()
     private var unsaved: [Int] { open.allObjects.filter { $0.isDirty && !$0.isRemoved }.map(\.draft) }
-    /// The library as it was at a version of the files.
-    @ObservationIgnored private var knownFiles: (version: Int, files: [LibraryFile])?
-    @ObservationIgnored private var knownUses: (version: Int, uses: Uses)?
+    /// What the screens show until the reader has the newest: the entries of each collection, and the files of the library.
+    public private(set) var lists: [String: EntryList] = [:]
+    public private(set) var files: [LibraryFile] = []
+    /// The library was read at least once.
+    public private(set) var knowsFiles = false
+    /// The titles of the entries that a relation can point to, by the collection.
+    private var titles: [String: [Choice]] = [:]
+    @ObservationIgnored private let reader: Reader
+    @ObservationIgnored private let targets: [String]
+    @ObservationIgnored private var preparation: Task<Void, Never>?
+    @ObservationIgnored private var pages: [String: String?] = [:]
 
     public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
 
@@ -168,6 +176,14 @@ public final class Workspace {
         let model: Model = try engine.call("open", [schema, language])
         parts = model.parts
         label = model.label
+        targets = model.targets
+        reader = Reader(content: content, schema: schema, language: language)
+        preparation = Task { [weak self] in await self?.readTitles() }
+        // The first tap on a list finds it ready.
+        Task { [weak self, preparation, parts] in
+            await preparation?.value
+            for part in parts where part.collection { _ = try? await self?.entries(of: part) }
+        }
         Task { [network] in try? await network.cleanLargeFiles() }
     }
 
@@ -188,7 +204,36 @@ public final class Workspace {
 
     // MARK: Content
 
-    public func entries(of part: Part) throws -> EntryList { try engine.call("entries", [part.name]) }
+    /// The entries of a collection. `lists` has the last answer.
+    @discardableResult
+    public func entries(of part: Part) async throws -> EntryList {
+        let now = version, list: EntryList = try await reader.ask("entries", [part.name], at: now)
+        // A newer change is on its way.
+        if now == version, lists[part.name] != list { lists[part.name] = list }
+        return list
+    }
+
+    /// The entries that have each of these values, by the keys of the filters.
+    public func matching(_ part: Part, _ filters: [String: String]) async throws -> Set<String> { try await reader.ask("matching", [part.name, filters], at: version) }
+
+    /// The forms can open: the titles for the relations are here.
+    public func prepare() async { await preparation?.value }
+
+    /// The titles for the relations, for the engine with the open documents and for the lists of a form.
+    private func readTitles() async {
+        let now = version
+        var found: [String: [Choice]] = [:]
+        for name in targets { found[name] = try? await reader.ask("choices", [name], at: now) }
+        guard now == version, found != titles else { return }
+        titles = found
+        try? engine.run("know", [found.mapValues { $0.map { ["value": $0.value, "label": $0.label] } }])
+        for editor in open.allObjects { editor.showTitles() }
+    }
+
+    /// What a field offers. For a relation: the entries of the other collection.
+    public func choices(_ node: Node) -> [Choice] {
+        node.options ?? node.collection.flatMap { titles[$0] ?? (try? engine.call("choices", [$0])) } ?? []
+    }
 
     /// The open document. It stays open until the app ends, so that a value that cannot be saved is not lost.
     public func editor(_ part: Part, _ id: String?) throws -> Editor {
@@ -234,7 +279,7 @@ public final class Workspace {
     }
 
     func write(_ files: [String: Data], remove: [String] = []) throws {
-        knownFiles = nil
+        touched.formUnion((files.keys + remove).map(inProject))
         for (path, data) in files {
             let file = content.appending(path: path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -255,7 +300,7 @@ public final class Workspace {
     }
 
     /// What a removal of this entry touches.
-    public func removal(of part: Part, _ id: String) throws -> Removal { try engine.call("removal", [part.name, id]) }
+    public func removal(of part: Part, _ id: String) async throws -> Removal { try await reader.ask("removal", [part.name, id], at: version) }
 
     /// Files that left the content, for a step back.
     public struct Removed {
@@ -277,10 +322,13 @@ public final class Workspace {
     @discardableResult
     public func remove(_ part: Part, _ id: String, _ removal: Removal, withFiles: Bool) async throws -> Removed {
         await settle()
+        guard removal.folder == "\(part.name)/\(id)" else { throw EngineError(message: "This removal is for \(removal.folder).") }
         saveAll()
         let paths = [removal.folder] + (withFiles ? removal.files : [])
         var removed = Removed(files: files(in: paths))
+        touched.formUnion(removed.files.keys.map(inProject))
         try write([:], remove: paths)
+        lists[part.name]?.entries.removeAll { $0.id == id }
         let key = "\(part.name)/\(id)"
         if let editor = editors.removeValue(forKey: key) {
             editor.isRemoved = true
@@ -331,6 +379,12 @@ public final class Workspace {
         struct Order: Decodable { let path: String, text: String }
         let order: Order = try engine.call("order", [part.name, ids])
         try write([order.path: Data(order.text.utf8)])
+        // The rows are in their new places at once.
+        if var list = lists[part.name] {
+            let places = Dictionary(ids.enumerated().map { ($1, $0) }) { first, _ in first }
+            list.entries = list.entries.enumerated().sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }.map(\.element)
+            lists[part.name] = list
+        }
         filesChanged()
     }
 
@@ -339,17 +393,23 @@ public final class Workspace {
     public func page(of part: Part, _ id: String?, language: String? = nil) -> String? {
         let draft = drafts.first { $0.part == part && $0.entry == id }
         guard waiting == 0, draft?.review.isNew != true else { return nil }
-        return (try? engine.call("page", [part.name, id, language, draft != nil]) as String?) ?? nil
+        let key = "\(part.name)/\(id ?? "") \(language ?? "") \(draft != nil) \(version)"
+        if let page = pages[key] { return page }
+        let page = (try? engine.call("page", [part.name, id, language, draft != nil]) as String?) ?? nil
+        if pages.count > 50 { pages = [:] }
+        pages[key] = page
+        return page
     }
 
     // MARK: Media library
 
-    /// The files of the library, folder by folder.
-    public func library() -> [LibraryFile] {
-        if let knownFiles, knownFiles.version == version { return knownFiles.files }
-        let files: [LibraryFile] = (try? engine.call("library", [])) ?? []
-        knownFiles = (version, files)
-        return files
+    /// The files of the library, folder by folder. `files` has the last answer.
+    @discardableResult
+    public func library() async -> [LibraryFile] {
+        let now = version
+        guard let found: [LibraryFile] = try? await reader.ask("library", at: now) else { return files }
+        if now == version { if files != found { files = found }; knowsFiles = true }
+        return found
     }
 
     /// A copy of a file with its own name, for a look at it: a file in Git LFS has another name on this device. Nil when it did not arrive.
@@ -371,22 +431,27 @@ public final class Workspace {
         return Pointer(at: place)?.size ?? (try? place.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
     }
 
-    /// Where the files are used. It reads the whole content.
-    public func uses() throws -> Uses {
-        if let knownUses, knownUses.version == version { return knownUses.uses }
-        let uses: Uses = try engine.call("uses", [unsaved])
-        knownUses = (version, uses)
+    /// Where the files are used, also in open documents that are not saved.
+    public func uses() async throws -> Uses {
+        struct Use: Decodable { let path: String, by: Uses.Place }
+        var uses: Uses = try await reader.ask("uses", at: version)
+        let open: [Use] = try engine.call("usesOf", [unsaved])
+        for one in open where uses.files[one.path]?.by.contains(where: { $0.part == one.by.part && $0.id == one.by.id }) != true {
+            uses.files[one.path, default: .init(by: [], alts: [])].by.append(one.by)
+        }
         return uses
     }
 
     /// Deletes a file that nothing uses. It is a draft, as every change.
     @discardableResult
-    public func remove(_ file: LibraryFile) throws -> Removed {
+    public func remove(_ file: LibraryFile) async throws -> Removed {
         saveAll()
-        knownUses = nil
-        guard try uses().isUnused(file.path) else { throw EngineError(message: String(localized: "Something uses this file now. Remove it there first.", bundle: .main)) }
+        var now: Int, uses: Uses
+        repeat { await settle(); now = version; uses = try await self.uses() } while isBusy || isPublishing || now != version
+        guard uses.isUnused(file.path) else { throw EngineError(message: String(localized: "Something uses this file now. Remove it there first.", bundle: .main)) }
         let path = String(file.path.dropFirst()), removed = Removed(files: files(in: [path]))
         try write([:], remove: [path])
+        files.removeAll { $0.path == file.path }
         filesChanged()
         return removed
     }
@@ -396,18 +461,21 @@ public final class Workspace {
 
     /// The deleted files that are not published yet.
     func removedFiles() async throws -> [String] {
-        try await repository.changes().filter { $0.isRemoved && $0.path.hasPrefix(inProject("media/")) }.map { "/" + inContent($0.path) }
+        try await changes().filter { $0.isRemoved && $0.path.hasPrefix(inProject("media/")) }.map { "/" + inContent($0.path) }
     }
 
     /// The file of the library with the same type and bytes, so that the library has each one once.
-    func sameFile(_ data: Data, type: String) -> String? {
-        let pointer = Pointer(of: data)
-        return library().first { one in
-            guard one.type == type else { return false }
-            let file = content.appending(path: String(one.path.dropFirst()))
-            if let known = Pointer(at: file) { return known == pointer }
-            return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file)) == data
-        }?.path
+    func sameFile(_ data: Data, type: String) async -> String? {
+        let files = await library(), content = content
+        return await Task.detached {
+            let pointer = Pointer(of: data)
+            return files.first { one in
+                guard one.type == type else { return false }
+                let file = content.appending(path: String(one.path.dropFirst()))
+                if let known = Pointer(at: file) { return known == pointer }
+                return (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == data.count && (try? Data(contentsOf: file)) == data
+            }?.path
+        }.value
     }
 
     /// The lists show the change at once, and the drafts follow.
@@ -415,14 +483,70 @@ public final class Workspace {
         version += 1
         switch outcome { case .published, .failed: outcome = nil; default: break }
         Task { await readDrafts() }
+        Task { await readTitles() }
     }
 
     // MARK: Drafts
 
-    /// Lists what is not published yet.
+    /// The changes as Git knows them, and the files that the app wrote since. Nil: Git must look at all files.
+    @ObservationIgnored private var seenChanges: [String: FileChange]?
+    @ObservationIgnored private var touched: Set<String> = []
+    /// Counts how often Git changed the files: an answer from before is not a start for the next one.
+    @ObservationIgnored private var resets = 0
+    @ObservationIgnored private var looking: Task<[FileChange], Error>?
+
+    private func forgetChanges() { seenChanges = nil; resets += 1 }
+
+    /// The files that differ from the last commit. Only the app writes here, so Git looks at all files once, and then at what the app wrote.
+    private func changes() async throws -> [FileChange] {
+        let before = looking
+        let task = Task {
+            _ = try? await before?.value
+            let paths = touched, known = seenChanges, now = resets
+            touched = []
+            do {
+                let fresh = try await repository.changes(among: known == nil ? nil : Array(paths))
+                var all = known ?? [:]
+                for path in paths { all[path] = nil }
+                for change in fresh { all[change.path] = change }
+                if now == resets { seenChanges = all }
+                return all.values.sorted { $0.path < $1.path }
+            } catch {
+                seenChanges = nil
+                throw error
+            }
+        }
+        looking = task
+        return try await task.value
+    }
+
+    private func putBackFiles(_ changes: [FileChange]) async throws {
+        defer { touched.formUnion(changes.map(\.path)) }
+        try await repository.discard(changes)
+    }
+
+    @ObservationIgnored private var asked = 0
+    @ObservationIgnored private var answered = 0
+    @ObservationIgnored private var reading: Task<Void, Never>?
+
+    /// Lists what is not published yet. One run answers all who asked before it began.
     public func readDrafts() async {
+        asked += 1
+        let mine = asked
+        while answered < mine {
+            if let reading { await reading.value; continue }
+            let now = asked
+            let task = Task { await listDrafts(); answered = now; reading = nil }
+            reading = task
+            await task.value
+        }
+    }
+
+    private func listDrafts() async {
+        // A new workspace has the folder now.
+        guard !isOutdated else { return }
         let seen = justSaved
-        guard let changes = try? await repository.changes() else { return }
+        guard let changes = try? await changes() else { return }
         defer { justSaved.subtract(seen); knowsDrafts = true }
         waiting = (try? await repository.waiting()) ?? 0
         var files: [String: [FileChange]] = [:], order: [String] = []
@@ -438,7 +562,7 @@ public final class Workspace {
             let entry = pieces.count > 1 ? pieces[1] : nil
             if entry == Draft.order {
                 let path = files[key]![0].path
-                guard let before = try? await repository.committed([path]), let review: Review = try? engine.call("reviewOrder", [part.name, before[path]]) else { continue }
+                guard let before = try? await repository.committed([path]), let review: Review = try? await reader.ask("reviewOrder", [part.name, before[path]], at: version) else { continue }
                 found.append(Draft(id: key, kind: .order, part: part, entry: nil, review: review, files: files[key]!))
                 continue
             }
@@ -448,7 +572,7 @@ public final class Workspace {
             let paths = names.filter { $0 == "index.json" || $0.hasSuffix(".mdoc") }.map { inProject("\(key)/\($0)") }
             let before = (try? await repository.committed(paths)) ?? [:]
             let published = Dictionary(uniqueKeysWithValues: before.map { (inContent($0.key), $0.value) })
-            guard let review: Review = try? engine.call("review", [part.name, entry, published]) else { continue }
+            guard let review: Review = try? await reader.ask("review", [part.name, entry, published], at: version) else { continue }
             let id = "\(part.name)/\(entry ?? "")"
             if review.isRemoved { removed[id] = before.values.joined(separator: "\n") }
             found.append(Draft(id: id, kind: .document, part: part, entry: entry, review: review, files: files[key]!))
@@ -465,7 +589,7 @@ public final class Workspace {
             }
         }
         let all = found.flatMap(\.files).map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
-        let problems: [String: [String]]? = all.isEmpty ? [:] : try? engine.call("check", [all])
+        let problems: [String: [String]]? = all.isEmpty ? [:] : try? await reader.ask("check", [all], at: version)
         drafts = found.map { draft in
             var draft = draft
             guard let problems else {
@@ -492,7 +616,7 @@ public final class Workspace {
     @discardableResult
     public func discard(_ draft: Draft) async -> Outcome {
         await exclusively {
-            try await repository.discard(draft.files)
+            try await putBackFiles(draft.files)
             if draft.kind == .document {
                 editors[draft.id]?.forget()
                 if draft.review.isNew { editors[draft.id] = nil }
@@ -500,7 +624,7 @@ public final class Workspace {
             try await dropUnusedPhotos()
             // An entry that comes back needs its photos.
             let texts = draft.files.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
-            try await repository.discard(repository.changes().filter { change in
+            try await putBackFiles(changes().filter { change in
                 change.isRemoved && document(of: change.path) == nil && texts.contains { $0.contains("/" + inContent(change.path)) }
             })
         }
@@ -511,9 +635,9 @@ public final class Workspace {
     private func dropUnusedPhotos() async throws -> [String: Data] {
         struct Use: Decodable { let path: String }
         let open: [Use] = try engine.call("filesOf", [unsaved]), inForms = Set(open.map(\.path))
-        let unused = try await unusedPhotos(repository.changes()).filter { !inForms.contains("/" + inContent($0.path)) }
+        let unused = try await unusedPhotos(changes()).filter { !inForms.contains("/" + inContent($0.path)) }
         let dropped = files(in: unused.map { inContent($0.path) })
-        try await repository.discard(unused)
+        try await putBackFiles(unused)
         return dropped
     }
 
@@ -529,6 +653,7 @@ public final class Workspace {
 
     /// The app is on the screen again.
     public func refresh() async {
+        forgetChanges()
         await readDrafts()
         if waiting > 0 { await networkReturned() } else { _ = await update() }
     }
@@ -573,7 +698,7 @@ public final class Workspace {
         return await exclusively(online: true) {
             if !ready.isEmpty {
                 try await dropUnusedPhotos()
-                let changes = try await repository.changes(), unused = unusedPhotos(changes)
+                let changes = try await changes(), unused = unusedPhotos(changes)
                 let photos = changes.filter { $0.path.hasPrefix(inProject("media/")) && !unused.contains($0) }
                 let removed = String(localized: "removed", bundle: .main)
                 let title = ready.map { $0.review.isRemoved ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)" }.joined(separator: ", ")
@@ -636,12 +761,15 @@ public final class Workspace {
         defer { isBusy = false }
         let outcome = await outcome(of: action)
         note(outcome, online: online)
+        // Git changed the files.
+        forgetChanges()
         guard (try? String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)) == schema else {
             isOutdated = true
             return outcome
         }
-        for editor in editors.values { editor.reload() }
         version += 1
+        for editor in editors.values { editor.reload() }
+        Task { await readTitles() }
         await readDrafts()
         return outcome
     }
@@ -650,7 +778,10 @@ public final class Workspace {
         var outcome = Outcome.published
         do { try await action() } catch let error as SiteError {
             switch error {
-            case .conflict(let paths): outcome = .conflict(Array(Set(paths.map(name(of:)))).sorted())
+            case .conflict(let paths):
+                var names: Set<String> = []
+                for path in paths { names.insert(await name(of: path)) }
+                outcome = .conflict(names.sorted())
             case .offline(let detail): outcome = .waits(detail)
             case .refused(let detail): outcome = .refused(detail, .other)
             case .readOnly(let detail): outcome = .refused(detail, .readOnly)
@@ -705,10 +836,10 @@ public final class Workspace {
     }
 
     /// A file as people know it: "Preise: herren".
-    private func name(of path: String) -> String {
+    private func name(of path: String) async -> String {
         guard let pieces = document(of: path)?.split(separator: "/").map(String.init), let part = parts.first(where: { $0.name == pieces[0] }) else { return path }
         guard pieces.count > 1, pieces[1] != Draft.order else { return part.label }
-        let title = (try? entries(of: part))?.entries.first { $0.id == pieces[1] }?.title
+        let title = (try? await entries(of: part))?.entries.first { $0.id == pieces[1] }?.title
         return "\(part.label): \(title ?? pieces[1])"
     }
 }

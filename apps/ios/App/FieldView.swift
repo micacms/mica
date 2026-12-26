@@ -51,7 +51,7 @@ struct FieldView: View {
             if node.issue == nil, let limits { Help(limits) }
         case "date": DateInput(editor: editor, node: node, label: label)
         case "color": ColorInput(editor: editor, node: node, label: label)
-        case "select", "relation": ChoiceInput(editor: editor, node: node, label: label)
+        case "select", "relation": ChoiceInput(workspace: workspace, editor: editor, node: node, label: label)
         case "tags":
             NavigationLink { TagsScreen(editor: editor, node: node, label: label) } label: { ChipsFrame(texts: node.chosen ?? [], empty: "New tag", isWrong: node.issue != nil) }.buttonStyle(.plain)
         case "location": PlaceInput(editor: editor, node: node, label: label)
@@ -233,15 +233,19 @@ struct ColorInput: View {
 
 /// One choice as a menu, and several as a list with ticks. A relation shows the titles of its entries.
 struct ChoiceInput: View {
+    let workspace: Workspace
     let editor: Editor
     let node: Node
     let label: String
 
     var body: some View {
-        let options = node.options ?? [], chosen = node.chosen ?? []
+        let options = editor.choices(node), chosen = node.chosen ?? []
         let name = { (one: String) in options.first { $0.value == one }?.label ?? one }
         if node.multiple == true {
-            NavigationLink { ChoicesScreen(editor: editor, node: node, label: label) } label: { ChipsFrame(texts: chosen.map(name), empty: "None", isWrong: node.issue != nil) }.buttonStyle(.plain)
+            NavigationLink { ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label) } label: { ChipsFrame(texts: chosen.map(name), empty: "None", isWrong: node.issue != nil) }.buttonStyle(.plain)
+        } else if options.count > 20 {
+            // Too many for a menu: a list with a search.
+            NavigationLink { ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label) } label: { value(chosen.first.map(name), "chevron-right") }.buttonStyle(.plain)
         } else {
             Menu {
                 Picker(selection: Binding(get: { chosen.first }, set: { editor.set(node, $0) })) {
@@ -251,48 +255,84 @@ struct ChoiceInput: View {
                     if let one = chosen.first, !options.contains(where: { $0.value == one }) { Text(verbatim: one).tag(Optional(one)) }
                 } label: { Text(verbatim: label) }
                 .pickerStyle(.inline)
-            } label: {
-                HStack(spacing: 8) {
-                    if let one = chosen.first { Text(verbatim: name(one)).text(.body) } else { Text("None").text(.body).foregroundStyle(Color.inkSubtle) }
-                    Spacer(minLength: 0)
-                    Icon("chevron-down").foregroundStyle(Color.inkSubtle)
-                }
-                .multilineTextAlignment(.leading)
-                .inputFrame(isWrong: node.issue != nil)
-            }
+            } label: { value(chosen.first.map(name), "chevron-down") }
             .buttonStyle(.plain)
         }
     }
+
+    private func value(_ text: String?, _ icon: String) -> some View {
+        HStack(spacing: 8) {
+            if let text { Text(verbatim: text).text(.body) } else { Text("None").text(.body).foregroundStyle(Color.inkSubtle) }
+            Spacer(minLength: 0)
+            Icon(icon).foregroundStyle(Color.inkSubtle)
+        }
+        .multilineTextAlignment(.leading)
+        .inputFrame(isWrong: node.issue != nil)
+    }
 }
 
+/// The options of a field as a list. For a relation, it shows the entries as their own list does, with the same search and filters.
 struct ChoicesScreen: View {
+    let workspace: Workspace
     let editor: Editor
     let node: Node
     let label: String
     @State private var chosen: [String] = []
-    @State private var search = ""
+    @State private var search = EntrySearch()
+    @Environment(\.dismiss) private var dismiss
+
+    /// The collection of the entries; nil for the options of the model and for data of the website.
+    private var part: Part? { node.collection.flatMap { name in workspace.parts.first { $0.name == name && $0.collection } } }
 
     var body: some View {
-        let all = node.options ?? [], shown = all.filter { search.isEmpty || $0.label.localizedStandardContains(search) }
+        let choices = editor.choices(node)
+        let all = part.flatMap { workspace.lists[$0.name]?.entries } ?? choices.map { Entry(id: $0.value, title: $0.label) }
+        let shown = search.shown(all, ranks: true)
         Page(title: label) {
-            if all.count > 7 { SearchInput(text: $search) }
+            if let part { EntrySearchBar(workspace: workspace, part: part, search: $search) } else if all.count > 7 { SearchInput(text: $search.text) }
+            // The chosen ones of a long list, in their order: nobody has to look for them.
+            if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn {
+                let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
+                section("Chosen") {
+                    DragRows(items: chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }, name: \.title, canMove: chosen.count > 1, canDelete: { _ in true }, delete: { entry, _ in choose(entry.id) }) { from, to in
+                        chosen.insert(chosen.remove(at: from), at: to)
+                        editor.set(node, chosen)
+                    } content: { entry, _ in label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                }
+            }
             if shown.isEmpty { Nothing(title: "Nothing found") } else {
                 Card {
-                    ForEach(shown, id: \.value) { option in
-                        if option != shown.first { Line() }
-                        let isChosen = chosen.contains(option.value)
-                        Button {
-                            if isChosen { chosen.removeAll { $0 == option.value } } else { chosen.append(option.value) }
-                            editor.set(node, chosen)
-                        } label: {
-                            HStack(spacing: 12) { Text(verbatim: option.label).text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); if isChosen { Icon("check", 20).foregroundStyle(Color.malachite) } }
+                    LazyVStack(spacing: 0) {
+                        if node.multiple != true, !search.isOn, !node.required || chosen.isEmpty { TickRow(isChosen: chosen.isEmpty) { choose(nil) } label: { Text("None").text(.body).foregroundStyle(Color.ink) }; Line() }
+                        ForEach(shown) { entry in
+                            if entry != shown.first { Line() }
+                            TickRow(isChosen: chosen.contains(entry.id)) { choose(entry.id) } label: { label(entry) }
                         }
-                        .buttonStyle(RowButton()).accessibilityAddTraits(isChosen ? .isSelected : [])
                     }
                 }
             }
         }
+        .task(id: workspace.version) { if let part { _ = try? await workspace.entries(of: part) } }
         .onAppear { chosen = node.chosen ?? [] }
+    }
+
+    private func label(_ entry: Entry) -> some View { RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail) }
+
+    private func section(_ title: LocalizedStringKey, @ViewBuilder _ rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader)
+            Card(content: rows)
+        }
+    }
+
+    private func choose(_ value: String?) {
+        guard node.multiple == true, let value else {
+            chosen = value.map { [$0] } ?? []
+            editor.set(node, value)
+            return dismiss()
+        }
+        if chosen.contains(value) { chosen.removeAll { $0 == value } } else { chosen.append(value) }
+        editor.set(node, chosen)
     }
 }
 

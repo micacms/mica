@@ -105,6 +105,9 @@ public final class Site {
 
     public static func open(_ folder: URL, remote: Remote) throws -> Site {
         git_libgit2_init()
+        // iOS can stop the app while it writes the index. Nobody takes this lock away, and no write needs a minute.
+        let lock = folder.appending(path: ".git/index.lock").path
+        if let date = (try? FileManager.default.attributesOfItem(atPath: lock))?[.modificationDate] as? Date, date.timeIntervalSinceNow < -60 { try? FileManager.default.removeItem(atPath: lock) }
         var repo: OpaquePointer?
         try check(git_repository_open(&repo, folder.path))
         // The folder of an app can move with each update.
@@ -195,13 +198,21 @@ public final class Site {
         _ = try write(tree: tree, parent: head(), author: sign!, message: message, updating: "HEAD")
     }
 
-    /// The files that differ from the last commit: the drafts.
-    public func changes() throws -> [FileChange] {
+    /// The files that differ from the last commit: the drafts. With `paths`, it looks at these files only, which is much faster.
+    public func changes(among paths: [String]? = nil) throws -> [FileChange] {
         var options = git_status_options()
         git_status_options_init(&options, UInt32(GIT_STATUS_OPTIONS_VERSION))
-        options.flags = GIT_STATUS_OPT_INCLUDE_UNTRACKED.rawValue | GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS.rawValue
+        options.flags = GIT_STATUS_OPT_INCLUDE_UNTRACKED.rawValue | GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS.rawValue | GIT_STATUS_OPT_UPDATE_INDEX.rawValue
+        if paths?.isEmpty == true { return [] }
+        if paths != nil { options.flags |= GIT_STATUS_OPT_DISABLE_PATHSPEC_MATCH.rawValue }
         var list: OpaquePointer?
-        try check(git_status_list_new(&list, repo, &options))
+        try withStrings(paths ?? []) { strings in
+            options.pathspec = strings.pointee
+            if git_status_list_new(&list, repo, &options) == 0 { return }
+            // The index cannot be written at this moment. That only makes the next look slower.
+            options.flags &= ~GIT_STATUS_OPT_UPDATE_INDEX.rawValue
+            try check(git_status_list_new(&list, repo, &options))
+        }
         defer { git_status_list_free(list) }
         return (0..<git_status_list_entrycount(list)).compactMap { index in
             guard let entry = git_status_byindex(list, index)?.pointee, let delta = entry.index_to_workdir ?? entry.head_to_index else { return nil }

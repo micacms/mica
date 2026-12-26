@@ -21996,8 +21996,8 @@ ${body}
     }));
   }
   function blockItem(field, name, options) {
-    let key = options.rowKeys === !1 ? {} : { [ROW_KEY]: external_exports.string().optional().catch(void 0) }, known = Object.entries(field.definitions ?? {}).map(([block6, def]) => fieldsSchema(def.fields, options).extend({ ...key, [BLOCK_KEY]: external_exports.literal(block6) })), names = Object.keys(field.definitions ?? {}), other = external_exports.object({ [BLOCK_KEY]: external_exports.literal(""), item: external_exports.unknown() });
-    return external_exports.preprocess((value) => isRecord(value) && !names.includes(value[BLOCK_KEY]) ? { [BLOCK_KEY]: "", item: value } : value, external_exports.discriminatedUnion(BLOCK_KEY, [other, ...known], { error: `${name} must be a list of blocks.` })).transform((value, context) => {
+    let key = options.rowKeys === !1 ? {} : { [ROW_KEY]: external_exports.string().optional().catch(void 0) }, known2 = Object.entries(field.definitions ?? {}).map(([block6, def]) => fieldsSchema(def.fields, options).extend({ ...key, [BLOCK_KEY]: external_exports.literal(block6) })), names = Object.keys(field.definitions ?? {}), other = external_exports.object({ [BLOCK_KEY]: external_exports.literal(""), item: external_exports.unknown() });
+    return external_exports.preprocess((value) => isRecord(value) && !names.includes(value[BLOCK_KEY]) ? { [BLOCK_KEY]: "", item: value } : value, external_exports.discriminatedUnion(BLOCK_KEY, [other, ...known2], { error: `${name} must be a list of blocks.` })).transform((value, context) => {
       if (value[BLOCK_KEY] !== "")
         return value;
       if (options.enforceRequired !== !1) {
@@ -22268,9 +22268,9 @@ ${body}
           throw new ModelError(`Text field "${here}" has a pattern that can be very slow: ${repeat} repeats a group that repeats inside. Repeat the group or its contents, not both.`);
       }
       if (field.kind === "richText" && field.toolbar !== void 0) {
-        let known = RICH_TEXT_TOOLBARS.full;
-        if (!(Array.isArray(field.toolbar) ? field.toolbar.every((feature) => known.includes(feature)) : Object.hasOwn(RICH_TEXT_TOOLBARS, field.toolbar)))
-          throw new ModelError(`Rich-text field "${here}" has an unknown toolbar. Use "minimal", "default", "full", or a list of: ${known.join(", ")}.`);
+        let known2 = RICH_TEXT_TOOLBARS.full;
+        if (!(Array.isArray(field.toolbar) ? field.toolbar.every((feature) => known2.includes(feature)) : Object.hasOwn(RICH_TEXT_TOOLBARS, field.toolbar)))
+          throw new ModelError(`Rich-text field "${here}" has an unknown toolbar. Use "minimal", "default", "full", or a list of: ${known2.join(", ")}.`);
       }
       if (field.kind === "media" && field.accept !== void 0 && !isValidAccept(field.accept))
         throw new ModelError(`Media field "${here}" has an unknown accept. Use "image", "document", "any", or a list of: ${MEDIA_FILE_TYPE_NAMES.join(", ")}.`);
@@ -22641,9 +22641,9 @@ ${body}
   function createReferenceCheck(site2, source2, knownIds = () => {
   }) {
     let entries2 = /* @__PURE__ */ new Map(), directories = /* @__PURE__ */ new Map(), entryExists = (collection, id) => {
-      let known = knownIds(collection);
-      if (known)
-        return Promise.resolve(known.has(id));
+      let known2 = knownIds(collection);
+      if (known2)
+        return Promise.resolve(known2.has(id));
       let key = `${collection}/${id}`;
       return entries2.has(key) || entries2.set(key, source2.read(entryDataPath(collection, id)).then((data) => data !== null, () => !1)), entries2.get(key);
     }, referenceIds = /* @__PURE__ */ new Map(), idsOf = (name) => (referenceIds.has(name) || referenceIds.set(name, readReferenceIndex(source2, name).then((items) => items ? new Set(items.map((item2) => item2.id)) : null, () => null)), referenceIds.get(name)), fileExists = async (path) => {
@@ -22827,7 +22827,7 @@ ${body}
       let here = [...at, key].join(".");
       if (!isFieldKind(field.kind))
         return [`"${here}" (${String(field.kind)})`];
-      let known = [...COMMON_OPTIONS, ...FIELD_OPTIONS[field.kind]], options = Object.keys(field).filter((option) => !known.includes(option)).map((option) => `"${here}" (option ${option})`);
+      let known2 = [...COMMON_OPTIONS, ...FIELD_OPTIONS[field.kind]], options = Object.keys(field).filter((option) => !known2.includes(option)).map((option) => `"${here}" (option ${option})`);
       if (field.kind === "blocks" || field.kind === "richText") {
         let inBlocks = Object.entries(field.definitions ?? {}).flatMap(([name, block6]) => unknownFieldParts(block6.fields, [...at, key, name]));
         return [...options, ...inBlocks];
@@ -22837,13 +22837,13 @@ ${body}
     });
   }
   function knownToolbars(fields, at) {
-    let known = RICH_TEXT_TOOLBARS.full, changed = [];
+    let known2 = RICH_TEXT_TOOLBARS.full, changed = [];
     for (let [key, field] of Object.entries(fields)) {
       let raw = field;
       if (field.kind === "richText" && raw.toolbar !== void 0) {
         let toolbar = raw.toolbar;
         if (Array.isArray(toolbar)) {
-          let kept = toolbar.filter((feature) => known.includes(feature));
+          let kept = toolbar.filter((feature) => known2.includes(feature));
           kept.length !== toolbar.length && changed.push([...at, key].join(".")), raw.toolbar = kept;
         } else (typeof toolbar != "string" || !Object.hasOwn(RICH_TEXT_TOOLBARS, toolbar)) && (changed.push([...at, key].join(".")), delete raw.toolbar);
       }
@@ -22884,7 +22884,7 @@ ${body}
 
   // ../../packages/core/dist/site-links.js
   async function scanSite(model, source2, visit2, options = {}) {
-    let readable = async (def, read) => {
+    let readable2 = async (def, read) => {
       if (!options.unreadable)
         return read();
       try {
@@ -22897,7 +22897,7 @@ ${body}
     for (let [name, def] of Object.entries(model.collections)) {
       if (options.where && !options.where(def.fields))
         continue;
-      let entries2 = await readable(def, async () => {
+      let entries2 = await readable2(def, async () => {
         if (!options.unreadable)
           return readCollection(source2, def, name);
         let found = await readReadableCollection(source2, def, name);
@@ -22909,7 +22909,7 @@ ${body}
     for (let [name, def] of Object.entries(model.singletons)) {
       if (options.where && !options.where(def.fields))
         continue;
-      let data = await readable(def, () => readSingleton(source2, def, name));
+      let data = await readable2(def, () => readSingleton(source2, def, name));
       data && visit2({ referrer: { kind: "singleton", name, title: def.label }, def, data, folder: entryFolder(name) });
     }
   }
@@ -23204,11 +23204,42 @@ ${body}
     return ALLOWED.test(href.trim()) ? null : "Start the address with https://, http://, mailto:, tel: or /.";
   }
 
+  // ../../packages/editor-ui/src/lib/list-view.ts
+  function valueField(field) {
+    return field?.kind === "object" && isLocalizedObject(field) ? Object.values(field.fields)[0] : field;
+  }
+  function filterKind(field) {
+    let kind = valueField(field)?.kind;
+    return kind === "select" || kind === "boolean" || kind === "relation" || kind === "date" ? kind : null;
+  }
+  function filterValues(entry, key, field) {
+    let value = singleValue(field, entry.data[key]), kind = filterKind(field);
+    if (kind === "boolean") return [String(value === !0)];
+    let values = (Array.isArray(value) ? value : [value]).filter((one) => one != null && one !== "");
+    return kind === "date" ? values.map((one) => String(one).slice(0, 4)) : values.map(String);
+  }
+  function filterChoices(entries2, key, field) {
+    let kind = filterKind(field);
+    if (!kind) return [];
+    if (kind === "boolean") return [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
+    let present = new Set(entries2.flatMap((entry) => filterValues(entry, key, field))), inner = valueField(field);
+    if (inner?.kind === "select")
+      return inner.options.filter((option) => present.has(String(option.value))).map((option) => ({ value: String(option.value), label: option.label }));
+    let values = [...present].sort((a, b) => a.localeCompare(b));
+    return kind === "date" && values.reverse(), values.map((value) => ({ value, label: value }));
+  }
+  function filterEntries(entries2, filters, fields) {
+    let active = Object.entries(filters).filter(([key, value]) => value !== "" && filterKind(fields[key]));
+    return active.length === 0 ? [...entries2] : entries2.filter((entry) => active.every(([key, wanted]) => filterValues(entry, key, fields[key]).includes(wanted)));
+  }
+
   // Bridge/messages.ts
   var N = "(.+?)", count = (one, many) => (all) => all[2] === "1" ? one : many, german = [
     [/^Order$/, "Reihenfolge"],
     [/^Image$/, "Bild"],
     [/^copy$/, "Kopie"],
+    [/^Yes$/, "Ja"],
+    [/^No$/, "Nein"],
     [/^What the image shows$/, "Was das Bild zeigt"],
     [/^Still linked from (.+)\. Remove those links first, or publish them together\.$/, "Wird noch verwendet in: $1. Ändere das zuerst."],
     [`^${N} is required\\.$`, "«$1» fehlt noch."],
@@ -23595,11 +23626,50 @@ ${text3}
   }
 
   // Bridge/bridge.ts
-  var version2 = () => "0.17.0", source = {
+  var version2 = () => "0.17.0", memory = null;
+  function look() {
+    let names = [...Object.keys(site.collections), ...Object.keys(site.singletons)], next = { stamps: /* @__PURE__ */ new Map(), folders: new Map(names.map((name) => [name, []])), texts: memory?.texts ?? /* @__PURE__ */ new Map(), entries: memory?.entries ?? /* @__PURE__ */ new Map() }, found = native.look(names).split("\0");
+    for (let at = 0; at + 1 < found.length; at += 2) {
+      let path = found[at], stamp = found[at + 1], slash = path.lastIndexOf("/");
+      next.folders.get(path.slice(0, slash))?.push({ name: path.slice(slash + 1), type: stamp ? "file" : "directory" }), stamp ? next.stamps.set(path, stamp) : path.indexOf("/") === slash && next.folders.set(path, []);
+    }
+    for (let path of next.texts.keys()) next.stamps.has(path) || next.texts.delete(path);
+    memory = next, known.clear(), native.fetch([...next.stamps].filter(([path, stamp]) => /\.(json|mdoc)$/.test(path) && next.texts.get(path)?.stamp !== stamp).map(([path]) => path));
+  }
+  var source = {
     origin: "the phone",
-    read: async (path) => native.read(path),
-    list: async (path) => native.list(path)
-  }, site, readOnly, language = "en", definition = (name) => {
+    async read(path) {
+      let stamp = memory?.stamps.get(path);
+      if (!memory || !stamp) return native.read(path);
+      let old = memory.texts.get(path);
+      if (old?.stamp === stamp) return old.text;
+      let text3 = native.read(path);
+      return memory.texts.set(path, { stamp, text: text3 }), text3;
+    },
+    list: async (path) => memory?.folders.get(path) ?? native.list(path)
+  };
+  async function readable(def) {
+    let { name } = def, now = memory;
+    if (!now) return readReadableCollection(source, def, name);
+    let kept = now.entries.get(name) ?? /* @__PURE__ */ new Map();
+    now.entries.set(name, kept);
+    let ids = await collectionIds(source, name), stampOf = (id) => now.folders.get(`${name}/${id}`).map((file2) => `${file2.name} ${now.stamps.get(`${name}/${id}/${file2.name}`) ?? ""}`).join(`
+`), stamps = new Map(ids.map((id) => [id, stampOf(id)])), changed = new Set(ids.filter((id) => kept.get(id)?.stamp !== stamps.get(id))), order2 = `${name}/${ORDER_FILE}`, fresh = await readReadableCollection({
+      ...source,
+      read: async (path) => path === order2 ? null : source.read(path),
+      list: async (path) => path === name ? [...changed].map((id) => ({ name: id, type: "directory" })) : source.list(path)
+    }, def, name);
+    for (let id of kept.keys()) stamps.has(id) || kept.delete(id);
+    for (let id of changed) kept.set(id, { stamp: stamps.get(id), entry: null });
+    for (let { id, data } of fresh.entries) kept.get(id).entry = { id, data };
+    for (let { id } of fresh.unreadable) kept.delete(id);
+    let left = new Set(ids);
+    return { entries: [...(await readOrder(source, name) ?? []).filter((id) => typeof id == "string" && left.delete(id)), ...left].flatMap((id, position) => {
+      let entry = kept.get(id)?.entry;
+      return entry ? [{ ...entry, position }] : [];
+    }), unreadable: fresh.unreadable };
+  }
+  var site, readOnly, language = "en", definition = (name) => {
     let def = site.collections[name] ?? site.singletons[name];
     if (!def) throw new Error(`The model has no "${name}".`);
     return def;
@@ -23615,32 +23685,47 @@ ${text3}
       locked: lockOf(def.name),
       // As in the editor: people arrange a list only while it shows that order.
       sortable: def.type === "collection" && def.sortable === !0 && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name)
-    });
-    return { label: site.label, parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+    }), targets = targetsOf({});
+    for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
+    return { label: site.label, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
   }
   async function entries(name) {
-    let def = site.collections[name], { entries: entries2, unreadable } = await readReadableCollection(source, def, name), titles = await titlesFor(def.fields), title = resolveTitleField(def), shown = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed === !0 && !field.hidden);
+    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
     return {
-      entries: entries2.sort(compareEntries(def)).map((entry) => ({
+      entries: all.map((entry) => ({
         id: entry.id,
-        title: entryTitle(def, entry.data),
+        title: entry.title,
         summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
         thumbnail: firstImage(entry.data)
       })),
-      unreadable: unreadable.map((entry) => entry.id)
+      unreadable: unreadable.map((entry) => entry.id),
+      filters: offered.flatMap(([key, field]) => {
+        let kind = filterKind(field);
+        if (!kind) return [];
+        let choices2 = filterChoices(all, key, field);
+        return kind === "boolean" && (choices2 = choices2.map((one) => ({ ...one, label: inLanguage(one.label, language) }))), field.kind === "relation" && (choices2 = choices2.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => a.label.localeCompare(b.label, language))), [{ key, label: field.label ?? humanise(key), choices: choices2 }];
+      })
     };
   }
-  async function titlesFor(fields, found = /* @__PURE__ */ new Map()) {
-    for (let field of Object.values(fields)) {
-      if (field.kind === "relation" && !found.has(field.collection)) {
-        let def = site.collections[field.collection];
-        found.set(field.collection, []);
-        let items = def ? (await readReadableCollection(source, def, def.name)).entries.map(({ id, data }) => ({ value: id, label: entryTitle(def, data) })) : (await readReferenceIndex(source, field.collection) ?? []).map(({ id, title }) => ({ value: id, label: title }));
-        found.set(field.collection, items);
-      }
-      if ((field.kind === "object" || field.kind === "repeater") && await titlesFor(field.fields, found), field.kind === "blocks" || field.kind === "richText") for (let block6 of Object.values(field.definitions ?? {})) await titlesFor(block6.fields, found);
-    }
+  async function matching(name, filters) {
+    let def = site.collections[name], { entries: entries2 } = await readable(def);
+    return filterEntries(entries2.map((entry) => ({ ...entry, title: "" })), filters, def.fields).map(({ id }) => id);
+  }
+  var known = /* @__PURE__ */ new Map(), know = (titles) => {
+    for (let [name, all] of Object.entries(titles)) known.set(name, new Map(all.map(({ value, label: label2 }) => [value, label2])));
+  };
+  async function titlesFor(fields) {
+    for (let name of targetsOf(fields)) known.has(name) || await choices(name);
+    return known;
+  }
+  function targetsOf(fields, found = /* @__PURE__ */ new Set()) {
+    for (let field of Object.values(fields))
+      if (field.kind === "relation" && found.add(field.collection), (field.kind === "object" || field.kind === "repeater") && targetsOf(field.fields, found), field.kind === "blocks" || field.kind === "richText") for (let block6 of Object.values(field.definitions ?? {})) targetsOf(block6.fields, found);
     return found;
+  }
+  async function choices(name) {
+    let def = site.collections[name];
+    return known.has(name) || known.set(name, new Map(def ? (await readable(def)).entries.map(({ id, data }) => [id, entryTitle(def, data)]) : (await readReferenceIndex(source, name) ?? []).map(({ id, title }) => [id, title]))), [...known.get(name)].map(([value, label2]) => ({ value, label: label2 }));
   }
   var drafts = /* @__PURE__ */ new Map(), lastDraft = 0;
   async function edit(name, id, original) {
@@ -23657,12 +23742,7 @@ ${text3}
     let draft = { name, id: null, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: !0 };
     return followTitle(draft), drafts.set(++lastDraft, draft), lastDraft;
   }
-  var readStored = (name, id) => id === null ? readSingleton(source, site.singletons[name], name) : readCollectionEntry(source, site.collections[name], name, id);
-  async function refresh(number4) {
-    let draft = drafts.get(number4);
-    draft.titles = await titlesFor(draft.fields);
-  }
-  var close = (draft) => {
+  var readStored = (name, id) => id === null ? readSingleton(source, site.singletons[name], name) : readCollectionEntry(source, site.collections[name], name, id), close = (draft) => {
     drafts.delete(draft);
   };
   function form(draft) {
@@ -23705,7 +23785,7 @@ ${text3}
       case "select":
         return { ...base2, options: field.options, chosen: list3(value) };
       case "relation":
-        return { ...base2, options: titles.get(field.collection) ?? [], chosen: list3(value) };
+        return { ...base2, collection: field.collection, chosen: list3(value) };
       case "tags":
         return { ...base2, options: (field.suggestions ?? []).map((tag) => ({ value: tag, label: tag })), chosen: list3(value) };
       case "color":
@@ -23755,13 +23835,13 @@ ${text3}
   function preview(field, stored, titles) {
     if (!field) return "";
     let value = singleValue(field, stored), kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0] : field;
-    return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.find((item2) => item2.value === one)?.label ?? String(one)).join(", ") : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates.toReversed().join(", ") : "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
+    return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ") : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates.toReversed().join(", ") : "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
   }
   var plainTexts = /* @__PURE__ */ new Map();
   function plainText(field, source2) {
     if (!source2) return "";
-    let known = plainTexts.get(source2);
-    if (known !== void 0) return known;
+    let known2 = plainTexts.get(source2);
+    if (known2 !== void 0) return known2;
     let { unsupported, doc } = readMarkdoc(source2, field), read = (node4, lead = "") => {
       if (node4.type === "text") return node4.text ?? "";
       if (node4.type === "hardBreak") return `
@@ -23881,7 +23961,7 @@ ${lead}`);
     return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await freePath(number4, toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload", type.extension, removed) } : { problem: "accept" };
   }
   async function freePath(number4, stem, extension, removed) {
-    let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [], folder = folderForUpload(known, own2), taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
+    let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known2 = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [], folder = folderForUpload(known2, own2), taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
     for (let suffix = 1; ; suffix++) {
       let path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
       if (!taken.has(path.toLowerCase())) return path;
@@ -23956,16 +24036,16 @@ ${lead}`);
     let { fields, data } = drafts.get(number4);
     return documentLinks(fields, data).flatMap((link3) => link3.kind !== "relation" && link3.path !== null ? [{ number: number4, path: `/${link3.path}` }] : []);
   });
-  async function uses(unsaved = []) {
+  async function uses() {
     let found = await fileUses(site, source), files = {};
     for (let [path, by] of found.uses)
       files[path] = { by: [...by].map((one) => one.kind === "entry" ? { part: one.collection, id: one.id, title: nameOf(one) } : { part: one.name, id: null, title: one.title }), alts: [...found.alts.get(path) ?? []] };
-    for (let { number: number4, path } of filesOf(unsaved)) {
-      let { name, id, data, piece: piece2 } = drafts.get(number4), def = definition(name), { by } = files[path] ??= { by: [], alts: [] };
-      by.some((one) => one.part === name && one.id === id) || by.push({ part: name, id: def.type === "collection" ? id ?? "" : null, title: def.type === "collection" ? labelEntry(def, id ?? "", piece2 ? id ?? "" : entryTitle(def, data)) : def.label });
-    }
     return { files, isKnown: found.unreadable.length === 0 && readOnly.size === 0 };
   }
+  var usesOf = (numbers) => filesOf(numbers).map(({ number: number4, path }) => {
+    let { name, id, data, piece: piece2 } = drafts.get(number4), def = definition(name);
+    return { path, by: { part: name, id: def.type === "collection" ? id ?? "" : null, title: def.type === "collection" ? labelEntry(def, id ?? "", piece2 ? id ?? "" : entryTitle(def, data)) : def.label } };
+  });
   function ownFolder(number4) {
     let { name, id } = drafts.get(number4);
     return `/${uploadFolder(name, id ?? void 0)}/`;
@@ -23976,7 +24056,7 @@ ${lead}`);
 ` };
   }
   async function reviewOrder(name, before) {
-    let def = site.collections[name], { entries: entries2 } = await readReadableCollection(source, def, name), titles = new Map(entries2.map((entry) => [entry.id, entryTitle(def, entry.data)])), names = (ids) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", "), then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
+    let def = site.collections[name], { entries: entries2 } = await readable(def), titles = new Map(entries2.map((entry) => [entry.id, entryTitle(def, entry.data)])), names = (ids) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", "), then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
     return { title: def.label, isNew: !1, isRemoved: !1, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
   }
   function compare(fields, a, b, at, titles) {
@@ -23999,7 +24079,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, entries, page, edit, refresh, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, look, know, choices, entries, matching, page, edit, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

@@ -16,7 +16,7 @@ struct LibraryView: View {
     var body: some View {
         // The list reads the files again when they change.
         let version = workspace.version
-        let all = workspace.library()
+        let all = workspace.files
         let unused = all.filter { uses?.isUnused($0.path) == true }
         let shown = (showsUnused ? unused : all).filter { $0.fits(search, uses) }
         Page(title: String(localized: "Media"), isLarge: true) { Help("The images and files that the website has") } content: {
@@ -29,12 +29,12 @@ struct LibraryView: View {
                     filter("Not used", unused.count, isChosen: showsUnused) { showsUnused = true }
                 }
             }
-            if shown.isEmpty { if all.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
+            if shown.isEmpty { if !workspace.knowsFiles { Waiting() } else if all.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
                     LazyVStack(spacing: 0) {
                         ForEach(shown) { image in
                             if image != shown.first { Line() }
-                            SwipeRow(id: image.path, open: $swiped, isOff: !canRemove(image), delete: { remove(image) }) { row(image) }
+                            SwipeRow(id: image.path, open: $swiped, isOff: !canRemove(image), delete: { await remove(image) }) { row(image) }
                         }
                     }
                 }
@@ -42,14 +42,14 @@ struct LibraryView: View {
         }
         .refreshable { _ = await workspace.update() }
         .disabled(workspace.isBusy)
-        .task(id: version) { uses = try? workspace.uses() }
+        .task(id: version) { await workspace.library(); uses = try? await workspace.uses() }
     }
 
     private func canRemove(_ image: LibraryFile) -> Bool { uses?.isUnused(image.path) == true }
 
-    private func remove(_ image: LibraryFile) {
+    private func remove(_ image: LibraryFile) async {
         do {
-            let removed = try workspace.remove(image)
+            let removed = try await workspace.remove(image)
             failure = nil
             shell?.offer(String(localized: "“\(image.name)” deleted")) { Task { try? await workspace.putBack(removed) } }
         } catch { failure = error.localizedDescription }
@@ -122,14 +122,14 @@ struct ImageView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Button(image.isImage ? "Delete this image" : "Delete this file") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true)).disabled(workspace.isBusy)
                             .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
-                                Button("Delete", role: .destructive) { do { try workspace.remove(image); dismiss() } catch { failure = error.localizedDescription } }
+                                Button("Delete", role: .destructive) { Task { do { try await workspace.remove(image); dismiss() } catch { failure = error.localizedDescription } } }
                             } message: { Text("It leaves the website when you publish.") }
                         Help(image.isImage ? "Nothing on the website uses this image." : "Nothing on the website uses this file.")
                     }
                 }
             }
         }
-        .task(id: version) { uses = try? workspace.uses() }
+        .task(id: version) { uses = try? await workspace.uses() }
     }
 
     @ViewBuilder private func link(_ place: Uses.Place) -> some View {
@@ -173,7 +173,7 @@ struct FilePicker: View {
     }
 
     var body: some View {
-        let all = workspace.library().filter { !taken.contains($0.path) && $0.type.map(types.contains) == true }, shown = all.filter { $0.fits(search, uses) }
+        let all = workspace.files.filter { !taken.contains($0.path) && $0.type.map(types.contains) == true }, shown = all.filter { $0.fits(search, uses) }
         let first = shown.filter { !own.isEmpty && $0.path.hasPrefix(own) }, others = shown.filter { own.isEmpty || !$0.path.hasPrefix(own) }
         Sheet {
         Page(title: takesFiles ? String(localized: "Files of the website") : String(localized: "Images of the website")) {
@@ -187,7 +187,7 @@ struct FilePicker: View {
             if hasFailed { Notice(kind: .error, text: Text("Mica cannot read this photo.")) }
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
             if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
-            if shown.isEmpty { Nothing(title: all.isEmpty ? "Nothing here yet" : "Nothing found") }
+            if shown.isEmpty { if workspace.knowsFiles { Nothing(title: all.isEmpty ? "Nothing here yet" : "Nothing found") } else { Waiting() } }
             if !first.isEmpty { section("For this entry", first) }
             if !others.isEmpty { section(first.isEmpty ? nil : takesFiles ? "All others" : "All other images", others) }
         }
@@ -199,7 +199,7 @@ struct FilePicker: View {
             }
         }
         }
-        .task { uses = try? workspace.uses() }
+        .task { await workspace.library(); uses = try? await workspace.uses() }
         .onChange(of: item) { _, chosen in
             guard let chosen else { return }
             item = nil

@@ -41,7 +41,7 @@ func differences(_ a: JSON, _ b: JSON) -> String {
     let site = try Workspace(folder: folder, remote: none, author: "Test")
     var kinds: [String: Int] = [:], documents = 0, texts = 0, sources = 0, opened: [String: Int] = [:]
     for part in site.parts {
-        let list = part.collection ? try site.entries(of: part) : nil
+        let list = part.collection ? try await site.entries(of: part) : nil
         if let list, !list.unreadable.isEmpty { expect("\(part.name): every entry can be read", false, "\(list.unreadable)") }
         for id in list?.entries.map({ Optional($0.id) }) ?? [nil] {
             let editor = try site.editor(part, id)
@@ -119,7 +119,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
 
     let prices = "pricing/men/index.json", firstPrice = #""price": [0-9.]+"#
     expect("the model gives the parts", site.parts.map(\.name) == ["team", "pricing", "home", "settings"], "\(site.parts.map(\.name))")
-    expect("a list has titles and the listed fields", try site.entries(of: part("team")).entries.contains { $0.title == "Anna Example" && $0.summary == "Owner" && $0.thumbnail == "/media/anna.jpg" })
+    expect("a list has titles and the listed fields", try await site.entries(of: part("team")).entries.contains { $0.title == "Anna Example" && $0.summary == "Owner" && $0.thumbnail == "/media/anna.jpg" })
 
     // Change a price
     let list = try site.editor(part("pricing"), "men")
@@ -241,7 +241,8 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     let read = taken?.lines.compactMap { if case .fixed(let node) = $0.kind { RichText.Table(node) } else { nil } }.first
     expect("a table comes back with the format of its cells", read?.rows.map(\.cells) == table.rows.map(\.cells), "\(String(describing: read?.rows.map(\.cells)))")
     homePage.save()
-    expect("a photo in a text is used, and its description is known", !homePage.hasProblem && (try? site.uses())?.isUnused(photoPath) == false)
+    let now1 = (try? await site.uses())
+    expect("a photo in a text is used, and its description is known", !homePage.hasProblem && now1?.isUnused(photoPath) == false)
     expect("publish the text with its photo", await site.publish() == .published && onHost("home/story.mdoc") == full.trimmingCharacters(in: .newlines) && !git(["ls-tree", "main", "content\(photoPath)"], in: bare).isEmpty, onHost("home/story.mdoc"))
     // The path in a text can be encoded: a space, or a letter outside ASCII
     let spaced = try Editor(piece: .object(["type": .text("image"), "attrs": .object(["src": .text("/media/a%20b%C3%BC.jpg"), "alt": .text("A")])]), of: story(), in: homePage) { given = $0 }
@@ -262,7 +263,8 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         ben.set(ben.form.nodes[2], "Somebody"); ben.save()
         await site.readDrafts()
         await site.discard(site.drafts[0])
-        expect("a photo that waits for its description stays", FileManager.default.fileExists(atPath: site.file(file).path) && (try? site.uses())?.isUnused(file) == false, file)
+        let now2 = (try? await site.uses())
+        expect("a photo that waits for its description stays", FileManager.default.fileExists(atPath: site.file(file).path) && now2?.isUnused(file) == false, file)
     }
     let before2 = homePage.richText(story())!.text
     expect("the same text is not another one", homePage.otherText(story(), than: before2) == nil)
@@ -282,7 +284,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         back(); men.save()
         expect("and it comes back to its place", rows().rows!.map(\.title) == titles && (try? Data(contentsOf: file)) == stored)
         let home = folder.appending(path: "content/team/anna"), before = git(["status", "--porcelain"], in: folder)
-        let removed = try await site.remove(part("team"), "anna", site.removal(of: part("team"), "anna"), withFiles: true)
+        let removed = try await site.remove(part("team"), "anna", await site.removal(of: part("team"), "anna"), withFiles: true)
         expect("a deleted entry is gone", !FileManager.default.fileExists(atPath: home.path))
         try await site.putBack(removed)
         expect("and it comes back with its files", git(["status", "--porcelain"], in: folder) == before && FileManager.default.fileExists(atPath: home.path), git(["status", "--porcelain"], in: folder))
@@ -314,7 +316,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         expect("Publish waits for the check, and then works", sent == .published && onHost("pricing/men/index.json").contains("71"), "\(sent)")
         // The entry of a deleted document that is still on a screen
         let anna = try site.editor(part("team"), "anna")
-        let gone = try await site.remove(part("team"), "anna", site.removal(of: part("team"), "anna"), withFiles: false)
+        let gone = try await site.remove(part("team"), "anna", await site.removal(of: part("team"), "anna"), withFiles: false)
         try await site.putBack(gone)
         anna.set(anna.form.nodes[2], "Owner and founder"); anna.save()
         await site.readDrafts()
@@ -415,44 +417,46 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     // The order of a list, and an entry that goes away
     let team = part("team")
     let desk = try Workspace(folder: folder, remote: remote, author: "Test Person", language: "de")
-    func people() -> [String] { (try? desk.entries(of: team).entries.map(\.id)) ?? [] }
-    let first = people()
+    func people() async -> [String] { (try? await desk.entries(of: team).entries.map(\.id)) ?? [] }
+    let first = await people()
     expect("only a list with an order of its own can be arranged", team.sortable && !part("pricing").sortable && first.prefix(2) == ["anna", "ben"], "\(first)")
     try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
     await desk.readDrafts()
-    expect("the order is a draft with the names", people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].kind == .order && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
+    expect("the order is a draft with the names", await people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].kind == .order && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
     await desk.discard(desk.drafts[0])
-    expect("discard brings the order back", people() == first && desk.drafts.isEmpty)
+    expect("discard brings the order back", await people() == first && desk.drafts.isEmpty)
     try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
     await desk.readDrafts()
     expect("publish the order", await desk.publish() == .published && onHost("team/_order.json").hasPrefix("[\n  \"ben\",\n  \"anna\""), onHost("team/_order.json"))
 
-    let ben = try desk.removal(of: team, "ben")
+    let ben = try await desk.removal(of: team, "ben")
     expect("a removal says who links to the entry", ben.referrers == ["Home page"] && ben.files == ["media/shop.jpg"], "\(ben)")
     try await desk.remove(team, "ben", ben, withFiles: false)
     if case .failed = await desk.publish() { expect("an entry with a link to it stays on the website", desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example" && desk.drafts.first?.problems == ["Wird noch verwendet in: Home page. Ändere das zuerst."], "\(desk.drafts)") } else { expect("an entry with a link to it stays on the website", false) }
     await desk.discard(desk.drafts[0])
-    expect("discard brings the entry back", people().contains("ben") && desk.drafts.isEmpty)
+    expect("discard brings the entry back", await people().contains("ben") && desk.drafts.isEmpty)
 
     let photoOfAnna = try desk.editor(team, "anna").form.nodes.first { $0.kind == "media" }!.files![0].path!
-    let anna = try desk.removal(of: team, "anna")
+    let anna = try await desk.removal(of: team, "anna")
     expect("a removal knows the files that nothing else uses", anna.referrers.isEmpty && anna.files == [String(photoOfAnna.dropFirst())], "\(anna)")
     try await desk.remove(team, "anna", anna, withFiles: true)
-    expect("the entry and its photo are gone", !people().contains("anna") && !FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.drafts.count == 1)
+    expect("the entry and its photo are gone", (await people().contains("anna")) == false && !FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.drafts.count == 1)
     await desk.discard(desk.drafts[0])
-    expect("discard brings the photo back too", people().contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+    expect("discard brings the photo back too", await people().contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
     let typed = try desk.editor(team, "anna")
     typed.set(typed.form.nodes.first { $0.id == "role" }!, "Late")
-    try await desk.remove(team, "anna", desk.removal(of: team, "anna"), withFiles: true)
+    try await desk.remove(team, "anna", await desk.removal(of: team, "anna"), withFiles: true)
     typed.save()
-    expect("a late save does not bring the entry back", !people().contains("anna"))
+    expect("a late save does not bring the entry back", await people().contains("anna") == false)
 
     // Somebody else changes the entry at the same time
     try somebodyElse("team/anna/index.json", #""role": "[^"]*""#, #""role": "Founder""#)
     let clash = await desk.publish()
     if case .conflict = clash { expect("a removal of a changed entry asks", true) } else { expect("a removal of a changed entry asks", false, "\(clash)") }
-    expect("their version brings back the entry with its photo", await desk.publish(winner: .theirs) == .published && onHost("team/anna/index.json").contains("Founder") && people().contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.waiting == 0)
-    try await desk.remove(team, "anna", desk.removal(of: team, "anna"), withFiles: true)
+    let now3 = await desk.publish(winner: .theirs)
+    let now4 = await people()
+    expect("their version brings back the entry with its photo", now3 == .published && onHost("team/anna/index.json").contains("Founder") && now4.contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.waiting == 0)
+    try await desk.remove(team, "anna", await desk.removal(of: team, "anna"), withFiles: true)
     try somebodyElse("team/anna/index.json", #""role": "[^"]*""#, #""role": "Boss""#)
     _ = await desk.publish()
     let gone = await desk.publish(winner: .mine)
@@ -460,17 +464,20 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("nothing is left over", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
 
     // The media library: Anna's first photo is in it, and nothing uses it
-    func image(_ path: String) -> LibraryFile? { desk.library().first { $0.path == path } }
+    func image(_ path: String) async -> LibraryFile? { await desk.library().first { $0.path == path } }
     let old = "/media/anna.jpg", shop = "/media/shop.jpg"
-    expect("the library has the images, with their folders in words", desk.library().count == 3 && image(shop)?.folder == "" && image(shop)?.name == "shop.jpg", "\(desk.library())")
-    let known = try desk.uses()
+    let now5 = await desk.library()
+    let now6 = await image(shop)
+    expect("the library has the images, with their folders in words", now5.count == 3 && now6?.folder == "" && now6?.name == "shop.jpg", "\(now5)")
+    let known = try await desk.uses()
     expect("it knows where an image is used, and what it shows there", known.isKnown && known.places(shop).map(\.title) == ["Person: Ben Example"] && known.places(shop).first?.id == "ben" && known.descriptions(shop).count == 1 && known.isUnused(old) && !known.isUnused(shop), "\(known)")
-    do { try desk.remove(image(shop)!); expect("an image in use stays", false) } catch { expect("an image in use stays", image(shop) != nil) }
-    try desk.remove(image(old)!)
+    let now7 = await image(shop)
+    do { try await desk.remove(now7!); expect("an image in use stays", false) } catch { expect("an image in use stays", now7 != nil) }
+    try await desk.remove(await image(old)!)
     await desk.readDrafts()
-    expect("a deleted image is a draft of its own", image(old) == nil && desk.drafts.map(\.id) == ["media/anna.jpg"] && desk.drafts[0].kind == .image && desk.drafts[0].review.isRemoved && desk.drafts[0].problems.isEmpty, "\(desk.drafts)")
+    expect("a deleted image is a draft of its own", await image(old) == nil && desk.drafts.map(\.id) == ["media/anna.jpg"] && desk.drafts[0].kind == .image && desk.drafts[0].review.isRemoved && desk.drafts[0].problems.isEmpty, "\(desk.drafts)")
     await desk.discard(desk.drafts[0])
-    expect("discard brings the image back", image(old) != nil && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty)
+    expect("discard brings the image back", await image(old) != nil && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty)
 
     // An image that the website has, in a second place
     let second = try desk.editor(team, "ben")
@@ -478,14 +485,14 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     second.setFile(benPhoto(), 0, old)
     second.save()
     expect("a document can use an image of the library", benPhoto().files![0].path == old && benPhoto().files![0].alt != "" && second.ownFolder == "/media/team/ben/", second.ownFolder)
-    try desk.remove(image(shop)!)
+    try await desk.remove(await image(shop)!)
     await desk.readDrafts()
     expect("its old image can go now", desk.drafts.count == 2 && desk.drafts.allSatisfy(\.problems.isEmpty), "\(desk.drafts)")
     await desk.discard(desk.drafts.first { $0.kind == .document }!)
-    expect("discard of the document brings its old image back", image(shop) != nil && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
+    expect("discard of the document brings its old image back", await image(shop) != nil && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
 
     // Somebody else starts to use the image, or changes it, while it is deleted here
-    try desk.remove(image(old)!)
+    try await desk.remove(await image(old)!)
     try somebodyElse("team/ben/index.json", "/media/shop\\.jpg", old)
     expect("get the change of somebody else", await desk.update() == .published)
     if case .failed = await desk.publish() { expect("a deleted image that is in use again stays on the website", desk.drafts.first?.problems == ["Wird noch verwendet in: Person: Ben Example. Ändere das zuerst."] && onHost("media/anna.jpg") != "", "\(desk.drafts)") } else { expect("a deleted image that is in use again stays on the website", false) }
@@ -493,7 +500,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     try somebodyElse("team/ben/index.json", "/media/anna\\.jpg", shop)
     _ = await desk.update()
     for (winner, isThere) in [(Winner.theirs, true), (.mine, false)] {
-        try desk.remove(image(old)!)
+        try await desk.remove(await image(old)!)
         git(["pull", "-q", "--rebase"], in: other)
         try phonePhoto(isThere ? 0.2 : 0.3).write(to: other.appending(path: "content/media/anna.jpg"))
         git(["commit", "-qam", "Another photo"], in: other)
@@ -502,7 +509,8 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         if case .conflict = answer { expect("a deleted image that somebody changed asks", true) } else { expect("a deleted image that somebody changed asks", false, "\(answer)") }
         let files = { git(["ls-tree", "-r", "--name-only", "main"], in: bare) }, before = files()
         let end = await desk.publish(winner: winner)
-        expect("\(winner) wins, and no other file goes", end == .published && files() == (isThere ? before : before.split(separator: "\n").filter { $0 != "content/media/anna.jpg" }.joined(separator: "\n")) && (image(old) != nil) == isThere && desk.drafts.isEmpty, "\(end) \(files())")
+        let now8 = await image(old)
+        expect("\(winner) wins, and no other file goes", end == .published && files() == (isThere ? before : before.split(separator: "\n").filter { $0 != "content/media/anna.jpg" }.joined(separator: "\n")) && (now8 != nil) == isThere && desk.drafts.isEmpty, "\(end) \(files())")
     }
 
     // Their version of a document uses an image that is deleted here
@@ -511,10 +519,12 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     func pictureOfBen() -> Node { bens.form.nodes.first { $0.kind == "media" }! }
     await bens.setPhoto(pictureOfBen(), 0, mine)
     bens.save()
-    try desk.remove(image(shop)!)
+    try await desk.remove(await image(shop)!)
     try somebodyElse("team/ben/index.json", #""alt": "[^"]*""#, #""alt": "Ben at work""#)
     if case .conflict = await desk.publish() { expect("a new photo and a new description ask", true) } else { expect("a new photo and a new description ask", false, "\(String(describing: desk.outcome))") }
-    expect("their version keeps its image", await desk.publish(winner: .theirs) == .published && onHost("team/ben/index.json").contains(shop) && git(["cat-file", "-t", "main:content\(shop)"], in: bare) == "blob" && image(shop) != nil, onHost("team/ben/index.json"))
+    let now9 = await desk.publish(winner: .theirs)
+    let now10 = await image(shop)
+    expect("their version keeps its image", now9 == .published && onHost("team/ben/index.json").contains(shop) && git(["cat-file", "-t", "main:content\(shop)"], in: bare) == "blob" && now10 != nil, onHost("team/ben/index.json"))
 
     // A new photo does not take the path of a deleted image
     await bens.setPhoto(pictureOfBen(), 0, mine)
@@ -523,7 +533,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     let firstPhoto = pictureOfBen().files![0].path!
     await bens.setPhoto(pictureOfBen(), 0, phonePhoto(0.8))
     bens.save()
-    try desk.remove(image(firstPhoto)!)
+    try await desk.remove(await image(firstPhoto)!)
     await bens.setPhoto(pictureOfBen(), 0, phonePhoto(0.6))
     bens.save()
     await desk.readDrafts()
@@ -535,8 +545,9 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     let fresh = try desk.editor(team, "")
     await fresh.setPhoto(fresh.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(0.4))
     let kept = fresh.form.nodes.first { $0.kind == "media" }!.files![0].path!
-    expect("a photo in a form that is not saved is in use", try desk.uses().places(kept).count == 1, "\(try desk.uses().places(kept))")
-    do { try desk.remove(image(kept)!); expect("and it cannot be deleted", false) } catch { expect("and it cannot be deleted", image(kept) != nil) }
+    expect("a photo in a form that is not saved is in use", try await desk.uses().places(kept).count == 1, "\(try await desk.uses().places(kept))")
+    let now11 = await image(kept)
+    do { try await desk.remove(now11!); expect("and it cannot be deleted", false) } catch { expect("and it cannot be deleted", now11 != nil) }
     bens.set(bens.form.nodes.first { $0.id == "role" }!, "Senior barber")
     bens.save()
     expect("publish of another document leaves it on the phone", await desk.publish() == .published && FileManager.default.fileExists(atPath: desk.file(kept).path) && git(["cat-file", "-t", "main:content\(kept)"], in: bare) != "blob")
@@ -567,7 +578,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     for draft in last.drafts { await last.discard(draft) }
 
     // The developer adds a field, and somebody fills it in, while a form is open
-    let somebody = try last.entries(of: team).entries[0].id, person2 = try last.editor(team, somebody)
+    let somebody = try await last.entries(of: team).entries[0].id, person2 = try last.editor(team, somebody)
     git(["pull", "-q", "--rebase"], in: other)
     let modelFile = other.appending(path: "content/.mica/schema.json")
     var model = try JSONSerialization.jsonObject(with: Data(contentsOf: modelFile)) as! [String: Any]
@@ -602,6 +613,35 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     person3.save()
     expect("and a save keeps the new text", git(["status", "--short"], in: folder) == "M content/team/\(somebody)/index.json", git(["status", "--short"], in: folder))
 
+    // Somebody else deletes the same entry, and the app looks for the drafts while the news arrive
+    let phone = try Workspace(folder: folder, remote: remote, author: "Test Person")
+    await phone.readDrafts()
+    for draft in phone.drafts { await phone.discard(draft) }
+    try await phone.remove(part("team"), somebody, phone.removal(of: part("team"), somebody), withFiles: false)
+    let same = try phone.editor(part("pricing"), "men")
+    same.set(price(same), 71.0)
+    git(["pull", "-q", "--rebase"], in: other)
+    git(["rm", "-rq", "content/team/\(somebody)"], in: other)
+    git(["commit", "-qm", "Somebody else"], in: other)
+    git(["push", "-q"], in: other)
+    let news = await phone.update()
+    await phone.readDrafts()
+    expect("a draft that the website has now is no draft", news == .published && phone.drafts.map(\.id) == ["pricing/men"], "\(news) \(phone.drafts.map(\.id)) \(git(["status", "--short"], in: folder))")
+
+    // iOS stopped the app while it wrote the index, and the next look has something to write
+    let lock = folder.appending(path: ".git/index.lock"), home = folder.appending(path: "content/home/index.json")
+    try Data().write(to: lock)
+    try Data(contentsOf: home).write(to: home)
+    await phone.refresh()
+    expect("a lock of Git does not hide a draft", phone.knowsDrafts && phone.drafts.map(\.id) == ["pricing/men"])
+    let locked = try Workspace(folder: folder, remote: remote, author: "Test Person")
+    await locked.readDrafts()
+    expect("also after a start", locked.drafts.map(\.id) == ["pricing/men"])
+    try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -120)], ofItemAtPath: lock.path)
+    let restarted = try Workspace(folder: folder, remote: remote, author: "Test Person")
+    let sent = await restarted.publish()
+    expect("and the start after a minute publishes it", sent == .published && onHost(prices).contains(#""price": 71"#), "\(sent)")
+
     expect("git finds no damage", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil)
 }
 
@@ -614,7 +654,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     let site = try Workspace(folder: place, remote: .device, author: "You")
     let team = site.parts.first { $0.name == "team" }!
     await site.readDrafts()
-    let people = try site.entries(of: team).entries.count
+    let people = try await site.entries(of: team).entries.count
     expect("the demo starts with all published", site.drafts.isEmpty && site.waiting == 0 && people == 2)
     let anna = try site.editor(team, "anna")
     anna.set(anna.form.nodes.first { $0.id == "role" }!, "Barber and owner")
@@ -678,13 +718,13 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     second.set(value(second, "title"), "Children")
     expect("its ID follows the title", value(second, "id").text == "children", "\(value(second, "id").text ?? "-")")
     second.save()
-    let entries = try site.entries(of: prices).entries.map(\.id).sorted()
+    let entries = try await site.entries(of: prices).entries.map(\.id).sorted()
     expect("a copy is an entry of its own", second.id == "children" && entries == ["children", "men"], "\(entries)")
     let anna = try site.copy(of: "anna", in: part("team"))
     anna.save()
     expect("a copy with the title of a copy gets an ID too", anna.id == "anna-example-kopie", "\(anna.id ?? "-")")
     let unwanted = try site.copy(of: "ben", in: part("team")), isGone = await site.abandon(unwanted)
-    let people = try site.entries(of: part("team")).entries.count
+    let people = try await site.entries(of: part("team")).entries.count
     expect("a copy that nobody wants leaves nothing", isGone && people == 3)
 
     let before = value(second, "items").rows![0].nodes.first { $0.id == "items.0.services" }!.rows!
@@ -759,7 +799,8 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     }
     let slow = try file("slow.pdf", pdf + Data(count: 20_000_000)), slowTrack = try file("slow.gpx", gpx + Data(repeating: 32, count: 20_000_000))
     var stopped = await meanwhile("all", slow) { settings.setFile(field("all"), 0, path) }
-    expect("a newer choice wins over a slow file", stopped && field("all").files?.first?.path == path && !site.library().contains { $0.name == "slow.pdf" }, "\(stopped) \(settings.fileProblem?.text ?? "-")")
+    let now12 = await site.library()
+    expect("a newer choice wins over a slow file", stopped && field("all").files?.first?.path == path && !now12.contains { $0.name == "slow.pdf" }, "\(stopped) \(settings.fileProblem?.text ?? "-")")
     settings.removeFile(field("tracks"), 1)
     stopped = await meanwhile("tracks", slowTrack, 1) { settings.removeFile(field("tracks"), 0) }
     expect("a slow file leaves no hole in a list", stopped && field("tracks").files?.isEmpty != false && !settings.hasProblem, "\(stopped) \(field("tracks").files?.count ?? -1)")
@@ -774,7 +815,8 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     try route.write(to: media.appending(path: "route.txt")); try Data("<svg/>".utf8).write(to: media.appending(path: "code.svg"))
     problem = await add("all", try file("route.geojson", route))
     expect("the same bytes with another type are another file", problem == nil && field("all").files?.first?.path == "/media/route.geojson", field("all").files?.first?.path ?? "-")
-    expect("the library leaves out what the Mica editor leaves out", site.library().contains { $0.name == "route.txt" } && !site.library().contains { $0.name == "code.svg" })
+    let now13 = await site.library()
+    expect("the library leaves out what the Mica editor leaves out", now13.contains { $0.name == "route.txt" } && !now13.contains { $0.name == "code.svg" })
     for name in ["route.txt", "code.svg"] { try FileManager.default.removeItem(at: media.appending(path: name)) }
     let ignore = folder.appending(path: "site/.git/info/exclude")
     try Data("*.zip\n".utf8).write(to: ignore)
@@ -788,12 +830,60 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("a look at a file has its name", shown?.lastPathComponent == "preisliste-manner-2027.pdf" && site.size(path) == pdf.count)
     let end = await site.publish(), sent = git(["ls-tree", "-r", "--name-only", "refs/remotes/origin/main", "content/media"], in: folder.appending(path: "site")).split(separator: "\n").map { String($0.dropFirst("content/media/".count)) }
     expect("only the files in use go to the website", end == .published && Set(sent) == ["anna.jpg", "shop.jpg", "preisliste-manner-2027.pdf", "tour.gpx", "tour.kml", "table.csv"], "\(end) \(sent)")
-    let known = site.library().first { $0.path == path }, uses = try site.uses()
+    let known = await site.library().first { $0.path == path }, uses = try await site.uses()
     expect("the library shows the file and its use", known?.type == "pdf" && known?.isImage == false && uses.places(path).count == 1 && uses.descriptions(path) == ["All prices"])
     problem = await add("pdf", try file("new.pdf", pdf + Data("!".utf8)))
     settings.save(); await site.readDrafts()
     await site.discard(site.drafts[0])
-    expect("discard takes the new file away", settings.form.nodes.first { $0.id == "pdf" }?.files?.first?.path == path && !site.library().contains { $0.name == "new.pdf" } && git(["status", "--short"], in: folder.appending(path: "site")).isEmpty)
+    let now14 = await site.library()
+    expect("discard takes the new file away", settings.form.nodes.first { $0.id == "pdf" }?.files?.first?.path == path && !now14.contains { $0.name == "new.pdf" } && git(["status", "--short"], in: folder.appending(path: "site")).isEmpty)
+}
+
+/// What people can filter a list by, and a save that leaves the memory of the reader right.
+@MainActor func lists(_ content: URL, in folder: URL) async throws {
+    let copy = folder.appending(path: "content"), schema = copy.appending(path: ".mica/schema.json")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: content, to: copy)
+    var model = try JSONSerialization.jsonObject(with: Data(contentsOf: schema)) as! [String: Any]
+    var collections = model["collections"] as! [String: [String: Any]]
+    collections["places"] = ["name": "places", "label": "Places", "type": "collection", "fields": [
+        "id": ["kind": "id", "from": "title"], "title": ["kind": "text", "listed": true], "kind": ["kind": "select", "listed": true, "options": [["value": "peak", "label": "Peak"], ["value": "hut", "label": "Hut"], ["value": "lake", "label": "Lake"]]],
+        "owner": ["kind": "relation", "collection": "team", "listed": "optional"], "open": ["kind": "boolean", "listed": true], "since": ["kind": "date", "listed": "optional"], "season": ["kind": "select", "listed": "optional", "options": [["value": "all", "label": "All year"], ["value": "summer", "label": "Summer"]]], "near": ["kind": "relation", "collection": "places", "multiple": true]]]
+    model["collections"] = collections
+    try JSONSerialization.data(withJSONObject: model).write(to: schema)
+    func place(_ id: String, _ values: [String: Any]) throws {
+        let folder = copy.appending(path: "places/\(id)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: values).write(to: folder.appending(path: "index.json"))
+    }
+    for i in 0..<200 { try place("place-\(i)", ["title": "Place \(i)", "kind": i % 2 == 0 ? "peak" : "hut", "owner": i == 7 ? "anna" : "ben", "open": i < 50, "since": i < 100 ? "2024-05-01" : "2025-05-01", "season": "all", "near": ["place-1"]]) }
+    try Workspace.create(from: copy, to: folder.appending(path: "site"))
+    let site = try Workspace(folder: folder.appending(path: "site"), remote: .device, author: "You", language: "de"), part = site.parts.first { $0.name == "places" }!
+    let list = try await site.entries(of: part)
+    let filters = Dictionary(uniqueKeysWithValues: list.filters(with: []).map { ($0.key, $0.choices.map(\.label)) })
+    expect("the filters come from the model, with the values that there are", filters == ["kind": ["Peak", "Hut"], "owner": ["Anna Example", "Ben Example"], "open": ["Ja", "Nein"], "since": ["2025", "2024"]], "\(filters)")
+    let peaks = try await site.matching(part, ["kind": "peak"]), some = try await site.matching(part, ["kind": "peak", "open": "true", "since": "2024"]), annas = try await site.matching(part, ["owner": "anna"])
+    expect("a filter in use stays, also when it has one value", list.filters(with: ["kind", "season"]).map(\.key).sorted() == ["kind", "open", "owner", "season", "since"])
+    expect("the filters work together", peaks.count == 100 && some.count == 25 && annas == ["place-7"], "\(peaks.count) \(some.count) \(annas)")
+
+    await site.prepare()
+    let editor = try site.editor(part, "place-3"), near = try site.editor(part, "place-4")
+    func field(_ id: String) -> Node { editor.form.nodes.first { $0.id == id }! }
+    expect("a relation has its entries by name, and not in the form", field("near").options == nil && field("near").collection == "places" && editor.choices(field("near")).count == 200)
+    editor.set(field("title"), "Another name"); editor.set(field("kind"), "lake"); editor.save()
+    let after = try await site.entries(of: part), lakes = try await site.matching(part, ["kind": "lake"])
+    expect("a save changes its row, and no other", after.entries.count == 200 && zip(after.entries, list.entries).filter { $0 != $1 }.map(\.0.title) == ["Another name"] && lakes == ["place-3"])
+    for _ in 0..<200 where near.choices(near.form.nodes.first { $0.id == "near" }!).contains(where: { $0.label == "Place 3" }) { try await Task.sleep(for: .milliseconds(10)) }
+    expect("another open form gets the new name", near.choices(near.form.nodes.first { $0.id == "near" }!).first { $0.value == "place-3" }?.label == "Another name")
+    await site.readDrafts()
+    expect("Git finds the change among the files that the app wrote", site.drafts.map(\.id) == ["places/place-3"] && site.drafts[0].review.changes.count == 2)
+    let removal = try await site.removal(of: part, "place-3")
+    try await site.remove(part, "place-3", removal, withFiles: false)
+    let left = try await site.entries(of: part)
+    expect("a removed entry is a draft, and its row is gone at once", site.drafts.map(\.review.isRemoved) == [true] && left.entries.count == 199 && site.lists["places"]?.entries.count == 199)
+    await site.discard(site.drafts[0])
+    let back = try await site.entries(of: part)
+    expect("discard brings back what the website has", site.drafts.isEmpty && back == list && git(["status", "--short"], in: folder.appending(path: "site")).isEmpty)
 }
 
 let arg = CommandLine.arguments
@@ -805,6 +895,8 @@ case "demo":
     try await pages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "pages"))
     try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
     try await files(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "files"))
+    try await lists(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "lists"))
+case "speed": try await speed(URL(filePath: arg[2]))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
 }

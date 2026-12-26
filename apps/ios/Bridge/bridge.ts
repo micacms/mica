@@ -13,6 +13,7 @@ import {
 
 // The Mica editor's own reader and writer, so that both write the same file for the same text.
 import { linkProblem } from "@/lib/links";
+import { filterChoices, filterEntries, filterKind } from "@/lib/list-view";
 import { inLanguage } from "./messages";
 // The Mica server's own check of an upload, so that both take the same files.
 import { detectFileType, isAccepted, SVG_TYPE, VIDEO_TYPE } from "@runtime/lib/file-type";
@@ -23,20 +24,91 @@ declare const native: {
   read(path: string): string | null;
   list(path: string): Array<{ name: string; type: "file" | "directory" }>;
   exists(path: string): boolean;
+  /** The folders and documents of these parts, as `path\0stamp\0…`. A folder has no stamp. The stamp of a file changes with it. */
+  look(parts: string[]): string;
+  /** Reads these files at the same time, so that `read` has them at once. */
+  fetch(paths: string[]): void;
 };
 
 /** The version of the core, which scripts/bundle.sh sets. */
 declare const MICA_VERSION: string;
 const version = () => MICA_VERSION;
 
+type Data = Record<string, unknown>;
+/** The titles of the entries that a relation can point to, by the collection and the ID. */
+type Titles = Map<string, Map<string, string>>;
+
+/* ---------------------------------------------------------------- The files */
+
+/**
+ * The documents of the website, for the engine that reads all of them: `look` finds what changed, and only that is read
+ * again. The engine with the open documents has none, and reads its few files from the disk.
+ */
+interface Memory {
+  stamps: Map<string, string>;
+  folders: Map<string, Array<{ name: string; type: "file" | "directory" }>>;
+  texts: Map<string, { stamp: string; text: string | null }>;
+  entries: Map<string, Map<string, { stamp: string; entry: { id: string; data: Data } | null }>>;
+}
+let memory: Memory | null = null;
+
+function look() {
+  const names = [...Object.keys(site.collections), ...Object.keys(site.singletons)];
+  const next: Memory = { stamps: new Map(), folders: new Map(names.map((name) => [name, []])), texts: memory?.texts ?? new Map(), entries: memory?.entries ?? new Map() };
+  const found = native.look(names).split("\0");
+  for (let at = 0; at + 1 < found.length; at += 2) {
+    const path = found[at]!, stamp = found[at + 1]!, slash = path.lastIndexOf("/");
+    next.folders.get(path.slice(0, slash))?.push({ name: path.slice(slash + 1), type: stamp ? "file" : "directory" });
+    if (stamp) next.stamps.set(path, stamp);
+    // Two levels: an entry can have other folders, and they are not in the memory.
+    else if (path.indexOf("/") === slash) next.folders.set(path, []);
+  }
+  for (const path of next.texts.keys()) if (!next.stamps.has(path)) next.texts.delete(path);
+  memory = next;
+  known.clear();
+  native.fetch([...next.stamps].filter(([path, stamp]) => /\.(json|mdoc)$/.test(path) && next.texts.get(path)?.stamp !== stamp).map(([path]) => path));
+}
+
 const source: ContentSource = {
   origin: "the phone",
-  read: async (path) => native.read(path),
-  list: async (path) => native.list(path),
+  async read(path) {
+    const stamp = memory?.stamps.get(path);
+    if (!memory || !stamp) return native.read(path);
+    const old = memory.texts.get(path);
+    if (old?.stamp === stamp) return old.text;
+    const text = native.read(path);
+    memory.texts.set(path, { stamp, text });
+    return text;
+  },
+  list: async (path) => memory?.folders.get(path) ?? native.list(path),
 };
 
-type Data = Record<string, unknown>;
-type Titles = Map<string, Array<{ value: string; label: string }>>;
+/** `readReadableCollection` of the core. With a memory, it parses only the entries that changed. */
+async function readable(def: Collection): ReturnType<typeof readReadableCollection> {
+  const { name } = def, now = memory;
+  if (!now) return readReadableCollection(source, def, name);
+  const kept = now.entries.get(name) ?? new Map<string, { stamp: string; entry: { id: string; data: Data } | null }>();
+  now.entries.set(name, kept);
+  const ids = await collectionIds(source, name);
+  const stampOf = (id: string) => now.folders.get(`${name}/${id}`)!.map((file) => `${file.name} ${now.stamps.get(`${name}/${id}/${file.name}`) ?? ""}`).join("\n");
+  const stamps = new Map(ids.map((id) => [id, stampOf(id)]));
+  const changed = new Set(ids.filter((id) => kept.get(id)?.stamp !== stamps.get(id)));
+  const order = `${name}/${ORDER_FILE}`;
+  const fresh = await readReadableCollection({
+    ...source,
+    read: async (path) => (path === order ? null : source.read(path)),
+    list: async (path) => (path === name ? [...changed].map((id) => ({ name: id, type: "directory" as const })) : source.list(path)),
+  }, def, name);
+  for (const id of kept.keys()) if (!stamps.has(id)) kept.delete(id);
+  for (const id of changed) kept.set(id, { stamp: stamps.get(id)!, entry: null });
+  for (const { id, data } of fresh.entries) kept.get(id)!.entry = { id, data };
+  // One that Mica cannot read gets another try the next time.
+  for (const { id } of fresh.unreadable) kept.delete(id);
+  // The order as the core has it: first what the file names, then the others.
+  const left = new Set(ids);
+  const first = ((await readOrder(source, name)) ?? []).filter((id): id is string => typeof id === "string" && left.delete(id));
+  return { entries: [...first, ...left].flatMap((id, position) => { const entry = kept.get(id)?.entry; return entry ? [{ ...entry, position }] : []; }), unreadable: fresh.unreadable };
+}
 
 let site: Site;
 let readOnly: Map<string, string>;
@@ -61,42 +133,77 @@ function open(manifest: string, appLanguage: string) {
     // As in the editor: people arrange a list only while it shows that order.
     sortable: def.type === "collection" && def.sortable === true && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),
   });
-  return { label: site.label, parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+  const targets = targetsOf({});
+  for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
+  return { label: site.label, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
 }
 
-/** The entries of a collection as the editor lists them: the title, and the values of the `listed` fields. */
+/** The entries of a collection as the editor lists them: the title, and the values of the `listed` fields. `filters` has what the editor can filter by. */
 async function entries(name: string) {
   const def = site.collections[name]!;
-  const { entries, unreadable } = await readReadableCollection(source, def, name);
+  const { entries, unreadable } = await readable(def);
   const titles = await titlesFor(def.fields);
   const title = resolveTitleField(def);
-  const shown = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed === true && !field.hidden);
+  const offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden);
+  const shown = offered.filter(([, field]) => field.listed === true);
+  const all = entries.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
   return {
-    entries: entries.sort(compareEntries(def)).map((entry) => ({
+    entries: all.map((entry) => ({
       id: entry.id,
-      title: entryTitle(def, entry.data),
+      title: entry.title,
       summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
       thumbnail: firstImage(entry.data),
     })),
     unreadable: unreadable.map((entry) => entry.id),
+    filters: offered.flatMap(([key, field]) => {
+      const kind = filterKind(field);
+      if (!kind) return [];
+      let choices = filterChoices(all, key, field);
+      if (kind === "boolean") choices = choices.map((one) => ({ ...one, label: inLanguage(one.label, language) }));
+      if (field.kind === "relation") choices = choices.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => a.label.localeCompare(b.label, language));
+      return [{ key, label: field.label ?? humanise(key), choices }];
+    }),
   };
 }
 
+/** The IDs of the entries that have each of these values. */
+async function matching(name: string, filters: Record<string, string>) {
+  const def = site.collections[name]!;
+  const { entries } = await readable(def);
+  return filterEntries(entries.map((entry) => ({ ...entry, title: "" })), filters, def.fields).map(({ id }) => id);
+}
+
+/** The titles that this engine has: the engine with the open documents gets them from the other one. */
+const known: Titles = new Map();
+const know = (titles: Record<string, Array<{ value: string; label: string }>>) => {
+  for (const [name, all] of Object.entries(titles)) known.set(name, new Map(all.map(({ value, label }) => [value, label])));
+};
+
 /** The titles of what the relations in these fields can point to. */
-async function titlesFor(fields: FieldMap, found: Titles = new Map()): Promise<Titles> {
+async function titlesFor(fields: FieldMap): Promise<Titles> {
+  for (const name of targetsOf(fields)) if (!known.has(name)) await choices(name);
+  return known;
+}
+
+/** The names of the collections that the relations in these fields point to. */
+function targetsOf(fields: FieldMap, found = new Set<string>()): Set<string> {
   for (const field of Object.values(fields)) {
-    if (field.kind === "relation" && !found.has(field.collection)) {
-      const def = site.collections[field.collection];
-      found.set(field.collection, []);
-      const items = def
-        ? (await readReadableCollection(source, def, def.name)).entries.map(({ id, data }) => ({ value: id, label: entryTitle(def, data) }))
-        : ((await readReferenceIndex(source, field.collection)) ?? []).map(({ id, title }) => ({ value: id, label: title }));
-      found.set(field.collection, items);
-    }
-    if (field.kind === "object" || field.kind === "repeater") await titlesFor(field.fields, found);
-    if (field.kind === "blocks" || field.kind === "richText") for (const block of Object.values(field.definitions ?? {})) await titlesFor(block.fields, found);
+    if (field.kind === "relation") found.add(field.collection);
+    if (field.kind === "object" || field.kind === "repeater") targetsOf(field.fields, found);
+    if (field.kind === "blocks" || field.kind === "richText") for (const block of Object.values(field.definitions ?? {})) targetsOf(block.fields, found);
   }
   return found;
+}
+
+/** What a relation to this collection can point to. */
+async function choices(name: string) {
+  const def = site.collections[name];
+  if (!known.has(name)) {
+    known.set(name, new Map(def
+      ? (await readable(def)).entries.map(({ id, data }) => [id, entryTitle(def, data)])
+      : ((await readReferenceIndex(source, name)) ?? []).map(({ id, title }) => [id, title])));
+  }
+  return [...known.get(name)!].map(([value, label]) => ({ value, label }));
 }
 
 /* ---------------------------------------------------------------- The open document */
@@ -139,12 +246,6 @@ async function copy(def: Collection, original: string) {
 const readStored = (name: string, id: string | null) =>
   id === null ? readSingleton(source, site.singletons[name]!, name) : readCollectionEntry(source, site.collections[name]!, name, id);
 
-/** Reads again what the relations of an open document can point to. */
-async function refresh(number: number) {
-  const draft = drafts.get(number)!;
-  draft.titles = await titlesFor(draft.fields);
-}
-
 const close = (draft: number) => void drafts.delete(draft);
 
 function form(draft: number) {
@@ -185,7 +286,7 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
     case "select":
       return { ...base, options: field.options, chosen: list(value) };
     case "relation":
-      return { ...base, options: titles.get(field.collection) ?? [], chosen: list(value) };
+      return { ...base, collection: field.collection, chosen: list(value) };
     case "tags":
       return { ...base, options: (field.suggestions ?? []).map((tag) => ({ value: tag, label: tag })), chosen: list(value) };
     case "color":
@@ -249,7 +350,7 @@ function preview(field: AnyField | undefined, stored: unknown, titles: Titles): 
   const value = singleValue(field, stored);
   const kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0]! : field;
   if (kind.kind === "select") return list(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ");
-  if (kind.kind === "relation") return list(value).map((one) => titles.get(kind.collection)?.find((item) => item.value === one)?.label ?? String(one)).join(", ");
+  if (kind.kind === "relation") return list(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ");
   if (kind.kind === "number") return typeof value === "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "";
   if (kind.kind === "boolean") return value === true ? "✓" : "✗";
   if (kind.kind === "media") return list(value).filter(isRecord).map((file) => String(file["path"] ?? file["id"] ?? "").split("/").at(-1)! + (file["alt"] ? ` (${String(file["alt"])})` : "")).join(", ");
@@ -618,23 +719,22 @@ const filesOf = (numbers: number[]) => numbers.flatMap((number) => {
   return documentLinks(fields, data).flatMap((link) => (link.kind !== "relation" && link.path !== null ? [{ number, path: `/${link.path}` }] : []));
 });
 
-/**
- * Where each file of the library is used, and its descriptions there. `unsaved` has the open documents that are not
- * saved: their files are in use too. `isKnown` is false when a use can be missing.
- */
-async function uses(unsaved: number[] = []) {
+/** Where each file of the library is used, and its descriptions there. `isKnown` is false when a use can be missing. */
+async function uses() {
   const found = await fileUses(site, source);
   const files: Record<string, { by: Array<{ part: string; id: string | null; title: string }>; alts: string[] }> = {};
   for (const [path, by] of found.uses) {
     files[path] = { by: [...by].map((one) => (one.kind === "entry" ? { part: one.collection, id: one.id, title: nameOf(one) } : { part: one.name, id: null, title: one.title })), alts: [...(found.alts.get(path) ?? [])] };
   }
-  for (const { number, path } of filesOf(unsaved)) {
-    const { name, id, data, piece } = drafts.get(number)!, def = definition(name), { by } = (files[path] ??= { by: [], alts: [] });
-    if (!by.some((one) => one.part === name && one.id === id)) by.push({ part: name, id: def.type === "collection" ? (id ?? "") : null, title: def.type === "collection" ? labelEntry(def, id ?? "", piece ? (id ?? "") : entryTitle(def, data)) : def.label });
-  }
   // A field that this version of the core does not know can use a file too.
   return { files, isKnown: found.unreadable.length === 0 && readOnly.size === 0 };
 }
+
+/** The same for the files of open documents that are not saved. */
+const usesOf = (numbers: number[]) => filesOf(numbers).map(({ number, path }) => {
+  const { name, id, data, piece } = drafts.get(number)!, def = definition(name);
+  return { path, by: { part: name, id: def.type === "collection" ? (id ?? "") : null, title: def.type === "collection" ? labelEntry(def, id ?? "", piece ? (id ?? "") : entryTitle(def, data)) : def.label } };
+});
 
 /** The folder in the library of the document that is open: its files come first in a list. */
 function ownFolder(number: number) {
@@ -653,7 +753,7 @@ async function order(name: string, ids: string[]) {
 /** The order of a collection as a change: its titles before and now. */
 async function reviewOrder(name: string, before: string | null) {
   const def = site.collections[name]!;
-  const { entries } = await readReadableCollection(source, def, name);
+  const { entries } = await readable(def);
   const titles = new Map(entries.map((entry) => [entry.id, entryTitle(def, entry.data)]));
   const names = (ids: unknown[] | null) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", ");
   const then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
@@ -688,7 +788,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, entries, page, edit, refresh, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, look, know, choices, entries, matching, page, edit, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, setAlt, newPhotoPath, newFile, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

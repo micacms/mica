@@ -16,7 +16,9 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `Sources/MicaGit/LargeFiles.swift`, `Sources/MicaGit/SecureShell.swift`: the images and the other files of a website that uses Git LFS. The project folder has only the pointers, and the files are in `.git/lfs`. An image comes to the phone when it is on the screen, or almost, and another file when somebody opens it. Both stay there. Before a push, the app sends the new files. When one does not arrive, nothing is pushed. The access comes from `git-lfs-authenticate` over SSH, with the same deploy key and for a short time. `.gitattributes` decides which files are in Git LFS, and the app never changes it. The app ignores `.lfsconfig`, so the repository cannot send the access to another server.
 - `Bridge/bridge.ts`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model. What the Mica editor also needs is in the core, such as where a file is used and what Publish refuses. The check of a new file is the one of the Mica server (`packages/runtime/src/lib/file-type.ts`).
 - `Sources/MicaContent`: runs the bridge in the JavaScript engine of iOS. It has the open documents, the drafts, the photos and Publish.
+- `Sources/MicaContent/Reader.swift`: a second engine, away from the main thread, for each question about the whole website: the lists, the titles of linked entries, the uses, the check before Publish. It keeps the documents in memory and reads a file again only when its time or size changes. The engine of the main thread reads only the open documents, so the size of the website does not slow down a form.
 - `App`: the SwiftUI screens, in English and German. They draw what the bridge describes.
+- `App/EntrySearch.swift`: the search and the filters above a list of entries, and above the choice of a linked entry. The filters come from the model, with the rules of the Mica editor (`packages/editor-ui/src/lib/list-view.ts`).
 - `App/LibraryView.swift`: the images and the other files of the media library: where each one is used, the choice of one for a field, and the delete of one that nothing uses.
 - `App/RichTextView.swift`, `App/TextPieces.swift`, `Sources/MicaContent/RichText.swift`: the editor for formatted text, with its images, tables and blocks. An image or a block opens as a document of its own (`editPiece` in the bridge), so it has the same form as a field. The bridge reads and writes the Markdoc with the converter of the Mica editor (`packages/editor-ui/src/lib/markdoc.ts`), so both write the same file.
 - `App/StatusView.swift`: the status of the website's repository, from the clone on the phone: the last contact, what is open, the last publications, and a report for a developer.
@@ -41,6 +43,10 @@ Check the whole way with a real host. The script adds temporary deploy keys with
 Open and save each document of any website with Mica. No file may change:
 
     scripts/check-forms.sh <folder of a website>
+
+Measure each step with a large website. Without a folder, the script invents one. A step that keeps the screen waiting too long is a failure:
+
+    scripts/check-speed.sh [<folder of a website>]
 
 Make the bridge, the model of `Fixture` and the licence texts again after a change to `Bridge/bridge.ts`, to `Fixture/model.ts` or to the core. Run `rush build` first. Commit the result:
 

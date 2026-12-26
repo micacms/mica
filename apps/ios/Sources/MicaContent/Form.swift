@@ -14,17 +14,35 @@ public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public var id: String { name }
 }
 
-struct Model: Decodable { let label: String?; let parts: [Part] }
+struct Model: Decodable, Sendable {
+    let label: String?
+    let parts: [Part]
+    /// The collections that a relation points to.
+    let targets: [String]
+}
 
 public struct Entry: Decodable, Identifiable, Hashable, Sendable {
     public let id: String, title: String, summary: String
     public let thumbnail: String?
+
+    public init(id: String, title: String) { (self.id, self.title, summary, thumbnail) = (id, title, "", nil) }
 }
 
-public struct EntryList: Decodable, Sendable {
-    public let entries: [Entry]
+public struct EntryList: Decodable, Equatable, Sendable {
+    public internal(set) var entries: [Entry]
     /// The entries whose files Mica cannot read.
     public let unreadable: [String]
+    let filters: [Filter]
+
+    /// The filters to show: one value for all is no filter, but one that is in use stays, so that somebody can take it off.
+    public func filters(with used: Set<String>) -> [Filter] { filters.filter { $0.choices.count > 1 || used.contains($0.key) } }
+
+    /// A field that people can filter the list by, with the values that the entries have.
+    public struct Filter: Decodable, Equatable, Identifiable, Sendable {
+        public let key: String, label: String
+        public let choices: [Choice]
+        public var id: String { key }
+    }
 }
 
 public struct Choice: Decodable, Hashable, Sendable { public let value: String, label: String }
@@ -55,6 +73,8 @@ public struct Node: Decodable, Identifiable, Sendable {
     /// A formatted text without its signs, and what its toolbar offers, such as `bold`.
     public let plain: String?, features: [String]?
     public let options: [Choice]?, chosen: [String]?
+    /// For a relation: its options are the entries of this collection. See `Workspace.choices`.
+    public let collection: String?
     public let files: [File]?
     /// The types of file that the field takes, such as `image` and `pdf`.
     public let types: [String]?
@@ -153,8 +173,8 @@ public struct Uses: Decodable, Sendable {
         public let part: String, id: String?
         public let title: String
     }
-    struct File: Decodable, Sendable { let by: [Place], alts: [String] }
-    let files: [String: File]
+    struct File: Decodable, Sendable { var by: [Place], alts: [String] }
+    var files: [String: File]
     /// False when Mica cannot read a part of the content: then a use can be missing.
     public let isKnown: Bool
 

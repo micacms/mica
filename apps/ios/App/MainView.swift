@@ -92,34 +92,35 @@ struct WebsiteView: View {
 struct EntriesView: View {
     let workspace: Workspace
     let part: Part
-    @State private var search = ""
+    @State private var search = EntrySearch()
     @State private var adds = false
     @State private var original: Entry?
     @Environment(Shell.self) private var shell: Shell?
     @State private var failure: String?
+    /// Why Mica cannot read the list.
+    @State private var problem: String?
     @State private var leaves: Entry?
-    @State private var removal: Removal?
+    /// What goes with each entry that somebody wants to delete. A second one can ask before the first one is gone.
+    @State private var removals: [String: Removal] = [:]
 
     var body: some View {
-        // The list reads the files again when they change.
-        let _ = workspace.version
-        let list = try? workspace.entries(of: part)
+        let list = workspace.lists[part.name]
         let all = list?.entries ?? []
-        let shown = all.filter { search.isEmpty || "\($0.title) \($0.summary)".localizedStandardContains(search) }
+        let shown = search.shown(all)
         Page(title: part.label, isLarge: true) {
             if let help = part.help { Help(verbatim: help) }
         } content: {
             if let broken = list?.unreadable, !broken.isEmpty { Notice(kind: .error, text: Text("Mica cannot read: \(broken.joined(separator: ", "))")) }
-            if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
-            if shown.isEmpty { if search.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
+            if let text = problem ?? failure { Notice(kind: .error, text: Text(verbatim: text)) }
+            EntrySearchBar(workspace: workspace, part: part, search: $search)
+            if list == nil { if problem == nil { Waiting() } } else if shown.isEmpty { if !search.isOn { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
                     // A part of the list has no order of its own.
                     DragRows(items: shown, name: \.title, canMove: canMove(shown), canDelete: { _ in part.locked == nil }, asks: asks, delete: { entry, _ in
-                        if let removal { await remove(entry, removal, withFiles: false) }
+                        if let removal = removals[entry.id] { await remove(entry, removal, withFiles: false) }
                     }, copy: part.locked == nil ? { entry, _ in original = entry } : nil) { move(shown.map(\.id), $0, $1) } content: { entry, _ in
                         open(entry, hasHandle: canMove(shown))
-                            .asksRemoval(Binding(get: { leaves?.id == entry.id ? removal : nil }, set: { if $0 == nil { leaves = nil } }), of: entry.title) { removal, withFiles in
+                            .asksRemoval(Binding(get: { leaves?.id == entry.id ? removals[entry.id] : nil }, set: { if $0 == nil { leaves = nil } }), of: entry.title) { removal, withFiles in
                                 Task { await remove(entry, removal, withFiles: withFiles) }
                             }
                     }
@@ -128,6 +129,8 @@ struct EntriesView: View {
         }
         .refreshable { _ = await workspace.update() }
         .disabled(workspace.isBusy)
+        // The list reads the files again when they change.
+        .task(id: workspace.version) { do { try await workspace.entries(of: part); problem = nil } catch { problem = error.localizedDescription } }
         .toolbar {
             if part.locked == nil {
                 ToolbarItem(placement: .topBarTrailing) { Button { adds = true } label: { Image("plus") }.accessibilityLabel("Add \(part.single ?? part.label)") }
@@ -137,13 +140,13 @@ struct EntriesView: View {
         .sheet(item: $original) { NewEntryView(workspace: workspace, part: part, original: $0.id) }
     }
 
-    private func canMove(_ shown: [Entry]) -> Bool { part.sortable && search.isEmpty && shown.count > 1 }
+    private func canMove(_ shown: [Entry]) -> Bool { part.sortable && !search.isOn && shown.count > 1 }
 
     /// Nothing to ask when nothing links to the entry and it has no files of its own: a draft can come back.
-    private func asks(_ entry: Entry) -> Bool {
+    private func asks(_ entry: Entry) async -> Bool {
         do {
-            let found = try workspace.removal(of: part, entry.id)
-            removal = found
+            let found = try await workspace.removal(of: part, entry.id)
+            removals[entry.id] = found
             if found.referrers.isEmpty, found.files.isEmpty { return false }
             leaves = entry
         } catch { failure = error.localizedDescription }
@@ -217,7 +220,7 @@ struct Picture: View {
         let height = UIScreen.main.bounds.height
         ZStack {
             Color.ground
-            if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: fills ? .fill : .fit) }
+            if let image = image ?? Thumbnails.find(file, date, side) { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: fills ? .fill : .fit) }
             else if isLoading { ProgressView() }
             else { Icon("image", 20).foregroundStyle(Color.inkSubtle) }
         }
@@ -238,10 +241,24 @@ struct Picture: View {
                 guard !Task.isCancelled else { return }
                 isLoading = false
             }
+            if let known = Thumbnails.find(file, date, side) { image = known; return }
             let side = side, small = await Task.detached { Photo.thumbnail(of: file, longestSide: side) }.value
             // Another image can be in this place by now.
-            if !Task.isCancelled { image = small }
+            if !Task.isCancelled { image = small; Thumbnails.keep(small, file, date, side) }
         }
+    }
+}
+
+/// The small pictures of this run of the app, so that a row that comes back has its picture at once.
+@MainActor private enum Thumbnails {
+    private final class Box { let image: CGImage; init(_ image: CGImage) { self.image = image } }
+    private static let all = { let all = NSCache<NSString, Box>(); all.totalCostLimit = 60_000_000; return all }()
+
+    private static func key(_ file: URL, _ date: Date?, _ side: Int) -> NSString { "\(side) \(date?.timeIntervalSinceReferenceDate ?? 0) \(file.path)" as NSString }
+    static func find(_ file: URL, _ date: Date?, _ side: Int) -> CGImage? { date == nil ? nil : all.object(forKey: key(file, date, side))?.image }
+    static func keep(_ image: CGImage?, _ file: URL, _ date: Date?, _ side: Int) {
+        guard let image, date != nil else { return }
+        all.setObject(Box(image), forKey: key(file, date, side), cost: image.bytesPerRow * image.height)
     }
 }
 

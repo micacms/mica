@@ -14,12 +14,13 @@ struct EditorView: View {
         Group {
             if let editor { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } else {
                 Page(title: part.label) {
-                    if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) }
+                    if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() }
                 }
             }
         }
-        .onAppear {
+        .task {
             guard editor == nil else { return }
+            await workspace.prepare()
             do { editor = try workspace.editor(part, id) } catch { problem = error.localizedDescription }
         }
         .onDisappear { editor?.save() }
@@ -48,7 +49,7 @@ struct NewEntryView: View {
         Sheet {
             Group {
                 if let editor { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } else {
-                    Page(title: part.label) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } }
+                    Page(title: part.label) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() } }
                 }
             }
             .toolbar {
@@ -73,8 +74,9 @@ struct NewEntryView: View {
         .environment(\.isNewEntry, true)
         .interactiveDismissDisabled()
         .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) { Button("OK") {} }
-        .onAppear {
+        .task {
             guard editor == nil else { return }
+            await workspace.prepare()
             do { editor = try original.map { try workspace.copy(of: $0, in: part) } ?? workspace.editor(part, "") } catch { problem = error.localizedDescription }
         }
     }
@@ -134,7 +136,7 @@ struct FormScreen: View {
         if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
         Button("Delete \(editor.part.single ?? editor.form.title)") {
             hideKeyboard()
-            do { removal = try workspace.removal(of: editor.part, id) } catch { failure = error.localizedDescription }
+            Task { do { removal = try await workspace.removal(of: editor.part, id) } catch { failure = error.localizedDescription } }
         }
         .buttonStyle(MicaButton(kind: .danger))
         .asksRemoval($removal, of: editor.form.title) { delete(id, $0, withFiles: $1) }
@@ -324,7 +326,7 @@ struct Rows: View {
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 48)
             if !rows.isEmpty { Line() }
-            DragRows(items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false }, delete: { row, index in
+            DragRows(items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false }, delete: { [editor] row, index in
                 let back = editor.removeRow(node, index)
                 // Another change of the rows can give the place to another row.
                 let shape = editor.shape

@@ -10,7 +10,8 @@ struct PhotosInput: View {
 
     var body: some View {
         let count = node.files?.count ?? 0
-        VStack(alignment: .leading, spacing: 16) {
+        // An album can have a hundred photos.
+        LazyVStack(alignment: .leading, spacing: 16) {
             ForEach(0..<count, id: \.self) { FileInput(workspace: workspace, editor: editor, node: node, index: $0) }
             if node.canAdd == true { FileInput(workspace: workspace, editor: editor, node: node, index: count) }
         }

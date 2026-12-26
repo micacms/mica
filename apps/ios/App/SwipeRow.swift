@@ -7,13 +7,14 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
     @Binding var open: ID?
     var isOff = false
     /// Asks the person before the row goes; it returns false when there is nothing to ask.
-    var asks: () -> Bool = { false }
+    var asks: () async -> Bool = { false }
     let delete: () async -> Void
     @ViewBuilder let content: Content
     @State private var offset: CGFloat = 0
     @State private var size = CGSize.zero
     @State private var isFull = false
     @State private var isGone = false
+    @State private var isAsking = false
 
     private let button: CGFloat = 96
 
@@ -63,8 +64,16 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
     }
 
     private func remove() {
-        guard !isGone else { return }
-        if asks() { return close() }
+        guard !isGone, !isAsking else { return }
+        isAsking = true
+        Task {
+            let hasQuestion = await asks()
+            isAsking = false
+            if hasQuestion { close() } else { leave() }
+        }
+    }
+
+    private func leave() {
         withAnimation(.easeOut(duration: 0.2)) { offset = -size.width; isGone = true } completion: {
             Task {
                 open = nil

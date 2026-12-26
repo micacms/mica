@@ -7,9 +7,24 @@ public struct EngineError: LocalizedError {
     public var errorDescription: String? { message }
 }
 
-/// Mica's core in the JavaScript engine of the system. It reads the content folder and nothing else.
-@MainActor
-final class Engine {
+/// Mica's core in the JavaScript engine of the system. It reads the content folder and nothing else. Only its owner uses it.
+final class Engine: @unchecked Sendable {
+    /// The documents of the last `look`, read in parallel before the core asks for them one by one. Each goes away with its first use.
+    private final class Texts: @unchecked Sendable {
+        private var texts: [String: String] = [:]
+        private let lock = NSLock()
+        func take(_ path: String) -> String? { lock.withLock { texts.removeValue(forKey: path) } }
+        func read(_ paths: [String], in content: URL) {
+            let folder = content.path
+            // A text that nobody asked for is old by now.
+            lock.withLock { texts = [:] }
+            DispatchQueue.concurrentPerform(iterations: (paths.count + 63) / 64) { part in
+                let some = paths[part * 64 ..< min(paths.count, part * 64 + 64)].compactMap { path in (try? String(contentsOfFile: "\(folder)/\(path)", encoding: .utf8)).map { (path, $0) } }
+                lock.withLock { for (path, text) in some { texts[path] = text } }
+            }
+        }
+    }
+
     private let context = JSContext()!
     private let content: URL
 
@@ -17,14 +32,20 @@ final class Engine {
         self.content = content
         context.isInspectable = true
         let native = JSValue(newObjectIn: context)!
+        let texts = Texts()
         let read: @convention(block) (String) -> Any = { path in
-            (try? String(contentsOf: content.appending(path: path), encoding: .utf8)) ?? NSNull()
+            if let text = texts.take(path) { return text }
+            return (try? String(contentsOf: content.appending(path: path), encoding: .utf8)) ?? NSNull()
         }
         let list: @convention(block) (String) -> [[String: String]] = { path in
             let items = (try? FileManager.default.contentsOfDirectory(at: content.appending(path: path), includingPropertiesForKeys: [.isDirectoryKey])) ?? []
             return items.map { ["name": $0.lastPathComponent, "type": $0.hasDirectoryPath ? "directory" : "file"] }
         }
         let exists: @convention(block) (String) -> Bool = { FileManager.default.fileExists(atPath: content.appending(path: $0).path) }
+        let look: @convention(block) ([String]) -> String = { Self.look(at: $0, in: content) }
+        let fetch: @convention(block) ([String]) -> Void = { texts.read($0, in: content) }
+        native.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
+        native.setObject(look, forKeyedSubscript: "look" as NSString)
         // The engine has no web functions: the core needs an address parser, Base64 and random bytes.
         let address: @convention(block) (String) -> Any = { text in
             guard let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return NSNull() }
@@ -65,6 +86,32 @@ final class Engine {
         let file = Bundle.module.url(forResource: "mica", withExtension: "js")!
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8), withSourceURL: file)
         if let problem = context.exception { throw EngineError(message: "\(problem)") }
+    }
+
+    /// The folders and documents of the parts of a website. It asks the file system only once for each file: see `native.look` in the bridge.
+    private static func look(at parts: [String], in content: URL) -> String {
+        var found = "", isFirst = true
+        let start = content.path.utf8.count + 1
+        var roots = parts.map { strdup(content.path + "/" + $0) } + [nil]
+        defer { roots.forEach { free($0) } }
+        guard let walk = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return "" }
+        defer { fts_close(walk) }
+        while let item = fts_read(walk) {
+            let kind = Int32(item.pointee.fts_info), level = item.pointee.fts_level
+            guard level > 0, kind == FTS_D || kind == FTS_F else { continue }
+            let path = String(decoding: UnsafeRawBufferPointer(start: item.pointee.fts_path + start, count: Int(item.pointee.fts_pathlen) - start), as: UTF8.self)
+            if kind == FTS_D {
+                // The files of an entry are in its own folder. What is deeper is no document.
+                if level > 1 { _ = fts_set(walk, item, FTS_SKIP) }
+            }
+            let stat = item.pointee.fts_statp.pointee
+            if !isFirst { found += "\0" }
+            isFirst = false
+            found += path
+            found += "\0"
+            if kind == FTS_F { found += "\(stat.st_mtimespec.tv_sec).\(stat.st_mtimespec.tv_nsec) \(stat.st_size) \(stat.st_ino)" }
+        }
+        return found
     }
 
     func call<Answer: Decodable>(_ action: String, _ arguments: [Any?]) throws -> Answer {

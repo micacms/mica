@@ -412,8 +412,18 @@ struct Chip: View {
 
 @MainActor func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
 
+/// Something is on its way. It shows only after a moment, so that a quick answer does not flicker.
+struct Waiting: View {
+    @State private var isSlow = false
+    var body: some View {
+        ProgressView().opacity(isSlow ? 1 : 0).frame(maxWidth: .infinity)
+            .task { try? await Task.sleep(for: .milliseconds(300)); isSlow = true }
+    }
+}
+
 /// The next or the last input on the screen. A form does not know its inputs: they come from the model.
-@MainActor func moveFocus(_ step: Int) {
+/// `canScroll`: a long album has only the inputs near the screen, so the page moves first when the next one is far away.
+@MainActor func moveFocus(_ step: Int, canScroll: Bool = true) {
     func inputs(_ view: UIView) -> [UIView] {
         guard !view.isHidden, view.alpha > 0, view.isUserInteractionEnabled else { return [] }
         if let text = view as? UITextView { return text.isEditable ? [text] : [] }
@@ -425,8 +435,21 @@ struct Chip: View {
     while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
     guard let view = top?.view else { return }
     let all = inputs(view).map { (view: $0, place: $0.convert(CGPoint.zero, to: nil)) }.sorted { ($0.place.y, $0.place.x) < ($1.place.y, $1.place.x) }.map(\.view)
-    guard let now = all.firstIndex(where: \.isFirstResponder), all.indices.contains(now + step) else { return hideKeyboard() }
-    all[now + step].becomeFirstResponder()
+    guard let now = all.firstIndex(where: \.isFirstResponder) else { return hideKeyboard() }
+    let next = all.indices.contains(now + step) ? all[now + step] : nil
+    let way = next.map { abs($0.convert(CGPoint.zero, to: all[now]).y) } ?? .infinity
+    if canScroll, way > 400, let page = sequence(first: all[now], next: \.superview).lazy.compactMap({ $0 as? UIScrollView }).first(where: { !($0 is UITextView) }) {
+        let field = all[now].convert(all[now].bounds, to: page), inset = page.adjustedContentInset
+        let last = max(-inset.top, page.contentSize.height + inset.bottom - page.bounds.height)
+        let y = min(max(step > 0 ? field.minY - inset.top - 16 : field.maxY + inset.bottom + 16 - page.bounds.height, -inset.top), last)
+        if abs(y - page.contentOffset.y) > 1 {
+            page.contentOffset.y = y
+            Task { try? await Task.sleep(for: .milliseconds(50)); moveFocus(step, canScroll: false) }
+            return
+        }
+    }
+    guard let next else { return hideKeyboard() }
+    next.becomeFirstResponder()
 }
 
 /// The buttons over the keyboard in a form.

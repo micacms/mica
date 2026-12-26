@@ -8,7 +8,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     var canMove = true
     var canDelete: (Item) -> Bool = { _ in false }
     /// Asks the person before a row goes; it returns false when there is nothing to ask.
-    var asks: (Item) -> Bool = { _ in false }
+    var asks: (Item) async -> Bool = { _ in false }
     var delete: (Item, Int) async -> Void = { _, _ in }
     /// Nil when nobody can copy a row.
     var copy: ((Item, Int) -> Void)?
@@ -18,37 +18,66 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     @State private var heights: [Item.ID: CGFloat] = [:]
     @State private var drag: Drag?
     @State private var swiped: Item.ID?
+    /// How far the page is scrolled past the start of the list, in steps.
+    @State private var scrolled = 0
 
     private struct Drag { let from: Int; var target: Int; var offset: CGFloat = 0; var isOver = false }
-    private var sizes: [CGFloat] { items.map { heights[$0.id] ?? 0 } }
+    private var sizes: [CGFloat] { items.map { heights[$0.id] ?? Self.usual } }
 
+    /// A long list draws only what is on the screen, or almost.
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                let isDragged = drag?.from == index
-                SwipeRow(id: item.id, open: $swiped, isOff: !canDelete(item), asks: { asks(item) }, delete: { await delete(item, index) }) {
-                    HStack(spacing: 0) {
-                        content(item, index).contextMenu { menu(item, index) }
-                        if canMove, items.count > 1 { handle(item, index).padding(.trailing, 4) }
-                    }
+        if canMove {
+            // A lazy stack would drop the row under the finger when the page scrolls on. Here a row that is far away is an empty place.
+            let drawn = drawn
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if drawn.contains(index) || drag?.from == index { row(index, item) } else { Color.clear.frame(height: heights[item.id] ?? Self.usual) }
                 }
-                .background { Color.surface.shadow(color: .black.opacity(isDragged ? 0.15 : 0), radius: 8, y: 2) }
-                .overlay(alignment: .top) { if index > 0 || isDragged { Line() } }
-                .overlay(alignment: .bottom) { if isDragged { Line() } }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[item.id] = $0 }
-                .offset(y: offset(index))
-                .zIndex(isDragged ? 1 : 0)
-                .animation(drag == nil || isDragged ? nil : .easeOut(duration: 0.15), value: drag?.target)
+            }
+            .onGeometryChange(for: Int.self) { Int((-$0.frame(in: .global).minY / Self.step).rounded(.down)) } action: { scrolled = $0 }
+            .sensoryFeedback(.selection, trigger: drag?.target)
+            .onChange(of: items.count) { drag = nil }
+        } else {
+            LazyVStack(spacing: 0) { ForEach(Array(items.enumerated()), id: \.element.id) { index, item in row(index, item) } }
+        }
+    }
+
+    private static var usual: CGFloat { 64 }
+    private static var step: CGFloat { 200 }
+
+    private var drawn: Range<Int> {
+        guard items.count > 30 else { return items.indices }
+        let top = CGFloat(scrolled - 1) * Self.step, bottom = CGFloat(scrolled + 2) * Self.step + UIScreen.main.bounds.height
+        var first = items.count, last = 0, place: CGFloat = 0
+        for (index, item) in items.enumerated() {
+            let next = place + (heights[item.id] ?? Self.usual)
+            if next >= top, place <= bottom { first = min(first, index); last = index + 1 }
+            place = next
+        }
+        return first < last ? first..<last : 0..<0
+    }
+
+    private func row(_ index: Int, _ item: Item) -> some View {
+        let isDragged = drag?.from == index
+        return SwipeRow(id: item.id, open: $swiped, isOff: !canDelete(item), asks: { await asks(item) }, delete: { await delete(item, index) }) {
+            HStack(spacing: 0) {
+                content(item, index).contextMenu { menu(item, index) }
+                if canMove, items.count > 1 { handle(item, index).padding(.trailing, 4) }
             }
         }
-        .sensoryFeedback(.selection, trigger: drag?.target)
-        .onChange(of: items.count) { drag = nil }
+        .background { Color.surface.shadow(color: .black.opacity(isDragged ? 0.15 : 0), radius: 8, y: 2) }
+        .overlay(alignment: .top) { if index > 0 || isDragged { Line() } }
+        .overlay(alignment: .bottom) { if isDragged { Line() } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if canMove { heights[item.id] = $0 } }
+        .offset(y: offset(index))
+        .zIndex(isDragged ? 1 : 0)
+        .animation(drag == nil || isDragged ? nil : .easeOut(duration: 0.15), value: drag?.target)
     }
 
     @ViewBuilder private func menu(_ item: Item, _ index: Int) -> some View {
         if let copy { Button { hideKeyboard(); copy(item, index) } label: { Label("Duplicate", systemImage: "plus.square.on.square") } }
         if canDelete(item) {
-            Button(role: .destructive) { hideKeyboard(); if !asks(item) { Task { await delete(item, index) } } } label: { Label("Delete", systemImage: "trash") }
+            Button(role: .destructive) { hideKeyboard(); Task { if await !asks(item) { await delete(item, index) } } } label: { Label("Delete", systemImage: "trash") }
         }
     }
 
