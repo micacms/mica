@@ -1,0 +1,349 @@
+import CLibgit2
+import Foundation
+
+public enum SiteError: Error, Equatable {
+    /// Somebody else changed the same part of these files. The local change is kept.
+    case conflict([String])
+    /// The host shows a key that is not the expected one.
+    case unknownHost
+    /// The host does not accept the key, or it refuses the change. The change waits on the device.
+    case refused(String)
+    case offline(String)
+    case git(code: Int32, message: String)
+}
+
+/// Whose version of a file wins when two people changed the same part of it.
+public enum Winner { case mine, theirs }
+
+/// A file that is not published yet.
+public struct FileChange: Equatable, Sendable {
+    public let path: String
+    public let isNew: Bool
+}
+
+/// Where the website's repository is, and how the device opens it.
+public struct Remote {
+    let url: String
+    /// SHA-256 fingerprints of the host's SSH keys, as `ssh-keygen -l` prints them.
+    let hostFingerprints: Set<String>
+    let key: DeployKey
+
+    public init(url: String, hostFingerprints: Set<String>, key: DeployKey) {
+        self.url = url
+        self.hostFingerprints = hostFingerprints
+        self.key = key
+    }
+}
+
+/// A lean clone of a website: the newest state of one branch.
+public final class Site {
+    public let folder: URL
+    private let remote: Remote
+    private let repo: OpaquePointer
+
+    private init(repo: OpaquePointer, folder: URL, remote: Remote) {
+        self.repo = repo
+        self.folder = folder
+        self.remote = remote
+    }
+
+    deinit { git_repository_free(repo) }
+
+    public static func clone(_ remote: Remote, to folder: URL) throws -> Site {
+        git_libgit2_init()
+        var options = git_clone_options()
+        git_clone_options_init(&options, UInt32(GIT_CLONE_OPTIONS_VERSION))
+        options.fetch_opts.depth = 1
+        var repo: OpaquePointer?
+        try Connection(remote).run { callbacks in
+            options.fetch_opts.callbacks = callbacks
+            return git_clone(&repo, remote.url, folder.path, &options)
+        }
+        return Site(repo: repo!, folder: folder, remote: remote)
+    }
+
+    public static func open(_ folder: URL, remote: Remote) throws -> Site {
+        git_libgit2_init()
+        var repo: OpaquePointer?
+        try check(git_repository_open(&repo, folder.path))
+        return Site(repo: repo!, folder: folder, remote: remote)
+    }
+
+    public var isShallow: Bool { git_repository_is_shallow(repo) == 1 }
+
+    /// Commits that the host does not have yet.
+    public func waiting() throws -> Int {
+        var ahead = 0, behind = 0
+        var local = try head(), upstream = try id(of: upstreamName())
+        try check(git_graph_ahead_behind(&ahead, &behind, repo, &local, &upstream))
+        return ahead
+    }
+
+    /// Records the given files. It works without a network.
+    public func commit(_ paths: [String], message: String, author: (name: String, email: String)) throws {
+        var index: OpaquePointer?
+        try check(git_repository_index(&index, repo))
+        defer { git_index_free(index) }
+        for path in paths {
+            let exists = FileManager.default.fileExists(atPath: folder.appending(path: path).path)
+            try check(exists ? git_index_add_bypath(index, path) : git_index_remove_bypath(index, path))
+        }
+        try check(git_index_write(index))
+        var tree = git_oid()
+        try check(git_index_write_tree(&tree, index))
+        var sign: UnsafeMutablePointer<git_signature>?
+        try check(git_signature_now(&sign, author.name, author.email))
+        defer { git_signature_free(sign) }
+        _ = try write(tree: tree, parent: head(), author: sign!, message: message, updating: "HEAD")
+    }
+
+    /// The files that differ from the last commit: the drafts.
+    public func changes() throws -> [FileChange] {
+        var options = git_status_options()
+        git_status_options_init(&options, UInt32(GIT_STATUS_OPTIONS_VERSION))
+        options.flags = GIT_STATUS_OPT_INCLUDE_UNTRACKED.rawValue | GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS.rawValue
+        var list: OpaquePointer?
+        try check(git_status_list_new(&list, repo, &options))
+        defer { git_status_list_free(list) }
+        return (0..<git_status_list_entrycount(list)).compactMap { index in
+            guard let entry = git_status_byindex(list, index)?.pointee, let delta = entry.index_to_workdir ?? entry.head_to_index else { return nil }
+            return FileChange(path: String(cString: delta.pointee.new_file.path), isNew: entry.status.rawValue & GIT_STATUS_WT_NEW.rawValue != 0)
+        }
+    }
+
+    /// A text file as the last commit has it; nil when it is not there.
+    public func committed(_ path: String) throws -> String? {
+        var object: OpaquePointer?
+        let code = git_revparse_single(&object, repo, "HEAD:\(path)")
+        if code == GIT_ENOTFOUND.rawValue { return nil }
+        try check(code)
+        defer { git_object_free(object) }
+        guard git_object_type(object) == GIT_OBJECT_BLOB, let bytes = git_blob_rawcontent(object) else { return nil }
+        return String(decoding: UnsafeRawBufferPointer(start: bytes, count: Int(git_blob_rawsize(object))), as: UTF8.self)
+    }
+
+    /// Puts the files back to the last commit. A new file goes away.
+    public func discard(_ changes: [FileChange]) throws {
+        for change in changes where change.isNew { try FileManager.default.removeItem(at: folder.appending(path: change.path)) }
+        let paths = changes.filter { !$0.isNew }.map(\.path)
+        guard !paths.isEmpty else { return }
+        var options = git_checkout_options()
+        git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION))
+        options.checkout_strategy = GIT_CHECKOUT_FORCE.rawValue | GIT_CHECKOUT_DISABLE_PATHSPEC_MATCH.rawValue
+        try withStrings(paths) { list in
+            options.paths = list.pointee
+            try check(git_checkout_head(repo, &options))
+        }
+    }
+
+    /// Sends the waiting commits, on top of what others published since.
+    /// Without a winner, the same change by two people stops with `conflict`.
+    public func publish(winner: Winner? = nil) throws {
+        try fetch()
+        try catchUp(winner: winner)
+        guard try waiting() > 0 else { return }
+        var origin: OpaquePointer?
+        try check(git_remote_lookup(&origin, repo, "origin"))
+        defer { git_remote_free(origin) }
+        var options = git_push_options()
+        git_push_options_init(&options, UInt32(GIT_PUSH_OPTIONS_VERSION))
+        let branch = try branchName()
+        try Connection(remote).run { callbacks in
+            options.callbacks = callbacks
+            return withStrings(["\(branch):\(branch)"]) { git_remote_push(origin, $0, &options) }
+        }
+    }
+
+    // MARK: Steps
+
+    /// Gets what others published. It changes no file.
+    public func fetch() throws {
+        var origin: OpaquePointer?
+        try check(git_remote_lookup(&origin, repo, "origin"))
+        defer { git_remote_free(origin) }
+        var options = git_fetch_options()
+        git_fetch_options_init(&options, UInt32(GIT_FETCH_OPTIONS_VERSION))
+        try Connection(remote).run { callbacks in
+            options.callbacks = callbacks
+            return git_remote_fetch(origin, nil, &options, nil)
+        }
+    }
+
+    /// Puts the local commits on top of the host's branch, in memory: a conflict changes nothing.
+    /// A draft of a file that somebody else changed stops it too: publish the draft first.
+    public func catchUp(winner: Winner? = nil) throws {
+        let start = try head(), upstream = try id(of: upstreamName())
+        var walk: OpaquePointer?
+        try check(git_revwalk_new(&walk, repo))
+        defer { git_revwalk_free(walk) }
+        git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_REVERSE.rawValue)
+        var from = start, hidden = upstream
+        try check(git_revwalk_push(walk, &from))
+        try check(git_revwalk_hide(walk, &hidden))
+
+        var tip = upstream, next = git_oid()
+        while git_revwalk_next(&next, walk) == 0 {
+            let commit = try lookup(next), onto = try lookup(tip)
+            defer { git_commit_free(commit); git_commit_free(onto) }
+            if git_oid_equal(git_commit_parent_id(commit, 0), &tip) == 1 { tip = next; continue }
+            var index: OpaquePointer?
+            try check(git_cherrypick_commit(&index, repo, commit, onto, 0, nil))
+            defer { git_index_free(index) }
+            if git_index_has_conflicts(index) == 1 {
+                guard let winner else { throw SiteError.conflict(conflicts(in: index).map(\.path)) }
+                try settle(index, for: winner)
+            }
+            var tree = git_oid()
+            try check(git_index_write_tree_to(&tree, index, repo))
+            // Their version won everywhere: nothing of this commit is left.
+            if git_oid_equal(&tree, git_commit_tree_id(onto)) == 1 { continue }
+            tip = try write(tree: tree, parent: tip, author: git_commit_author(commit),
+                            message: String(cString: git_commit_message(commit)), updating: nil)
+        }
+        if withUnsafePointer(to: start, { git_oid_equal($0, &tip) }) == 1 { return }
+        // Safe checkout first: it stops when a file has a change that is not committed.
+        let commit = try lookup(tip)
+        defer { git_commit_free(commit) }
+        var options = git_checkout_options()
+        git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION))
+        options.checkout_strategy = GIT_CHECKOUT_SAFE.rawValue
+        try check(git_checkout_tree(repo, commit, &options))
+        var ref: OpaquePointer?
+        try check(git_reference_create(&ref, repo, branchName(), &tip, 1, "publish: on top of the host"))
+        git_reference_free(ref)
+    }
+
+    // MARK: Small reads
+
+    private func head() throws -> git_oid { try id(of: "HEAD") }
+
+    private func id(of name: String) throws -> git_oid {
+        var id = git_oid()
+        try check(git_reference_name_to_id(&id, repo, name))
+        return id
+    }
+
+    private func branchName() throws -> String {
+        var ref: OpaquePointer?
+        try check(git_repository_head(&ref, repo))
+        defer { git_reference_free(ref) }
+        return String(cString: git_reference_name(ref))
+    }
+
+    private func upstreamName() throws -> String {
+        try branchName().replacingOccurrences(of: "refs/heads/", with: "refs/remotes/origin/")
+    }
+
+    private func lookup(_ id: git_oid) throws -> OpaquePointer {
+        var id = id, commit: OpaquePointer?
+        try check(git_commit_lookup(&commit, repo, &id))
+        return commit!
+    }
+
+    private func write(tree: git_oid, parent: git_oid, author: UnsafePointer<git_signature>,
+                       message: String, updating ref: String?) throws -> git_oid {
+        var treeId = tree, treeObject: OpaquePointer?, created = git_oid()
+        try check(git_tree_lookup(&treeObject, repo, &treeId))
+        defer { git_tree_free(treeObject) }
+        let parentCommit = try lookup(parent)
+        defer { git_commit_free(parentCommit) }
+        var parents: [OpaquePointer?] = [parentCommit]
+        try check(git_commit_create(&created, repo, ref, author, author, "UTF-8", message, treeObject, 1, &parents))
+        return created
+    }
+
+    private struct Conflict {
+        let path: String
+        let mine: git_index_entry?, theirs: git_index_entry?
+    }
+
+    /// "Ours" of a cherry-pick is the host's branch, and "theirs" is the local commit.
+    private func conflicts(in index: OpaquePointer?) -> [Conflict] {
+        var iterator: OpaquePointer?
+        guard git_index_conflict_iterator_new(&iterator, index) == 0 else { return [] }
+        defer { git_index_conflict_iterator_free(iterator) }
+        var found: [Conflict] = []
+        var base: UnsafePointer<git_index_entry>?, host = base, local = base
+        while git_index_conflict_next(&base, &host, &local, iterator) == 0 {
+            guard let entry = host ?? local ?? base else { continue }
+            found.append(Conflict(path: String(cString: entry.pointee.path), mine: local?.pointee, theirs: host?.pointee))
+        }
+        return found
+    }
+
+    /// Takes each file in conflict from one side as a whole, so that it is always a file that somebody wrote.
+    private func settle(_ index: OpaquePointer?, for winner: Winner) throws {
+        for conflict in conflicts(in: index) {
+            let entry = winner == .mine ? conflict.mine : conflict.theirs
+            try conflict.path.withCString { path in
+                try check(git_index_conflict_remove(index, path))
+                guard var entry else { return }
+                entry.path = path
+                entry.flags &= ~UInt16(GIT_INDEX_ENTRY_STAGEMASK)
+                try check(git_index_add(index, &entry))
+            }
+        }
+    }
+}
+
+/// One network action: gives the key to the host, and checks that the host is the expected one.
+private final class Connection {
+    private let remote: Remote
+    private var refusedHost = false
+    private var refusedPush: String?
+    private var askedForKey = false
+
+    init(_ remote: Remote) { self.remote = remote }
+
+    func run(_ action: (git_remote_callbacks) -> Int32) throws {
+        var callbacks = git_remote_callbacks()
+        git_remote_init_callbacks(&callbacks, UInt32(GIT_REMOTE_CALLBACKS_VERSION))
+        callbacks.payload = Unmanaged.passUnretained(self).toOpaque()
+        callbacks.credentials = { out, _, user, _, payload in
+            let me = Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue()
+            // The host asks again when it refuses the key.
+            if me.askedForKey { return GIT_EAUTH.rawValue }
+            me.askedForKey = true
+            return git_credential_ssh_key_memory_new(out, user, me.remote.key.publicLine, me.remote.key.privatePEM, nil)
+        }
+        callbacks.certificate_check = { cert, _, _, payload in
+            let me = Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue()
+            guard let cert, cert.pointee.cert_type == GIT_CERT_HOSTKEY_LIBSSH2 else { return me.refuse() }
+            let host = UnsafeRawPointer(cert).assumingMemoryBound(to: git_cert_hostkey.self).pointee
+            guard host.type.rawValue & GIT_CERT_SSH_SHA256.rawValue != 0 else { return me.refuse() }
+            let print = withUnsafeBytes(of: host.hash_sha256) { Data($0) }.base64EncodedString()
+            return me.remote.hostFingerprints.contains(print.trimmingCharacters(in: ["="])) ? 0 : me.refuse()
+        }
+        callbacks.push_update_reference = { _, status, payload in
+            if let status {
+                Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue().refusedPush = String(cString: status)
+            }
+            return 0
+        }
+        let code = withExtendedLifetime(self) { action(callbacks) }
+        if refusedHost { throw SiteError.unknownHost }
+        try check(code)
+        if let refusedPush { throw SiteError.refused(refusedPush) }
+    }
+
+    private func refuse() -> Int32 { refusedHost = true; return GIT_ECERTIFICATE.rawValue }
+}
+
+private func check(_ code: Int32) throws {
+    guard code < 0 else { return }
+    let last = git_error_last()?.pointee
+    let message = last.map { String(cString: $0.message) } ?? ""
+    if code == GIT_EAUTH.rawValue { throw SiteError.refused(message) }
+    let network = [GIT_ERROR_NET, GIT_ERROR_SSH, GIT_ERROR_OS].map { Int32($0.rawValue) }
+    if let last, network.contains(last.klass) { throw SiteError.offline(message) }
+    throw SiteError.git(code: code, message: message)
+}
+
+private func withStrings<Result>(_ strings: [String], _ body: (UnsafePointer<git_strarray>) throws -> Result) rethrows -> Result {
+    var pointers = strings.map { strdup($0) }
+    defer { pointers.forEach { free($0) } }
+    return try pointers.withUnsafeMutableBufferPointer { buffer in
+        var array = git_strarray(strings: buffer.baseAddress, count: buffer.count)
+        return try body(&array)
+    }
+}

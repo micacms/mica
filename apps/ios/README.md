@@ -1,0 +1,52 @@
+# Mica on the iPhone
+
+This app is experimental. It is not a part of Mica 1.0, and it has no support.
+
+Question: can a person who knows nothing about Git change a small website from an iPhone, with no server and no sign-in that ends?
+
+The app holds a lean clone of the website's repository. It reads the content model from `.mica/schema.json` and draws a native form for each collection and singleton, as the Mica editor does. Nothing in the app is made for one website.
+
+## Parts
+
+- `Sources/MicaGit`: Git on `libgit2`. A clone of the newest state only, drafts as files that are not committed, commit without a network, and publish on top of what others published.
+- `Bridge/bridge.ts`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model.
+- `Sources/MicaContent`: runs the bridge in the JavaScript engine of iOS. It has the open documents, the drafts, the photos and Publish.
+- `App`: the SwiftUI screens, in English and German. They draw what the bridge describes.
+- `App/Theme.swift`, `App/Pieces.swift`: the look of the Mica editor, after `docs/brand`: colours, type styles, fields, cards, buttons and statuses. The fonts, the Lucide icons and the logo are copies from the editor.
+- `Vendor/libgit2`: `libgit2` 1.9.1, `libssh2` and OpenSSL 3.5.2, built by [swift-libgit2](https://github.com/swift-developer-tools/swift-libgit2). The binaries are not in this repository: Xcode loads them from one fixed commit of that project and compares their checksums. The package description is a copy, because that package cannot be added as a normal dependency.
+
+## Commands
+
+Check the way from a form to the Git host, against a temporary SSH server. The checks use the small invented website in `Fixture`:
+
+    scripts/check.sh
+
+Open and save each document of any website with Mica. No file may change:
+
+    scripts/check-forms.sh <folder of a website>
+
+Make the bridge and the model of `Fixture` again after a change to `Bridge/bridge.ts`, to `Fixture/model.ts` or to the core. Run `rush build` first. Commit the result:
+
+    scripts/bundle.sh
+
+Take the fonts, the icons and the logo from the Mica editor again. Run `rush install` first:
+
+    scripts/brand.sh
+
+Build the app and send it to TestFlight. `--local` signs the app and sends nothing:
+
+    scripts/testflight.sh [--local]
+
+The script uses the Apple account of Xcode. To use it when nobody is at the Mac, set `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_ID` for an App Store Connect key. Do not keep the key in this folder. The builds are for internal testers only.
+
+## Limits
+
+- Rich text is shown and edited as its Markdoc source.
+- The app does not delete entries, change their order, or change the ID of a saved entry.
+- It does not write photos into a repository with Git LFS, and it does not add files that are not photos.
+- The messages of the validation are in English.
+- The Git host is gitlab.com.
+- When two people change the same part of an entry, one version of the whole entry wins.
+- The bundle has a fixed version of the core. A website with a newer format needs a new app.
+
+Use only a private test project. The deploy key can change the whole repository.

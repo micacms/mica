@@ -1,0 +1,9 @@
+{
+  "name": "Anna Example",
+  "id": "anna",
+  "role": "Owner",
+  "photo": {
+    "path": "/media/anna.jpg",
+    "alt": "Anna, owner"
+  }
+}

@@ -1,0 +1,398 @@
+/**
+ * Mica's core for the app. It turns the model and the content into forms that Swift draws, and the forms into files.
+ * Everything here follows from the model: no website is named, and no field is special.
+ */
+import {
+  BLOCK_KEY, collectionIds, compareEntries, defaultValues, entryDataPath, entryFiles, entryFolder, entryTitle, folderForUpload,
+  humanise, isLocalizedObject, isRecord, newRowKey, needsRowKey, createReferenceCheck, readCollectionEntry, readManifest,
+  readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY, rowFields, serializeEntry,
+  singleValue, toId, uploadFolder, validateFields, withEmptyValues,
+  type AnyField, type BlocksField, type Collection, type ContentSource, type FieldIssue, type FieldMap, type MediaField,
+  type RepeaterField, type Singleton, type Site,
+} from "@micacms/core/internal";
+
+/** What Swift gives: the files of the content folder. */
+declare const native: {
+  read(path: string): string | null;
+  list(path: string): Array<{ name: string; type: "file" | "directory" }>;
+};
+
+const source: ContentSource = {
+  origin: "the phone",
+  read: async (path) => native.read(path),
+  list: async (path) => native.list(path),
+};
+
+type Data = Record<string, unknown>;
+type Titles = Map<string, Array<{ value: string; label: string }>>;
+
+let site: Site;
+let readOnly: Map<string, string>;
+
+const definition = (name: string): Collection | Singleton => {
+  const def = site.collections[name] ?? site.singletons[name];
+  if (!def) throw new Error(`The model has no "${name}".`);
+  return def;
+};
+const lockOf = (name: string) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
+
+/* ---------------------------------------------------------------- Lists */
+
+function open(manifest: string) {
+  ({ site, readOnly } = readManifest(JSON.parse(manifest)));
+  const part = (def: Collection | Singleton) => ({
+    name: def.name, label: def.label, help: def.description, collection: def.type === "collection",
+    single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
+  });
+  return { label: site.label, parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+}
+
+/** The entries of a collection as the editor lists them: the title, and the values of the `listed` fields. */
+async function entries(name: string) {
+  const def = site.collections[name]!;
+  const { entries, unreadable } = await readReadableCollection(source, def, name);
+  const titles = await titlesFor(def.fields);
+  const title = resolveTitleField(def);
+  const shown = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed === true && !field.hidden);
+  return {
+    entries: entries.sort(compareEntries(def)).map((entry) => ({
+      id: entry.id,
+      title: entryTitle(def, entry.data),
+      summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
+      thumbnail: firstImage(entry.data),
+    })),
+    unreadable: unreadable.map((entry) => entry.id),
+  };
+}
+
+/** The titles of what the relations in these fields can point to. */
+async function titlesFor(fields: FieldMap, found: Titles = new Map()): Promise<Titles> {
+  for (const field of Object.values(fields)) {
+    if (field.kind === "relation" && !found.has(field.collection)) {
+      const def = site.collections[field.collection];
+      found.set(field.collection, []);
+      const items = def
+        ? (await readReadableCollection(source, def, def.name)).entries.map(({ id, data }) => ({ value: id, label: entryTitle(def, data) }))
+        : ((await readReferenceIndex(source, field.collection)) ?? []).map(({ id, title }) => ({ value: id, label: title }));
+      found.set(field.collection, items);
+    }
+    if (field.kind === "object" || field.kind === "repeater") await titlesFor(field.fields, found);
+    if (field.kind === "blocks") for (const block of Object.values(field.definitions ?? {})) await titlesFor(block.fields, found);
+  }
+  return found;
+}
+
+/* ---------------------------------------------------------------- The open document */
+
+interface Draft { name: string; id: string | null; fields: FieldMap; data: Data; titles: Titles; issues: FieldIssue[]; followsTitle: boolean }
+const drafts = new Map<number, Draft>();
+let lastDraft = 0;
+
+/** Opens an entry, a singleton (`id` null), or a new entry (`id` ""). Gives the number of the draft. */
+async function edit(name: string, id: string | null) {
+  const def = definition(name);
+  const stored = id === "" ? defaultValues(def.fields) : await readStored(name, id);
+  // As in the editor: a singleton without a file starts from its defaults.
+  const data = withEmptyValues(def.fields, stored ?? defaultValues(def.fields));
+  drafts.set(++lastDraft, { name, id: id === "" ? null : id, fields: def.fields, data, titles: await titlesFor(def.fields), issues: [], followsTitle: id === "" });
+  return lastDraft;
+}
+
+const readStored = (name: string, id: string | null) =>
+  id === null ? readSingleton(source, site.singletons[name]!, name) : readCollectionEntry(source, site.collections[name]!, name, id);
+
+const close = (draft: number) => void drafts.delete(draft);
+
+function form(draft: number) {
+  const { name, id, fields, data, titles, issues } = drafts.get(draft)!;
+  const def = definition(name);
+  const title = def.type === "collection" ? entryTitle(def, data) : def.label;
+  const all = nodes(fields, data, "", titles, issues, !!lockOf(name)) as Array<{ id: string; locked: boolean }>;
+  // The ID of a saved entry is its folder, and links point to it: the app does not rename it.
+  const own = def.type === "collection" && id !== null ? resolveIdField(def) : undefined;
+  return { title, nodes: all.map((one) => (one.id === own ? { ...one, locked: true } : one)) };
+}
+
+function nodes(fields: FieldMap, data: Data, at: string, titles: Titles, issues: FieldIssue[], locked: boolean): unknown[] {
+  return Object.entries(fields).filter(([, field]) => !field.hidden).map(([key, field]) =>
+    node(field, field.label ?? humanise(key), data[key], at ? `${at}.${key}` : key, titles, issues, locked));
+}
+
+function node(field: AnyField, label: string, value: unknown, id: string, titles: Titles, issues: FieldIssue[], parentLocked: boolean) {
+  const locked = parentLocked || !!field.readonly;
+  const has = <K extends string>(key: K) => (key in field ? (field as unknown as Record<K, unknown>)[key] : undefined);
+  const own = { ...issueAt(field, id, issues) };
+  const base = {
+    id, label, kind: field.kind as string, help: field.description, group: field.group, required: !!field.required, locked, ...own,
+    placeholder: has("placeholder"), unit: has("unit"), integer: has("integer"), positive: Number(has("min") ?? -1) >= 0, withTime: has("includeTime"), multiple: has("multiple"),
+    text: typeof value === "string" ? value : undefined,
+    number: typeof value === "number" ? value : undefined,
+    on: typeof value === "boolean" ? value : undefined,
+  };
+  switch (field.kind) {
+    case "select":
+      return { ...base, options: field.options, chosen: list(value) };
+    case "relation":
+      return { ...base, options: titles.get(field.collection) ?? [], chosen: list(value) };
+    case "tags":
+      return { ...base, options: (field.suggestions ?? []).map((tag) => ({ value: tag, label: tag })), chosen: list(value) };
+    case "color":
+      return { ...base, options: (field.presets ?? []).map((color) => ({ value: color, label: color })) };
+    case "media":
+      return {
+        ...base, alt: field.alt, images: acceptsImages(field), canAdd: field.multiple ? list(value).length < (field.max ?? Infinity) : list(value).length === 0,
+        files: list(value).filter(isRecord).map((file, index) => ({ path: file["path"], url: file["url"], alt: file["alt"] ?? "", issue: issues.find((one) => one.path === (field.multiple ? `${id}.${index}.alt` : `${id}.alt`))?.message })),
+      };
+    case "location": {
+      const at = isRecord(value) && isRecord(value["geometry"]) ? (value["geometry"]["coordinates"] as number[]) : undefined;
+      return { ...base, longitude: at?.[0], latitude: at?.[1] };
+    }
+    case "object":
+      return { ...base, localized: isLocalizedObject(field), nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
+    case "repeater":
+    case "blocks": {
+      const rows = list(value);
+      return {
+        ...base,
+        canAdd: rows.length < (field.max ?? Infinity), canRemove: rows.length > (field.min ?? 0), addLabel: field.addLabel,
+        blocks: field.kind === "blocks" ? Object.entries(field.definitions ?? {}).map(([value, block]) => ({ value, label: block.label })) : undefined,
+        rows: rows.map((row, index) => rowOf(field, isRecord(row) ? row : {}, index, `${id}.${index}`, titles, issues, locked)),
+      };
+    }
+    default:
+      return base;
+  }
+}
+
+/** A row as a line in the list: its title, what tells it apart from the others, and its only number, to change in place. */
+function rowOf(field: RepeaterField | BlocksField, row: Data, index: number, id: string, titles: Titles, issues: FieldIssue[], locked: boolean) {
+  const fields = rowFields(field, row);
+  const issue = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message;
+  if (!fields) return { id, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: true, issue };
+  const block = field.kind === "blocks" ? field.definitions![row[BLOCK_KEY] as string]! : undefined;
+  const titleKey = field.kind === "blocks" ? block?.titleField : field.itemLabel;
+  const inside = nodes(fields, row, id, titles, issues, locked) as Array<{ id: string; kind: string; nodes?: unknown[]; rows?: unknown[] }>;
+  const title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "";
+  const numbers = inside.filter((one) => one.kind === "number");
+  const flat = inside.every((one) => !one.nodes && !one.rows);
+  const quick = flat && numbers.length === 1 ? numbers[0] : undefined;
+  const summaryKeys = block?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key]!.kind === "text" && !fields[key]!.hidden);
+  const summary = [title && block ? block.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
+  return { id, title: title || block?.label || `${index + 1}`, summary, thumbnail: firstImage(row), nodes: inside, quick, issue };
+}
+
+/** The message at the field itself. A list or a group with a problem inside shows it at the inner field. */
+function issueAt(field: AnyField, id: string, issues: FieldIssue[]) {
+  const inside = issues.find((one) => one.path === id || (["select", "relation", "tags", "location"].includes(field.kind) && one.path.startsWith(`${id}.`)));
+  return { issue: inside?.message };
+}
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]);
+const acceptsImages = (field: MediaField) => field.accept === undefined || field.accept === "image" || field.accept === "any" || (Array.isArray(field.accept) && field.accept.includes("image"));
+
+/** A value as one short text, for a list or a comparison. */
+function preview(field: AnyField | undefined, stored: unknown, titles: Titles): string {
+  if (!field) return "";
+  const value = singleValue(field, stored);
+  const kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0]! : field;
+  if (kind.kind === "select") return list(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ");
+  if (kind.kind === "relation") return list(value).map((one) => titles.get(kind.collection)?.find((item) => item.value === one)?.label ?? String(one)).join(", ");
+  if (kind.kind === "number") return typeof value === "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "";
+  if (kind.kind === "boolean") return value === true ? "✓" : "✗";
+  if (kind.kind === "media") return list(value).filter(isRecord).map((file) => String(file["path"] ?? file["id"] ?? "").split("/").at(-1)! + (file["alt"] ? ` (${String(file["alt"])})` : "")).join(", ");
+  if (kind.kind === "location") return isRecord(value) && isRecord(value["geometry"]) ? (value["geometry"]["coordinates"] as number[]).toReversed().join(", ") : "";
+  if (Array.isArray(value)) return value.filter((one) => typeof one === "string").join(", ");
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function firstImage(data: unknown): string | undefined {
+  for (const value of Array.isArray(data) ? data : isRecord(data) ? Object.values(data) : []) {
+    if (isRecord(value) && typeof value["path"] === "string" && /\.(jpe?g|png|webp|avif|gif)$/i.test(value["path"])) return value["path"];
+    if (Array.isArray(value) && isRecord(value[0]) && "path" in value[0]) return firstImage(value);
+  }
+  return undefined;
+}
+
+/* ---------------------------------------------------------------- Changes to the open document */
+
+/** The field, the object that holds its value, and its key there. */
+function find(draft: Draft, id: string) {
+  let fields: FieldMap = draft.fields;
+  let holder: Data = draft.data;
+  const path = id.split(".");
+  for (;;) {
+    const key = path.shift()!;
+    const field = fields[key];
+    if (!field) throw new Error(`The model has no field "${id}".`);
+    if (path.length === 0) return { field, holder, key };
+    if (field.kind === "object") {
+      holder = (holder[key] ??= {}) as Data;
+      fields = field.fields;
+    } else {
+      holder = (holder[key] as Data[])[Number(path.shift())]!;
+      fields = rowFields(field as RepeaterField, holder)!;
+    }
+  }
+}
+
+function set(number: number, id: string, value: unknown) {
+  const draft = drafts.get(number)!;
+  const { field, holder, key } = find(draft, id);
+  // An empty input is no value, as in the editor.
+  holder[key] = typeof value === "string" && value.trim() === "" ? null : value;
+  // A new entry's ID follows the field that the model names, until somebody changes the ID.
+  if (field.kind === "id") draft.followsTitle = false;
+  if (!draft.followsTitle) return;
+  for (const [idKey, idField] of Object.entries(draft.fields)) {
+    if (idField.kind !== "id" || !idField.from) continue;
+    const from = singleValue(draft.fields[idField.from], draft.data[idField.from]);
+    draft.data[idKey] = typeof from === "string" && from.trim() ? toId(from, idField.maxLength) : null;
+  }
+}
+
+const setLocation = (number: number, id: string, latitude: number, longitude: number) => {
+  const { holder, key } = find(drafts.get(number)!, id);
+  const old = holder[key];
+  const properties = isRecord(old) && isRecord(old["properties"]) ? old["properties"] : {};
+  const round = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
+  holder[key] = { type: "Feature", geometry: { type: "Point", coordinates: [round(longitude), round(latitude)] }, properties };
+};
+
+const rowsOf = (number: number, id: string) => {
+  const { field, holder, key } = find(drafts.get(number)!, id);
+  return { field: field as RepeaterField | BlocksField, rows: (holder[key] ??= []) as Data[] };
+};
+
+function addRow(number: number, id: string, block: string | null) {
+  const { field, rows } = rowsOf(number, id);
+  const row: Data = block === null ? {} : { [BLOCK_KEY]: block };
+  const fields = rowFields(field, row)!;
+  const taken = new Set(rows.map((one) => String(one[ROW_KEY])));
+  rows.push({ ...(field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}), ...row, ...defaultValues(fields) });
+}
+const removeRow = (number: number, id: string, index: number) => void rowsOf(number, id).rows.splice(index, 1);
+/** `to` is the place in the list after the row is taken out. */
+const moveRow = (number: number, id: string, from: number, to: number) => {
+  const { rows } = rowsOf(number, id);
+  rows.splice(to, 0, ...rows.splice(from, 1));
+};
+
+/** Puts a file at a place of a media field. The other data of the use, such as the alt text, stays. `path` null takes the file away. */
+function setFile(number: number, id: string, index: number, path: string | null) {
+  const { field, holder, key } = find(drafts.get(number)!, id);
+  const files = list(holder[key]) as Data[];
+  if (path === null) files.splice(index, 1);
+  else if (files[index] && "path" in files[index]) files[index] = { ...files[index], path };
+  // A file at a provider has a size and an address of its own: only its alt text fits the new file.
+  else files[index] = { path, ...(files[index]?.["alt"] ? { alt: files[index]["alt"] } : {}) };
+  holder[key] = (field as MediaField).multiple ? files : (files[0] ?? null);
+}
+function setAlt(number: number, id: string, index: number, alt: string) {
+  const { field, holder, key } = find(drafts.get(number)!, id);
+  const files = (list(holder[key]) as Data[]).map((file, at) => (at === index ? { ...file, alt: alt.trim() === "" ? null : alt } : file));
+  holder[key] = (field as MediaField).multiple ? files : files[0];
+}
+
+/** The path for a new photo in the media library, by the rule of the editor. */
+async function newPhotoPath(number: number) {
+  const { name, id, data } = drafts.get(number)!;
+  const def = definition(name);
+  const own = uploadFolder(name, def.type === "collection" ? (id ?? undefined) : undefined);
+  const known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
+  const folder = folderForUpload(known, own);
+  const stem = toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo";
+  const taken = new Set((await source.list(folder)).map((file) => file.name));
+  for (let suffix = 1; ; suffix++) {
+    const file = `${stem}${suffix === 1 ? "" : `-${suffix}`}.jpg`;
+    if (!taken.has(file)) return `/${folder}/${file}`;
+  }
+}
+
+/* ---------------------------------------------------------------- Save and publish */
+
+/**
+ * The files to write for a draft, by the rules of a draft: a required value can be missing. A wrong value gives no
+ * files; the form then shows the problem. A document that says the same as before gives no files either.
+ */
+async function save(number: number) {
+  const draft = drafts.get(number)!;
+  const def = definition(draft.name);
+  if (lockOf(draft.name)) throw new Error("This part is read-only.");
+  const result = validateFields<Data>(draft.fields, draft.data, { enforceRequired: false });
+  draft.issues = result.ok ? [] : result.issues;
+  if (!result.ok) return { ok: false, id: draft.id, files: {}, remove: [] };
+
+  if (def.type === "collection" && draft.id === null) {
+    const base = toId(entryTitle(def, result.data));
+    // Without a title there is nothing to save yet.
+    if (!base || entryTitle(def, result.data) === "Untitled") return { ok: true, id: null, files: {}, remove: [] };
+    const taken = new Set(await collectionIds(source, draft.name));
+    const key = resolveIdField(def);
+    const wanted = (key && typeof result.data[key] === "string" ? result.data[key] : base) as string;
+    let id = wanted;
+    for (let suffix = 2; taken.has(id); suffix++) id = `${wanted}-${suffix}`;
+    draft.id = id;
+    draft.followsTitle = false;
+    if (key) result.data[key] = draft.data[key] = id;
+  }
+  const folder = entryFolder(draft.name, draft.id ?? undefined);
+  const now = native.read(entryDataPath(draft.name, draft.id ?? undefined));
+  const written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
+  const files = Object.fromEntries(Object.entries(written).filter(([path, text]) => native.read(path) !== text));
+  const remove = native.list(folder).filter((file) => file.name.endsWith(".mdoc") && !(`${folder}/${file.name}` in written)).map((file) => `${folder}/${file.name}`);
+  return { ok: true, id: draft.id, files, remove };
+}
+
+/** What Publish refuses in a saved document, and what changed in it since `before`, the published files of its folder. */
+async function review(name: string, id: string | null, before: Record<string, string>) {
+  const def = definition(name);
+  const now = await readStored(name, id);
+  if (!now) return { title: id ?? def.label, isNew: false, problems: [], changes: [] };
+  const strict = validateFields(def.fields, now);
+  const problems = [...(strict.ok ? [] : strict.issues), ...(await createReferenceCheck(site, source).issues(def.fields, now, { images: true }))];
+  const old: ContentSource = {
+    origin: "the website",
+    read: async (path) => before[path] ?? null,
+    list: async () => Object.keys(before).map((path) => ({ name: path.split("/").at(-1)!, type: "file" as const })),
+  };
+  const then = id === null ? await readSingleton(old, def as Singleton, name) : await readCollectionEntry(old, def as Collection, name, id);
+  return {
+    title: def.type === "collection" ? entryTitle(def, now) : def.label,
+    isNew: then === null,
+    problems: problems.map((one) => one.message),
+    changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields)),
+  };
+}
+
+interface Change { label: string; before: string; after: string }
+
+function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Titles): Change[] {
+  return Object.entries(fields).flatMap(([key, field]) => {
+    const [before, after] = [a[key], b[key]];
+    if (field.hidden || JSON.stringify(before) === JSON.stringify(after)) return [];
+    const label = [...at, field.label ?? humanise(key)];
+    if (field.kind === "object") return compare(field.fields, isRecord(before) ? before : {}, isRecord(after) ? after : {}, label, titles);
+    if (field.kind === "repeater" || field.kind === "blocks") {
+      const [x, y] = [list(before) as Data[], list(after) as Data[]];
+      if (x.length !== y.length) return [{ label: label.join(" › "), before: `${x.length}`, after: `${y.length}` }];
+      return y.flatMap((row, index) => {
+        const inner = rowFields(field, row);
+        const title = rowOf(field, row, index, "", titles, [], true).title;
+        return inner ? compare(inner, x[index]!, row, [...at, title], titles) : [];
+      });
+    }
+    return [{ label: label.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
+  });
+}
+
+/* ---------------------------------------------------------------- The door for Swift */
+
+const actions = { open, entries, edit, close, form, set, setLocation, addRow, removeRow, moveRow, setFile, setAlt, newPhotoPath, save, review };
+
+/** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
+(globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {
+  void (async () => (actions[name] as (...all: unknown[]) => unknown)(...(JSON.parse(args) as unknown[])))().then(
+    (answer) => done(null, JSON.stringify(answer ?? null)),
+    (error: unknown) => done(error instanceof Error ? error.message : String(error), ""),
+  );
+};

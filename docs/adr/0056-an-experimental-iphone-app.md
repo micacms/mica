@@ -1,0 +1,24 @@
+# 56. The iPhone app is experimental, and talks to the Git host directly
+
+**Status:** Accepted
+
+## Context
+
+A person who changes a price or a photo often has only a phone. The local editor needs a computer and a terminal, and the self-hosted Mica needs a server and a sign-in that ends.
+
+## Decision
+
+- `apps/ios` is a native app in Swift. It keeps a shallow Git clone on the phone and pushes to the Git host over SSH, with a deploy key that the phone makes. The app needs no Mica server.
+- The app draws its forms from `.mica/schema.json`, as the editor does. Nothing in it is made for one website. The rules of the model stay in `@micacms/core`: a bundle of it runs in JavaScriptCore, and Swift only draws and stores.
+- The app is in this repository, because it uses the internal entry point of the core, which can change in each version.
+- The app is not a Rush project and has its own version. An npm release does not wait for it.
+- The binaries of `libgit2`, `libssh2` and OpenSSL are not in the repository. The package names one commit of swift-libgit2 and a checksum for each file.
+- The app is experimental and is not a part of 1.0.
+
+## Consequences
+
+- The bundle `mica.js` is generated and committed, so that Xcode builds the app without Rush. After a change to the core, somebody must run `scripts/bundle.sh`.
+- CI does not build the app. `apps/ios/scripts/check.sh` needs a Mac.
+- The project depends on others for new builds of OpenSSL. This must change before people outside the project get the app.
+- A deploy key can change the whole repository, not only the content.
+- Change this decision when: the app becomes a supported part of Mica.

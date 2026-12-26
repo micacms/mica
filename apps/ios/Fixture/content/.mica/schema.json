@@ -1,0 +1,136 @@
+{
+  "protocolVersion": 1,
+  "generatedBy": "@micacms/astro",
+  "label": "Corner Barber",
+  "collections": {
+    "team": {
+      "type": "collection",
+      "name": "team",
+      "label": "Team",
+      "labelSingular": "Person",
+      "sortable": true,
+      "fields": {
+        "name": {
+          "kind": "text",
+          "label": "Name",
+          "required": true
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "name"
+        },
+        "role": {
+          "kind": "text",
+          "label": "Role",
+          "required": true,
+          "listed": true
+        },
+        "photo": {
+          "kind": "media",
+          "label": "Photo",
+          "accept": "image",
+          "alt": "required"
+        }
+      }
+    },
+    "pricing": {
+      "type": "collection",
+      "name": "pricing",
+      "label": "Prices",
+      "labelSingular": "Price list",
+      "fields": {
+        "title": {
+          "kind": "text",
+          "label": "Title",
+          "required": true
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "title"
+        },
+        "items": {
+          "kind": "repeater",
+          "label": "Groups",
+          "itemLabel": "title",
+          "fields": {
+            "title": {
+              "kind": "text",
+              "label": "Title",
+              "required": true
+            },
+            "services": {
+              "kind": "repeater",
+              "label": "Services",
+              "itemLabel": "name",
+              "fields": {
+                "name": {
+                  "kind": "text",
+                  "label": "Name",
+                  "required": true
+                },
+                "note": {
+                  "kind": "text",
+                  "label": "Note"
+                },
+                "price": {
+                  "kind": "number",
+                  "label": "Price",
+                  "required": true,
+                  "min": 0,
+                  "unit": "CHF"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "singletons": {
+    "home": {
+      "type": "singleton",
+      "name": "home",
+      "label": "Home page",
+      "fields": {
+        "hero": {
+          "kind": "object",
+          "label": "Top of the page",
+          "fields": {
+            "title": {
+              "kind": "text",
+              "label": "Title",
+              "required": true
+            },
+            "tagline": {
+              "kind": "textarea",
+              "label": "Subtitle"
+            }
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "singleton",
+      "name": "settings",
+      "label": "Settings",
+      "fields": {
+        "contact": {
+          "kind": "object",
+          "label": "Contact",
+          "fields": {
+            "phone": {
+              "kind": "text",
+              "label": "Phone"
+            },
+            "mapsUrl": {
+              "kind": "url",
+              "label": "Map"
+            }
+          }
+        }
+      }
+    }
+  }
+}

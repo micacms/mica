@@ -1,0 +1,58 @@
+#!/bin/sh
+# Builds the app and sends it to TestFlight. With --local it makes the signed app only and sends nothing.
+#
+# It uses the Apple account of Xcode, or an App Store Connect key when these variables are set:
+#   ASC_KEY_PATH (the .p8 file), ASC_KEY_ID, ASC_ISSUER_ID
+set -eu
+cd "$(dirname "$0")/.."
+
+destination=upload
+[ "${1:-}" = "--local" ] && destination=export
+
+out="$PWD/.build/testflight"
+mkdir -p "$out" .build/tmp
+export TMPDIR="$PWD/.build/tmp/"
+
+# App Store Connect accepts each build number once.
+build=$(date +%Y%m%d%H%M)
+team=$(sed -n 's/.*DEVELOPMENT_TEAM = \(.*\);/\1/p' MicaPhone.xcodeproj/project.pbxproj | head -1)
+
+set -- -allowProvisioningUpdates
+if [ -n "${ASC_KEY_PATH:-}" ]; then
+  set -- "$@" -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+fi
+
+cat > "$out/options.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key><string>app-store-connect</string>
+	<key>destination</key><string>$destination</string>
+	<key>signingStyle</key><string>automatic</string>
+	<key>teamID</key><string>$team</string>
+	<key>manageAppVersionAndBuildNumber</key><false/>
+	<key>testFlightInternalTestingOnly</key><true/>
+</dict>
+</plist>
+PLIST
+
+run() {
+  log="$out/$1.log"; shift
+  if ! xcodebuild "$@" > "$log" 2>&1; then
+    grep -E 'error|FAILED' "$log" | sort -u >&2
+    echo "Full log: $log" >&2
+    exit 1
+  fi
+}
+
+echo "Building $build"
+run archive -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath .build/xcode-release \
+  -archivePath "$out/MicaPhone.xcarchive" CURRENT_PROJECT_VERSION="$build" "$@" archive
+
+echo "Signing ($destination)"
+run export -exportArchive -archivePath "$out/MicaPhone.xcarchive" \
+  -exportOptionsPlist "$out/options.plist" -exportPath "$out/export" "$@"
+
+echo "Done: 0.1 ($build), $destination"

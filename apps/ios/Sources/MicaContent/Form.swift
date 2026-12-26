@@ -1,0 +1,109 @@
+import Foundation
+
+/// A collection or a singleton of the model.
+public struct Part: Decodable, Identifiable, Hashable, Sendable {
+    public let name: String, label: String
+    public let help: String?
+    public let collection: Bool
+    /// The word for one entry, such as "Person".
+    public let single: String?
+    /// Why this app must not change it.
+    public let locked: String?
+    public var id: String { name }
+}
+
+struct Model: Decodable { let label: String?; let parts: [Part] }
+
+public struct Entry: Decodable, Identifiable, Hashable, Sendable {
+    public let id: String, title: String, summary: String
+    public let thumbnail: String?
+}
+
+public struct EntryList: Decodable, Sendable {
+    public let entries: [Entry]
+    /// The entries whose files Mica cannot read.
+    public let unreadable: [String]
+}
+
+public struct Choice: Decodable, Hashable, Sendable { public let value: String, label: String }
+
+/// A field with its value, as the bridge describes it. The app draws it and knows nothing else about the model.
+public struct Node: Decodable, Identifiable, Sendable {
+    public struct File: Decodable, Sendable {
+        public let path: String?, url: String?
+        public let alt: String
+        public let issue: String?
+    }
+
+    /// The path of the field in the document, such as `items.0.price`.
+    public let id: String
+    public let label: String, kind: String
+    public let help: String?, group: String?, issue: String?, placeholder: String?, unit: String?
+    public let required: Bool, locked: Bool
+    public let integer: Bool?, positive: Bool?, withTime: Bool?, multiple: Bool?, localized: Bool?
+    public let text: String?, number: Double?, on: Bool?
+    public let options: [Choice]?, chosen: [String]?
+    public let files: [File]?, images: Bool?
+    /// "required" or "optional", when the field asks for a description of the picture.
+    public let alt: String?
+    public let latitude: Double?, longitude: Double?
+    /// The fields of a group.
+    public let nodes: [Node]?
+    public let rows: [Row]?, blocks: [Choice]?, addLabel: String?
+    public let canAdd: Bool?, canRemove: Bool?
+}
+
+/// One row of a list, or one block.
+public struct Row: Decodable, Identifiable, Sendable {
+    public let id: String, title: String, summary: String
+    public let thumbnail: String?, issue: String?
+    public let nodes: [Node]
+    /// The only number of the row, such as a price: it can change in the list itself.
+    private let quick: [Node]?
+    public let unknown: Bool?
+    public var number: Node? { quick?.first }
+
+    private enum Key: CodingKey { case id, title, summary, thumbnail, issue, nodes, quick, unknown }
+    public init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: Key.self)
+        id = try box.decode(String.self, forKey: .id)
+        title = try box.decode(String.self, forKey: .title)
+        summary = try box.decode(String.self, forKey: .summary)
+        thumbnail = try box.decodeIfPresent(String.self, forKey: .thumbnail)
+        issue = try box.decodeIfPresent(String.self, forKey: .issue)
+        nodes = try box.decode([Node].self, forKey: .nodes)
+        quick = try box.decodeIfPresent(Node.self, forKey: .quick).map { [$0] }
+        unknown = try box.decodeIfPresent(Bool.self, forKey: .unknown)
+    }
+}
+
+public struct Form: Decodable, Sendable {
+    public let title: String
+    public let nodes: [Node]
+
+    /// The fields at a place in the form: of a group, or of a row.
+    public func screen(_ id: String) -> (title: String, nodes: [Node])? { Self.find(id, in: nodes) }
+
+    private static func find(_ id: String, in nodes: [Node]) -> (title: String, nodes: [Node])? {
+        for node in nodes where id == node.id || id.hasPrefix("\(node.id).") {
+            if id == node.id { return (node.label, node.nodes ?? []) }
+            if let inner = node.nodes { return find(id, in: inner) }
+            for row in node.rows ?? [] where id == row.id || id.hasPrefix("\(row.id).") {
+                return id == row.id ? (row.title, row.nodes) : find(id, in: row.nodes)
+            }
+        }
+        return nil
+    }
+}
+
+struct Saved: Decodable { let ok: Bool; let id: String?; let files: [String: String]; let remove: [String] }
+
+/// What changed in a document since it was published.
+public struct Review: Decodable, Sendable {
+    public struct Change: Decodable, Hashable, Sendable { public let label: String, before: String, after: String }
+    public let title: String
+    public let isNew: Bool
+    /// What Publish refuses.
+    public let problems: [String]
+    public let changes: [Change]
+}

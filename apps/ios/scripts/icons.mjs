@@ -1,0 +1,38 @@
+// icons.mjs <folder of the micacms repository>: Lucide's icons and Mica's logo as an asset catalog.
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+
+const editor = `${process.argv[2]}/packages/editor-ui`;
+const catalog = new URL("../App/Assets.xcassets/", import.meta.url).pathname;
+const names = [
+  "arrow-down", "arrow-up", "calendar", "camera", "check", "chevron-down", "chevron-right", "circle-alert", "circle-check", "file",
+  "files", "image", "map-pin", "plus", "search", "send", "settings", "share", "sliders-horizontal", "trash", "triangle-alert", "wifi-off", "x",
+];
+const lucide = `${editor}/node_modules/@lucide/vue/dist/esm`;
+const index = readFileSync(`${lucide}/lucide-vue.mjs`, "utf8");
+/** The file of an icon: Lucide keeps the old names of an icon as other names in its index. */
+const fileOf = (name) => {
+  const word = name.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
+  return index.match(new RegExp(`default as ${word}[ ,][^\\n]*from '\\./(icons/[^']+)'`))[1];
+};
+const info = { author: "xcode", version: 1 };
+const json = (path, value) => writeFileSync(catalog + path, `${JSON.stringify(value, null, 2)}\n`);
+
+rmSync(catalog, { recursive: true, force: true });
+mkdirSync(`${catalog}AppIcon.appiconset`, { recursive: true });
+json("Contents.json", { info });
+json("AppIcon.appiconset/Contents.json", { images: [{ filename: "icon.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info });
+
+for (const name of names) {
+  const { __iconData: icon } = await import(`${lucide}/${fileOf(name)}`);
+  const shapes = icon.node.map(([tag, { key, ...rest }]) => `<${tag} ${Object.entries(rest).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
+  mkdirSync(`${catalog}${name}.imageset`);
+  writeFileSync(`${catalog}${name}.imageset/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>\n`);
+  json(`${name}.imageset/Contents.json`, { images: [{ filename: `${name}.svg`, idiom: "universal" }], info, properties: { "preserves-vector-representation": true, "template-rendering-intent": "template" } });
+}
+
+const dark = [{ appearance: "luminosity", value: "dark" }];
+for (const [name, light, night] of [["wordmark", "mica-wordmark", "mica-wordmark-light"], ["mica", "mica-favicon", "mica-favicon"]]) {
+  mkdirSync(`${catalog}${name}.imageset`);
+  for (const file of new Set([light, night])) copyFileSync(`${editor}/public/brand/${file}.svg`, `${catalog}${name}.imageset/${file}.svg`);
+  json(`${name}.imageset/Contents.json`, { images: [{ filename: `${light}.svg`, idiom: "universal" }, { appearances: dark, filename: `${night}.svg`, idiom: "universal" }], info, properties: { "preserves-vector-representation": true } });
+}

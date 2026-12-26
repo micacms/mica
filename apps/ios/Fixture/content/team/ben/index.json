@@ -1,0 +1,9 @@
+{
+  "name": "Ben Example",
+  "id": "ben",
+  "role": "Barber",
+  "photo": {
+    "path": "/media/shop.jpg",
+    "alt": "Ben in the shop"
+  }
+}

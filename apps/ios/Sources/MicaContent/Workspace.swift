@@ -1,0 +1,280 @@
+import Foundation
+import MicaGit
+import Observation
+
+public typealias Remote = MicaGit.Remote
+public typealias DeployKey = MicaGit.DeployKey
+public typealias SiteError = MicaGit.SiteError
+public typealias Winner = MicaGit.Winner
+
+/// Git, away from the screen. One action at a time.
+actor Repository {
+    private let site: Site
+    init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
+    func fetch() throws { try site.fetch() }
+    func catchUp() throws { try site.catchUp() }
+    func waiting() throws -> Int { try site.waiting() }
+    func changes() throws -> [FileChange] { try site.changes() }
+    func committed(_ paths: [String]) throws -> [String: String] {
+        try paths.reduce(into: [:]) { $0[$1] = try site.committed($1) }
+    }
+    func discard(_ changes: [FileChange]) throws { try site.discard(changes) }
+    func commit(_ paths: [String], message: String, author: String) throws {
+        try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
+    }
+    func publish(winner: Winner?) throws { try site.publish(winner: winner) }
+}
+
+/// A document that is not published yet.
+public struct Draft: Identifiable, Sendable {
+    public let part: Part
+    public let entry: String?
+    public let review: Review
+    let files: [FileChange]
+    public var id: String { "\(part.name)/\(entry ?? "")" }
+}
+
+public enum Outcome: Equatable, Sendable {
+    case published
+    /// The change is safe on the device, and goes to the website later.
+    case waits(String)
+    case refused(String)
+    /// Somebody else changed these documents too. Nothing is lost: ask whose version wins.
+    case conflict([String])
+    case failed(String)
+}
+
+/// The website on this device: its content, the drafts, and the way to publish them.
+@MainActor @Observable
+public final class Workspace {
+    public let parts: [Part]
+    public let label: String?
+    public private(set) var drafts: [Draft] = []
+    /// Publications that the website does not have yet.
+    public private(set) var waiting = 0
+    public private(set) var isBusy = false
+    /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
+    public private(set) var outcome: Outcome?
+    /// Counts the changes of the files, so that a list reads them again.
+    public private(set) var version = 0
+    /// Photos of this website are in Git LFS, which the app cannot write yet.
+    public let photosLocked: Bool
+    public var author: String
+
+    @ObservationIgnored let engine: Engine
+    @ObservationIgnored private let repository: Repository
+    @ObservationIgnored private let content: URL
+    @ObservationIgnored private let root: String
+    @ObservationIgnored private var editors: [String: Editor] = [:]
+
+    public nonisolated static func clone(_ remote: Remote, to folder: URL) throws { _ = try Site.clone(remote, to: folder) }
+
+    public init(folder: URL, remote: Remote, author: String) throws {
+        guard let root = Self.contentRoot(in: folder) else {
+            throw EngineError(message: "This project has no Mica model (.mica/schema.json).")
+        }
+        self.root = root
+        self.author = author
+        content = root.isEmpty ? folder : folder.appending(path: root)
+        repository = try Repository(folder: folder, remote: remote)
+        engine = try Engine(content: content)
+        let model: Model = try engine.call("open", [String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)])
+        parts = model.parts
+        label = model.label
+        photosLocked = [folder, content].contains {
+            (try? String(contentsOf: $0.appending(path: ".gitattributes"), encoding: .utf8))?.contains("filter=lfs") == true
+        }
+    }
+
+    /// The folder with the model: the project itself, or a folder in it.
+    private static func contentRoot(in folder: URL) -> String? {
+        let manager = FileManager.default
+        var level = [""]
+        for _ in 0..<4 {
+            if let found = level.first(where: { manager.fileExists(atPath: folder.appending(path: "\($0)/.mica/schema.json").path) }) { return found }
+            level = level.flatMap { parent in
+                ((try? manager.contentsOfDirectory(at: folder.appending(path: parent), includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+                    .filter { $0.hasDirectoryPath && !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "node_modules" }
+                    .map { parent.isEmpty ? $0.lastPathComponent : "\(parent)/\($0.lastPathComponent)" }.sorted()
+            }
+        }
+        return nil
+    }
+
+    // MARK: Content
+
+    public func entries(of part: Part) throws -> EntryList { try engine.call("entries", [part.name]) }
+
+    /// The open document. It stays open until the app ends, so that a value that cannot be saved is not lost.
+    public func editor(_ part: Part, _ id: String?) throws -> Editor {
+        let key = "\(part.name)/\(id ?? "")"
+        if id != "", let open = editors[key] { return open }
+        let editor = try Editor(part: part, id: id, workspace: self)
+        if id != "" { editors[key] = editor }
+        return editor
+    }
+
+    /// The file of a path in the media library, such as `/media/anna.jpg`.
+    public func file(_ path: String) -> URL { content.appending(path: String(path.drop { $0 == "/" })) }
+
+    func write(_ files: [String: Data], remove: [String] = []) throws {
+        for (path, data) in files {
+            let file = content.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        }
+        for path in remove { try FileManager.default.removeItem(at: content.appending(path: path)) }
+    }
+
+    func documentSaved(_ editor: Editor) {
+        if let id = editor.id { editors["\(editor.part.name)/\(id)"] = editor }
+        version += 1
+        switch outcome { case .published, .failed: outcome = nil; default: break }
+        Task { await readDrafts() }
+    }
+
+    // MARK: Drafts
+
+    /// Lists what is not published yet.
+    public func readDrafts() async {
+        guard let changes = try? await repository.changes() else { return }
+        waiting = (try? await repository.waiting()) ?? 0
+        var files: [String: [FileChange]] = [:], order: [String] = []
+        for change in changes {
+            guard let key = document(of: change.path) else { continue }
+            if files[key] == nil { order.append(key) }
+            files[key, default: []].append(change)
+        }
+        var found: [Draft] = []
+        for key in order {
+            let pieces = key.split(separator: "/", maxSplits: 1).map(String.init)
+            guard let part = parts.first(where: { $0.name == pieces[0] }) else { continue }
+            let entry = pieces.count > 1 ? pieces[1] : nil
+            // All files of the entry: an unchanged text belongs to the published version too.
+            let folder = content.appending(path: key)
+            let names = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
+            let paths = names.filter { $0 == "index.json" || $0.hasSuffix(".mdoc") }.map { inProject("\(key)/\($0)") }
+            let before = (try? await repository.committed(paths)) ?? [:]
+            let inContent = Dictionary(uniqueKeysWithValues: before.map { (String($0.key.dropFirst(root.isEmpty ? 0 : root.count + 1)), $0.value) })
+            guard let review: Review = try? engine.call("review", [part.name, entry, inContent]) else { continue }
+            found.append(Draft(part: part, entry: entry, review: review, files: files[key]!))
+        }
+        drafts = found
+    }
+
+    private func inProject(_ path: String) -> String { root.isEmpty ? path : "\(root)/\(path)" }
+
+    /// `pricing/herren` for `content/pricing/herren/index.json`; nil for a file that is not a document of the model.
+    private func document(of path: String) -> String? {
+        guard root.isEmpty || path.hasPrefix("\(root)/") else { return nil }
+        let pieces = path.dropFirst(root.isEmpty ? 0 : root.count + 1).split(separator: "/").map(String.init)
+        guard let part = parts.first(where: { $0.name == pieces.first }) else { return nil }
+        if part.collection { return pieces.count == 3 ? "\(pieces[0])/\(pieces[1])" : nil }
+        return pieces.count == 2 ? pieces[0] : nil
+    }
+
+    public func discard(_ draft: Draft) async {
+        await exclusively {
+            try await repository.discard(draft.files)
+            editors["\(draft.part.name)/\(draft.entry ?? "")"] = nil
+            try await dropUnusedPhotos()
+        }
+    }
+
+    /// A photo that was chosen and then replaced again is not part of the change.
+    private func dropUnusedPhotos() async throws {
+        let changes = try await repository.changes()
+        let texts = changes.filter { document(of: $0.path) != nil }.compactMap { try? String(contentsOf: content.appending(path: String($0.path.dropFirst(root.isEmpty ? 0 : root.count + 1))), encoding: .utf8) }
+        let unused = changes.filter { change in
+            change.isNew && change.path.hasPrefix(inProject("media/")) && !texts.contains { $0.contains("/" + change.path.dropFirst(root.isEmpty ? 0 : root.count + 1)) }
+        }
+        try await repository.discard(unused)
+    }
+
+    // MARK: Website
+
+    /// Gets what others published.
+    public func update() async -> Outcome {
+        await exclusively {
+            try await repository.fetch()
+            saveAll()
+            // A draft of a document that somebody else changed: Publish asks whose version wins.
+            do { try await repository.catchUp() } catch SiteError.conflict {} catch SiteError.git(code: -13, _) {}
+        }
+    }
+
+    /// Sends all drafts to the website.
+    @discardableResult
+    public func publish(winner: Winner? = nil) async -> Outcome {
+        guard !isBusy else { return .failed("The app is still busy.") }
+        let end = await publishDrafts(winner)
+        outcome = end
+        return end
+    }
+
+    private func publishDrafts(_ winner: Winner?) async -> Outcome {
+        saveAll()
+        if editors.values.contains(where: \.hasProblem) { return .failed("A document has a value that is not correct yet.") }
+        await readDrafts()
+        let ready = drafts
+        guard ready.allSatisfy(\.review.problems.isEmpty) else { return .failed("A document is not complete yet.") }
+        return await exclusively {
+            if !ready.isEmpty {
+                try await dropUnusedPhotos()
+                let photos = try await repository.changes().filter { $0.path.hasPrefix(inProject("media/")) }
+                let title = ready.map { $0.review.title == $0.part.label ? $0.part.label : "\($0.part.label): \($0.review.title)" }.joined(separator: ", ")
+                try await repository.commit((ready.flatMap(\.files) + photos).map(\.path), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+            }
+            try await repository.publish(winner: winner)
+        }
+    }
+
+    /// Sends what waits for a network. Drafts stay drafts.
+    public func send() async {
+        guard waiting > 0, !isBusy else { return }
+        outcome = await exclusively { try await repository.publish(winner: nil) }
+    }
+
+    /// The network is back. The first try can come too early, so there are a few.
+    public func networkReturned() async {
+        for pause in [0, 2, 5, 10] {
+            guard waiting > 0 else { return }
+            try? await Task.sleep(for: .seconds(pause))
+            await send()
+            if case .waits = outcome { continue }
+            if !isBusy { return }
+        }
+    }
+
+    public func saveAll() { for editor in editors.values { editor.save() } }
+
+    /// One action on the project at a time. After it, the screens show the files as they are now.
+    @discardableResult
+    private func exclusively(_ action: () async throws -> Void) async -> Outcome {
+        guard !isBusy else { return .failed("The app is still busy.") }
+        isBusy = true
+        defer { isBusy = false }
+        var outcome = Outcome.published
+        do { try await action() } catch let error as SiteError {
+            switch error {
+            case .conflict(let paths): outcome = .conflict(Array(Set(paths.map(name(of:)))).sorted())
+            case .offline(let detail): outcome = .waits(detail)
+            case .refused(let detail): outcome = .refused(detail)
+            case .unknownHost: outcome = .refused("The Git host has an unknown key.")
+            case .git(let code, let message): outcome = .failed("\(message) (\(code))")
+            }
+        } catch { outcome = .failed(error.localizedDescription) }
+        for editor in editors.values { editor.reload() }
+        version += 1
+        await readDrafts()
+        return outcome
+    }
+
+    /// A file as people know it: "Preise: herren".
+    private func name(of path: String) -> String {
+        guard let pieces = document(of: path)?.split(separator: "/").map(String.init), let part = parts.first(where: { $0.name == pieces[0] }) else { return path }
+        guard pieces.count > 1 else { return part.label }
+        let title = (try? entries(of: part))?.entries.first { $0.id == pieces[1] }?.title
+        return "\(part.label): \(title ?? pieces[1])"
+    }
+}

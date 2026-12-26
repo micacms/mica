@@ -1,0 +1,97 @@
+import Foundation
+import Observation
+
+/// One open document. It saves by itself, as a draft on the device.
+@MainActor @Observable
+public final class Editor {
+    public private(set) var form: Form
+    /// A value that cannot be saved, such as a wrong web address. It stays in the form.
+    public private(set) var hasProblem = false
+    public private(set) var problem: String?
+    /// Counts the changes that move rows, so that an input does not keep the text of another row.
+    public private(set) var shape = 0
+    public private(set) var id: String?
+    public let part: Part
+
+    @ObservationIgnored private weak var workspace: Workspace?
+    @ObservationIgnored private let engine: Engine
+    @ObservationIgnored private var draft: Int
+    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private(set) var isDirty = false
+
+    /// `id` nil for a singleton, and "" for a new entry.
+    init(part: Part, id: String?, workspace: Workspace) throws {
+        self.part = part
+        self.id = id == "" ? nil : id
+        self.workspace = workspace
+        engine = workspace.engine
+        draft = try engine.call("edit", [part.name, id])
+        form = try engine.call("form", [draft])
+    }
+
+    isolated deinit { try? engine.run("close", [draft]) }
+
+    public func set(_ node: Node, _ value: Any?) { change { try $0.run("set", [draft, node.id, value]) } }
+    public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
+    public func setAlt(_ node: Node, _ index: Int, _ text: String) { change { try $0.run("setAlt", [draft, node.id, index, text]) } }
+    public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }
+    public func removeRow(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("removeRow", [draft, node.id, index]) } }
+    public func removeFile(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("setFile", [draft, node.id, index, nil]) } }
+
+    /// `to` counts as SwiftUI does: the place before the row is taken out.
+    public func moveRow(_ node: Node, from: Int, to: Int) {
+        change(moves: true) { try $0.run("moveRow", [draft, node.id, from, to > from ? to - 1 : to]) }
+    }
+
+    /// Puts a photo into the media library, and uses it at this place. The old file stays in the library.
+    public func setPhoto(_ node: Node, _ index: Int, _ data: Data) async {
+        do {
+            let jpeg = try await Task.detached { try Photo.jpeg(from: data) }.value
+            let path: String = try engine.call("newPhotoPath", [draft])
+            try workspace?.write([String(path.dropFirst()): jpeg])
+            change(moves: true) { try $0.run("setFile", [draft, node.id, index, path]) }
+        } catch { problem = error.localizedDescription }
+    }
+
+    private func change(moves: Bool = false, _ action: (Engine) throws -> Void) {
+        do {
+            try action(engine)
+            isDirty = true
+            form = try engine.call("form", [draft])
+            if moves { shape += 1 }
+        } catch { problem = error.localizedDescription }
+        saving?.cancel()
+        saving = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.8))
+            if !Task.isCancelled { self?.save() }
+        }
+    }
+
+    /// Writes the draft now.
+    public func save() {
+        saving?.cancel()
+        guard isDirty else { return }
+        do {
+            let saved: Saved = try engine.call("save", [draft])
+            hasProblem = !saved.ok
+            form = try engine.call("form", [draft])
+            guard saved.ok else { return }
+            try workspace?.write(saved.files.mapValues { Data($0.utf8) }, remove: saved.remove)
+            id = saved.id
+            // A new entry without a title is not a file yet.
+            isDirty = part.collection && saved.id == nil
+            problem = nil
+            workspace?.documentSaved(self)
+        } catch { problem = error.localizedDescription }
+    }
+
+    /// Reads the files again, when nothing here waits to be saved.
+    func reload() {
+        guard !isDirty, let fresh: Int = try? engine.call("edit", [part.name, part.collection ? id : nil]),
+              let newForm: Form = try? engine.call("form", [fresh]) else { return }
+        try? engine.run("close", [draft])
+        draft = fresh
+        form = newForm
+        shape += 1
+    }
+}

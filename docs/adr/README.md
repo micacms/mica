@@ -87,3 +87,4 @@ Each record states a decision that is still true: its context, the decision and 
 - [33. Rush drives the monorepo](0033-rush-drives-the-monorepo.md)
 - [34. A hobby project: best effort, no outside audits before 1.0, docs on the website](0034-a-hobby-project-without-audits.md)
 - [35. What 1.0 does not do](0035-scope-of-1-0.md)
+- [56. The iPhone app is experimental, and talks to the Git host directly](0056-an-experimental-iphone-app.md)

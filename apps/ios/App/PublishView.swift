@@ -1,0 +1,135 @@
+import MicaContent
+import SwiftUI
+
+/// What is not on the website yet, in the words of the model, and the one button that sends it.
+struct PublishView: View {
+    let workspace: Workspace
+    @State private var asksWinner = false
+    @State private var discards: Draft?
+
+    private var outcome: Outcome? { workspace.outcome }
+    /// Only the network is missing, and no answer of a person.
+    private var waits: Bool {
+        guard workspace.waiting > 0 else { return false }
+        switch outcome { case .conflict, .refused, .failed: return false; default: return true }
+    }
+    private var hasProblems: Bool { workspace.drafts.contains { !$0.review.problems.isEmpty } }
+
+    var body: some View {
+        Page(title: String(localized: "Publish")) {
+            PageHeader(title: String(localized: "Publish")) { Help("Saved changes that are not on the website yet") } side: {}
+        } content: {
+            if waits { waiting } else if let outcome { result(outcome) }
+            ForEach(workspace.drafts) { card($0) }
+            if workspace.drafts.isEmpty, workspace.waiting == 0, outcome == nil {
+                Nothing(title: "Everything is published", message: "Change something under Content. It appears here before it goes on the website.")
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await workspace.readDrafts() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { button }
+        .confirmationDialog("Somebody changed this on the website too", isPresented: $asksWinner, titleVisibility: .visible) {
+            Button("Keep mine") { publish(.mine) }
+            Button("Use theirs", role: .destructive) { publish(.theirs) }
+            Button("Decide later", role: .cancel) {}
+        } message: { if case .conflict(let names) = outcome { Text(verbatim: names.joined(separator: "\n")) } }
+        .confirmationDialog("Discard this change?", isPresented: Binding(get: { discards != nil }, set: { if !$0 { discards = nil } }), titleVisibility: .visible, presenting: discards) { draft in
+            Button("Discard", role: .destructive) { Task { await workspace.discard(draft) } }
+        } message: { draft in Text("\(draft.review.title) goes back to what is on the website.") }
+    }
+
+    private func card(_ draft: Draft) -> some View {
+        Card {
+            HStack(spacing: 4) {
+                NavigationLink { EditorView(workspace: workspace, part: draft.part, id: draft.entry) } label: {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink)
+                            if draft.review.title != draft.part.label { Text(verbatim: draft.part.label).text(.help).foregroundStyle(Color.inkSubtle) }
+                        }
+                        .multilineTextAlignment(.leading)
+                        if draft.review.isNew { StatusPill(kind: .draft, text: "New") }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
+            }
+            .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
+            Line()
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(draft.review.problems, id: \.self) { problem in
+                    HStack(alignment: .top, spacing: 8) { Icon("circle-alert"); Text(verbatim: problem).text(.help) }.foregroundStyle(Color.danger)
+                }
+                ForEach(draft.review.changes, id: \.self) { change in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(verbatim: change.label).text(.label).foregroundStyle(Color.ink)
+                        HStack(alignment: .top, spacing: 8) {
+                            if !draft.review.isNew { side("Before", change.before, .dangerSoft, .danger) }
+                            side("After", change.after, .malachiteSoft, .malachite)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func side(_ title: LocalizedStringKey, _ value: String, _ ground: Color, _ edge: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).text(.help).foregroundStyle(Color.inkMuted)
+            if value.isEmpty { Text("empty").text(.body).foregroundStyle(Color.inkMuted) } else { Text(verbatim: value).text(.body).foregroundStyle(Color.ink).lineLimit(8) }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(ground.opacity(0.6), in: .rect(cornerRadius: 6))
+        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(edge.opacity(0.15)) }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var button: some View {
+        let count = workspace.drafts.count
+        if count > 0 || workspace.waiting > 0 {
+            VStack(spacing: 0) {
+                Line()
+                Button { publish(nil) } label: {
+                    HStack(spacing: 8) {
+                        if workspace.isBusy { ProgressView().tint(Color.onMalachite); Text("Publishing…") } else if count > 0 { Text("Publish \(count) changes") } else { Text("Try again") }
+                    }
+                }
+                .buttonStyle(MicaButton(kind: .primary, isWide: true))
+                .disabled(workspace.isBusy || hasProblems)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
+            .background(Color.surface)
+        }
+    }
+
+    private func publish(_ winner: Winner?) {
+        Task {
+            await workspace.publish(winner: winner)
+            if case .conflict = outcome { asksWinner = true }
+        }
+    }
+
+    private var waiting: some View {
+        var detail: String?
+        if case .waits(let text) = outcome { detail = text }
+        return Notice(kind: .warning, text: Text("No connection. Your change is safe on this phone. It goes to the website by itself when the network is back."), detail: detail)
+    }
+
+    @ViewBuilder private func result(_ outcome: Outcome) -> some View {
+        switch outcome {
+        case .published: Notice(kind: .success, text: Text("Published. The website shows it after its next build, often within a few minutes."))
+        case .waits: EmptyView()
+        case .refused(let detail): Notice(kind: .error, text: Text("The website did not accept the change. It is safe on this phone. Ask the person who looks after the website."), detail: detail)
+        case .conflict(let names):
+            Notice(kind: .error, text: Text("Somebody changed this on the website too."), detail: names.joined(separator: "\n")) {
+                Button("Choose a version") { asksWinner = true }.buttonStyle(MicaButton())
+            }
+        case .failed(let detail): Notice(kind: .error, text: Text("The change is not published. It is safe on this phone."), detail: detail)
+        }
+    }
+}

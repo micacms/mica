@@ -1,0 +1,41 @@
+{
+  "title": "Men",
+  "id": "men",
+  "items": [
+    {
+      "title": "Hair",
+      "services": [
+        {
+          "name": "Cut, wash, dry",
+          "note": null,
+          "price": 48
+        },
+        {
+          "name": "Cut",
+          "note": null,
+          "price": 38
+        },
+        {
+          "name": "Haircut",
+          "note": "Students",
+          "price": 32
+        },
+        {
+          "name": "Haircut",
+          "note": "Children",
+          "price": 28
+        }
+      ]
+    },
+    {
+      "title": "Beard",
+      "services": [
+        {
+          "name": "Trim",
+          "note": null,
+          "price": 25
+        }
+      ]
+    }
+  ]
+}
