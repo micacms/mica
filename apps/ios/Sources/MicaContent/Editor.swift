@@ -15,6 +15,8 @@ public final class Editor {
     public private(set) var id: String?
     /// The places in the form that wait for a file: see `place`.
     public private(set) var loading: Set<String> = []
+    /// The fields and the files (see `place`) with a text that this device suggested, until somebody changes it.
+    public private(set) var suggested: Set<String> = []
     /// Why the last file did not come to its place.
     public private(set) var fileProblem: (place: String, text: String)?
     public let part: Part
@@ -71,7 +73,10 @@ public final class Editor {
     /// What a field offers.
     public func choices(_ node: Node) -> [Choice] { workspace?.choices(node) ?? node.options ?? [] }
 
-    public func set(_ node: Node, _ value: Any?) { change { try $0.run("set", [draft, node.id, value]) } }
+    public func set(_ node: Node, _ value: Any?) {
+        suggested.remove(node.id)
+        change { try $0.run("set", [draft, node.id, value]) }
+    }
     /// A formatted text as lines; nil when the app cannot give it back as it is, so that only its source can change.
     public func richText(_ node: Node) -> (text: RichText, blocks: [Choice])? {
         struct Answer: Decodable { let doc: JSON; let locked: [String]; let blocks: [Choice] }
@@ -94,7 +99,24 @@ public final class Editor {
     /// Why a text cannot be the address of a link; nil when it can.
     public func linkProblem(_ address: String) -> String? { (try? engine.call("linkProblem", [address]) as String?) ?? nil }
     public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
-    public func setAlt(_ node: Node, _ index: Int, _ text: String) { change { try $0.run("setAlt", [draft, node.id, index, text]) } }
+    public func setAlt(_ node: Node, _ index: Int, _ text: String) {
+        suggested.remove(Self.place(node, index))
+        change { try $0.run("setAlt", [draft, node.id, index, text]) }
+    }
+    public func suggestAlt(_ node: Node, _ index: Int, _ text: String) { setAlt(node, index, text); suggested.insert(Self.place(node, index)) }
+    /// Fills the fields that are still empty. Gives the way back, for the texts that nobody changed since; nil when nothing was empty.
+    public func suggest(_ texts: [(field: String, text: String)]) -> (count: Int, back: () -> Void)? {
+        let new = texts.filter { one in node(one.field)?.text?.isEmpty != false && !one.text.isEmpty }
+        guard !new.isEmpty else { return nil }
+        let write = { (editor: Editor, texts: [(String, String?)]) in editor.change { for (id, text) in texts { try $0.run("set", [editor.draft, id, text]) } } }
+        write(self, new.map { ($0.field, $0.text) })
+        suggested.formUnion(new.map(\.field))
+        return (new.count, { [weak self] in
+            guard let self else { return }
+            write(self, new.filter { one in self.node(one.field)?.text == one.text }.map { ($0.field, nil) })
+            suggested.subtract(new.map(\.field))
+        })
+    }
     public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }
     public func copyRow(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("copyRow", [draft, node.id, index]) } }
     /// Gives the way back: it puts the row where it was.
@@ -304,6 +326,7 @@ public final class Editor {
         draft = fresh
         known = files
         form = newForm
+        suggested = []
         shape += 1
         reloads += 1
     }

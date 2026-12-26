@@ -196,6 +196,8 @@ private struct DescriptionInput: View {
             Field(label: name, required: node.alt == "required", issue: file.issue) {
                 TextInput(text: Binding(get: { file.alt }, set: { editor.setAlt(node, index, $0) }), label: name,
                           prompt: file.isImage ? String(localized: "For people who cannot see it") : "", isWrong: file.issue != nil, isLine: true)
+                if editor.suggested.contains(Editor.place(node, index)) { SuggestionHint() }
+                if file.alt.isEmpty, file.isImage, let path = file.path { DescribeButton(workspace: workspace, editor: editor, node: node, index: index, path: path).id(path) }
                 if file.alt.isEmpty, !others.isEmpty {
                     Help("Text from another place:")
                     ForEach(others.prefix(3), id: \.self) { text in

@@ -23686,19 +23686,34 @@ ${text3}
       single: "labelSingular" in def ? def.labelSingular : void 0,
       locked: lockOf(def.name),
       // As in the editor: people arrange a list only while it shows that order.
-      sortable: def.type === "collection" && def.sortable === !0 && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name)
+      sortable: def.type === "collection" && def.sortable === !0 && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),
+      place: placeField(def.fields)?.join(".")
     }), targets = targetsOf({});
     for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
-    return { label: site.label, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+    let locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
+    return { label: site.label, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+  }
+  function placeField(fields) {
+    for (let [key, field] of Object.entries(fields)) {
+      if (field.hidden) continue;
+      if (field.kind === "location") return [key];
+      let inside = field.kind === "object" && !isLocalizedObject(field) ? placeField(field.fields) : void 0;
+      if (inside) return [key, ...inside];
+    }
+  }
+  function placeOf(value) {
+    let at = isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates : void 0;
+    return Array.isArray(at) && typeof at[0] == "number" && typeof at[1] == "number" ? [at[1], at[0]] : void 0;
   }
   async function entries(name) {
-    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
+    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = placeField(def.fields), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
     return {
       entries: all.map((entry) => ({
         id: entry.id,
         title: entry.title,
         summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
-        thumbnail: firstImage(entry.data)
+        thumbnail: firstImage(entry.data),
+        at: place2 && placeOf(place2.reduce((value, key) => isRecord(value) ? value[key] : void 0, entry.data))
       })),
       unreadable: unreadable.map((entry) => entry.id),
       filters: offered.flatMap(([key, field]) => {
@@ -23803,8 +23818,8 @@ ${text3}
       case "richText":
         return { ...base2, features: richTextFeatures(field.toolbar), plain: plainText(field, base2.text) };
       case "location": {
-        let at = isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates : void 0;
-        return { ...base2, longitude: at?.[0], latitude: at?.[1] };
+        let at = placeOf(value);
+        return { ...base2, latitude: at?.[0], longitude: at?.[1] };
       }
       case "object":
         return { ...base2, localized: isLocalizedObject(field), folds: field.collapsible, folded: field.collapsed, nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
@@ -23833,11 +23848,17 @@ ${text3}
   function issueAt(field, id, issues) {
     return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
   }
-  var list3 = (value) => Array.isArray(value) ? value : value == null ? [] : [value];
+  var list3 = (value) => Array.isArray(value) ? value : value == null ? [] : [value], dateFormats = /* @__PURE__ */ new Map();
+  function dateText(value, withTime) {
+    let isDay = /^\d{4}-\d{2}-\d{2}$/.test(value), date5 = new Date(value);
+    if (Number.isNaN(date5.getTime())) return value;
+    let key = `${language} ${isDay} ${withTime}`;
+    return dateFormats.has(key) || dateFormats.set(key, new Intl.DateTimeFormat(language, { dateStyle: "medium", ...isDay ? { timeZone: "UTC" } : withTime ? { timeStyle: "short" } : {} })), dateFormats.get(key).format(date5);
+  }
   function preview(field, stored, titles) {
     if (!field) return "";
     let value = singleValue(field, stored), kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0] : field;
-    return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ") : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates.toReversed().join(", ") : "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
+    return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ") : kind.kind === "date" ? typeof value == "string" ? dateText(value, kind.includeTime === !0) : "" : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates.toReversed().join(", ") : "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
   }
   var plainTexts = /* @__PURE__ */ new Map();
   function plainText(field, source2) {

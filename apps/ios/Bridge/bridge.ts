@@ -135,10 +135,29 @@ function open(manifest: string, appLanguage: string) {
     single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
     // As in the editor: people arrange a list only while it shows that order.
     sortable: def.type === "collection" && def.sortable === true && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),
+    place: placeField(def.fields)?.join("."),
   });
   const targets = targetsOf({});
   for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
-  return { label: site.label, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+  const locales = site.locales ? [...new Set([site.defaultLocale ?? site.locales[0]!, ...site.locales])] : [];
+  return { label: site.label, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+}
+
+/** The path of the first field for a place on a map, also in a group; not in a list, which can have many places. */
+function placeField(fields: FieldMap): string[] | undefined {
+  for (const [key, field] of Object.entries(fields)) {
+    if (field.hidden) continue;
+    if (field.kind === "location") return [key];
+    const inside = field.kind === "object" && !isLocalizedObject(field) ? placeField(field.fields) : undefined;
+    if (inside) return [key, ...inside];
+  }
+  return undefined;
+}
+
+/** The latitude and the longitude of a stored place. */
+function placeOf(value: unknown): [number, number] | undefined {
+  const at = isRecord(value) && isRecord(value["geometry"]) ? value["geometry"]["coordinates"] : undefined;
+  return Array.isArray(at) && typeof at[0] === "number" && typeof at[1] === "number" ? [at[1], at[0]] : undefined;
 }
 
 /** The entries of a collection as the editor lists them: the title, and the values of the `listed` fields. `filters` has what the editor can filter by. */
@@ -149,6 +168,7 @@ async function entries(name: string) {
   const title = resolveTitleField(def);
   const offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden);
   const shown = offered.filter(([, field]) => field.listed === true);
+  const place = placeField(def.fields);
   const all = entries.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
   return {
     entries: all.map((entry) => ({
@@ -156,6 +176,7 @@ async function entries(name: string) {
       title: entry.title,
       summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
       thumbnail: firstImage(entry.data),
+      at: place && placeOf(place.reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), entry.data)),
     })),
     unreadable: unreadable.map((entry) => entry.id),
     filters: offered.flatMap(([key, field]) => {
@@ -303,8 +324,8 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
     case "richText":
       return { ...base, features: richTextFeatures(field.toolbar), plain: plainText(field, base.text) };
     case "location": {
-      const at = isRecord(value) && isRecord(value["geometry"]) ? (value["geometry"]["coordinates"] as number[]) : undefined;
-      return { ...base, longitude: at?.[0], latitude: at?.[1] };
+      const at = placeOf(value);
+      return { ...base, latitude: at?.[0], longitude: at?.[1] };
     }
     case "object":
       return { ...base, localized: isLocalizedObject(field), folds: field.collapsible, folded: field.collapsed, nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
@@ -349,12 +370,25 @@ function issueAt(field: AnyField, id: string, issues: FieldIssue[]) {
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]);
 
 /** A value as one short text, for a list or a comparison. */
+/** One for each form, because a new one is slow. */
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** A stored date in words, as the editor shows it: a day has no time zone, and a time is the one of the phone. */
+function dateText(value: string, withTime: boolean): string {
+  const isDay = /^\d{4}-\d{2}-\d{2}$/.test(value), date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const key = `${language} ${isDay} ${withTime}`;
+  if (!dateFormats.has(key)) dateFormats.set(key, new Intl.DateTimeFormat(language, { dateStyle: "medium", ...(isDay ? { timeZone: "UTC" } : withTime ? { timeStyle: "short" } : {}) }));
+  return dateFormats.get(key)!.format(date);
+}
+
 function preview(field: AnyField | undefined, stored: unknown, titles: Titles): string {
   if (!field) return "";
   const value = singleValue(field, stored);
   const kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0]! : field;
   if (kind.kind === "select") return list(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ");
   if (kind.kind === "relation") return list(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ");
+  if (kind.kind === "date") return typeof value === "string" ? dateText(value, kind.includeTime === true) : "";
   if (kind.kind === "number") return typeof value === "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "";
   if (kind.kind === "boolean") return value === true ? "✓" : "✗";
   if (kind.kind === "media") return list(value).filter(isRecord).map((file) => String(file["path"] ?? file["id"] ?? "").split("/").at(-1)! + (file["alt"] ? ` (${String(file["alt"])})` : "")).join(", ");

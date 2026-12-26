@@ -74,6 +74,7 @@ struct FieldView: View {
     private func input(_ style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = false) -> some View {
         VStack(alignment: .trailing, spacing: 4) {
             TextInput(text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines, isWrong: node.issue != nil, isLine: isLine)
+            if editor.suggested.contains(node.id) { SuggestionHint() }
             // Only when the limit gets close, as in the Mica editor, and with the same count.
             if let limit = node.limit, let count = node.text?.utf16.count, Double(count) > Double(limit) * 0.7 {
                 Text(verbatim: "\(count) / \(limit)").text(.help).monospacedDigit().foregroundStyle(count > limit ? Color.danger : .inkSubtle).accessibilityLabel("\(count) of \(limit) characters")
@@ -316,7 +317,12 @@ struct ChoicesScreen: View {
         .onAppear { chosen = node.chosen ?? [] }
     }
 
-    private func label(_ entry: Entry) -> some View { RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail) }
+    private func label(_ entry: Entry) -> some View {
+        HStack(spacing: 12) {
+            RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
+            if let way = search.way(to: entry) { Spacer(minLength: 0); Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
+        }
+    }
 
     private func section(_ title: LocalizedStringKey, @ViewBuilder _ rows: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -388,6 +394,7 @@ struct PlaceInput: View {
     let node: Node
     let label: String
     @State private var opens = false
+    @Environment(\.looksForPlace) private var looks
 
     private var place: CLLocationCoordinate2D? { node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } } }
 
@@ -407,7 +414,20 @@ struct PlaceInput: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: label))
         .sheet(isPresented: $opens) { PlaceSheet(editor: editor, node: node, label: label, place: place) }
+        if place == nil, !node.locked {
+            if looks == true { HStack(spacing: 8) { ProgressView().controlSize(.small); Help("Looking for your location…") } } else {
+                HereButton(title: "Use my location") { here in
+                    editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)
+                }
+            }
+            if looks == false, let problem = Whereabouts.shared.problem { LocationProblem(problem: problem) }
+        } else if let place, let blur = Whereabouts.shared.blur(of: Place(place)) { Help("The location can be wrong by \(EntrySearch.words(blur)). Tap the map to correct it.") }
     }
+}
+
+extension EnvironmentValues {
+    /// The phone looks for the place of a new entry; false when it has finished, and nil when nobody asked.
+    @Entry var looksForPlace: Bool?
 }
 
 private struct Pin: MapContent {
@@ -442,7 +462,10 @@ private struct PlaceSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     SearchInput(text: $search, prompt: "Search for an address").onSubmit { find() }
                     if isEmpty { Help("Nothing found") }
-                    if found.isEmpty { Help("Tap the map to move the place.") } else {
+                    if found.isEmpty {
+                        HereButton(title: "Use my location") { choose($0.coordinate) }
+                        Help("Tap the map to move the place.")
+                    } else {
                         Card {
                             ForEach(found.prefix(4), id: \.self) { item in
                                 if item != found.first { Line() }

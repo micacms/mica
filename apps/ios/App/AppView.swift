@@ -194,6 +194,7 @@ private struct HelpView: View {
             ("What can I do without a network?", "Everything, also Publish. The app sends your changes when the network is back. When the app is closed, iOS decides when it can do that. Open the app to send them at once."),
             ("Somebody else changed the same thing", "The app asks whose version to keep. Until you decide, nothing on the website changes."),
             ("I lost this phone", "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website."),
+            ("Can the app write for me?", "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish."),
             ("Something does not work", "Open Status, copy the report, and send it to the person who looks after your website."),
         ])
     }
@@ -204,6 +205,8 @@ private struct PrivacyView: View {
         TextPage(title: String(localized: "Privacy"), parts: [
             ("Mica collects nothing", "The app has no account, no server of its own and no statistics."),
             ("Who the app talks to", "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map."),
+            ("Where you are", "The app asks for your location only when you look for entries nearby or use it as a place. It stays on this phone until you put it into an entry."),
+            ("What this phone suggests", "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that."),
             ("What others can see", "Your name and your changes are in the history of the website. Everybody who can open the project can read it."),
             ("What stays on this phone", "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone."),
         ])

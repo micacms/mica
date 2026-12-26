@@ -11,11 +11,15 @@ public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public let locked: String?
     /// People can arrange its entries.
     public let sortable: Bool
+    /// The path of its field for a place on a map; nil without one.
+    public let place: String?
     public var id: String { name }
 }
 
 struct Model: Decodable, Sendable {
     let label: String?
+    /// The languages of the website, the first one first; none when it has no translations.
+    let locales: [String]
     let parts: [Part]
     /// The collections that a relation points to.
     let targets: [String]
@@ -24,8 +28,11 @@ struct Model: Decodable, Sendable {
 public struct Entry: Decodable, Identifiable, Hashable, Sendable {
     public let id: String, title: String, summary: String
     public let thumbnail: String?
+    /// The latitude and the longitude.
+    private let at: [Double]?
+    public var place: Place? { at.map { Place(latitude: $0[0], longitude: $0[1]) } }
 
-    public init(id: String, title: String) { (self.id, self.title, summary, thumbnail) = (id, title, "", nil) }
+    public init(id: String, title: String) { (self.id, self.title, summary, thumbnail, at) = (id, title, "", nil, nil) }
 }
 
 public struct EntryList: Decodable, Equatable, Sendable {

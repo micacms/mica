@@ -164,6 +164,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Mica;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your website.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find entries near you, and use your location as a place on your website.";
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -196,6 +197,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Mica;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your website.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find entries near you, and use your location as a place on your website.";
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";

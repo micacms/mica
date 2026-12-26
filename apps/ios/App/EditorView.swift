@@ -36,14 +36,20 @@ extension EnvironmentValues {
 struct NewEntryView: View {
     let workspace: Workspace
     let part: Part
-    /// The entry that the new one is a copy of.
-    var original: String?
+    var start = Start.empty
     @State private var editor: Editor?
     @State private var problem: String?
     @State private var language: String?
+    @State private var looks: Bool?
     @State private var asks = false
     @State private var needsTitle = false
     @Environment(\.dismiss) private var dismiss
+
+    /// What the new entry has at the start: nothing, the place where the person is, or the values of another entry.
+    enum Start: Identifiable {
+        case empty, here, copy(String)
+        var id: String { switch self { case .empty: "empty"; case .here: "here"; case .copy(let id): "copy \(id)" } }
+    }
 
     var body: some View {
         Sheet {
@@ -71,13 +77,18 @@ struct NewEntryView: View {
                 }
             }
         }
-        .environment(\.isNewEntry, true)
+        .environment(\.isNewEntry, true).environment(\.looksForPlace, looks)
         .interactiveDismissDisabled()
         .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) { Button("OK") {} }
         .task {
             guard editor == nil else { return }
             await workspace.prepare()
-            do { editor = try original.map { try workspace.copy(of: $0, in: part) } ?? workspace.editor(part, "") } catch { problem = error.localizedDescription }
+            do { if case .copy(let id) = start { editor = try workspace.copy(of: id, in: part) } else { editor = try workspace.editor(part, "") } } catch { problem = error.localizedDescription }
+            guard case .here = start, let editor, let path = part.place else { return }
+            looks = true
+            // People can write the title while the phone looks for its place.
+            if let here = await Whereabouts.shared.find(exact: true), let node = editor.node(path), node.latitude == nil { editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
+            looks = false
         }
     }
 }
@@ -107,6 +118,7 @@ struct FormScreen: View {
         Page(title: isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? "") { status } content: {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
+            if languages.count > 1, editor.part.locked == nil, let screen { TranslateButton(editor: editor, missing: MissingTexts(in: screen.nodes, to: language ?? languages[0].id)) }
             if let screen { FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes, language: $language) }
             if let ending {
                 Button { hideKeyboard(); ending.run() } label: { ending.title }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
@@ -208,8 +220,6 @@ extension Node {
     /// It fits into the form itself. A list and a group do not.
     var isSimple: Bool { nodes == nil && rows == nil }
     var isEmpty: Bool { (text ?? "").isEmpty && number == nil && (files ?? []).isEmpty && (rows ?? []).isEmpty && (chosen ?? []).isEmpty && (nodes ?? []).allSatisfy(\.isEmpty) }
-    /// The last part of the path of a translation.
-    var language: String { id.split(separator: ".").last.map(String.init) ?? id }
 }
 
 /// A field as the form shows it: a translated field shows one language, under the name of the field.

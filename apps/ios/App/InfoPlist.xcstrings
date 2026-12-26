@@ -17,6 +17,22 @@
           }
         }
       }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find entries near you, and use your location as a place on your website."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit du Einträge in deiner Nähe findest und deinen Standort als Ort auf deiner Website verwenden kannst."
+          }
+        }
+      }
     }
   }
 }

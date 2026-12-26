@@ -93,7 +93,11 @@ struct EntriesView: View {
     let workspace: Workspace
     let part: Part
     @State private var search = EntrySearch()
-    @State private var adds = false
+    @State private var adds: NewEntryView.Start?
+    @State private var showsMap = false
+    /// On the map: what a tap chose, and where somebody moved to.
+    @State private var chosen: [Entry] = []
+    @State private var area: Nearby?
     @State private var original: Entry?
     @Environment(Shell.self) private var shell: Shell?
     @State private var failure: String?
@@ -107,6 +111,59 @@ struct EntriesView: View {
         let list = workspace.lists[part.name]
         let all = list?.entries ?? []
         let shown = search.shown(all)
+        Group { if showsMap { map(shown) } else { page(list, all, shown) } }
+        .disabled(workspace.isBusy)
+        // The list reads the files again when they change.
+        .task(id: workspace.version) { do { try await workspace.entries(of: part); problem = nil } catch { problem = error.localizedDescription } }
+        .toolbar {
+            if showsMap || all.contains(where: { $0.place != nil }) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { hideKeyboard(); chosen = []; area = nil; showsMap.toggle() } label: { Image(showsMap ? "list" : "map") }.accessibilityLabel(showsMap ? "Show as a list" : "Show on a map")
+                }
+            }
+            if part.locked == nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    let name = part.single ?? part.label
+                    if part.place == nil { Button { adds = .empty } label: { Image("plus") }.accessibilityLabel("Add \(name)") } else {
+                        Menu {
+                            Button { adds = .here } label: { Label("New at my location", systemImage: "location") }
+                            Button { adds = .empty } label: { Label("New without a location", systemImage: "plus") }
+                        } label: { Image("plus") }
+                        .accessibilityLabel("Add \(name)")
+                    }
+                }
+            }
+        }
+        .sheet(item: $adds) { NewEntryView(workspace: workspace, part: part, start: $0) }
+        .sheet(item: $original) { NewEntryView(workspace: workspace, part: part, start: .copy($0.id)) }
+    }
+
+    private func map(_ shown: [Entry]) -> some View {
+        VStack(spacing: 0) {
+            EntrySearchBar(workspace: workspace, part: part, search: $search).padding(.horizontal, 16).padding(.vertical, 8)
+            EntryMap(entries: shown, near: search.near, chosen: $chosen, area: $area)
+                .overlay(alignment: .top) {
+                    if let new = area {
+                        Button { search.near = new; area = nil } label: { Titled("search", "Search here") }.buttonStyle(MicaButton()).padding(.top, 12)
+                    } else if shown.allSatisfy({ $0.place == nil }) { Notice(kind: .warning, text: Text("Nothing found")).padding(16) }
+                }
+                .overlay(alignment: .bottom) {
+                    if !chosen.isEmpty {
+                        Card {
+                            ScrollView {
+                                LazyVStack(spacing: 0) { ForEach(chosen) { entry in if entry != chosen.first { Line() }; open(entry, hasHandle: false) } }
+                            }
+                            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: 220).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(16)
+                    }
+                }
+        }
+        .background(Color.ground)
+        .navigationTitle(part.label).navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func page(_ list: EntryList?, _ all: [Entry], _ shown: [Entry]) -> some View {
         Page(title: part.label, isLarge: true) {
             if let help = part.help { Help(verbatim: help) }
         } content: {
@@ -128,16 +185,6 @@ struct EntriesView: View {
             }
         }
         .refreshable { _ = await workspace.update() }
-        .disabled(workspace.isBusy)
-        // The list reads the files again when they change.
-        .task(id: workspace.version) { do { try await workspace.entries(of: part); problem = nil } catch { problem = error.localizedDescription } }
-        .toolbar {
-            if part.locked == nil {
-                ToolbarItem(placement: .topBarTrailing) { Button { adds = true } label: { Image("plus") }.accessibilityLabel("Add \(part.single ?? part.label)") }
-            }
-        }
-        .sheet(isPresented: $adds) { NewEntryView(workspace: workspace, part: part) }
-        .sheet(item: $original) { NewEntryView(workspace: workspace, part: part, original: $0.id) }
     }
 
     private func canMove(_ shown: [Entry]) -> Bool { part.sortable && !search.isOn && shown.count > 1 }
@@ -165,6 +212,7 @@ struct EntriesView: View {
             HStack(spacing: 12) {
                 RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
                 Spacer(minLength: 0)
+                if let way = search.way(to: entry) { Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
                 if let draft = workspace.drafts.first(where: { $0.part == part && $0.entry == entry.id }) { StatusPill(kind: .draft, text: draft.review.isNew ? "New" : "Changed") }
                 if !hasHandle { Chevron() }
             }

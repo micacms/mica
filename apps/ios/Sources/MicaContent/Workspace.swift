@@ -145,6 +145,8 @@ public final class Workspace {
     private var titles: [String: [Choice]] = [:]
     @ObservationIgnored private let reader: Reader
     @ObservationIgnored private let targets: [String]
+    /// The languages of the website, the first one first; none when it has no translations.
+    @ObservationIgnored public let locales: [String]
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var pages: [String: String?] = [:]
 
@@ -183,6 +185,7 @@ public final class Workspace {
         parts = model.parts
         label = model.label
         targets = model.targets
+        locales = model.locales
         reader = Reader(content: content, schema: schema, language: language)
         preparation = Task { [weak self] in await self?.readTitles() }
         // The first tap on a list finds it ready.

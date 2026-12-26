@@ -72,6 +72,46 @@
         }
       }
     },
+    "%lld texts translated": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Text übersetzt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Texte übersetzt"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Text translated"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld texts translated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "A document has a value that is not correct yet.": {
       "localizations": {
         "de": {
@@ -98,6 +138,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eine Regel des Projekts lässt diese App nicht veröffentlichen. Deine Änderung ist auf diesem iPhone sicher. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "A suggestion of this iPhone. Read it before you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Vorschlag dieses iPhones. Lies ihn, bevor du veröffentlichst."
           }
         }
       }
@@ -292,6 +342,16 @@
         }
       }
     },
+    "Around the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund um die Karte"
+          }
+        }
+      }
+    },
     "As on this phone": {
       "localizations": {
         "de": {
@@ -368,6 +428,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Branch"
+          }
+        }
+      }
+    },
+    "Can the app write for me?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann die App für mich schreiben?"
           }
         }
       }
@@ -882,6 +952,16 @@
         }
       }
     },
+    "Everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall"
+          }
+        }
+      }
+    },
     "File from this iPhone": {
       "localizations": {
         "de": {
@@ -1072,6 +1152,16 @@
         }
       }
     },
+    "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie übersetzt leere Texte: Wähle oben im Formular die Sprache. Auf einem iPhone mit Apple Intelligence schlägt sie auch vor, was ein Foto zeigt. Lies jeden Vorschlag, bevor du veröffentlichst."
+          }
+        }
+      }
+    },
     "Italic": {
       "localizations": {
         "de": {
@@ -1162,6 +1252,16 @@
         }
       }
     },
+    "Looking for your location…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Standort wird gesucht …"
+          }
+        }
+      }
+    },
     "Media": {
       "localizations": {
         "de": {
@@ -1248,6 +1348,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mica speichert keine Videos, weil sie die Website gross machen. Stell das Video auf einen Videodienst und verlinke es."
+          }
+        }
+      }
+    },
+    "Mica is not allowed to know where you are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica darf deinen Standort nicht sehen."
           }
         }
       }
@@ -1362,6 +1472,26 @@
         }
       }
     },
+    "Nearby": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Nähe"
+          }
+        }
+      }
+    },
+    "Nearest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste zuerst"
+          }
+        }
+      }
+    },
     "Needs your attention": {
       "localizations": {
         "de": {
@@ -1382,12 +1512,32 @@
         }
       }
     },
+    "New at my location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu an meinem Standort"
+          }
+        }
+      }
+    },
     "New tag": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Neues Stichwort"
+          }
+        }
+      }
+    },
+    "New without a location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu ohne Standort"
           }
         }
       }
@@ -1598,6 +1748,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf GitLab oder GitHub, wie sie im Browser steht."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
           }
         }
       }
@@ -1972,6 +2132,16 @@
         }
       }
     },
+    "Search here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier suchen"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -2028,6 +2198,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Kacheln zeigen"
+          }
+        }
+      }
+    },
+    "Show on a map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte zeigen"
           }
         }
       }
@@ -2182,6 +2362,16 @@
         }
       }
     },
+    "Suggest a description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text vorschlagen"
+          }
+        }
+      }
+    },
     "Suggestions": {
       "localizations": {
         "de": {
@@ -2288,6 +2478,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Git-Server hat einen unbekannten Schlüssel."
+          }
+        }
+      }
+    },
+    "The app asks for your location only when you look for entries nearby or use it as a place. It stays on this phone until you put it into an entry.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App fragt nur nach deinem Standort, wenn du Einträge in der Nähe suchst oder ihn als Ort verwendest. Er bleibt auf diesem iPhone, bis du ihn in einen Eintrag setzt."
           }
         }
       }
@@ -2482,6 +2682,16 @@
         }
       }
     },
+    "The location can be wrong by %@. Tap the map to correct it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Standort kann um %@ danebenliegen. Tippe auf die Karte, um ihn zu korrigieren."
+          }
+        }
+      }
+    },
     "The phone could not open the website. Check the address and the key, then try again.": {
       "localizations": {
         "de": {
@@ -2498,6 +2708,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Foto konnte nicht gesichert werden."
+          }
+        }
+      }
+    },
+    "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übersetzungen und die Beschreibungen von Fotos kommen von Modellen auf diesem iPhone. Dafür verlässt kein Text und kein Foto das Gerät."
           }
         }
       }
@@ -2602,6 +2822,36 @@
         }
       }
     },
+    "This iPhone cannot translate the texts now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone kann die Texte gerade nicht übersetzen."
+          }
+        }
+      }
+    },
+    "This iPhone does not find its location. Try again where you can see the sky.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone findet seinen Standort nicht. Versuche es unter freiem Himmel nochmals."
+          }
+        }
+      }
+    },
+    "This iPhone has no suggestion for this photo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone hat keinen Vorschlag für dieses Foto."
+          }
+        }
+      }
+    },
     "This is a demo. Change what you like: it all stays on this phone.": {
       "localizations": {
         "de": {
@@ -2662,6 +2912,46 @@
         }
       }
     },
+    "Translate %lld empty texts": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Leeren Text übersetzen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld leere Texte übersetzen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Translate the empty text"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Translate %lld empty texts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "de": {
@@ -2688,6 +2978,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Up to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis %@"
+          }
+        }
+      }
+    },
+    "Use my location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Standort"
           }
         }
       }
@@ -2852,12 +3162,32 @@
         }
       }
     },
+    "What this phone suggests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dieses iPhone vorschlägt"
+          }
+        }
+      }
+    },
     "When does the website show my change?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wann sehe ich meine Änderung auf der Website?"
+          }
+        }
+      }
+    },
+    "Where you are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo du bist"
           }
         }
       }

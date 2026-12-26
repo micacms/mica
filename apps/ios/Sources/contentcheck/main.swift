@@ -929,6 +929,43 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     }
 }
 
+/// The way between places, the entries near one, and the texts that a form can get from another language.
+@MainActor func suggestions(_ demo: URL, in place: URL) async throws {
+    try Workspace.create(from: demo.appending(path: "content"), to: place)
+    let site = try Workspace(folder: place, remote: .device, author: "You"), talks = site.parts.first { $0.name == "talks" }!
+    let bern = Place(latitude: 46.948, longitude: 7.4474), zurich = Place(latitude: 47.3769, longitude: 8.5417)
+    expect("the way between two towns", abs(bern.distance(to: zurich) - 95_500) < 1000 && bern.distance(to: bern) == 0, "\(bern.distance(to: zurich))")
+    expect("the model says which list has places", talks.place == "place" && site.parts.first { $0.name == "projects" }!.place == nil && site.locales == ["en", "de"], "\(site.locales)")
+    let new = try site.editor(talks, ""), title = new.form.nodes[0]
+    new.set(title.nodes![0], "Here"); new.set(new.form.nodes.first { $0.id == "start" }!, "2027-01-02T10:00:00+01:00")
+    new.setPlace(new.node(talks.place!)!, latitude: bern.latitude, longitude: bern.longitude); new.save()
+    let list = try await site.entries(of: talks).entries, places = list.compactMap(\.place)
+    expect("a new entry has the place of the person", new.id == "here" && list.first { $0.id == "here" }?.place == bern, "\(places)")
+    expect("a list shows a date in words", list.first { $0.id == "here" }?.summary.hasPrefix("Jan 2, 2027") == true, list[0].summary)
+    let near = Nearby(center: bern, metres: 1000, isHere: true).sorted(list), sorted = Nearby(center: zurich, metres: nil, isHere: true).sorted(list)
+    expect("only what is near", near.map(\.id) == ["here"], "\(near.map(\.id))")
+    let ways = sorted.map { $0.place.map(zurich.distance) ?? .infinity }
+    expect("the nearest comes first, and none is lost", sorted.count == list.count && ways == ways.sorted(), "\(ways)")
+
+    // Another language
+    let missing = MissingTexts(in: new.form.nodes, to: "de")
+    expect("the empty title can come from English", missing?.from == "en" && missing?.texts.map { [$0.field, $0.text] } == [["title.de", "Here"]] && MissingTexts(in: new.form.nodes, to: "en") == nil, "\(String(describing: missing))")
+    let done = new.suggest([("title.de", "Hier"), ("title.en", "Not this")])
+    expect("a suggestion fills only what is empty", done?.count == 1 && new.node("title.de")?.text == "Hier" && new.node("title.en")?.text == "Here" && new.suggested == ["title.de"], "\(new.suggested)")
+    done?.back()
+    expect("and goes back", new.node("title.de")?.text?.isEmpty != false && new.suggested.isEmpty)
+    let second = new.suggest([("title.de", "Hier")])
+    new.set(new.node("title.de")!, "Genau hier")
+    second?.back()
+    expect("what somebody wrote after it stays", new.node("title.de")?.text == "Genau hier" && new.suggested.isEmpty)
+    new.save()
+    let person = try site.editor(site.parts.first { $0.name == "settings" }!, nil), photo = all(person.form.nodes).first { $0.kind == "media" }!
+    person.setAlt(photo, 0, ""); person.suggestAlt(photo, 0, "A person")
+    expect("a photo gets its description", person.node(photo.id)?.files![0].alt == "A person" && person.suggested == [Editor.place(photo, 0)])
+    expect("in the first language of the website", site.language(of: photo, in: person) == "en" && site.language(of: new.node("title.de")!, in: new) == "de")
+    expect("no ß in Switzerland", localSpelling("Straße", language: "de", region: "CH") == "Strasse" && localSpelling("Straße", language: "de-DE", region: "CH") == "Straße" && localSpelling("Straße", language: "de", region: "DE") == "Straße")
+}
+
 /// A photo and a file that come into the library before anything uses them, and the icon of the website.
 @MainActor func library(_ demo: URL, in place: URL) async throws {
     let icon = demo.appending(path: "icon.png")
@@ -1022,6 +1059,7 @@ case "demo":
 case "showcase":
     try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
     try await library(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "library"))
+    try await suggestions(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "suggestions"))
 case "speed": try await speed(URL(filePath: arg[2]))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
