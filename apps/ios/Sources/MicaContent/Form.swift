@@ -152,6 +152,8 @@ public struct Review: Decodable, Sendable {
     public let title: String
     public let isNew: Bool, isRemoved: Bool
     public let changes: [Change]
+    /// Only the form of the files is another one, such as the order of the keys.
+    var isSame: Bool? = nil
 }
 
 /// A file of the media library.

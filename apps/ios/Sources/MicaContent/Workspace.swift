@@ -128,7 +128,7 @@ public final class Workspace {
     /// The project folder, for what must be ready at once.
     @ObservationIgnored private let site: Site
     @ObservationIgnored private let content: URL
-    @ObservationIgnored private let folder: URL
+    @ObservationIgnored public let folder: URL
     @ObservationIgnored private let root: String
     /// The model as its file has it.
     @ObservationIgnored public let schema: String
@@ -366,6 +366,14 @@ public final class Workspace {
     /// The files of a document, to see whether somebody else changed them.
     func documentFiles(_ part: Part, _ id: String?) -> [String: Data] { files(in: [part.collection ? "\(part.name)/\(id ?? "")" : part.name]) }
 
+    /// The texts of a document as they are on the website.
+    func publishedTexts(_ part: Part, _ id: String?) -> [String: String] {
+        guard id != nil || !part.collection else { return [:] }
+        let folder = part.collection ? "\(part.name)/\(id!)" : part.name
+        let texts = (try? site.committedTexts(in: inProject(folder))) ?? [:]
+        return Dictionary(uniqueKeysWithValues: texts.filter { $0.key == "index.json" || $0.key.hasSuffix(".mdoc") }.map { ("\(folder)/\($0.key)", $0.value) })
+    }
+
     /// The files at these paths, and those in the folders.
     private func files(in paths: [String]) -> [String: Data] {
         var found: [String: Data] = [:]
@@ -593,10 +601,15 @@ public final class Workspace {
             let folder = content.appending(path: key)
             let names = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
             let paths = names.filter { $0 == "index.json" || $0.hasSuffix(".mdoc") }.map { inProject("\(key)/\($0)") }
-            let before = (try? await repository.committed(paths)) ?? [:]
+            let now = version, before = (try? await repository.committed(paths)) ?? [:]
             let published = Dictionary(uniqueKeysWithValues: before.map { (inContent($0.key), $0.value) })
             guard let review: Review = try? await reader.ask("review", [part.name, entry, published], at: version) else { continue }
             let id = "\(part.name)/\(entry ?? "")"
+            // Nothing to publish: the files get their old form back.
+            if review.isSame == true, now == version, !isBusy, editors[id]?.isDirty != true, (try? write(published.mapValues { Data($0.utf8) })) != nil {
+                editors[id]?.reload()
+                continue
+            }
             if review.isRemoved { removed[id] = before.values.joined(separator: "\n") }
             found.append(Draft(id: id, kind: .document, part: part, entry: entry, review: review, files: files[key]!))
         }

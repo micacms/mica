@@ -620,9 +620,10 @@ async function freePath(number: number, stem: string, extension: string, removed
 
 /**
  * The files to write for a draft, by the rules of a draft: a required value can be missing. A wrong value gives no
- * files; the form then shows the problem. A document that says the same as before gives no files either.
+ * files; the form then shows the problem. A document that says the same as before gives no files either, and one that
+ * says the same as `published` gets those texts back: a file that a person wrote can have another order of the keys.
  */
-async function save(number: number) {
+async function save(number: number, published: Record<string, string> = {}) {
   const draft = drafts.get(number)!;
   const def = definition(draft.name);
   if (lockOf(draft.name)) throw new Error("This part is read-only.");
@@ -645,27 +646,42 @@ async function save(number: number) {
   }
   const folder = entryFolder(draft.name, draft.id ?? undefined);
   const now = native.read(entryDataPath(draft.name, draft.id ?? undefined));
-  const written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
+  let written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
+  if (isSame(written, await asWritten(def, draft.id, publishedSource(published)))) written = published;
   const files = Object.fromEntries(Object.entries(written).filter(([path, text]) => native.read(path) !== text));
   const remove = native.list(folder).filter((file) => file.name.endsWith(".mdoc") && !(`${folder}/${file.name}` in written)).map((file) => `${folder}/${file.name}`);
   return { ok: true, id: draft.id, files, remove };
 }
 
+const publishedSource = (texts: Record<string, string>): ContentSource => ({
+  origin: "the website",
+  read: async (path) => texts[path] ?? null,
+  list: async () => Object.keys(texts).map((path) => ({ name: path.split("/").at(-1)!, type: "file" as const })),
+});
+
+/** The files of a document as Mica writes them; null when it is not there, or not correct. */
+async function asWritten(def: Collection | Singleton, id: string | null, from: ContentSource): Promise<Record<string, string> | null> {
+  const folder = entryFolder(def.name, id ?? undefined), text = await from.read(entryDataPath(def.name, id ?? undefined));
+  if (text === null) return null;
+  const data = def.type === "collection" ? await readCollectionEntry(from, def, def.name, id!) : await readSingleton(from, def, def.name);
+  const result = data && validateFields<Data>(def.fields, withEmptyValues(def.fields, data), { enforceRequired: false });
+  return result && result.ok ? entryFiles(folder, serializeEntry(def.fields, result.data, JSON.parse(text))) : null;
+}
+const isSame = (a: Record<string, string> | null, b: Record<string, string> | null) =>
+  a !== null && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([path, text]) => b[path] === text);
+
 /** What changed in a saved document since `before`, the published files of its folder. */
 async function review(name: string, id: string | null, before: Record<string, string>) {
   const def = definition(name);
   const now = await readStored(name, id);
-  const old: ContentSource = {
-    origin: "the website",
-    read: async (path) => before[path] ?? null,
-    list: async () => Object.keys(before).map((path) => ({ name: path.split("/").at(-1)!, type: "file" as const })),
-  };
+  const old = publishedSource(before);
   const then = id === null ? await readSingleton(old, def as Singleton, name) : await readCollectionEntry(old, def as Collection, name, id);
   if (!now) return { title: then && def.type === "collection" ? entryTitle(def, then) : (id ?? def.label), isNew: false, isRemoved: true, changes: [] };
   return {
     title: def.type === "collection" ? entryTitle(def, now) : def.label,
     isNew: then === null,
     isRemoved: false,
+    isSame: isSame(await asWritten(def, id, source), await asWritten(def, id, old)),
     changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields)),
   };
 }

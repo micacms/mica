@@ -909,6 +909,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         expect("it has projects to search and to filter", list.entries.count > 7 && list.unreadable.isEmpty && list.filters(with: []).count >= 3 && list.entries.allSatisfy { $0.thumbnail != nil }, "\(list.filters(with: []).map(\.key))")
         let free = files.filter { uses.isUnused($0.path) }.map(\.name)
         expect("some of its files are free", uses.isKnown && free.count == 3 && free.allSatisfy { $0.hasPrefix("sketch") }, "\(free)")
+        await noChange(site, language)
         // A change in each document: Publish then looks at all of them
         var firsts: [String?] = []
         for part in site.parts {
@@ -926,6 +927,27 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         expect("and Publish works", end == .published, "\(end)")
         try await otherLanguage(site, language == "en" ? "de" : "en", model: demo.appending(path: language == "en" ? "schema.de.json" : "content/.mica/schema.json"), in: place)
     }
+}
+
+/// Something typed and taken back is no change, also when the files have another order than the model gives them.
+@MainActor func noChange(_ site: Workspace, _ language: String) async {
+    var left: [String] = [], shown = 0
+    for part in site.parts {
+        let list = part.collection ? try? await site.entries(of: part) : nil, id = list?.entries.first?.id
+        guard let editor = try? site.editor(part, id), let text = all(editor.form.nodes).first(where: { ["text", "textarea"].contains($0.kind) && !$0.locked && $0.text?.isEmpty == false }) else { left.append(part.name); continue }
+        editor.set(text, text.text! + " 2"); editor.save(); await site.readDrafts()
+        if site.drafts.count == 1, site.drafts[0].review.changes.count == 1 { shown += 1 }
+        editor.set(text, text.text!); editor.save(); await site.readDrafts()
+        left += site.drafts.map(\.id)
+    }
+    expect("a change shows, and without it there is nothing to publish (\(language))", shown == site.parts.count && left.isEmpty, "\(shown) \(left)")
+    // A draft from a version of the app that did not know this
+    let file = site.folder.appending(path: "content/settings/index.json"), before = try! Data(contentsOf: file)
+    let sorted = try! JSONSerialization.data(withJSONObject: JSONSerialization.jsonObject(with: before), options: [.sortedKeys, .prettyPrinted])
+    try! sorted.write(to: file)
+    let again = try! Workspace(folder: site.folder, remote: .device, author: "You", language: language)
+    await again.readDrafts()
+    expect("a file with another order goes back to its old form", sorted != before && again.drafts.isEmpty && (try? Data(contentsOf: file)) == before, "\(again.drafts.map(\.id))")
 }
 
 /// A person chooses the other language while a form with a wrong value and a draft are open.

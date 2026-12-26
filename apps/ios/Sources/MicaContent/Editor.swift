@@ -262,7 +262,7 @@ public final class Editor {
         // The files change under the document at this moment.
         if workspace?.isBusy == true { return saveSoon() }
         do {
-            let saved: Saved = try engine.call("save", [draft])
+            let saved: Saved = try engine.call("save", [draft, workspace?.publishedTexts(part, id) ?? [:]])
             hasProblem = !saved.ok
             form = try engine.call("form", [draft])
             guard saved.ok else { return }

@@ -238,6 +238,22 @@ public final class Site {
         return String(decoding: UnsafeRawBufferPointer(start: bytes, count: Int(git_blob_rawsize(object))), as: UTF8.self)
     }
 
+    /// The text files in a folder, by their names, as the last commit has them.
+    public func committedTexts(in folder: String) throws -> [String: String] {
+        var object: OpaquePointer?
+        let code = git_revparse_single(&object, repo, "HEAD:\(folder)")
+        if code == GIT_ENOTFOUND.rawValue { return [:] }
+        try check(code)
+        defer { git_object_free(object) }
+        guard git_object_type(object) == GIT_OBJECT_TREE else { return [:] }
+        var found: [String: String] = [:]
+        for index in 0..<git_tree_entrycount(object) {
+            guard let entry = git_tree_entry_byindex(object, index), git_tree_entry_type(entry) == GIT_OBJECT_BLOB, let name = git_tree_entry_name(entry).map({ String(cString: $0) }) else { continue }
+            found[name] = try committed("\(folder)/\(name)")
+        }
+        return found
+    }
+
     /// Puts the files back to the last commit. A new file goes away.
     public func discard(_ changes: [FileChange]) throws {
         for change in changes where change.isNew { try FileManager.default.removeItem(at: folder.appending(path: change.path)) }

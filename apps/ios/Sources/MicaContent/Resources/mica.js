@@ -23977,7 +23977,7 @@ ${lead}`);
       if (!taken.has(path.toLowerCase())) return path;
     }
   }
-  async function save(number4) {
+  async function save(number4, published = {}) {
     let draft = drafts.get(number4), def = definition(draft.name);
     if (lockOf(draft.name)) throw new Error("This part is read-only.");
     let result = validateFields(draft.fields, draft.data, { enforceRequired: !1 });
@@ -23989,19 +23989,30 @@ ${lead}`);
       for (let suffix = 2; taken.has(id); suffix++) id = `${wanted}-${suffix}`;
       draft.id = id, draft.followsTitle = !1, key && (result.data[key] = draft.data[key] = id);
     }
-    let folder = entryFolder(draft.name, draft.id ?? void 0), now = native.read(entryDataPath(draft.name, draft.id ?? void 0)), written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now))), files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), remove = native.list(folder).filter((file2) => file2.name.endsWith(".mdoc") && !(`${folder}/${file2.name}` in written)).map((file2) => `${folder}/${file2.name}`);
+    let folder = entryFolder(draft.name, draft.id ?? void 0), now = native.read(entryDataPath(draft.name, draft.id ?? void 0)), written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
+    isSame(written, await asWritten(def, draft.id, publishedSource(published))) && (written = published);
+    let files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), remove = native.list(folder).filter((file2) => file2.name.endsWith(".mdoc") && !(`${folder}/${file2.name}` in written)).map((file2) => `${folder}/${file2.name}`);
     return { ok: !0, id: draft.id, files, remove };
   }
+  var publishedSource = (texts) => ({
+    origin: "the website",
+    read: async (path) => texts[path] ?? null,
+    list: async () => Object.keys(texts).map((path) => ({ name: path.split("/").at(-1), type: "file" }))
+  });
+  async function asWritten(def, id, from) {
+    let folder = entryFolder(def.name, id ?? void 0), text3 = await from.read(entryDataPath(def.name, id ?? void 0));
+    if (text3 === null) return null;
+    let data = def.type === "collection" ? await readCollectionEntry(from, def, def.name, id) : await readSingleton(from, def, def.name), result = data && validateFields(def.fields, withEmptyValues(def.fields, data), { enforceRequired: !1 });
+    return result && result.ok ? entryFiles(folder, serializeEntry(def.fields, result.data, JSON.parse(text3))) : null;
+  }
+  var isSame = (a, b) => a !== null && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([path, text3]) => b[path] === text3);
   async function review(name, id, before) {
-    let def = definition(name), now = await readStored(name, id), old = {
-      origin: "the website",
-      read: async (path) => before[path] ?? null,
-      list: async () => Object.keys(before).map((path) => ({ name: path.split("/").at(-1), type: "file" }))
-    }, then = id === null ? await readSingleton(old, def, name) : await readCollectionEntry(old, def, name, id);
+    let def = definition(name), now = await readStored(name, id), old = publishedSource(before), then = id === null ? await readSingleton(old, def, name) : await readCollectionEntry(old, def, name, id);
     return now ? {
       title: def.type === "collection" ? entryTitle(def, now) : def.label,
       isNew: then === null,
       isRemoved: !1,
+      isSame: isSame(await asWritten(def, id, source), await asWritten(def, id, old)),
       changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields))
     } : { title: then && def.type === "collection" ? entryTitle(def, then) : id ?? def.label, isNew: !1, isRemoved: !0, changes: [] };
   }
