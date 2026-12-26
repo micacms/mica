@@ -19,13 +19,15 @@ import {
   ORDER_FILE,
   readCollectionEntry,
   readSingleton,
+  type Referrer,
+  type ScanOptions,
+  scanSite,
   serializeEntry,
   type Singleton,
   type Site,
 } from "@micacms/core/internal";
 
 import type { ContentFiles, FileChange } from "../workspace/files.js";
-import { scanSite, type Referrer, type ScanOptions } from "./links.js";
 
 /** A document that links to an entry or a file, with what a relink needs. */
 export interface LinkingDocument {

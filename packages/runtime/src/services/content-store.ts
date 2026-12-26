@@ -21,6 +21,8 @@ import {
   entryFiles,
   entryFolder,
   entryTitle,
+  fileUses,
+  type FileUses,
   createReferenceCheck,
   type FieldIssue,
   type FieldMap,
@@ -32,6 +34,7 @@ import {
   readReadableCollection,
   readCollectionEntry,
   readSingleton,
+  type Referrer,
   relinkMedia,
   relinkReferences,
   resolveIdField,
@@ -48,7 +51,6 @@ import {
 } from "@micacms/core/internal";
 
 import { ConflictError, FilesError, type ContentFiles, type FileChange } from "../workspace/files.js";
-import { fileUses, type FileUses, type Referrer } from "./links.js";
 import { linkingDocuments, moveFiles, referringDocuments, relinkedFiles, renameInOrder, storedData } from "./id-change.js";
 
 class ContentError extends FilesError {
@@ -87,8 +89,6 @@ export interface SaveEntryInput {
   /** On an ID change: point the relations in other entries and settings at the new ID, in the same write. */
   updateLinks?: boolean;
 }
-
-export type { Referrer } from "./links.js";
 
 export interface SavedEntry {
   id: string;

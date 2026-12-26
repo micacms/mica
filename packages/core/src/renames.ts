@@ -4,21 +4,15 @@
  * in Git's rename detection.
  */
 
-import {
-  type Collection,
-  type ContentChange,
-  type ContentSource,
-  documentLinks,
-  entryDataPath,
-  type FieldMap,
-  ORDER_FILE,
-  ownerOfPath,
-  readCollectionEntry,
-  resolveIdField,
-  type Site,
-} from "@micacms/core/internal";
-
 import type { ChangeOwner } from "./changes.js";
+import { resolveIdField } from "./define.js";
+import { entryDataPath } from "./layout.js";
+import { documentLinks } from "./links.js";
+import { ownerOfPath } from "./owner.js";
+import { ORDER_FILE, readCollectionEntry } from "./read.js";
+import type { ContentSource } from "./source.js";
+import type { ContentChange } from "./staging.js";
+import type { Collection, FieldMap, Site } from "./types.js";
 
 /** Content share that two versions of an entry need to count as one moved entry, as in Git. */
 const RENAME_SIMILARITY = 0.5;

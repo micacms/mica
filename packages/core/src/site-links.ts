@@ -4,22 +4,14 @@
  * a removal breaks.
  */
 
-import {
-  type Collection,
-  type ContentChange,
-  type ContentSource,
-  documentLinks,
-  entryDataPath,
-  entryFolder,
-  entryTitle,
-  type FieldMap,
-  readCollection,
-  readSingleton,
-  type Singleton,
-  type Site,
-} from "@micacms/core/internal";
-
 import type { ChangeOwner, StagingProblem } from "./changes.js";
+import { entryTitle } from "./define.js";
+import { entryDataPath, entryFolder } from "./layout.js";
+import { documentLinks } from "./links.js";
+import { readCollection, readReadableCollection, readSingleton } from "./read.js";
+import type { ContentSource } from "./source.js";
+import type { ContentChange } from "./staging.js";
+import type { Collection, FieldMap, Singleton, Site } from "./types.js";
 
 /** An entry or settings page that links to an entry or a file. `readOnly`: this build cannot change its links. */
 export type Referrer =
@@ -38,7 +30,7 @@ export interface SiteDocument {
 export interface ScanOptions {
   /** Only the collections and singletons whose fields pass. */
   where?: (fields: FieldMap) => boolean;
-  /** Called for a collection or singleton that cannot be read. Without it, the error is thrown. */
+  /** Called for a singleton that cannot be read, and for a collection with such an entry, whose other entries are visited. Without it, the error is thrown. */
   unreadable?: (def: Collection | Singleton) => void;
 }
 
@@ -61,7 +53,12 @@ export async function scanSite(
 
   for (const [name, def] of Object.entries(model.collections)) {
     if (options.where && !options.where(def.fields)) continue;
-    const entries = await readable(def, () => readCollection(source, def, name));
+    const entries = await readable(def, async () => {
+      if (!options.unreadable) return readCollection(source, def, name);
+      const found = await readReadableCollection(source, def, name);
+      if (found.unreadable.length > 0) options.unreadable(def);
+      return found.entries;
+    });
     for (const { id, data } of entries ?? []) {
       visit({ referrer: { kind: "entry", collection: name, id, title: entryTitle(def, data) }, def, data, folder: entryFolder(name, id) });
     }
@@ -160,7 +157,7 @@ export async function brokenByRemoval(
   const note = (target: string, from: string) => linkedFrom.set(target, [...(linkedFrom.get(target) ?? []), from]);
 
   // Only a removal reads the whole site: what links to the removed entry or file can be anywhere.
-  // An unreadable collection is reported where it is changed.
+  // An unreadable entry is reported where it is changed.
   await scanSite(
     model,
     source,

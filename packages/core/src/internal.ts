@@ -27,4 +27,7 @@ export * from "./row-key.js";
 export * from "./walk.js";
 export * from "./links.js";
 export * from "./owner.js";
+export * from "./site-links.js";
+export * from "./renames.js";
+export * from "./changes.js";
 export * from "./locale.js";

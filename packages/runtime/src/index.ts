@@ -70,19 +70,22 @@ export { DEFAULT_PORT } from "./lib/ports.js";
 export { VERSION } from "./lib/version.js";
 export {
   analyseChanges,
-  describeProblems,
-  flattenProblems,
   groupOf,
   type AnnotatedChange,
   type ChangeOwner,
+  type Referrer,
+  type StagingProblem,
+  type StagingValidation,
+} from "@micacms/core/internal";
+export {
+  describeProblems,
+  flattenProblems,
   type CompareTarget,
   type Comparison,
   type ContentStagingService,
   type RepositoryInfo,
   type PublishInput,
-  type StagingProblem,
   type StagingStatus,
-  type StagingValidation,
 } from "./services/changes.js";
 export {
   createWorkingTreeStagingService,
@@ -95,7 +98,6 @@ export type { Advice, DocumentAdvice } from "./services/advice.js";
 export { publishChanges } from "./services/publish.js";
 export { MODEL_UNREADABLE, refuseWhileModelUnreadable } from "./services/model-guard.js";
 export { storeUpload, type UploadInput } from "./services/upload.js";
-export type { Referrer } from "./services/links.js";
 export {
   createContentStore,
   ValidationError,
