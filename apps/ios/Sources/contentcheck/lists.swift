@@ -125,3 +125,47 @@ import MicaGit
         "discard brings back what the website has",
         site.drafts.isEmpty && back == list && git(["status", "--short"], in: folder.appending(path: "site")).isEmpty)
 }
+
+/// The search in the whole website, with the demo and its two languages.
+@MainActor func search(_ demo: URL, in folder: URL) async throws {
+    let copy = folder.appending(path: "content")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: demo.appending(path: "content"), to: copy)
+    try Workspace.create(from: copy, to: folder.appending(path: "site"))
+    let site = try Workspace(folder: folder.appending(path: "site"), remote: .device, author: "You")
+    func part(_ name: String) -> Part { site.parts.first { $0.name == name }! }
+    func ids(_ words: String) async throws -> [String] { try await site.search(words).groups.flatMap { $0.map(\.id) } }
+
+    let nothing = try await site.search("  ")
+    expect("no words find nothing", nothing.isEmpty)
+    let bird = try await site.search("bird")
+    expect("a title that starts with the word comes first", bird.groups.first?.first?.id == "projects/bird-atlas", "\(bird.groups.map { $0.map(\.id) })")
+    expect("and the files with this name are there", !bird.files.isEmpty && bird.files.allSatisfy { $0.name.contains("bird") })
+    let capital = try await ids("BÏRD")
+    let small = try await ids("bird")
+    expect("capital letters and accents make no difference", capital == small && !small.isEmpty)
+
+    // A text in the second paragraph of a formatted text, with signs of Markdoc in it
+    let editor = try site.editor(part("projects"), "herbs")
+    let story = all(editor.form.nodes).first { $0.kind == "richText" }!
+    editor.set(story, "First line.\n\nThe **Zürich** [night market](/a-page) has a snake_case word.\n\n- one\n- two")
+    editor.save()
+    let market = try await site.search("night zurich")
+    let hit = market.groups.first?.first
+    expect("two words from a text that was just saved", market.groups.count == 1 && hit?.id == "projects/herbs", "\(market)")
+    expect(
+        "the hit shows the words without the signs",
+        hit?.field?.hasPrefix(story.label) != false && hit?.text?.contains("The Zürich night market has a snake_case word. one two") == true,
+        "\(hit?.field ?? "") \(hit?.text ?? "")")
+    let address = try await ids("a-page")
+    expect("the address of a link is no text", !address.contains("projects/herbs"), "\(address)")
+    editor.set(story, "Nothing.")
+    editor.save()
+    let gone = try await ids("night zurich")
+    expect("a text that is gone has no hit", gone.isEmpty, "\(gone)")
+
+    let removal = try await site.removal(of: part("projects"), "bird-atlas")
+    try await site.remove(part("projects"), "bird-atlas", removal, withFiles: false)
+    let after = try await ids("bird atlas")
+    expect("nor has an entry that is gone", !after.contains("projects/bird-atlas"), "\(after)")
+}

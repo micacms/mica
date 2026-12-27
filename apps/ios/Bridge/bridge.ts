@@ -13,6 +13,7 @@ import { close, edit, form, keep, missing, readStored, resume } from "./form";
 import { filesOf, library, newFile, newLibraryFile, newLibraryPhoto, newPhotoPath, ownFolder, uses, usesOf } from "./library";
 import { choices, entries, know, matching, often, order } from "./lists";
 import { check, removal, review, reviewOrder, save, versions } from "./publish";
+import { texts } from "./search";
 import { definition, open, site } from "./site";
 import { card, editPiece, markdoc, newBlock, piece, richText, setRichText } from "./text";
 
@@ -29,7 +30,7 @@ async function page(name: string, id: string | null, locale: string | null, isDr
 
 const actions = {
   version, open, speak, look,
-  choices, entries, matching, often, know, order,
+  choices, entries, matching, often, know, order, texts,
   edit, keep, resume, close, form, missing, page,
   set, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt,
   richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem,

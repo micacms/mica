@@ -9,6 +9,9 @@ actor Reader {
     /// The version of the files that the engine has in its memory.
     var seen = -1
     private var answers: [String: any Sendable] = [:]
+    private var index = SearchIndex()
+    /// The version of the files that the index has.
+    private var indexed = -1
 
     init(content: URL, schema: String, language: String) {
         self.content = content
@@ -28,6 +31,17 @@ actor Reader {
         let answer: Answer = try engine.call(action, arguments)
         if let key { answers[key] = answer }
         return answer
+    }
+
+    /// Where the words are, in all documents and in the names of the files. Only the first question reads everything.
+    func search(_ words: String, files: [LibraryFile], at version: Int) throws -> Found {
+        if max(version, seen) > indexed {
+            index.take(try ask("texts", at: version) as SearchIndex.Texts)
+            // The index has it now.
+            answers["texts"] = nil
+            indexed = seen
+        }
+        return index.find(words, files: files)
     }
 
     /// Another language. What was answered before is in the old one.

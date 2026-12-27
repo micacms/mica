@@ -24314,10 +24314,10 @@ ${lead}`);
     let files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), stored = JSON.parse(written[entryDataPath(draft.name, draft.id ?? void 0)]), remove = native.list(folder).filter(({ name }) => name.endsWith(".mdoc") && !(`${folder}/${name}` in written) && declaresDocument(draft.fields, documentPath(name), stored)).map(({ name }) => `${folder}/${name}`);
     return { ok: !0, id: draft.id, files, remove };
   }
-  var publishedSource = (texts) => ({
+  var publishedSource = (texts2) => ({
     origin: "the website",
-    read: async (path) => texts[path] ?? null,
-    list: async () => Object.keys(texts).map((path) => ({ name: path.split("/").at(-1), type: "file" }))
+    read: async (path) => texts2[path] ?? null,
+    list: async () => Object.keys(texts2).map((path) => ({ name: path.split("/").at(-1), type: "file" }))
   });
   async function asWritten(def, id, from) {
     let folder = entryFolder(def.name, id ?? void 0), text3 = await from.read(entryDataPath(def.name, id ?? void 0));
@@ -24337,7 +24337,7 @@ ${lead}`);
     } : { title: then && def.type === "collection" ? entryTitle(def, then) : id ?? def.label, isNew: !1, isRemoved: !0, changes: [] };
   }
   async function versions(name, id, theirs, mine) {
-    let def = definition(name), read = (texts) => id === null ? readSingleton(publishedSource(texts), def, name) : readCollectionEntry(publishedSource(texts), def, name, id), [a, b] = [await read(theirs), await read(mine)], one = b ?? a;
+    let def = definition(name), read = (texts2) => id === null ? readSingleton(publishedSource(texts2), def, name) : readCollectionEntry(publishedSource(texts2), def, name, id), [a, b] = [await read(theirs), await read(mine)], one = b ?? a;
     return { title: one && def.type === "collection" ? entryTitle(def, one) : id ?? def.label, isNew: !1, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, await titlesFor(def.fields)) : [] };
   }
   async function check2(changes) {
@@ -24370,6 +24370,42 @@ ${lead}`);
       return x === y ? change : { ...change, before: x, after: y };
     });
   }
+
+  // Bridge/search.ts
+  var sent = /* @__PURE__ */ new Map();
+  async function texts() {
+    let all = [], fresh = [], add = (def, id, title, data) => {
+      let key = `${def.name}/${id ?? ""}`;
+      all.push(key), sent.get(key) !== data && (sent.set(key, data), fresh.push({ key, part: def.name, entry: id, title, image: firstImage(data), pieces: pieces(def.fields, data) }));
+    };
+    for (let def of Object.values(site.collections))
+      for (let { id, data } of (await readable(def)).entries.sort(compareEntries(def))) add(def, id, entryTitle(def, data), data);
+    for (let def of Object.values(site.singletons)) {
+      let data = await readStored(def.name, null).catch(() => null);
+      data && add(def, null, def.label, data);
+    }
+    let now = new Set(all);
+    for (let key of sent.keys()) now.has(key) || sent.delete(key);
+    return { all, fresh };
+  }
+  function pieces(fields, data, translated, found = []) {
+    for (let [key, field] of Object.entries(fields)) {
+      if (field.hidden) continue;
+      let value = data[key], label2 = translated ? `${translated} (${key.toUpperCase()})` : field.label ?? humanise(key), add = (text3) => {
+        text3.trim() && found.push([label2, text3]);
+      };
+      if (field.kind === "object")
+        isRecord(value) && pieces(field.fields, value, isLocalizedObject(field) ? label2 : void 0, found);
+      else if (hasRows(field))
+        for (let row of list3(value)) {
+          let inside = rowFields(field, row);
+          inside && isRecord(row) && pieces(inside, row, void 0, found);
+        }
+      else field.kind === "richText" ? typeof value == "string" && add(wordsOf(value)) : field.kind === "select" ? add(list3(value).map((one) => field.options.find((option) => option.value === one)?.label ?? String(one)).join(", ")) : field.kind === "tags" ? add(list3(value).join(", ")) : field.kind === "media" ? add(list3(value).map((file2) => isRecord(file2) && file2.alt ? String(file2.alt) : "").filter(Boolean).join(", ")) : ["text", "textarea", "email", "url", "id"].includes(field.kind) && typeof value == "string" && add(value);
+    }
+    return found;
+  }
+  var wordsOf = (source2) => source2.replace(/\{%([\s\S]*?)%\}/g, (_, inside) => [...inside.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((one) => one[1]).filter((one) => !one.startsWith("/")).join(" ")).replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[ \t]*(?:#{1,6}|>|[-*+]|\d+\.)[ \t]+/gm, "").replace(/^[|:\- \t]{3,}$/gm, "").replaceAll("|", " ").replace(/\*\*|~~|`|\\(?=[^\w\s])/g, "").replace(/(^|[\s(])[*_]|[*_](?=[\s).,;:!?]|$)/gm, "$1").replace(/\s+/g, " ");
 
   // Bridge/text.ts
   function richText(number4, id) {
@@ -24425,6 +24461,7 @@ ${lead}`);
     often,
     know,
     order,
+    texts,
     edit,
     keep,
     resume,

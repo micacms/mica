@@ -69,6 +69,7 @@ case "demo":
 case "showcase":
     try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
     try await library(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "library"))
+    try await search(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "search"))
     try await suggestions(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "suggestions"))
 case "safety": try await safety(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
 case "speed": try await speed(URL(filePath: arg[2]))

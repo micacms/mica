@@ -2642,6 +2642,16 @@
         }
       }
     },
+    "Search the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website durchsuchen"
+          }
+        }
+      }
+    },
     "Send the message": {
       "localizations": {
         "de": {
@@ -3408,6 +3418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Foto enthält keinen Aufnahmeort."
+          }
+        }
+      }
+    },
+    "The search looks at the titles, the texts and the names of the files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Suche schaut in die Titel, die Texte und die Namen der Dateien."
           }
         }
       }

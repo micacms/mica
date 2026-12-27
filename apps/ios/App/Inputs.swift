@@ -132,6 +132,8 @@ struct TextInput: View {
 struct SearchInput: View {
     @Binding var text: String
     var prompt: LocalizedStringKey = "Search"
+    /// Somebody is about to type.
+    var starts: () -> Void = {}
     @FocusState private var isActive: Bool
     var body: some View {
         HStack(spacing: 8) {
@@ -147,5 +149,6 @@ struct SearchInput: View {
             }
         }
         .inputFrame(isActive: isActive)
+        .onChange(of: isActive) { if isActive { starts() } }
     }
 }

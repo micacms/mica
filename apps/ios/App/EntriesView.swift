@@ -308,8 +308,16 @@ struct EntriesView: View {
 
 struct RowLabel: View {
     let workspace: Workspace
-    let title: String, summary: String
+    let title: AttributedString, summary: AttributedString
     let thumbnail: String?
+    @Environment(\.dynamicTypeSize) private var size
+
+    init(workspace: Workspace, title: AttributedString, summary: AttributedString, thumbnail: String?) {
+        (self.workspace, self.title, self.summary, self.thumbnail) = (workspace, title, summary, thumbnail)
+    }
+    init(workspace: Workspace, title: String, summary: String, thumbnail: String?) {
+        self.init(workspace: workspace, title: AttributedString(title), summary: AttributedString(summary), thumbnail: thumbnail)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -318,8 +326,8 @@ struct RowLabel: View {
                     .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: title).text(.body).foregroundStyle(Color.ink)
-                if !summary.isEmpty { Text(verbatim: summary).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(2) }
+                Text(title).text(.body).foregroundStyle(Color.ink)
+                if !summary.characters.isEmpty { Text(summary).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(size.isAccessibilitySize ? 4 : 2) }
             }
         }
         .multilineTextAlignment(.leading)

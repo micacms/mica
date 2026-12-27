@@ -36,5 +36,16 @@ import MicaContent
     }
     _ = await time("list the media library") { await site.library() }
     _ = try await time("find the uses") { try await site.uses() }
+    let found = try await time("the first search") { try await site.search("e") }
+    print("          \(found.groups.map(\.count).reduce(0, +)) documents, \(found.files.count) files")
+    for words in ["en", "berg", "an der"] { _ = try await time("search \(words)") { try await site.search(words) } }
+    if let part = site.parts.first(where: { $0.collection && (site.lists[$0.name]?.entries.count ?? 0) > 50 }),
+        let entry = site.lists[part.name]?.entries.first,
+        let editor = try? site.editor(part, entry.id), let text = editor.form.nodes.first(where: { $0.kind == "text" && !$0.locked && $0.text != nil })
+    {
+        editor.set(text, text.text! + " y")
+        editor.save()
+        _ = try await time("search after a save") { try await site.search("berg") }
+    }
     _ = await time("read the status") { await site.status() }
 }

@@ -112,6 +112,10 @@ private struct PartView: View {
 struct WebsiteView: View {
     let workspace: Workspace
     @State private var showsSettings = false
+    @State private var words = ""
+    /// What the search has for the last words; nil without a search.
+    @State private var found: (words: String, result: Found)?
+    @State private var failure: String?
     @Environment(Shell.self) private var shell: Shell?
     @Environment(AppModel.self) private var app
 
@@ -139,15 +143,16 @@ struct WebsiteView: View {
             if app.website?.address == nil { Help("This is a demo. Change what you like: it all stays on this phone.") }
         } content: {
             if let age = workspace.age { Notice(kind: .warning, text: Text(verbatim: age.words)) }
-            let favourites = app.favourites
-            let others = workspace.parts.filter { !favourites.contains($0) }
-            if !favourites.isEmpty { list(of: favourites) }
-            section("Content", others.filter(\.collection))
-            section("Settings", others.filter { !$0.collection })
-            // In a short list, nothing needs to be first.
-            if favourites.isEmpty, others.count > 3 { Help("Hold a part to add it to your favourites.") }
-            if let link = app.link() { PageLink(url: link, title: "Open the website") }
+            // It reads the content before the first letter.
+            SearchInput(text: $words, prompt: "Search the website") { Task { _ = try? await workspace.search("") } }
+            if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
+            if isSearching {
+                if let found { FoundView(workspace: workspace, found: found.result, words: found.words).id(found.words) } else if failure == nil { Waiting() }
+            } else {
+                parts
+            }
         }
+        .task(id: Need(words: words, version: workspace.version)) { await search() }
         .toolbar {
             if #available(iOS 26, *) {
                 ToolbarItem(placement: .topBarLeading) { WebsitesButton() }.sharedBackgroundVisibility(.hidden)
@@ -163,9 +168,45 @@ struct WebsiteView: View {
             }
         }
         .navigationDestination(for: Part.self) { PartView(workspace: workspace, part: $0) }
+        .navigationDestination(for: FoundView.Target.self) {
+            switch $0 {
+            case .document(let part, let id): EditorView(workspace: workspace, part: part, id: id)
+            case .file(let file): ImageView(workspace: workspace, image: file)
+            }
+        }
         .navigationDestination(item: Binding(get: { shell?.part }, set: { shell?.part = $0 })) { EntriesView(workspace: workspace, part: $0) }
         .refreshable { _ = await workspace.update() }
         .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
+    }
+
+    private var isSearching: Bool { !words.allSatisfy(\.isWhitespace) }
+    private struct Need: Equatable { let words: String, version: Int }
+
+    private func search() async {
+        failure = nil
+        guard isSearching else {
+            found = nil
+            return
+        }
+        // Not for each letter of a quick hand
+        try? await Task.sleep(for: .milliseconds(found == nil ? 0 : 80))
+        guard !Task.isCancelled else { return }
+        do {
+            let result = try await workspace.search(words)
+            if !Task.isCancelled { found = (words, result) }
+        } catch { if !Task.isCancelled { (found, failure) = (nil, error.localizedDescription) } }
+    }
+
+    /// The parts of the website, as long as nobody searches.
+    @ViewBuilder private var parts: some View {
+        let favourites = app.favourites
+        let others = workspace.parts.filter { !favourites.contains($0) }
+        if !favourites.isEmpty { list(of: favourites) }
+        section("Content", others.filter(\.collection))
+        section("Settings", others.filter { !$0.collection })
+        // In a short list, nothing needs to be first.
+        if favourites.isEmpty, others.count > 3 { Help("Hold a part to add it to your favourites.") }
+        if let link = app.link() { PageLink(url: link, title: "Open the website") }
     }
 
     private func pill(_ summary: (kind: StatusPill.Kind, text: LocalizedStringKey)) -> some View {
