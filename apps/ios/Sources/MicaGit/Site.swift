@@ -22,7 +22,7 @@ public final class Site {
 
     private static func start() {
         git_libgit2_init()
-        _ = mica_set_timeouts(Int32(patience.connect * 1000), Int32(patience.answer * 1000))
+        _ = Connection.isReady
     }
 
     /// Asks the host whether this key can write. It changes nothing there.

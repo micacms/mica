@@ -34,9 +34,11 @@ node -e "import('$mica/packages/core/dist/internal.js').then(({ ICONS }) => {
 
 # The app shows them. Its fonts and icons have theirs in Shared/Fonts.
 licences=$here/App/Licenses; rm -rf $licences; mkdir $licences
-for one in libgit2 libssh2; do cp $here/Vendor/libgit2/Licenses/$one-LICENSE.txt $licences/; done
-cp $here/Vendor/libgit2/Licenses/openssl-LICENSE.txt $licences/OpenSSL-LICENSE.txt
-cp $here/Vendor/libgit2/Licenses/swift-LICENSE.txt $licences/swift-libgit2-LICENSE.txt
+$here/scripts/libgit2.sh; swift package --package-path $here resolve
+cp $here/Vendor/libgit2/upstream/COPYING $licences/libgit2-LICENSE.txt
+# SwiftNIO SSH and the packages that it needs have the same licence. Some have a notice of their own.
+packages=$here/.build/checkouts
+{ cat $packages/swift-nio-ssh/LICENSE.txt; for one in $packages/*/NOTICE.txt; do echo "\n---- ${one:h:t} ----\n"; cat $one; done } > $licences/SwiftNIO-LICENSE.txt
 cp $mica/LICENSE $licences/Mica-LICENSE.txt
 cp $mica/packages/core/node_modules/zod/LICENSE $licences/Zod-LICENSE.txt
 cp $mica/packages/editor-ui/node_modules/@markdoc/markdoc/LICENSE $licences/Markdoc-LICENSE.txt

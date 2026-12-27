@@ -16,7 +16,7 @@ else
   remove() { glab api -X DELETE $project/deploy_keys/$1 > /dev/null; }
 fi
 trap 'for id in $ids; do remove $id && echo "removed the key $id"; done; rm -rf $tmp' EXIT
-swift build --package-path $here -q
+$here/scripts/libgit2.sh; swift build --package-path $here -q
 tool=$here/.build/debug
 ids+=$(add "Mica check (temporary, read)" "$($tool/gitcheck key $tmp/reader)" true)
 [[ $2 != --write ]] || ids+=$(add "Mica check (temporary, write)" "$($tool/gitcheck key $tmp/writer)" false)

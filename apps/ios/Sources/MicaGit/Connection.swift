@@ -1,12 +1,13 @@
 import CLibgit2
+import CMicaTransport
 import Foundation
 
 /// One network action: gives the key to the host, and checks that the host is the expected one.
 final class Connection {
     let remote: Remote
-    private var refusedHost = false
     private var refusedPush: String?
-    private var askedForKey = false
+    private var shell: SecureShell?
+    private var problem: Error?
     /// Hears how far a clone is, and ends it with false.
     private let report: ((CloneStep) -> Bool)?
     private var last = -1
@@ -34,20 +35,8 @@ final class Connection {
         var callbacks = git_remote_callbacks()
         git_remote_init_callbacks(&callbacks, UInt32(GIT_REMOTE_CALLBACKS_VERSION))
         callbacks.payload = Unmanaged.passUnretained(self).toOpaque()
-        callbacks.credentials = { out, _, user, _, payload in
-            let me = Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue()
-            // The host asks again when it refuses the key.
-            if me.askedForKey { return GIT_EAUTH.rawValue }
-            me.askedForKey = true
-            return git_credential_ssh_key_memory_new(out, user, me.remote.key.publicLine, me.remote.key.privatePEM, nil)
-        }
-        callbacks.certificate_check = { cert, _, _, payload in
-            let me = Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue()
-            guard let cert, cert.pointee.cert_type == GIT_CERT_HOSTKEY_LIBSSH2 else { return me.refuse() }
-            let host = UnsafeRawPointer(cert).assumingMemoryBound(to: git_cert_hostkey.self).pointee
-            guard host.type.rawValue & GIT_CERT_SSH_SHA256.rawValue != 0 else { return me.refuse() }
-            return me.remote.trusts(withUnsafeBytes(of: host.hash_sha256) { Data($0) }) ? 0 : me.refuse()
-        }
+        // A website that is on this device only has its host in its own folder.
+        if !remote.isDevice { callbacks.transport = mica_transport }
         callbacks.push_update_reference = { _, status, payload in
             if let status {
                 Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue().refusedPush = String(cString: status)
@@ -64,7 +53,7 @@ final class Connection {
         }
         let code = withExtendedLifetime(self) { action(callbacks) }
         if code == GIT_EUSER.rawValue { throw CancellationError() }
-        if refusedHost { throw SiteError.unknownHost }
+        if code < 0, let problem { throw problem }
         try check(code, isOnline: true)
         if let refusedPush {
             let isRule = ["hook declined", "protected", "rule"].contains { refusedPush.lowercased().contains($0) }
@@ -72,9 +61,57 @@ final class Connection {
         }
     }
 
-    private func refuse() -> Int32 {
-        refusedHost = true
-        return GIT_ECERTIFICATE.rawValue
+    // MARK: What Git asks of the connection
+
+    /// Git calls these with the payload of `run`.
+    static let isReady: Bool = {
+        mica_use_commands(
+            mica_commands(
+                start: { payload, url, service in
+                    Connection.at(payload).attempt { try $0.start(String(cString: service!), at: String(cString: url!)) } < 0 ? -1 : 0
+                },
+                read: { payload, buffer, size in Connection.at(payload).attempt { try $0.read(.init(start: buffer, count: size)) } },
+                write: { payload, data, size in
+                    Connection.at(payload).attempt {
+                        try $0.shell?.write(.init(start: data, count: size))
+                        return 0
+                    } < 0 ? -1 : 0
+                },
+                stop: { payload in
+                    let me = Connection.at(payload)
+                    me.shell?.stop()
+                    me.shell = nil
+                },
+                keep: { _ = Unmanaged<Connection>.fromOpaque($0!).retain() },
+                drop: { Unmanaged<Connection>.fromOpaque($0!).release() }))
+        return true
+    }()
+
+    private static func at(_ payload: UnsafeMutableRawPointer?) -> Connection { Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue() }
+
+    /// The first problem is the reason that a person sees: Git has only its number.
+    private func attempt(_ action: (Connection) throws -> Int) -> Int {
+        do { return try action(self) } catch {
+            problem = problem ?? error
+            return -1
+        }
+    }
+
+    private func start(_ service: String, at url: String) throws -> Int {
+        let path = URLComponents(string: url)?.path ?? ""
+        let shell = SecureShell()
+        self.shell = shell
+        try shell.start(at: url, remote, "\(service) '\(path.replacingOccurrences(of: "'", with: "'\\''"))'")
+        return 0
+    }
+
+    private func read(_ buffer: UnsafeMutableRawBufferPointer) throws -> Int {
+        guard let shell else { return 0 }
+        let count = try shell.read(into: buffer)
+        // An end without an answer: the host says why in its other stream.
+        let words = count == 0 ? shell.complaint : ""
+        if !words.isEmpty { throw words.contains("ERROR: ") ? SiteError.answer(words) : .offline(words) }
+        return count
     }
 }
 

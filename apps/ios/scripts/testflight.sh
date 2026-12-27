@@ -46,6 +46,7 @@ run() {
   fi
 }
 
+scripts/libgit2.sh
 echo "Building $build"
 run archive -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath .build/xcode-release \

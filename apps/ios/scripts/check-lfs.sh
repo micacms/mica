@@ -4,7 +4,7 @@
 set -e
 here=${0:A:h:h}; tmp=$(mktemp -d); port=2297; web=2296
 trap '[[ -n $server ]] && kill $server; [[ -n $large ]] && kill $large; rm -rf $tmp' EXIT
-swift build --package-path $here -q
+$here/scripts/libgit2.sh; swift build --package-path $here -q
 tool=$here/.build/debug/gitcheck
 
 mkdir $tmp/lfs

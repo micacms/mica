@@ -4,7 +4,7 @@
 set -e
 here=${0:A:h:h}; tmp=$(mktemp -d); port=2299
 trap '[[ -n $server ]] && kill $server; rm -rf $tmp' EXIT
-swift build --package-path $here -q
+$here/scripts/libgit2.sh; swift build --package-path $here -q
 tool=$here/.build/debug/gitcheck
 
 # Two commits: a clone of one commit is not a shallow one

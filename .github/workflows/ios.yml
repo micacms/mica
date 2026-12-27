@@ -60,6 +60,7 @@ jobs:
       - name: The bundle in Git is up to date
         run: git diff --exit-code --stat -- .
 
+      - run: scripts/libgit2.sh
       - run: swift build
       - run: scripts/check.sh
       - run: scripts/check-lfs.sh
@@ -74,6 +75,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: scripts/libgit2.sh
       - run: >
           xcodebuild -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release
           -destination 'generic/platform=iOS' -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO -quiet build

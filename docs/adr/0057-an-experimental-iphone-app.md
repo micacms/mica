@@ -15,14 +15,15 @@ A person who changes a price or a photo often has only a phone. The local editor
 - Media in Git LFS ([11](0011-git-lfs-for-media.md)) stay pointers in the project folder. The app has its own small client for the LFS batch API, because `git-lfs` does not run on a phone. It asks for access over SSH with the same deploy key, sends new files before each push, and gets an image when a screen shows it.
 - The app is in this repository, because it uses the internal entry point of the core, which can change in each version.
 - The app is not a Rush project and has its own version. An npm release does not wait for it.
-- The binaries of `libgit2`, `libssh2` and OpenSSL are not in the repository. The package names one commit of swift-libgit2 and a checksum for each file.
+- Git is `libgit2`, built from its source at one fixed commit, with no HTTPS and no SSH. The connection is SwiftNIO SSH of Apple, on the encryption of iOS. The app contains no OpenSSL: OpenSSL needs an update for each security defect, and the App Store has more rules for an app with encryption of its own.
 - The app is experimental and is not a part of 1.0.
 
 ## Consequences
 
 - The bundle `mica.js` is generated and committed, so that Xcode builds the app without Rush. After a change to the core, somebody must run `scripts/bundle.sh`.
 - CI does not build the app. `apps/ios/scripts/check.sh` needs a Mac.
-- The project depends on others for new builds of OpenSSL. This must change before people outside the project get the app.
+- Somebody must run `scripts/libgit2.sh` before Xcode can build the app. A new version of `libgit2` is a new commit in that script.
+- SwiftNIO SSH knows Ed25519 and ECDSA host keys, and no RSA. A Git host with only an RSA key does not work.
 - Nobody knows when iOS starts the app for a change that waits. The app says so, and sends the change at once when somebody opens it.
 - A deploy key can change the whole repository, not only the content.
 - Change this decision when: the app becomes a supported part of Mica.

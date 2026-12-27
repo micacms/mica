@@ -3,7 +3,7 @@
 # Use: scripts/check-speed.sh [<folder of a website with Mica>]
 set -e
 here=${0:A:h:h}; tmp=$(mktemp -d); trap 'rm -rf $tmp' EXIT
-swift build --package-path $here --product contentcheck -c release -q
+$here/scripts/libgit2.sh; swift build --package-path $here --product contentcheck -c release -q
 mkdir $tmp/site
 if [[ -n $1 ]]; then (cd $1 && git ls-files -z . | xargs -0 tar -cf - ) | tar -xf - -C $tmp/site
 else python3 - $here/Fixture/content $tmp/site <<'PY'
