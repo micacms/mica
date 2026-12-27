@@ -233,14 +233,15 @@ struct WebsiteView: View {
         let count = workspace.drafts.count { $0.part == part }
         return HStack(spacing: 12) {
             Icon(part.drawing, 20).foregroundStyle(Color.inkMuted)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: part.label).text(.strong).foregroundStyle(Color.ink)
-                if let help = part.help { Help(verbatim: help) }
+            Beside {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: part.label).text(.strong).foregroundStyle(Color.ink)
+                    if let help = part.help { Help(verbatim: help) }
+                }
+            } second: {
+                if count > 0, !part.collection { StatusPill(kind: .draft, text: "Changed") }
             }
-            Spacer(minLength: 0)
-            if count > 0 {
-                if part.collection { Count(number: count).accessibilityLabel("\(count) not published") } else { StatusPill(kind: .draft, text: "Changed") }
-            }
+            if count > 0, part.collection { Count(number: count).accessibilityLabel("\(count) not published") }
             if !hasHandle { Chevron() }
         }
         .multilineTextAlignment(.leading)

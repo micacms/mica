@@ -279,11 +279,13 @@ struct EntriesView: View {
             EditorView(workspace: workspace, part: part, id: entry.id)
         } label: {
             HStack(spacing: 12) {
-                RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
-                Spacer(minLength: 0)
-                if let way = search.way(to: entry) { Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
-                if let draft = workspace.drafts.first(where: { $0.part == part && $0.entry == entry.id }) {
-                    StatusPill(kind: .draft, text: draft.review.isNew ? "New" : "Changed")
+                Beside {
+                    RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
+                } second: {
+                    if let way = search.way(to: entry) { Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
+                    if let draft = workspace.drafts.first(where: { $0.part == part && $0.entry == entry.id }) {
+                        StatusPill(kind: .draft, text: draft.review.isNew ? "New" : "Changed")
+                    }
                 }
                 if !hasHandle { Chevron() }
             }

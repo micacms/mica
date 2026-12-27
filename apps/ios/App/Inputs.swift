@@ -29,12 +29,17 @@ struct FieldLabel: View {
     var required = false
     var style = TextStyle.label
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(verbatim: label).foregroundStyle(Color.ink)
-            if required { Text(verbatim: "*").foregroundStyle(Color.danger).accessibilityLabel("required") }
-        }
-        .text(style)
-        .accessibilityElement(children: .combine)
+        Text(words).text(style).accessibilityLabel(Text(verbatim: required ? "\(label), \(String(localized: "required"))" : label))
+    }
+
+    /// The star stays with the last word.
+    private var words: AttributedString {
+        var name = AttributedString(label)
+        name.foregroundColor = .ink
+        guard required else { return name }
+        var star = AttributedString("\u{202F}*")
+        star.foregroundColor = .danger
+        return name + star
     }
 }
 
@@ -101,7 +106,10 @@ struct TextInput: View {
             .onTapGesture { isActive = true }
             .task { if goesOn != nil, text.isEmpty { await focusSoon { isActive = true } } }
             .onChange(of: typed) { _, now in
-                if isLine, now.contains(where: \.isNewline) {
+                if now.plainLines != now {
+                    // A paste from another system. The change comes here again.
+                    typed = now.plainLines
+                } else if isLine, now.contains(where: \.isNewline) {
                     let plain = now.filter { !$0.isNewline }
                     // Return alone, in any place; the keyboard can also correct the last word with it.
                     let isReturn = plain == text || now.count == plain.count + 1 && now.last?.isNewline == true

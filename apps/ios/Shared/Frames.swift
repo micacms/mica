@@ -33,7 +33,7 @@ struct MicaButton: ButtonStyle {
         configuration.label
             .text(.strong)
             .foregroundStyle(kind == .primary ? Color.onMalachite : kind == .danger ? .danger : .ink)
-            .padding(.horizontal, kind == .ghost ? 10 : 16)
+            .padding(.horizontal, kind == .ghost ? 10 : 16).padding(.vertical, 8)
             .frame(maxWidth: isWide ? .infinity : nil, minHeight: 44)
             .background(kind == .primary ? Color.malachite : kind == .ghost ? .clear : .surface, in: .rect(cornerRadius: 10))
             .overlay { if kind == .secondary || kind == .danger { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.lineStrong) } }

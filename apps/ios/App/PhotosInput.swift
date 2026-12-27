@@ -9,6 +9,8 @@ struct PhotosInput: View {
     let node: Node
     let label: String
 
+    @Environment(\.dynamicTypeSize) private var size
+
     var body: some View {
         let files = node.files ?? []
         VStack(alignment: .leading, spacing: 8) {
@@ -32,7 +34,9 @@ struct PhotosInput: View {
 
     private func one(_ file: Node.File) -> some View {
         let side: CGFloat = 96
-        return HStack(alignment: .top, spacing: 12) {
+        let layout =
+            size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
             NavigationLink {
                 FileScreen(workspace: workspace, editor: editor, id: node.id, label: label, index: 0)
             } label: {

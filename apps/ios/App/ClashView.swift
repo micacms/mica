@@ -54,7 +54,7 @@ struct ClashView: View {
     }
 }
 
-/// Two versions of a value next to each other.
+/// Two versions of a value next to each other, or below each other with very large text.
 struct BeforeAfter: View {
     let change: Review.Change
     var titles: (LocalizedStringKey, LocalizedStringKey) = ("Before", "After")
@@ -64,11 +64,13 @@ struct BeforeAfter: View {
     var isChoice = false
     /// The side that a person chose: 0 or 1. The other one steps back.
     var chosen: Int?
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: change.label).text(.label).foregroundStyle(Color.ink)
-            HStack(alignment: .top, spacing: 8) {
+            layout {
                 if showsBefore { side(titles.0, change.before, .dangerSoft, .danger, 0) }
                 side(titles.1, change.after, .malachiteSoft, .malachite, 1)
             }

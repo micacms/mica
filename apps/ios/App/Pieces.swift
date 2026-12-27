@@ -77,6 +77,30 @@ struct Titled: View {
     }
 }
 
+/// Two things next to each other. With the very large text sizes of iOS there is no room for that, and the second one goes below.
+struct Beside<First: View, Second: View>: View {
+    var alignment = VerticalAlignment.center
+    var spacing: CGFloat = 12
+    @ViewBuilder let first: First
+    @ViewBuilder let second: Second
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        if size.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                first
+                second
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: alignment, spacing: spacing) {
+                first
+                Spacer(minLength: 0)
+                second
+            }
+        }
+    }
+}
+
 struct Chevron: View { var body: some View { Icon("chevron-right").foregroundStyle(Color.inkSubtle) } }
 
 /// A state as a word with a dot: the word carries the meaning.
@@ -84,16 +108,19 @@ struct StatusPill: View {
     enum Kind { case draft, success, error, busy }
     let kind: Kind
     let text: LocalizedStringKey
+    @ScaledMetric private var side: CGFloat = 8
 
     var body: some View {
         HStack(spacing: 8) {
-            Circle().fill(dot).frame(width: 8, height: 8).overlay { if kind == .draft { Circle().strokeBorder(Color.onGlint) } }
+            Circle().fill(dot).frame(width: side, height: side).overlay { if kind == .draft { Circle().strokeBorder(Color.onGlint) } }
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
         .text(.label).foregroundStyle(Color.ink)
         .padding(.leading, 8).padding(.trailing, 10).padding(.vertical, 2)
         .background(ground, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
+        // A long word must fit next to an icon.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var dot: Color {
@@ -211,7 +238,9 @@ struct Flow: Layout {
         var height: CGFloat = 0
         var widest: CGFloat = 0
         for view in views {
-            let size = view.sizeThatFits(.unspecified)
+            var size = view.sizeThatFits(.unspecified)
+            // One that is wider than a line gets more lines.
+            if size.width > width { size = view.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             if x > 0, x + size.width > width {
                 x = 0
                 y += height + gap

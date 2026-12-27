@@ -27,6 +27,7 @@ struct AppView: View {
     @Environment(AppModel.self) private var app
     @State private var problem: String?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         Sheet {
@@ -79,9 +80,8 @@ struct AppView: View {
             SiteIconView(website: website, side: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: website.name).text(.strong).foregroundStyle(Color.ink)
-                (website.address == nil ? Text("Demo, only on this phone") : Text(verbatim: website.id)).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(
-                    1
-                ).truncationMode(.middle)
+                (website.address == nil ? Text("Demo, only on this phone") : Text(verbatim: website.id)).text(.help).foregroundStyle(Color.inkSubtle)
+                    .lineLimit(size.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
                 if let summary = app.workspace(of: website)?.summary {
                     StatusPill(kind: summary.kind, text: summary.text).padding(.top, 4)
                 } else if app.problems[website.id] != nil {

@@ -19,9 +19,11 @@ struct SettingsView: View {
                         StatusView(workspace: workspace)
                     } label: {
                         HStack(spacing: 8) {
-                            Text("Status").text(.body).foregroundStyle(Color.ink)
-                            Spacer(minLength: 0)
-                            StatusPill(kind: workspace.summary.kind, text: workspace.summary.text)
+                            Beside {
+                                Text("Status").text(.body).foregroundStyle(Color.ink)
+                            } second: {
+                                StatusPill(kind: workspace.summary.kind, text: workspace.summary.text)
+                            }
                             Chevron()
                         }
                     }

@@ -145,6 +145,7 @@ struct StatusView: View {
 /// A name with its value.
 private struct Fact: View {
     let name: LocalizedStringKey, value: String, isCode: Bool
+    @Environment(\.dynamicTypeSize) private var size
     init(_ name: LocalizedStringKey, _ value: String, isCode: Bool = false) {
         self.name = name
         self.value = value
@@ -152,10 +153,11 @@ private struct Fact: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+        Beside(alignment: .firstTextBaseline, spacing: 16) {
             Text(name).text(.body).foregroundStyle(Color.inkSubtle)
-            Spacer(minLength: 0)
-            Text(verbatim: value).text(isCode ? .code : .body).monospacedDigit().foregroundStyle(Color.ink).multilineTextAlignment(.trailing)
+        } second: {
+            Text(verbatim: value).text(isCode ? .code : .body).monospacedDigit().foregroundStyle(Color.ink)
+                .multilineTextAlignment(size.isAccessibilitySize ? .leading : .trailing)
         }
         .accessibilityElement(children: .combine)
     }

@@ -343,7 +343,7 @@ struct Rows: View {
     }
 
     private func open(_ row: Row, hasHandle: Bool) -> some View {
-        HStack(spacing: 8) {
+        Beside(spacing: 8) {
             NavigationLink {
                 FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language)
             } label: {
@@ -353,6 +353,7 @@ struct Rows: View {
                     if row.number == nil, !hasHandle { Chevron() }
                 }.frame(minHeight: 44).contentShape(.rect)
             }
+        } second: {
             if let number = row.number {
                 NumberInput(editor: editor, node: number).frame(width: min(numberWidth, 180))
                 if !hasHandle {

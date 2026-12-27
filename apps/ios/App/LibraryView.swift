@@ -19,6 +19,7 @@ struct LibraryView: View {
     @State private var news: LocalizedStringKey?
     @State private var opened: LibraryFile?
     @Environment(Shell.self) private var shell: Shell?
+    @Environment(\.dynamicTypeSize) private var size
 
     private enum Way { case photos, camera, files }
     private func isOpen(_ one: Way) -> Binding<Bool> { Binding(get: { way == one }, set: { if !$0, way == one { way = nil } }) }
@@ -215,7 +216,7 @@ struct LibraryView: View {
                     FileMark(path: image.path).frame(width: 64, height: 64)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: image.name).text(.body).foregroundStyle(Color.ink).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: image.name).text(.body).foregroundStyle(Color.ink).lineLimit(size.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
                     if !image.folder.isEmpty, uses?.places(image.path).isEmpty != false {
                         Text(verbatim: image.folder).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1)
                     }

@@ -98,14 +98,14 @@ struct PublishView: View {
     private func row(_ one: Kept) -> some View {
         let isBlocked = workspace.isBlocked(one)
         let when = one.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale))
-        return HStack(spacing: 8) {
+        return Beside(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: one.name.title).text(.strong).foregroundStyle(Color.ink)
                 Text(verbatim: (one.name.label == one.name.title ? "" : "\(one.name.label) · ") + when)
                     .text(.help).foregroundStyle(Color.inkSubtle)
                 if isBlocked { Help("Publish or discard the open change first.") }
             }
-            Spacer(minLength: 0)
+        } second: {
             Button("Bring back") { Task { await workspace.bringBack(one) } }.buttonStyle(MicaButton()).disabled(isBlocked || workspace.isLocked)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -128,9 +128,11 @@ struct PublishView: View {
         Card {
             open(one) {
                 HStack(spacing: 8) {
-                    Text(verbatim: one.title).text(.strong).foregroundStyle(Color.ink)
-                    Spacer(minLength: 0)
-                    StatusPill(kind: .error, text: "Not saved yet")
+                    Beside(spacing: 8) {
+                        Text(verbatim: one.title).text(.strong).foregroundStyle(Color.ink)
+                    } second: {
+                        StatusPill(kind: .error, text: "Not saved yet")
+                    }
                     Chevron()
                 }
             }
@@ -143,11 +145,13 @@ struct PublishView: View {
             reason
             button
         }.background { if reasonShows { Color.ground.ignoresSafeArea() } }
+            // It stays over the page, so it must leave room for it.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private func card(_ draft: Draft) -> some View {
         Card {
-            HStack(spacing: 4) {
+            Beside(spacing: 4) {
                 if let part = draft.part, !draft.review.isRemoved {
                     NavigationLink {
                         if draft.kind == .order {
@@ -162,6 +166,7 @@ struct PublishView: View {
                 } else {
                     name(draft)
                 }
+            } second: {
                 Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
                     // iOS shows the question at the view that has it.
                     .confirmationDialog(
@@ -203,14 +208,14 @@ struct PublishView: View {
     }
 
     private func name(_ draft: Draft) -> some View {
-        HStack(spacing: 8) {
+        Beside(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink).lineLimit(draft.kind == .image ? 1 : nil).truncationMode(.middle)
                 if draft.review.title != draft.label { Text(verbatim: draft.label).text(.help).foregroundStyle(Color.inkSubtle) }
             }
             .multilineTextAlignment(.leading)
+        } second: {
             if draft.review.isNew { StatusPill(kind: .draft, text: "New") } else if draft.review.isRemoved { StatusPill(kind: .error, text: "Deleted") }
-            Spacer(minLength: 0)
         }
         .frame(minHeight: 44).contentShape(.rect)
     }
