@@ -56,7 +56,15 @@ struct PublishView: View {
         return Page(title: String(localized: "Publish"), isLarge: true) {
             Help("Saved changes that are not on the website yet")
         } content: {
-            if waits { waiting } else if let outcome, outcome != .published { result(outcome) } else { sent }
+            // The last answer is old while the app tries again.
+            if workspace.isPublishing, workspace.work?.isLong == true {
+            } else if waits {
+                waiting
+            } else if let outcome, outcome != .published {
+                result(outcome)
+            } else {
+                sent
+            }
             ForEach(clashes) { clash in ClashView(clash: clash, answer: $answers[clash.id]) }
             ForEach(wrong) { unsaved($0) }
             ForEach(workspace.drafts) { card($0) }
@@ -269,8 +277,14 @@ struct PublishView: View {
     private var waiting: some View {
         var detail: String?
         if case .waits(let text) = outcome { detail = text }
+        let host = app?.hasNetwork == true ? app?.website?.address?.host.name : nil
         return Notice(
-            kind: .warning, text: Text("No connection. Your change is safe on this phone. It goes to the website by itself when the network is back."),
+            kind: .warning,
+            text: host.map {
+                Text(
+                    "\($0) does not answer in this network. Your change is safe on this phone, and the app tries again by itself. Some Wi-Fi networks block the way: then switch Wi-Fi off for a moment."
+                )
+            } ?? Text("No connection. Your change is safe on this phone. It goes to the website by itself when the network is back."),
             detail: detail
         ) { asks }
     }

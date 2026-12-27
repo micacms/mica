@@ -28,10 +28,8 @@ final class SecureShell: @unchecked Sendable {
 
     // MARK: Calls that wait
 
-    func start(at address: String, _ remote: Remote, _ line: String) throws {
-        guard let url = URLComponents(string: address), url.scheme == "ssh", let host = url.host, let user = url.user else {
-            throw SiteError.refused("The address of the project is not an SSH address.")
-        }
+    /// See `open`.
+    func start(at door: Door, user: String, _ remote: Remote, _ line: String) throws {
         let guest = Guest(user: user, key: remote.key) { [weak self] in self?.fail(.refused("The host does not accept the key of this device.")) }
         let guardian = Guardian(remote) { [weak self] in self?.fail(.unknownHost) }
         ClientBootstrap(group: Self.loops)
@@ -58,7 +56,7 @@ final class SecureShell: @unchecked Sendable {
                     }
                 }
             }
-            .connect(host: host, port: url.port ?? 22)
+            .connect(host: door.host, port: door.port)
             .whenComplete { [self] in
                 switch $0 {
                 case .success(let channel):
@@ -258,9 +256,8 @@ extension SecureShell {
         guard !path.isEmpty, path.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "-_./".contains($0)) }), !path.hasPrefix("-") else {
             throw SiteError.refused("The path of the project has a character that is not possible: \(path)")
         }
-        let shell = SecureShell()
+        let shell = try open(at: remote.url, remote, command(path))
         defer { shell.stop() }
-        try shell.start(at: remote.url, remote, command(path))
         var all = Data()
         var part = [UInt8](repeating: 0, count: 8192)
         // An answer is small: a host that sends without end gets no answer.

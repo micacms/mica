@@ -247,6 +247,42 @@ try FileManager.default.removeItem(at: switches.appending(path: "silent"))
 Site.patience = (15, 60)
 _ = try Site.open(folder, remote: remote)
 
+// A network that closes the port of SSH: the same host has another door
+func throughOtherDoor(_ closed: String) -> (error: Error?, seconds: Double) {
+    let start = Date.now
+    do { try Site.checkWriting(Remote(url: closed, hostFingerprints: [print256], key: key)) } catch { return (error, -start.timeIntervalSinceNow) }
+    return (nil, -start.timeIntervalSinceNow)
+}
+Door.others = ["127.0.0.1": Door(host: "127.0.0.1", port: URL(string: url)!.port!)]
+let refusing = throughOtherDoor(offlineUrl)
+expect("a closed port: the app takes the other door at once", refusing.error == nil && refusing.seconds < 3, "\(refusing)")
+Door.others = ["localhost": Door(host: "127.0.0.1", port: URL(string: url)!.port!)]
+// It takes connections and says nothing, as some networks do.
+let mute = socket(AF_INET, SOCK_STREAM, 0)
+var place = sockaddr_in(
+    sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: 0, sin_addr: in_addr(s_addr: inet_addr("127.0.0.1")),
+    sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
+var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+withUnsafeMutablePointer(to: &place) {
+    $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+        _ = bind(mute, $0, length)
+        listen(mute, 5)
+        getsockname(mute, $0, &length)
+    }
+}
+let muteUrl = url.replacingOccurrences(of: "127.0.0.1:\(URL(string: url)!.port!)", with: "localhost:\(UInt16(bigEndian: place.sin_port))")
+let silent = throughOtherDoor(muteUrl)
+expect("a port that says nothing: the app takes the other door soon", silent.error == nil && silent.seconds < 7, "\(silent)")
+let known = throughOtherDoor(muteUrl)
+expect("and the next time it goes there first", known.error == nil && known.seconds < 2, "\(known)")
+close(mute)
+let wrong = Remote(url: muteUrl, hostFingerprints: ["wrong"], key: key)
+do {
+    try Site.checkWriting(wrong)
+    expect("the other door needs the key of the host too", false)
+} catch { expect("the other door needs the key of the host too", error as? SiteError == .unknownHost, "\(error)") }
+Door.others = [:]
+
 expect(
     "git finds no damage on the phone", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil,
     git(["fsck"], in: folder))

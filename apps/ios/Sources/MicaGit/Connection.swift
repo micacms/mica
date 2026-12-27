@@ -104,9 +104,7 @@ final class Connection {
 
     private func start(_ service: String, at url: String) throws -> Int {
         let path = URLComponents(string: url)?.path ?? ""
-        let shell = SecureShell()
-        self.shell = shell
-        try shell.start(at: url, remote, "\(service) '\(path.replacingOccurrences(of: "'", with: "'\\''"))'")
+        shell = try SecureShell.open(at: url, remote, "\(service) '\(path.replacingOccurrences(of: "'", with: "'\\''"))'")
         return 0
     }
 

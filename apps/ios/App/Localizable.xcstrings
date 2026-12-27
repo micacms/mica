@@ -12,6 +12,16 @@
         }
       }
     },
+    "%@ does not answer in this network. Your change is safe on this phone, and the app tries again by itself. Some Wi-Fi networks block the way: then switch Wi-Fi off for a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ antwortet in diesem Netz nicht. Deine Änderung ist auf diesem iPhone sicher, und die App versucht es von selbst wieder. Manche WLAN sperren den Weg: Schalte das WLAN dann kurz aus."
+          }
+        }
+      }
+    },
     "%@ does not know the key of this phone yet.": {
       "localizations": {
         "de": {

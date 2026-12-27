@@ -25,6 +25,8 @@ final class AppModel {
     private(set) var problems: [Website.ID: String] = [:]
     private var connecting: Set<Website.ID> = []
     private(set) var author = ""
+    /// The phone has a network, but the Git host can still be out of reach.
+    var hasNetwork = true
     /// A tap on a message wants to see Publish.
     var asksForPublish = false
     /// The language of the screens under the settings.
