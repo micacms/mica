@@ -4,6 +4,7 @@
 import { ref, useId } from "vue";
 
 import { useDialogFocus } from "@/composables/useDialogFocus";
+import { t } from "@/lib/language";
 
 const props = withDefaults(
   defineProps<{
@@ -14,7 +15,7 @@ const props = withDefaults(
     destructive?: boolean;
     busy?: boolean;
   }>(),
-  { confirmLabel: "Confirm", cancelLabel: "Cancel", destructive: false, busy: false },
+  { confirmLabel: undefined, cancelLabel: undefined, destructive: false, busy: false },
 );
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
@@ -63,7 +64,7 @@ function onKeydown(event: KeyboardEvent): void {
             :disabled="busy"
             @click="emit('cancel')"
           >
-            {{ cancelLabel }}
+            {{ cancelLabel ?? t("Cancel") }}
           </button>
           <button
             type="button"
@@ -71,7 +72,7 @@ function onKeydown(event: KeyboardEvent): void {
             :disabled="busy"
             @click="emit('confirm')"
           >
-            {{ busy ? "Working…" : confirmLabel }}
+            {{ busy ? t("Working…") : confirmLabel ?? t("Confirm") }}
           </button>
         </div>
       </div>

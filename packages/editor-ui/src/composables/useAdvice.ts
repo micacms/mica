@@ -9,6 +9,7 @@ import { computed, inject, onScopeDispose, provide, ref, watch, type ComputedRef
 import { api, messageOf, type Advice, type DocumentAdvice } from "@/api";
 import { adviceKey, ignoreAdvice, ignoredAdvice } from "@/lib/advice";
 import type { Edit } from "@/lib/edits";
+import { t } from "@/lib/language";
 import { useSchema } from "@/stores/schema";
 import { useStaging } from "@/stores/staging";
 import { useToast } from "@/stores/toast";
@@ -82,11 +83,11 @@ export function provideAdvice(target: () => AdviceTarget | null, revision: Ref<s
       const { collection, data } = item.add;
       try {
         await api.entries.create(collection, { data, revision: null });
-        toast.success(`Added to ${schema.collection(collection)?.label ?? collection}.`, "It is saved, and goes with the next Publish.");
+        toast.success(t("Added to {collection}.", { collection: schema.collection(collection)?.label ?? collection }), t("It is saved, and goes with the next Publish."));
         void staging.refresh();
         await ask();
       } catch (error) {
-        toast.error(messageOf(error, "Could not add it."));
+        toast.error(messageOf(error, t("Could not add it.")));
       }
     },
   };

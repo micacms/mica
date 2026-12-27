@@ -9,6 +9,7 @@ import { computed, useId } from "vue";
 import type { FieldIssue, FieldMap } from "@micacms/core/internal";
 
 import type { FormLocale } from "@/composables/useFormLocale";
+import { plural, t } from "@/lib/language";
 import { missingTranslations, pathLocale } from "@/lib/locales";
 
 const props = defineProps<{ form: FormLocale; fields: FieldMap; values: Record<string, unknown>; issues: FieldIssue[] }>();
@@ -19,15 +20,15 @@ const options = computed(() =>
   props.form.locales.list.map((locale) => {
     const missing = missingTranslations(props.fields, props.values, locale, props.form.locales);
     const problem = props.issues.some((issue) => pathLocale(props.fields, issue.path) === locale);
-    const count = missing > 0 ? `${missing} missing translation${missing === 1 ? "" : "s"}` : "";
-    return { locale, missing, problem, hint: [problem ? "Needs attention" : "", count].filter(Boolean).join(" · ") };
+    const count = missing > 0 ? plural(missing, "{count} missing translation", "{count} missing translations") : "";
+    return { locale, missing, problem, hint: [problem ? t("Needs attention") : "", count].filter(Boolean).join(" · ") };
   }),
 );
 </script>
 
 <template>
   <div class="flex items-center gap-3">
-    <p :id="id" class="text-xs font-medium text-muted">Language</p>
+    <p :id="id" class="text-xs font-medium text-muted">{{ t("Language") }}</p>
     <div role="group" :aria-labelledby="id" class="flex flex-wrap gap-1">
       <button
         v-for="option in options"
@@ -38,7 +39,7 @@ const options = computed(() =>
         @click="form.locale.value = option.locale"
       >
         <span :lang="option.locale">{{ option.locale.toUpperCase() }}</span>
-        <span v-if="option.locale === form.locales.default" class="sr-only">(default language)</span>
+        <span v-if="option.locale === form.locales.default" class="sr-only">{{ t("(default language)") }}</span>
         <span v-if="option.missing" class="count bg-glint text-on-glint" aria-hidden="true">{{ option.missing }}</span>
         <span v-if="option.problem" class="count bg-danger text-on-danger" aria-hidden="true">!</span>
         <template v-if="option.hint">

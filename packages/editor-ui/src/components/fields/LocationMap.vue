@@ -9,6 +9,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { resolveMap, type LocationField } from "@micacms/core/internal";
 
+import { t } from "@/lib/language";
 import type { Place } from "@/lib/location";
 import type { PickerMap } from "@/lib/picker-map";
 
@@ -64,11 +65,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="mt-2">
     <p v-if="failed" class="text-xs text-muted" role="status">
-      The map did not load. You can still type the coordinates.
+      {{ t("The map did not load. You can still type the coordinates.") }}
     </p>
     <template v-else>
       <div ref="container" class="h-64 overflow-hidden rounded-md border border-line bg-subtle" />
-      <p v-if="!locked" class="mt-1.5 text-xs text-muted">Click the map to set the place, or drag the pin. The website shows the map at the zoom you see here.</p>
+      <p v-if="!locked" class="mt-1.5 text-xs text-muted">{{ t("Click the map to set the place, or drag the pin. The website shows the map at the zoom you see here.") }}</p>
     </template>
   </div>
 </template>

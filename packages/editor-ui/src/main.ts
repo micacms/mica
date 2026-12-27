@@ -5,6 +5,7 @@ import App from "@/App.vue";
 import { router } from "@/router";
 import { ApiError, messageOf, whenModelUnreadable, whenSessionExpiry, whenUnauthenticated, whenUnreachable } from "@/api";
 import { applyColorScheme } from "@/composables/useColorScheme";
+import { applyLanguage, t } from "@/lib/language";
 import { useConnection } from "@/stores/connection";
 import { useSession } from "@/stores/session";
 import { useStaging } from "@/stores/staging";
@@ -12,8 +13,9 @@ import { useToast } from "@/stores/toast";
 
 import "@/style.css";
 
-// The appearance this browser chose, before anything is drawn.
+// The appearance and the language this browser chose, before anything is drawn.
 applyColorScheme();
+applyLanguage();
 
 // Zod tests once whether it may compile checks with `new Function`. The editor's CSP forbids that, and the test logs a violation.
 zodConfig({ jitless: true });
@@ -39,7 +41,7 @@ function report(error: unknown): void {
 
   console.error(error);
   useToast().error(
-    messageOf(error, "Something went wrong."),
+    messageOf(error, t("Something went wrong.")),
     error instanceof Error && !(error instanceof ApiError) ? error.message : undefined,
   );
 }

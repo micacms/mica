@@ -73,6 +73,7 @@ Each record states a decision that is still true: its context, the decision and 
 - [38. A live preview for the self-hosted Mica, on an origin of its own](0038-self-hosted-live-preview.md)
 - [39. The self-hosted editor and its preview can run on demand](0039-self-hosted-editor-and-preview-run-on-demand.md)
 - [40. The System page shows recent problems of Mica and of its preview](0040-recent-problems-on-the-system-page.md)
+- [56. The editor speaks English and German](0056-editor-languages.md)
 
 ## Agents
 
@@ -87,4 +88,4 @@ Each record states a decision that is still true: its context, the decision and 
 - [33. Rush drives the monorepo](0033-rush-drives-the-monorepo.md)
 - [34. A hobby project: best effort, no outside audits before 1.0, docs on the website](0034-a-hobby-project-without-audits.md)
 - [35. What 1.0 does not do](0035-scope-of-1-0.md)
-- [56. The iPhone app is experimental, and talks to the Git host directly](0056-an-experimental-iphone-app.md)
+- [57. The iPhone app is experimental, and talks to the Git host directly](0057-an-experimental-iphone-app.md)

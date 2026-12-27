@@ -1,10 +1,13 @@
 /** Display formatting shared by the views. */
 
+import { computed } from "vue";
+
 import { isLocalizedObject, singleValue, type AnyField } from "@micacms/core/internal";
 
+import { formatLocale, t } from "@/lib/language";
 import { placeOf } from "@/lib/location";
 
-const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const rtf = computed(() => new Intl.RelativeTimeFormat(formatLocale.value, { numeric: "auto" }));
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["year", 365 * 24 * 3600_000],
@@ -23,13 +26,13 @@ export function relativeTime(iso: string): string {
   const diff = timestamp - Date.now();
   const magnitude = Math.abs(diff);
 
-  if (magnitude < 45_000) return "just now";
+  if (magnitude < 45_000) return t("just now");
 
   for (const [unit, size] of UNITS) {
-    if (magnitude >= size) return rtf.format(Math.round(diff / size), unit);
+    if (magnitude >= size) return rtf.value.format(Math.round(diff / size), unit);
   }
 
-  return rtf.format(Math.round(diff / 60_000), "minute");
+  return rtf.value.format(Math.round(diff / 60_000), "minute");
 }
 
 /** The calendar date where the editor is, not in UTC: just after midnight in Zürich is still yesterday in UTC. */
@@ -41,9 +44,13 @@ export function localDate(date: Date): string {
 export function absoluteTime(iso: string): string {
   const timestamp = Date.parse(iso);
   if (Number.isNaN(timestamp)) return "";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
-    timestamp,
-  );
+  return new Intl.DateTimeFormat(formatLocale.value, { dateStyle: "medium", timeStyle: "short" }).format(timestamp);
+}
+
+/** A number with a fixed count of decimals: "1.5", or "1,5" in most of the German-speaking countries. */
+export function formatNumber(value: number, digits = 0): string {
+  const options = { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false };
+  return new Intl.NumberFormat(formatLocale.value ?? "en", options).format(value);
 }
 
 export function formatBytes(bytes: number): string {
@@ -55,7 +62,7 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit++;
   }
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
+  return `${formatNumber(value, value < 10 ? 1 : 0)} ${units[unit]}`;
 }
 
 /** "3 d 4 h", "12 min". Coarse on purpose: this reads as an uptime, not a timer. */
@@ -81,7 +88,7 @@ export function previewValue(stored: unknown, localizedField?: AnyField): string
   if (field?.kind === "date" && typeof value === "string") {
     const date = field.includeTime ? new Date(value) : new Date(`${value}T00:00:00`);
     if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat(undefined, field.includeTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(date);
+    return new Intl.DateTimeFormat(formatLocale.value, field.includeTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(date);
   }
   if (field?.kind === "select") {
     const labelOf = (option: unknown) => field.options.find((candidate) => candidate.value === option)?.label ?? String(option);
@@ -93,7 +100,7 @@ export function previewValue(stored: unknown, localizedField?: AnyField): string
     return place ? `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}` : "—";
   }
 
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "boolean") return value ? t("Yes") : t("No");
   if (typeof value === "number") return String(value);
   // A media value: the file name says more than the alt text in a list.
   if (typeof value === "object" && !Array.isArray(value) && typeof (value as { path?: unknown }).path === "string") {

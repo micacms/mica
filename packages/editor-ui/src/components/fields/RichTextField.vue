@@ -34,12 +34,14 @@ import { api, type Advice, type MediaItem } from "@/api";
 import InputDialog from "@/components/InputDialog.vue";
 import AltSuggestions from "@/components/AltSuggestions.vue";
 import MediaPicker from "@/components/MediaPicker.vue";
+import Words from "@/components/Words.vue";
 import { useBlockTitles } from "@/composables/useBlockTitles";
 import { useField, type FieldProps } from "@/composables/useField";
 import { placeOf, stillIn } from "@/lib/advice";
 import { adviceDecorations, wordsOf } from "@/lib/advice-marks";
 import { debounce } from "@/lib/debounce";
 import { FIELD_BLOCK, FOCUS_BLOCK, focusField, formRootOf } from "@/lib/focus";
+import { t } from "@/lib/language";
 import { linkProblem } from "@/lib/links";
 import { equivalentMarkdoc, TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "@/lib/markdoc";
 import { MEDIA_FOLDER } from "@/lib/media-folder";
@@ -334,12 +336,12 @@ function applyImage(): void {
   const { src, editing } = imageDialog.value;
   const alt = imageDialog.value.alt.trim();
   if (alt === "") {
-    imageDialog.value.error = "Describe what the image shows, for people who cannot see it.";
+    imageDialog.value.error = t("Describe what the image shows, for people who cannot see it.");
     return;
   }
   // Markdown ends the alt text at a bracket.
   if (/[[\]]/.test(alt)) {
-    imageDialog.value.error = "Use round brackets ( ) instead of square brackets [ ].";
+    imageDialog.value.error = t("Use round brackets ( ) instead of square brackets [ ].");
     return;
   }
   imageDialog.value.open = false;
@@ -357,11 +359,11 @@ const tableActions = computed(() => {
   if (!instance) return [];
   // The visible words are the accessible names; the title says where a row or column goes.
   return [
-    { label: "Add row", title: "Add a row below this one", run: () => instance.chain().focus().addRowAfter().run() },
-    { label: "Add column", title: "Add a column to the right", run: () => instance.chain().focus().addColumnAfter().run() },
-    { label: "Delete row", title: "Delete this row", run: () => instance.chain().focus().deleteRow().run() },
-    { label: "Delete column", title: "Delete this column", run: () => instance.chain().focus().deleteColumn().run() },
-    { label: "Delete table", title: "Delete the whole table", run: () => instance.chain().focus().deleteTable().run() },
+    { label: t("Add row"), title: t("Add a row below this one"), run: () => instance.chain().focus().addRowAfter().run() },
+    { label: t("Add column"), title: t("Add a column to the right"), run: () => instance.chain().focus().addColumnAfter().run() },
+    { label: t("Delete row"), title: t("Delete this row"), run: () => instance.chain().focus().deleteRow().run() },
+    { label: t("Delete column"), title: t("Delete this column"), run: () => instance.chain().focus().deleteColumn().run() },
+    { label: t("Delete table"), title: t("Delete the whole table"), run: () => instance.chain().focus().deleteTable().run() },
   ];
 });
 
@@ -382,90 +384,90 @@ const buttons = computed<ToolbarButton[]>(() => {
   const all: ToolbarButton[] = [
     {
       feature: "bold",
-      label: "Bold",
+      label: t("Bold"),
       icon: Bold,
       isActive: () => instance.isActive("bold"),
       run: () => instance.chain().focus().toggleBold().run(),
     },
     {
       feature: "italic",
-      label: "Italic",
+      label: t("Italic"),
       icon: Italic,
       isActive: () => instance.isActive("italic"),
       run: () => instance.chain().focus().toggleItalic().run(),
     },
     {
       feature: "strike",
-      label: "Strikethrough",
+      label: t("Strikethrough"),
       icon: Strikethrough,
       isActive: () => instance.isActive("strike"),
       run: () => instance.chain().focus().toggleStrike().run(),
     },
     {
       feature: "heading",
-      label: "Heading",
+      label: t("Heading"),
       icon: Heading2,
       isActive: () => instance.isActive("heading", { level: 2 }),
       run: () => instance.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
       feature: "heading",
-      label: "Subheading",
+      label: t("Subheading"),
       icon: Heading3,
       isActive: () => instance.isActive("heading", { level: 3 }),
       run: () => instance.chain().focus().toggleHeading({ level: 3 }).run(),
     },
     {
       feature: "bulletList",
-      label: "Bulleted list",
+      label: t("Bulleted list"),
       icon: List,
       isActive: () => instance.isActive("bulletList"),
       run: () => instance.chain().focus().toggleBulletList().run(),
     },
     {
       feature: "orderedList",
-      label: "Numbered list",
+      label: t("Numbered list"),
       icon: ListOrdered,
       isActive: () => instance.isActive("orderedList"),
       run: () => instance.chain().focus().toggleOrderedList().run(),
     },
     {
       feature: "blockquote",
-      label: "Quote",
+      label: t("Quote"),
       icon: TextQuote,
       isActive: () => instance.isActive("blockquote"),
       run: () => instance.chain().focus().toggleBlockquote().run(),
     },
     {
       feature: "link",
-      label: "Link",
+      label: t("Link"),
       icon: LinkIcon,
       isActive: () => instance.isActive("link"),
       run: toggleLink,
     },
     {
       feature: "horizontalRule",
-      label: "Divider",
+      label: t("Divider"),
       icon: Minus,
       isActive: () => false,
       run: () => instance.chain().focus().setHorizontalRule().run(),
     },
     {
       feature: "table",
-      label: "Table",
+      label: t("Table"),
       icon: TableIcon,
       isActive: () => false,
       // A table cannot hold a table, and a list item cannot hold one in Markdown.
-      blocked: () => (instance.isActive("table") || instance.isActive("listItem") ? "Place the cursor outside a table or a list." : null),
+      blocked: () => (instance.isActive("table") || instance.isActive("listItem") ? t("Place the cursor outside a table or a list.") : null),
       run: () => instance.chain().focus().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run(),
     },
     {
       feature: "image",
-      label: "Image",
+      label: t("Image"),
       icon: ImageIcon,
       isActive: () => false,
       blocked: () =>
-        !instance.isActive("image") && (instance.isActive("table") || instance.isActive("listItem")) ? "Place the cursor outside a table or a list." : null,
+        !instance.isActive("image") && (instance.isActive("table") || instance.isActive("listItem")) ? t("Place the cursor outside a table or a list.") : null,
       run: chooseImage,
     },
   ];
@@ -488,8 +490,8 @@ const buttons = computed<ToolbarButton[]>(() => {
     <FieldAdvice :id="adviceLineId" :label="label" :items="advice" :locked="locked || readOnlyReason !== null" :lang="lang" @focus="focusWords" @replace="replaceWords">
       <div v-if="readOnlyReason" class="rounded-sm border border-line bg-canvas/60">
         <p class="border-b border-line px-3 py-2 text-sm" role="status">
-          {{ readOnlyReason }} To keep it, it is read-only here. A developer can change it in the
-          <code>.mdoc</code> file.
+          {{ readOnlyReason }}
+          <Words text="To keep it, it is read-only here. A developer can change it in the {file} file."><template #file><code>.mdoc</code></template></Words>
         </p>
         <pre
           :id="inputId"
@@ -514,7 +516,7 @@ const buttons = computed<ToolbarButton[]>(() => {
           <div
             class="flex flex-wrap items-center gap-0.5 rounded-t-sm border-b border-line bg-canvas/60 px-1.5 py-1"
             role="toolbar"
-            :aria-label="`${label} formatting`"
+            :aria-label="t('{label} formatting', { label })"
           >
             <button
               v-for="button in buttons"
@@ -540,7 +542,7 @@ const buttons = computed<ToolbarButton[]>(() => {
             v-if="inTable && !locked"
             class="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/60 px-1.5 py-1"
             role="toolbar"
-            :aria-label="`${label} table`"
+            :aria-label="t('{label} table', { label })"
           >
             <button
               v-for="action in tableActions"
@@ -557,7 +559,7 @@ const buttons = computed<ToolbarButton[]>(() => {
           <BlockMenu
             v-if="field.definitions && !locked"
             :blocks="field.definitions"
-            label="Add block"
+            :label="t('Add block')"
             button-class="inline-flex h-7 items-center gap-1 rounded px-1.5 text-xs font-medium text-muted transition hover:bg-raised hover:text-ink"
             class="border-b border-line bg-canvas/60 px-1.5 py-1"
             @add="addBlock"
@@ -579,11 +581,11 @@ const buttons = computed<ToolbarButton[]>(() => {
     <InputDialog
       v-model="imageDialog.alt"
       :open="imageDialog.open"
-      :title="imageDialog.editing ? 'Alt text' : 'Add the image'"
-      label="Alt text"
-      hint="Say what the image shows, in one sentence. Screen readers read it, and search engines use it."
+      :title="imageDialog.editing ? t('Alt text') : t('Add the image')"
+      :label="t('Alt text')"
+      :hint="t('Say what the image shows, in one sentence. Screen readers read it, and search engines use it.')"
       :error="imageDialog.error"
-      :confirm-label="imageDialog.editing ? 'Apply' : 'Add the image'"
+      :confirm-label="imageDialog.editing ? t('Apply') : t('Add the image')"
       @confirm="applyImage"
       @cancel="imageDialog.open = false"
     >
@@ -593,16 +595,16 @@ const buttons = computed<ToolbarButton[]>(() => {
     <InputDialog
       v-model="linkDialog.href"
       :open="linkDialog.open"
-      title="Link"
-      label="Link address"
+      :title="t('Link')"
+      :label="t('Link address')"
       type="url"
-      hint="A web address, an email (mailto:), a phone number (tel:), or a page of this website (/about)."
+      :hint="t('A web address, an email (mailto:), a phone number (tel:), or a page of this website (/about).')"
       :error="linkDialog.error"
       @confirm="applyLink"
       @cancel="linkDialog.open = false"
     >
       <template v-if="linkDialog.existing" #extra>
-        <button type="button" class="btn-ghost mr-auto" @click="removeLink">Remove link</button>
+        <button type="button" class="btn-ghost mr-auto" @click="removeLink">{{ t("Remove link") }}</button>
       </template>
     </InputDialog>
   </FieldShell>

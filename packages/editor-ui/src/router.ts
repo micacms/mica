@@ -2,9 +2,17 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router"
 
 import { pageChanged } from "@/lib/announce";
 import { forgetEntryOptions } from "@/lib/entry-options";
+import { t, type Text } from "@/lib/language";
 import { onlyOverlayChanged } from "@/lib/overlay-address";
 import { useSession } from "@/stores/session";
 import { useSchema } from "@/stores/schema";
+
+declare module "vue-router" {
+  interface RouteMeta {
+    public?: boolean;
+    title?: Text;
+  }
+}
 
 const routes: RouteRecordRaw[] = [
   {
@@ -101,8 +109,7 @@ router.afterEach((to, from, failure) => {
   // The overlay form opened or closed over the same page: its title stays.
   if (failure || onlyOverlayChanged(to, from)) return;
   // A page with a header sets a fuller title when it appears.
-  const title = typeof to.meta.title === "string" ? to.meta.title : null;
-  document.title = title ? `${title} · Mica` : "Mica";
+  document.title = to.meta.title ? `${t(to.meta.title)} · Mica` : "Mica";
   if (from.matched.length > 0 && to.path !== from.path) pageChanged();
   forgetEntryOptions();
 });

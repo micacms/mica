@@ -17,11 +17,12 @@
 import { computed, onMounted, onUnmounted, provide, ref, type ComputedRef, type Ref } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
 
+import { t, type Text } from "@/lib/language";
 import { onlyOverlayChanged } from "@/lib/overlay-address";
 import { createPendingEdits, PENDING_EDITS } from "@/lib/pending-edits";
 import { useSession } from "@/stores/session";
 
-export const PROMPT = "You have unsaved changes. Leave without saving?";
+export const PROMPT: Text = "You have unsaved changes. Leave without saving?";
 
 export interface UnsavedChanges {
   dirty: ComputedRef<boolean>;
@@ -72,7 +73,7 @@ export function useUnsavedChanges(
   // same route, which reuses the component and so never counts as leaving.
   const confirmLeave = (): boolean => {
     pending.flush();
-    return !dirty.value || !!saveOnLeave?.() || window.confirm(PROMPT);
+    return !dirty.value || !!saveOnLeave?.() || window.confirm(t(PROMPT));
   };
   onBeforeRouteLeave(confirmLeave);
   // The overlay form opens over the form, which stays: nothing is left.

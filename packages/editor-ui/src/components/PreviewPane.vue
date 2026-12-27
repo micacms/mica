@@ -36,6 +36,8 @@ import { changedMarkers, isPreviewMarker, type ChangedMarker, type PreviewMarker
 import { linkKey, linkTarget, relationLinks, type RelationLink } from "@/lib/preview-relations";
 import { useSchema } from "@/stores/schema";
 import { api } from "@/api";
+import { t, type Text } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 import { useStaging } from "@/stores/staging";
 
 const pane = usePreviewPane();
@@ -63,7 +65,7 @@ const FOLD_WIDTH = MIN_WIDTH / 2;
 const FORM_WIDTH = 480;
 const clamp = (value: number) => Math.round(Math.min(Math.max(value, MIN_WIDTH), Math.max(MIN_WIDTH, window.innerWidth - FORM_WIDTH)));
 
-const modes: Array<{ value: PreviewMode; label: string; hint: string }> = [
+const modes: Array<{ value: PreviewMode; label: Text; hint: Text }> = [
   { value: "edit", label: "Edit", hint: "A click on a text opens its field. Alt-click follows a link." },
   { value: "browse", label: "Browse", hint: "The page acts as the website does." },
 ];
@@ -446,7 +448,7 @@ function onHandleKey(event: KeyboardEvent): void {
 <template>
   <aside
     v-show="pane.visible.value"
-    aria-label="Preview"
+    :aria-label="t('Preview')"
     class="sticky top-0 hidden h-screen shrink-0 self-start bg-surface lg:flex"
     :style="{ width: pane.open.value ? `${clamp(pane.width.value)}px` : undefined }"
   >
@@ -458,7 +460,7 @@ function onHandleKey(event: KeyboardEvent): void {
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Width of the preview"
+        :aria-label="t('Width of the preview')"
         aria-controls="preview-content"
         :aria-valuenow="pane.open.value ? clamp(pane.width.value) : 0"
         :aria-valuemin="0"
@@ -487,42 +489,42 @@ function onHandleKey(event: KeyboardEvent): void {
         ]"
         :aria-expanded="pane.open.value"
         aria-controls="preview-content"
-        :title="pane.open.value ? 'Fold the preview away' : 'Show the preview'"
+        :title="pane.open.value ? t('Fold the preview away') : t('Show the preview')"
         @click="pane.toggle()"
       >
         <ChevronRight v-if="pane.open.value" :size="14" aria-hidden="true" />
         <template v-else>
           <ChevronLeft :size="14" aria-hidden="true" />
-          <span class="text-xs font-semibold [writing-mode:vertical-rl]" aria-hidden="true">Preview</span>
+          <span class="text-xs font-semibold [writing-mode:vertical-rl]" aria-hidden="true">{{ t("Preview") }}</span>
         </template>
-        <span class="sr-only">{{ pane.open.value ? "Fold the preview away" : "Show the preview" }}</span>
+        <span class="sr-only">{{ pane.open.value ? t("Fold the preview away") : t("Show the preview") }}</span>
       </button>
     </div>
 
     <div v-show="pane.open.value" id="preview-content" class="flex min-w-0 flex-1 flex-col">
       <div class="flex h-14 shrink-0 items-center gap-1 border-b border-line px-3">
-        <p class="min-w-0 flex-1 truncate text-sm font-semibold">Preview</p>
+        <p class="min-w-0 flex-1 truncate text-sm font-semibold">{{ t("Preview") }}</p>
         <template v-if="!pane.waiting.value">
-        <div role="group" aria-label="What a click does" class="mr-1 flex rounded-full border border-line bg-surface p-0.5">
+        <div role="group" :aria-label="t('What a click does')" class="mr-1 flex rounded-full border border-line bg-surface p-0.5">
           <button
             v-for="option in modes"
             :key="option.value"
             type="button"
             :aria-pressed="pane.mode.value === option.value"
-            :title="option.hint"
+            :title="t(option.hint)"
             class="rounded-full px-2.5 py-0.5 text-xs font-medium text-ink-soft transition aria-pressed:bg-primary aria-pressed:text-on-primary"
             @click="pane.mode.value = option.value"
           >
-            {{ option.label }}
+            {{ t(option.label) }}
           </button>
         </div>
-        <button type="button" class="btn-ghost px-2" title="Load the page again" @click="reload">
+        <button type="button" class="btn-ghost px-2" :title="t('Load the page again')" @click="reload">
           <RotateCw :size="15" aria-hidden="true" />
-          <span class="sr-only">Load the page again</span>
+          <span class="sr-only">{{ t("Load the page again") }}</span>
         </button>
-        <a v-if="pane.frame.value" :href="shown ?? pane.frame.value" target="_blank" rel="noopener noreferrer" class="btn-ghost px-2" title="Open in a new tab">
+        <a v-if="pane.frame.value" :href="shown ?? pane.frame.value" target="_blank" rel="noopener noreferrer" class="btn-ghost px-2" :title="t('Open in a new tab')">
           <ExternalLink :size="15" aria-hidden="true" />
-          <span class="sr-only">Open in a new tab</span>
+          <span class="sr-only">{{ t("Open in a new tab") }}</span>
         </a>
         </template>
       </div>
@@ -531,8 +533,8 @@ function onHandleKey(event: KeyboardEvent): void {
       <div v-if="pane.waiting.value" role="status" class="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
         <LoaderCircle v-if="devServer.status.value.state === 'starting'" :size="20" class="text-muted motion-safe:animate-spin" aria-hidden="true" />
         <TriangleAlert v-else :size="20" class="text-danger" aria-hidden="true" />
-        <p class="text-sm font-semibold">{{ devServer.status.value.state === "starting" ? "The preview is starting" : "The preview stopped" }}</p>
-        <p v-if="devServer.status.value.detail" class="max-w-xs text-sm text-muted">{{ devServer.status.value.detail }}</p>
+        <p class="text-sm font-semibold">{{ devServer.status.value.state === "starting" ? t("The preview is starting") : t("The preview stopped") }}</p>
+        <p v-if="devServer.status.value.detail" class="max-w-xs text-sm text-muted">{{ inLanguage(devServer.status.value.detail) }}</p>
       </div>
 
       <!-- A live preview whose address is not confirmed can show another website: say it above the page. -->
@@ -542,14 +544,14 @@ function onHandleKey(event: KeyboardEvent): void {
         class="flex items-start gap-2 border-b border-line bg-warning-soft px-3 py-2 text-xs"
       >
         <TriangleAlert :size="14" class="mt-px shrink-0" aria-hidden="true" />
-        {{ devServer.status.value.detail }}
+        {{ inLanguage(devServer.status.value.detail) }}
       </p>
 
       <!-- While the handle moves, the page must not take the pointer. -->
       <iframe
         v-if="pane.frame.value && !pane.waiting.value && !parked"
         ref="iframe"
-        title="Preview of the page"
+        :title="t('Preview of the page')"
         class="min-h-0 w-full flex-1 bg-ground"
         :class="dragging && 'pointer-events-none'"
         @load="hello"

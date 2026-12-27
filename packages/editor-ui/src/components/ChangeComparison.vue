@@ -14,17 +14,15 @@ import type { FieldMap } from "@micacms/core/internal";
 
 import type { Comparison } from "@/api";
 import { compareRows } from "@/lib/compare";
+import { t } from "@/lib/language";
 
-const props = withDefaults(
-  defineProps<{
-    comparison: Pick<Comparison, "before" | "after">;
-    /** The owning document's fields; null for an order comparison. */
-    fields: FieldMap | null;
-    /** The visible names of the two sides. */
-    labels?: { before: string; after: string };
-  }>(),
-  { labels: () => ({ before: "Before", after: "After" }) },
-);
+const props = defineProps<{
+  comparison: Pick<Comparison, "before" | "after">;
+  /** The owning document's fields; null for an order comparison. */
+  fields: FieldMap | null;
+  /** The visible names of the two sides, instead of "Before" and "After". */
+  labels?: { before: string; after: string };
+}>();
 
 const mode = computed<"created" | "deleted" | "changed">(() => {
   if (props.comparison.before === null) return "created";
@@ -66,16 +64,16 @@ const moved = computed(() => {
 <template>
   <div class="mt-3 rounded-md border border-line bg-canvas/60 p-3 text-xs">
     <p v-if="mode === 'created'" class="mb-2 font-medium text-success">
-      New — publishing puts this on the site for the first time.
+      {{ t("New — publishing puts this on the site for the first time.") }}
     </p>
     <p v-else-if="mode === 'deleted'" class="mb-2 font-medium text-danger">
-      Publishing removes this from the site.
+      {{ t("Publishing removes this from the site.") }}
     </p>
 
     <!-- An order change: the sequence, before and after. -->
     <div v-if="order" class="grid grid-cols-2 gap-3">
       <div>
-        <p class="mb-1.5 font-medium text-muted">Before</p>
+        <p class="mb-1.5 font-medium text-muted">{{ t("Before") }}</p>
         <ol class="list-decimal space-y-0.5 pl-5">
           <li
             v-for="item in order.before"
@@ -87,7 +85,7 @@ const moved = computed(() => {
         </ol>
       </div>
       <div>
-        <p class="mb-1.5 font-medium text-muted">After</p>
+        <p class="mb-1.5 font-medium text-muted">{{ t("After") }}</p>
         <ol class="list-decimal space-y-0.5 pl-5">
           <li
             v-for="item in order.after"
@@ -103,7 +101,7 @@ const moved = computed(() => {
     <!-- Field changes. -->
     <template v-else>
       <p v-if="rows.length === 0" class="text-muted">
-        Nothing visible changed — files moved or were rewritten without a field changing its value.
+        {{ t("Nothing visible changed — files moved or were rewritten without a field changing its value.") }}
       </p>
 
       <dl v-else class="space-y-3">
@@ -119,13 +117,13 @@ const moved = computed(() => {
               v-if="mode !== 'created'"
               class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-sm border border-danger/15 bg-danger-soft/60 p-2"
             >
-              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted">{{ labels.before }}</span>{{ row.before }}
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted">{{ labels?.before ?? t("Before") }}</span>{{ row.before }}
             </div>
             <div
               v-if="mode !== 'deleted'"
               class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-sm border border-success/15 bg-success-soft/60 p-2"
             >
-              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted">{{ labels.after }}</span>{{ row.after }}
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted">{{ labels?.after ?? t("After") }}</span>{{ row.after }}
             </div>
           </dd>
         </div>

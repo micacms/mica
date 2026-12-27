@@ -11,6 +11,7 @@ import { computed, ref } from "vue";
 
 import { api, messageOf, type StagingStatus } from "@/api";
 import { toEdits } from "@/lib/edits";
+import { t } from "@/lib/language";
 
 const status = ref<StagingStatus | null>(null);
 /** Why the last refresh failed, or null. */
@@ -41,7 +42,7 @@ function refresh(): Promise<void> {
     .catch((failure: unknown) => {
       // The badge is a convenience. A failed refresh must not toast on
       // every navigation; the Publish view shows `error`.
-      error.value = messageOf(failure, "Something went wrong.");
+      error.value = messageOf(failure, t("Something went wrong."));
     })
     .finally(() => {
       inFlight = null;

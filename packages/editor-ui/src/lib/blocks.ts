@@ -3,6 +3,7 @@
 import { BLOCK_KEY, isRecord, singleValue, type AnyField, type Block, type BlocksField } from "@micacms/core/internal";
 
 import { previewValue } from "@/lib/format";
+import { t } from "@/lib/language";
 
 /** The part of a field that says which blocks it permits: a `blocks()` field, or a rich text. */
 export type BlockDefinitions = Pick<BlocksField, "definitions">;
@@ -16,7 +17,7 @@ export function blockOf(field: BlockDefinitions, item: unknown): Block | undefin
 /** The label of an item's block; the stored name when the field does not permit the block. */
 export function blockLabel(field: BlockDefinitions, item: unknown): string {
   const name = isRecord(item) ? String(item[BLOCK_KEY] ?? "") : "";
-  return blockOf(field, item)?.label ?? (name || "Unknown block");
+  return blockOf(field, item)?.label ?? (name || t("Unknown block"));
 }
 
 /** The field that holds a value: for a localized field, the field of its first locale. */

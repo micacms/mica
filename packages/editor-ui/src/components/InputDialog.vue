@@ -4,6 +4,7 @@
 import { ref, useId } from "vue";
 
 import { useDialogFocus } from "@/composables/useDialogFocus";
+import { t } from "@/lib/language";
 
 const props = withDefaults(
   defineProps<{
@@ -20,7 +21,7 @@ const props = withDefaults(
     /** Values that the input offers while the editor types. */
     options?: readonly string[];
   }>(),
-  { type: "text", hint: null, error: null, confirmLabel: "Apply", min: undefined, max: undefined, options: () => [] },
+  { type: "text", hint: null, error: null, confirmLabel: undefined, min: undefined, max: undefined, options: () => [] },
 );
 
 const emit = defineEmits<{ "update:modelValue": [string]; confirm: []; cancel: [] }>();
@@ -79,8 +80,8 @@ function onKeydown(event: KeyboardEvent): void {
 
         <div class="mt-5 flex flex-wrap justify-end gap-2">
           <slot name="extra" />
-          <button type="button" class="btn-secondary" @click="emit('cancel')">Cancel</button>
-          <button type="submit" class="btn-primary">{{ confirmLabel }}</button>
+          <button type="button" class="btn-secondary" @click="emit('cancel')">{{ t("Cancel") }}</button>
+          <button type="submit" class="btn-primary">{{ confirmLabel ?? t("Apply") }}</button>
         </div>
       </form>
     </div>

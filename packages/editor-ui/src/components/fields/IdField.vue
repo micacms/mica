@@ -15,6 +15,7 @@ import type { IdField } from "@micacms/core/internal";
 import FieldShell from "./FieldShell.vue";
 import { api } from "@/api";
 import { useField, type FieldProps } from "@/composables/useField";
+import { inSentence, listOf, plural, t } from "@/lib/language";
 import type { PageAddress } from "@/lib/pages";
 
 const props = defineProps<
@@ -119,17 +120,17 @@ function unlock(): void {
         :disabled="readOnly"
         @click="unlock"
       >
-        Reset
+        {{ t("Reset") }}
       </button>
     </div>
 
     <!-- The ID is one part; the URL is the page's whole address, from the collection's url and other fields. -->
-    <p v-if="pageUrl" :id="urlId" class="field-hint break-all">URL: <span class="font-mono">{{ pageUrl }}</span></p>
+    <p v-if="pageUrl" :id="urlId" class="field-hint break-all">{{ t("URL:") }} <span class="font-mono">{{ pageUrl }}</span></p>
     <p v-if="address?.missing.length" class="field-hint">
-      The page has a URL once {{ address.missing.join(" and ") }} {{ address.missing.length === 1 ? "has a value" : "have values" }}.
+      {{ plural(address.missing.length, "The page has a URL once {fields} has a value.", "The page has a URL once {fields} have values.", { fields: listOf(address.missing) }) }}
     </p>
     <p v-if="!custom && field.from" class="field-hint">
-      Made from the {{ (sourceLabel ?? field.from).toLowerCase() }}. Change it to set your own.
+      {{ t("Made from the {field}. Change it to set your own.", { field: inSentence(sourceLabel ?? field.from) }) }}
     </p>
   </FieldShell>
 </template>

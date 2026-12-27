@@ -6,6 +6,7 @@ import type { DateField } from "@micacms/core/internal";
 import FieldShell from "./FieldShell.vue";
 import { useField, type FieldProps } from "@/composables/useField";
 import { localDate } from "@/lib/format";
+import { t } from "@/lib/language";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [string | null] }>();
@@ -85,7 +86,7 @@ function setToday(): void {
         :disabled="locked"
         @click="setToday"
       >
-        Today
+        {{ t("Today") }}
       </button>
     </div>
   </FieldShell>

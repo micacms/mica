@@ -3,9 +3,11 @@
 
 import { computed } from "vue";
 
+import { plural } from "@/lib/language";
+
 const props = defineProps<{ count: number }>();
 
-const text = computed(() => `${props.count} missing translation${props.count === 1 ? "" : "s"}`);
+const text = computed(() => plural(props.count, "{count} missing translation", "{count} missing translations"));
 </script>
 
 <template>

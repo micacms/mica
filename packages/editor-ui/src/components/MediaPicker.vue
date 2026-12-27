@@ -30,6 +30,9 @@ import StatusNotice from "@/components/StatusNotice.vue";
 import UploadList from "@/components/UploadList.vue";
 import { useDialogFocus } from "@/composables/useDialogFocus";
 import { useUploads } from "@/composables/useUploads";
+import { formatNumber } from "@/lib/format";
+import { listOf, plural, t } from "@/lib/language";
+import { inLanguage } from "@/lib/messages";
 import { useToast } from "@/stores/toast";
 
 const props = withDefaults(
@@ -75,9 +78,9 @@ const acceptAttribute = computed(() =>
 );
 
 const acceptText = computed(() => {
-  const labels = (acceptedTypes.value ?? []).map((type) => MEDIA_FILE_TYPES[type].label);
-  if (labels.length === 0) return "Images, documents and data files";
-  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}` : labels[0];
+  const labels = (acceptedTypes.value ?? []).map((type) => inLanguage(MEDIA_FILE_TYPES[type].label));
+  if (labels.length === 0) return t("Images, documents and data files");
+  return listOf(labels, "disjunction");
 });
 
 /** The files that this field can take. */
@@ -120,14 +123,16 @@ const groups = computed(() => {
   const own = paged.value.items.filter(isOwn);
   const others = paged.value.items.filter((item) => !isOwn(item));
   return [
-    { title: "From this page", items: own },
-    { title: items.value.some(isOwn) ? "All other files" : null, items: others },
+    { title: t("From this page"), items: own },
+    { title: items.value.some(isOwn) ? t("All other files") : null, items: others },
   ].filter((group) => group.items.length > 0);
 });
 
 const emptyTitle = computed(() => {
-  if (!search.value) return "No files yet.";
-  return openFolder.value ? `Nothing in "${openFolder.value}" matches "${search.value}".` : `Nothing matches "${search.value}".`;
+  if (!search.value) return t("No files yet.");
+  return openFolder.value
+    ? t("Nothing in \"{folder}\" matches \"{words}\".", { folder: openFolder.value, words: search.value })
+    : t("Nothing matches \"{words}\".", { words: search.value });
 });
 
 const page = ref(1);
@@ -144,7 +149,7 @@ async function load(): Promise<void> {
   try {
     all.value = (await api.media.list()).items;
   } catch (error) {
-    loadError.value = messageOf(error, "Something went wrong.");
+    loadError.value = messageOf(error, t("Something went wrong."));
   } finally {
     loading.value = false;
   }
@@ -224,7 +229,7 @@ async function afterUpload(uploaded: UploadedItem[]): Promise<void> {
   search.value = "";
   picked.value = [...picked.value, ...uploaded.map((item) => item.path).filter((path) => !picked.value.includes(path))];
   const added = uploaded.filter((item) => !item.existing).length;
-  if (added > 0 && uploads.failed.value.length === 0) toast.success(`Uploaded ${added} file${added === 1 ? "" : "s"}.`);
+  if (added > 0 && uploads.failed.value.length === 0) toast.success(plural(added, "Uploaded {count} file.", "Uploaded {count} files."));
 }
 
 function onDrop(event: DragEvent): void {
@@ -243,7 +248,7 @@ const uses = useMediaUses();
 const usedBy = (item: MediaItem): string => (uses.usersOf(item.path) ?? []).map(describeReferrer).join(", ");
 
 const formatSize = (bytes: number): string =>
-  bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${formatNumber(bytes / 1024 / 1024, 1)} MB`;
 </script>
 
 <template>
@@ -262,20 +267,20 @@ const formatSize = (bytes: number): string =>
         class="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-t-xl border border-line bg-raised shadow-2xl sm:rounded-xl"
       >
         <header class="flex items-center gap-3 border-b border-line px-5 py-3.5">
-          <h2 :id="`${id}-title`" class="text-base font-semibold">Media</h2>
+          <h2 :id="`${id}-title`" class="text-base font-semibold">{{ t("Media") }}</h2>
 
           <input
             ref="searchInput"
             v-model="search"
             type="search"
-            placeholder="Search files…"
+            :placeholder="t('Search files…')"
             class="input ml-auto max-w-56"
-            aria-label="Search media"
+            :aria-label="t('Search media')"
           />
 
           <button type="button" class="btn-ghost -mr-2 px-2" @click="emit('close')">
             <X :size="20" aria-hidden="true" />
-            <span class="sr-only">Close</span>
+            <span class="sr-only">{{ t("Close") }}</span>
           </button>
         </header>
 
@@ -299,16 +304,16 @@ const formatSize = (bytes: number): string =>
               @change="upload(($event.target as HTMLInputElement).files)"
             />
             <span class="text-sm font-medium">
-              {{ uploading ? "Uploading…" : "Drop files here, or choose from your device" }}
+              {{ uploading ? t("Uploading…") : t("Drop files here, or choose from your device") }}
             </span>
             <span class="text-xs text-muted">{{ acceptText }}</span>
-            <span v-if="!loading && !loadError" class="text-xs text-muted">{{ uploadsTo ? `New files go into the folder “${uploadsTo}”.` : "New files go into the main folder." }}</span>
+            <span v-if="!loading && !loadError" class="text-xs text-muted">{{ uploadsTo ? t("New files go into the folder “{folder}”.", { folder: uploadsTo }) : t("New files go into the main folder.") }}</span>
           </label>
           <UploadList :states="uploads.states.value" :busy="uploads.busy.value" class="-mt-2 mb-4" @retry="retry" @dismiss="uploads.clear()" />
 
-          <nav v-if="!loading && !loadError && (subfolders.length || openFolder)" aria-label="Folders" class="mb-4">
+          <nav v-if="!loading && !loadError && (subfolders.length || openFolder)" :aria-label="t('Folders')" class="mb-4">
             <p v-if="openFolder" class="mb-2 flex flex-wrap items-center gap-x-1.5 text-sm">
-              <button type="button" class="text-accent underline underline-offset-2" @click="goTo('')">All media</button>
+              <button type="button" class="text-accent underline underline-offset-2" @click="goTo('')">{{ t("All media") }}</button>
               <template v-for="part in trail" :key="part.folder">
                 <span aria-hidden="true" class="text-muted">/</span>
                 <span v-if="part.folder === openFolder" ref="folderName" tabindex="-1" aria-current="true" class="font-medium">{{ part.name }}</span>
@@ -323,7 +328,7 @@ const formatSize = (bytes: number): string =>
                   @click="goTo(item.folder)"
                 >
                   <Folder :size="14" class="text-muted" aria-hidden="true" />{{ item.name }}
-                  <span class="font-normal text-muted">{{ item.count }}<span class="sr-only"> file{{ item.count === 1 ? "" : "s" }}</span></span>
+                  <span class="font-normal text-muted"><span aria-hidden="true">{{ item.count }}</span><span class="sr-only">{{ plural(item.count, "{count} file", "{count} files") }}</span></span>
                 </button>
               </li>
             </ul>
@@ -331,7 +336,7 @@ const formatSize = (bytes: number): string =>
 
           <StatusNotice v-if="loading" kind="loading" />
 
-          <StatusNotice v-else-if="loadError" kind="error" title="The media library could not be loaded" :message="loadError" @retry="load" />
+          <StatusNotice v-else-if="loadError" kind="error" :title="t('The media library could not be loaded')" :message="loadError" @retry="load" />
 
           <StatusNotice v-else-if="items.length === 0" kind="empty" :title="emptyTitle" />
 
@@ -393,12 +398,12 @@ const formatSize = (bytes: number): string =>
           class="flex items-center justify-between gap-3 border-t border-line px-5 py-3"
         >
           <span class="text-sm text-muted">
-            {{ picked.length }} selected
+            {{ t("{count} selected", { count: picked.length }) }}
           </span>
           <div class="flex gap-2">
-            <button type="button" class="btn-secondary" @click="emit('close')">Cancel</button>
+            <button type="button" class="btn-secondary" @click="emit('close')">{{ t("Cancel") }}</button>
             <button type="button" class="btn-primary" :disabled="!canConfirm" @click="confirm">
-              Add {{ picked.length || "" }}
+              {{ picked.length ? t("Add {count}", { count: picked.length }) : t("Add") }}
             </button>
           </div>
         </footer>

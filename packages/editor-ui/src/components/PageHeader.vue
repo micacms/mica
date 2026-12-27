@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import { ChevronLeft } from "@lucide/vue";
 
 import { pageArrived } from "@/lib/announce";
+import { t } from "@/lib/language";
 
 const props = defineProps<{
   title: string;
@@ -24,7 +25,7 @@ const heading = ref<HTMLElement | null>(null);
 
 // A fixed route title wins ("Overview" over a greeting); else the page and the collection it belongs to.
 const pageTitle = computed(() => {
-  const fixed = typeof route.meta.title === "string" ? route.meta.title : null;
+  const fixed = route.meta.title ? t(route.meta.title) : null;
   return (fixed ? [fixed] : [props.title, props.back ? props.backLabel : null]).filter(Boolean).join(" · ");
 });
 
@@ -73,7 +74,7 @@ watch(() => props.loading, arrive, { flush: "post" });
           class="mb-0.5 inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink"
         >
           <ChevronLeft :size="14" aria-hidden="true" />
-          {{ backLabel ?? "Back" }}
+          {{ backLabel ?? t("Back") }}
         </RouterLink>
 
         <component :is="embedded ? 'h2' : 'h1'" ref="heading" tabindex="-1" :class="['truncate font-semibold', embedded ? 'text-lg leading-6' : 'text-[22px] leading-7']">

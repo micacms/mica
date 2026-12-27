@@ -7,6 +7,7 @@
 import { ref } from "vue";
 
 import { api, type Referrer } from "@/api";
+import { plural, t } from "@/lib/language";
 
 interface MediaUses {
   uses: Map<string, Referrer[]>;
@@ -57,7 +58,7 @@ function usersOf(path: string): Referrer[] | null {
 function label(path: string): string | null {
   const users = usersOf(path);
   if (!users) return null;
-  return users.length === 0 ? "Not used" : `Used in ${users.length} place${users.length === 1 ? "" : "s"}`;
+  return users.length === 0 ? t("Not used") : plural(users.length, "Used in {count} place", "Used in {count} places");
 }
 
 /** The alternative texts that other uses of the file have. */

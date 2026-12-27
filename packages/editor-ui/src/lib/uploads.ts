@@ -3,6 +3,8 @@
  * server takes them. A file that fails does not stop the others.
  */
 
+import { t } from "@/lib/language";
+
 type UploadStatus = "waiting" | "uploading" | "done" | "failed";
 
 export interface UploadState {
@@ -24,7 +26,7 @@ export async function uploadEach<T>(
   files: readonly File[],
   send: (file: File) => Promise<T>,
   onChange: (states: UploadState[]) => void,
-  messageOf: (error: unknown) => string = () => "The upload failed.",
+  messageOf: (error: unknown) => string = () => t("The upload failed."),
 ): Promise<UploadRun<T>> {
   const states: UploadState[] = files.map((file) => ({ name: file.name, status: "waiting" }));
   const run: UploadRun<T> = { done: [], failed: [] };

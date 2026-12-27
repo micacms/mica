@@ -22,6 +22,8 @@ import { useRoute } from "vue-router";
 
 import { useSession } from "@/stores/session";
 import Wordmark from "@/components/Wordmark.vue";
+import Words from "@/components/Words.vue";
+import { t, type Text } from "@/lib/language";
 
 const session = useSession();
 const route = useRoute();
@@ -44,7 +46,7 @@ const returnTo = computed(() => {
 });
 
 /** The callback sends a code, never a sentence, so the URL carries no address (#150). */
-const REFUSALS: Record<string, string> = {
+const REFUSALS: Record<string, Text> = {
   rate_limited: "Too many sign-in attempts. Wait a few minutes, then sign in again.",
   expired: "That sign-in attempt expired or was not started here. Please try again.",
   failed: "Sign-in could not be completed. Please try again.",
@@ -54,7 +56,7 @@ const REFUSALS: Record<string, string> = {
 
 onMounted(() => {
   const reason = route.query["error"];
-  if (typeof reason === "string") error.value = REFUSALS[reason] ?? "Sign-in could not be completed.";
+  if (typeof reason === "string") error.value = t(REFUSALS[reason] ?? "Sign-in could not be completed.");
 
   // No provider, no question to ask. Straight to the editor.
   if (authDisabled.value && !error.value) signIn();
@@ -69,7 +71,7 @@ function signIn(): void {
 <template>
   <!-- Local mode: a held breath, not a screen. -->
   <div v-if="authDisabled && !error" class="grid min-h-full place-items-center p-6">
-    <p class="text-sm text-muted">Opening the editor…</p>
+    <p class="text-sm text-muted">{{ t("Opening the editor…") }}</p>
   </div>
 
   <div v-else class="grid min-h-full place-items-center p-6">
@@ -77,8 +79,8 @@ function signIn(): void {
       <div class="mb-7 flex flex-col items-center gap-4 text-center">
         <Wordmark class="h-8" />
         <div>
-          <h1 class="text-lg font-semibold tracking-tight">Sign in to Mica</h1>
-          <p class="mt-0.5 text-sm text-muted">Manage your website content.</p>
+          <h1 class="text-lg font-semibold tracking-tight">{{ t("Sign in to Mica") }}</h1>
+          <p class="mt-0.5 text-sm text-muted">{{ t("Manage your website content.") }}</p>
         </div>
       </div>
 
@@ -88,18 +90,16 @@ function signIn(): void {
         </p>
 
         <button type="button" class="btn-primary w-full" :disabled="busy" @click="signIn">
-          {{ busy ? "Redirecting…" : authDisabled ? "Continue" : "Sign in" }}
+          {{ busy ? t("Redirecting…") : authDisabled ? t("Continue") : t("Sign in") }}
         </button>
 
         <p v-if="provider && !authDisabled" class="text-center text-xs text-muted">
-          You will be taken to <span class="font-medium">{{ provider }}</span> to sign in.
+          <Words text="You will be taken to {provider} to sign in."><template #provider><span class="font-medium">{{ provider }}</span></template></Words>
         </p>
       </div>
 
       <p v-if="!authDisabled" class="mt-4 text-center text-xs text-muted">
-        Mica does not hold your password. Trouble signing in is a question for
-        whoever runs your identity provider; no access once you are in is a
-        question for a site administrator.
+        {{ t("Mica does not hold your password. Trouble signing in is a question for whoever runs your identity provider; no access once you are in is a question for a site administrator.") }}
       </p>
     </div>
   </div>
