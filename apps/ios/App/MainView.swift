@@ -60,6 +60,9 @@ struct MainView: View {
         } message: {
             Text(verbatim: problem ?? "")
         }
+        .sensoryFeedback(trigger: workspace.live) { old, now in
+            if old == .building, case .shown = now { .success } else { nil }
+        }
         .sensoryFeedback(trigger: workspace.outcome) { _, now in
             switch now {
             case .published: .success

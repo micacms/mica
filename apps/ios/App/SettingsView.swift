@@ -57,7 +57,8 @@ private struct AddressInput: View {
 
     var body: some View {
         Field(
-            label: String(localized: "Address of the website"), help: String(localized: "The app then links to the pages of the website, and shows its icon."),
+            label: String(localized: "Address of the website"),
+            help: String(localized: "The app then links to the pages of the website, shows its icon, and can see when a change is there."),
             issue: isWrong ? String(localized: "This is not a web address.") : nil
         ) {
             TextInput(text: $text, label: String(localized: "Address of the website"), prompt: "www.example.com", isWrong: isWrong, isLine: true)
@@ -65,6 +66,8 @@ private struct AddressInput: View {
         }
         .onAppear { text = app.typedAddress(of: website) }
         .onChange(of: text) { app.setAddress(text, of: website) }
+        // Not for each letter.
+        .onDisappear { app.workspace?.watch() }
     }
 }
 

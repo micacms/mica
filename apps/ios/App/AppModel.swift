@@ -125,6 +125,7 @@ final class AppModel {
             let workspace = try Workspace(
                 folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
                 language: Speech.shared.language)
+            workspace.page = Self.webAddress(typedAddress(of: website))
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
                 websites[index].name = name
@@ -186,8 +187,8 @@ final class AppModel {
     func each(_ action: @escaping (Workspace) async -> Void) { for workspace in workspaces.values { Task { await action(workspace) } } }
     func saveAll() { for workspace in workspaces.values { workspace.saveAll() } }
 
-    /// A person published something that is not on the Git host yet.
-    var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.canSend } }
+    /// A person published something that is not on the Git host yet, or that the website does not show yet.
+    var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.canSend || $0.isExpected } }
 
     /// Sends what waits, on all websites at the same time.
     func send() async {
@@ -201,7 +202,20 @@ final class AppModel {
                 if let old = before[website.id], let new = workspaces[website.id]?.outcome, new != old { Messages.tell(website, new) }
             }
         }
+        await lookForChanges()
         renew()
+    }
+
+    /// Tells the person when a website shows the change, or when it takes too long.
+    private func lookForChanges() async {
+        for website in websites {
+            guard let workspace = workspaces[website.id] else { continue }
+            // Told already. A publish from just now has no answer yet, so it gets a look too.
+            if case .shown = workspace.live { continue }
+            if workspace.live == .late { continue }
+            await workspace.look()
+            if UIApplication.shared.applicationState == .background, let live = workspace.live, live != .building { Messages.tell(website, live) }
+        }
     }
 
     /// Opens the websites again that got another model. Without a window, nobody else does it.
@@ -220,6 +234,7 @@ final class AppModel {
         guard typedAddress(of: website) != text else { return }
         addresses[website.id] = text.isEmpty ? nil : text
         Self.settings.set(addresses, forKey: "addresses")
+        workspaces[website.id]?.page = Self.webAddress(text)
     }
 
     /// `www.example.com` as a person writes it.

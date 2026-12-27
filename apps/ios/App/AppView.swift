@@ -261,7 +261,7 @@ private struct PrivacyView: View {
                 ("Mica collects nothing", "The app has no account, no server of its own and no statistics."),
                 (
                     "Who the app talks to",
-                    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map."
+                    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map."
                 ),
                 (
                     "Where you are",

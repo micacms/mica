@@ -302,6 +302,16 @@
         }
       }
     },
+    "Add the address of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse der Website angeben"
+          }
+        }
+      }
+    },
     "Add the image": {
       "localizations": {
         "de": {
@@ -1222,12 +1232,12 @@
         }
       }
     },
-    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map.": {
+    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon und um zu sehen, ob eine Änderung dort ist, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
           }
         }
       }
@@ -1428,6 +1438,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprache"
+          }
+        }
+      }
+    },
+    "Last change on the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Änderung auf der Website"
           }
         }
       }
@@ -2352,6 +2372,26 @@
         }
       }
     },
+    "Published, but the website does not show it yet. Its update can have failed. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht, aber die Website zeigt es noch nicht. Vielleicht ist ihre Aktualisierung fehlgeschlagen. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "Published. The website is being updated now. That often takes a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht. Die Website wird jetzt aktualisiert. Das dauert oft ein paar Minuten."
+          }
+        }
+      }
+    },
     "Published. The website shows it after its next build, often within a few minutes.": {
       "localizations": {
         "de": {
@@ -3052,12 +3092,12 @@
         }
       }
     },
-    "The app then links to the pages of the website, and shows its icon.": {
+    "The app then links to the pages of the website, shows its icon, and can see when a change is there.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dann verlinkt die App auf die Seiten der Website und zeigt ihr Icon."
+            "value": "Dann verlinkt die App auf die Seiten der Website, zeigt ihr Icon und kann sehen, wann eine Änderung dort ist."
           }
         }
       }
@@ -3288,6 +3328,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Website hat diese Datei schon."
+          }
+        }
+      }
+    },
+    "The website is being updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website wird aktualisiert"
           }
         }
       }
@@ -3922,6 +3972,26 @@
         }
       }
     },
+    "Your change is on the website now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist jetzt auf der Website."
+          }
+        }
+      }
+    },
+    "Your change is published, but the website does not show it yet. Its update can have failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist veröffentlicht, aber die Website zeigt sie noch nicht. Vielleicht ist ihre Aktualisierung fehlgeschlagen."
+          }
+        }
+      }
+    },
     "Your change is published. The website shows it after its next build.": {
       "localizations": {
         "de": {
@@ -4008,6 +4078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "leer"
+          }
+        }
+      }
+    },
+    "is being updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wird aktualisiert"
           }
         }
       }

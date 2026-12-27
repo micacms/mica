@@ -8,6 +8,7 @@ struct PublishView: View {
     /// Whose version wins, for each document in conflict.
     @State private var answers: [Clash.ID: Winner] = [:]
     @State private var canAsk = false
+    @State private var showsSettings = false
     @State private var discards: Draft?
     /// My version that somebody wants to delete for good.
     @State private var forgets: Kept.ID?
@@ -43,7 +44,9 @@ struct PublishView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { if canPublish { bottom } }
             // An answer belongs to the two versions that the person saw.
             .onChange(of: clashes) { old, new in answers = answers.filter { id, _ in new.first { $0.id == id } == old.first { $0.id == id } } }
-            .task(id: waits) { canAsk = waits ? await Messages.canAsk() : false }
+            .task(id: waits || workspace.live == .building) { canAsk = waits || workspace.live == .building ? await Messages.canAsk() : false }
+            .onAppear { workspace.watch() }
+            .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
     }
 
     private var page: some View {
@@ -52,11 +55,11 @@ struct PublishView: View {
         return Page(title: String(localized: "Publish"), isLarge: true) {
             Help("Saved changes that are not on the website yet")
         } content: {
-            if waits { waiting } else if let outcome { result(outcome) }
+            if waits { waiting } else if let outcome, outcome != .published { result(outcome) } else { sent }
             ForEach(clashes) { clash in ClashView(clash: clash, answer: $answers[clash.id]) }
             ForEach(wrong) { unsaved($0) }
             ForEach(workspace.drafts) { card($0) }
-            if workspace.drafts.isEmpty, wrong.isEmpty, workspace.waiting == 0, outcome == nil {
+            if workspace.drafts.isEmpty, wrong.isEmpty, workspace.waiting == 0, outcome == nil, !isOnItsWay {
                 Nothing(title: "Everything is published", message: "Change something under Content. It appears here before it goes on the website.")
             }
             if !workspace.kept.isEmpty { kept }
@@ -269,15 +272,36 @@ struct PublishView: View {
         return Notice(
             kind: .warning, text: Text("No connection. Your change is safe on this phone. It goes to the website by itself when the network is back."),
             detail: detail
-        ) {
-            if canAsk {
-                Button("Tell me when it is there") {
-                    Task {
-                        await Messages.ask()
-                        canAsk = false
-                    }
-                }.buttonStyle(MicaButton())
+        ) { asks }
+    }
+
+    @ViewBuilder private var asks: some View {
+        if canAsk {
+            Button("Tell me when it is there") {
+                Task {
+                    await Messages.ask()
+                    canAsk = false
+                }
+            }.buttonStyle(MicaButton())
+        }
+    }
+
+    private var isOnItsWay: Bool { workspace.live == .building || workspace.live == .late }
+
+    /// What is on the Git host, and whether the website shows it. A build that runs is news also after a new start of the app.
+    @ViewBuilder private var sent: some View {
+        switch workspace.live {
+        case .building:
+            Notice(kind: .success, text: Text("Published. The website is being updated now. That often takes a few minutes."), isBusy: true) { asks }
+        case .late:
+            Notice(
+                kind: .warning,
+                text: Text("Published, but the website does not show it yet. Its update can have failed. Ask the person who looks after the website."))
+        case .shown where outcome == .published:
+            Notice(kind: .success, text: Text("Your change is on the website now.")) {
+                if let link = app?.link() { Link("Open the website", destination: link).buttonStyle(MicaButton()) }
             }
+        default: if let outcome { result(outcome) }
         }
     }
 
@@ -285,7 +309,11 @@ struct PublishView: View {
         switch outcome {
         case .published where app?.website?.address == nil:
             Notice(kind: .success, text: Text("Published in the demo. On a real website, everybody would now see it after a few minutes."))
-        case .published: Notice(kind: .success, text: Text("Published. The website shows it after its next build, often within a few minutes."))
+        case .published:
+            Notice(kind: .success, text: Text("Published. The website shows it after its next build, often within a few minutes.")) {
+                // Without it, the app cannot look at the website.
+                if workspace.page == nil { Button("Add the address of the website") { showsSettings = true }.buttonStyle(MicaButton()) }
+            }
         case .waits: EmptyView()
         case .refused(let detail, .readOnly):
             Notice(

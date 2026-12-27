@@ -463,6 +463,8 @@ import MicaGit
     let prices2 = try both.editor(part("pricing"), "men")
     try await twoClashes(both, price: { price(prices2) }, onHost: onHost, somebodyElse: somebodyElse)
 
+    try await live({ try Workspace(folder: folder, remote: remote, author: "Test Person") }, bare: bare, price: { price($0) }, somebodyElse: somebodyElse)
+
     // A row that somebody drags
     let sizes: [CGFloat] = [50, 50, 100, 50]
     let drops = [

@@ -7,6 +7,7 @@ extension Workspace {
     public func refresh() async {
         forgetChanges()
         await readDrafts()
+        watch()
         if waiting > 0 { await networkReturned() } else { _ = await update() }
     }
 
@@ -74,7 +75,11 @@ extension Workspace {
     }
 
     private func send(_ decisions: Decisions?) async throws {
+        let isOwn = try await repository.waiting() > 0
         try await repository.publish(decisions) { [weak self] in try await self?.checkTogether($0) }
+        guard isOwn else { return }
+        keepSent(Sent(commit: try await repository.hostCommit(), date: .now))
+        watch()
     }
 
     private struct Broken: Error { let documents: [String] }

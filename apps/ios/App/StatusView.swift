@@ -11,6 +11,11 @@ extension Workspace {
         if waiting > 0 { return (.busy, "Waits for the network") }
         if !drafts.isEmpty { return (.draft, "\(drafts.count) not published") }
         if connection != nil { return (.busy, "No connection") }
+        switch live {
+        case .building: return (.busy, "The website is being updated")
+        case .late: return (.draft, "Not on the website yet")
+        default: break
+        }
         return (.success, "Everything is published")
     }
 }
@@ -38,6 +43,7 @@ struct StatusView: View {
                     Fact("Branch", status.branch, isCode: true)
                     Fact("Version of the content", String(status.commit.prefix(7)), isCode: true)
                     Fact("Last contact", status.lastSync.map(moment) ?? String(localized: "not yet"))
+                    if let live { Fact("Last change on the website", live) }
                 }
                 section("Not on the website yet") {
                     Fact("Drafts", "\(workspace.drafts.count)")
@@ -92,6 +98,16 @@ struct StatusView: View {
         }
     }
 
+    /// Nil when the website does not say what it shows.
+    private var live: String? {
+        switch workspace.live {
+        case .building: String(localized: "is being updated")
+        case .late: String(localized: "not yet")
+        case .shown(let date): moment(date)
+        case nil: nil
+        }
+    }
+
     private func section(_ title: LocalizedStringKey, help: LocalizedStringKey? = nil, @ViewBuilder _ rows: () -> some View) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 2) {
@@ -116,7 +132,7 @@ struct StatusView: View {
             "Mica for iPhone \(facts["CFBundleShortVersionString"] ?? "?") (\(facts["CFBundleVersion"] ?? "?")), core \(status.core), iOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
             "Project \(app.current ?? "?") (branch \(status.branch), at \(status.commit.prefix(7)))",
             "Last contact \(status.lastSync.map(time) ?? "never")" + (workspace.connection.map { ", failing since \(time($0.date)): \($0.text)" } ?? ""),
-            "Drafts \(workspace.drafts.count), waiting \(status.unsent.count)",
+            "Drafts \(workspace.drafts.count), waiting \(status.unsent.count), last change on the website: \(workspace.live.map { "\($0)" } ?? "unknown")",
             "Content \(status.entries) entries, \(status.media) media files (\(status.mediaBytes) bytes), \(status.bytes) bytes on the phone",
             "",
             workspace.problems.isEmpty ? "No problems since the app started." : "Last problems, the newest first:",

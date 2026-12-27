@@ -126,13 +126,15 @@ struct Notice<Action: View>: View {
     let kind: Kind
     let text: Text
     var detail: String?
+    /// Something still goes on.
+    var isBusy = false
     @ViewBuilder var action: Action
     @State private var showsDetail = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
-                Icon(kind == .success ? "circle-check" : "triangle-alert", 20)
+                if isBusy { ProgressView().frame(width: 20, height: 20) } else { Icon(kind == .success ? "circle-check" : "triangle-alert", 20) }
                 text.text(.body).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
             }
             action

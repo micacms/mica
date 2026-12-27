@@ -46,6 +46,22 @@ extension Site {
         return answer == 1
     }
 
+    /// The newest commit of the host that this device knows.
+    public func hostCommit() throws -> String { try Self.text(id(of: upstreamName())) }
+
+    /// Whether the state `built` has the commit `mine`. Nil: this device does not know `built`.
+    public func has(_ mine: String, in built: String) throws -> Bool? {
+        var old = git_oid()
+        var new = git_oid()
+        try check(git_oid_fromstr(&old, mine))
+        try check(git_oid_fromstr(&new, built))
+        // The newest state counts too: somebody can have written the history again, without the commit.
+        if try hostCommit() == built { return true }
+        guard let commit = try? lookup(new) else { return nil }
+        git_commit_free(commit)
+        return try has(new, &old)
+    }
+
     /// The commits of this device that the host never had, the newest first.
     func ownCommits() throws -> [git_oid] { try commits(from: head(), without: [id(of: upstreamName())] + [commonState()].compactMap { $0 }) }
 

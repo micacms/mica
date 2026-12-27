@@ -57,6 +57,14 @@ public final class Workspace {
     public func settle() async { while isBusy || isPublishing { try? await Task.sleep(for: .milliseconds(100)) } }
     /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
     public internal(set) var outcome: Outcome?
+    /// The address of the website itself, when a person gave it.
+    public var page: URL?
+    /// What this phone sent last, and whether the website shows it.
+    var sent: Sent?
+    public var live: Live? { page == nil ? nil : sent?.live }
+    @ObservationIgnored var watching: Task<Void, Never>?
+    /// The commit of the website that this phone asked the host about.
+    @ObservationIgnored var asksAbout: String?
     /// My versions that lost in a conflict, the newest first.
     public internal(set) var kept: [Kept] = []
     /// The state of the host that the documents in conflict come from.
@@ -159,6 +167,7 @@ public final class Workspace {
         targets = model.targets
         locales = model.locales
         reader = Reader(content: content, schema: schema, language: language)
+        readSent()
         preparation = Task { [weak self] in
             await self?.readTitles()
             self?.resumeUnfinished()
