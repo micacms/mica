@@ -15,7 +15,7 @@ on:
       - rush.json
       - common/config/rush/**
   push:
-    branches: [main, feature/ios-app]
+    branches: [main]
     paths: *paths
 
 concurrency:
