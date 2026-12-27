@@ -626,6 +626,8 @@ export const german = {
   "Find {entry} to add…": "{entry} suchen und hinzufügen …",
   "Find {entry}…": "{entry} suchen …",
   "Find another {entry}": "Anderen Eintrag suchen",
+  "{new}: “{title}”": "{new} «{title}»",
+  "Only what it needs to be published. Add the rest later with Edit.": "Nur, was es zum Veröffentlichen braucht. Den Rest ergänzt du später mit «Bearbeiten».",
   "Chose \"{name}\".": "«{name}» ist gewählt.",
   "Changed to \"{name}\".": "Zu «{name}» gewechselt.",
   "Loading {entries}…": "{entries} werden geladen …",

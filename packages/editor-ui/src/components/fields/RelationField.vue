@@ -10,9 +10,12 @@
  *
  * A single relation with a value shows only the chosen entry. Its Change action
  * opens a dialog with the search, so a form with many relations stays short (#351).
+ *
+ * The search also makes a new entry, in a dialog over this form (#461). Not of a
+ * reference set or a read-only collection, and not in that dialog itself.
  */
 
-import { computed, nextTick, onMounted, ref, useId } from "vue";
+import { computed, defineAsyncComponent, inject, nextTick, onMounted, ref, useId, watch } from "vue";
 
 import type { RelationField } from "@micacms/core/internal";
 
@@ -26,10 +29,14 @@ import { usePreviewPane } from "@/composables/usePreviewPane";
 import { useReorder } from "@/composables/useReorder";
 import { announce } from "@/lib/announce";
 import { focusListItem, reportListItem } from "@/lib/focus";
-import { entryOptions, type RelationOption } from "@/lib/entry-options";
-import { inSentence, t } from "@/lib/language";
+import { entriesMade, entryMade, entryOptions, type RelationOption } from "@/lib/entry-options";
+import { inSentence, language, t } from "@/lib/language";
 import { addressOf } from "@/lib/locales";
+import { IN_NEW_ENTRY } from "@/lib/new-entry";
 import { useSchema } from "@/stores/schema";
+
+// Loaded when needed: it has a whole form, with relation fields of its own.
+const NewEntryDialog = defineAsyncComponent(() => import("./NewEntryDialog.vue"));
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [string | string[] | null] }>();
@@ -47,19 +54,24 @@ const target = computed(() => schema.collection(field.value.collection));
 const reference = computed(() => schema.reference(field.value.collection));
 const targetLabel = computed(() => target.value?.label ?? reference.value?.label ?? field.value.collection);
 const singular = computed(() => (target.value?.labelSingular ?? (reference.value ? "item" : "entry")).toLowerCase());
-/** "a waypoint", "an entry". */
-const aSingular = computed(() => `${/^[aeiou]/.test(singular.value) ? "an" : "a"} ${singular.value}`);
+/** "a waypoint", "an entry". In German the name alone, "Wegpunkt": its article depends on the noun. */
+const aSingular = computed(() =>
+  language.value === "de" ? (target.value?.labelSingular ?? t("Entry")) : `${/^[aeiou]/.test(singular.value) ? "an" : "a"} ${singular.value}`,
+);
 
-onMounted(async () => {
+async function load(): Promise<void> {
   try {
     // The default locale's page: the choices show one address for each entry.
     options.value = await entryOptions(field.value.collection, reference.value !== undefined, target.value?.url, addressOf(schema.site.value?.locales));
+    failed.value = false;
   } catch {
     failed.value = true;
   } finally {
     loading.value = false;
   }
-});
+}
+onMounted(load);
+watch(entriesMade, load);
 
 const selected = computed<string[]>(() =>
   field.value.multiple
@@ -158,6 +170,36 @@ function changeTo(entry: RelationOption): void {
   announce(t("Changed to \"{name}\".", { name: entry.title }));
 }
 
+/* A new entry of the collection, from the search. */
+
+const nested = inject(IN_NEW_ENTRY, false);
+const newLabel = computed(() =>
+  target.value && !target.value.readOnly && !nested && !locked.value ? t("New {entry}", { entry: inSentence(target.value.labelSingular) }) : undefined,
+);
+/** The title for the new entry while its dialog is open, else null. */
+const making = ref<string | null>(null);
+
+/** The Change dialog closes first: one dialog at a time. */
+function make(title: string): void {
+  changing.value = false;
+  making.value = title;
+}
+
+async function made(id: string): Promise<void> {
+  entryMade();
+  // The new entry's title comes with the choices: before that, the field would say that the entry is not there.
+  await load();
+  store(field.value.multiple ? [...selected.value, id] : [id]);
+  announce(t("Chose \"{name}\".", { name: titleFor(id) }));
+  await closeNew();
+}
+
+async function closeNew(): Promise<void> {
+  making.value = null;
+  await nextTick();
+  (changeButton.value ?? search.value?.input)?.focus();
+}
+
 function onDialogKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape" && !event.defaultPrevented) changing.value = false;
   trapTab(event);
@@ -250,10 +292,12 @@ function onDialogKeydown(event: KeyboardEvent): void {
         :placeholder="placeholder"
         :list-label="targetLabel"
         :singular="singular"
-        :readonly="locked || options.length === 0"
+        :readonly="locked || (options.length === 0 && !newLabel)"
+        :new-label="newLabel"
         :invalid="!!error"
         :described-by="describedBy"
         @choose="choose"
+        @create="make"
       />
 
       <Teleport to="body">
@@ -285,11 +329,13 @@ function onDialogKeydown(event: KeyboardEvent): void {
                 :options="options"
                 :exclude="selected"
                 :placeholder="t('Find {entry}…', { entry: aSingular })"
-                :readonly="locked || options.length === 0"
+                :readonly="locked || (options.length === 0 && !newLabel)"
+                :new-label="newLabel"
                 :list-label="targetLabel"
                 :singular="singular"
                 inline
                 @choose="changeTo"
+                @create="make"
               />
             </div>
 
@@ -299,6 +345,8 @@ function onDialogKeydown(event: KeyboardEvent): void {
           </div>
         </div>
       </Teleport>
+
+      <NewEntryDialog v-if="making !== null && target" :collection="target" :title="making" @created="made" @cancel="closeNew" />
     </template>
 
     <!-- A reference whose target was deleted or renamed would silently vanish

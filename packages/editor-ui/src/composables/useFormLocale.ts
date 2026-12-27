@@ -56,6 +56,13 @@ export function provideFormLocale(fields: () => FieldMap | undefined): { form: C
   return { form: value, reveal };
 }
 
+/** For a small form of its own, such as a new entry in a dialog: it starts in the main language, the one that needs the values. */
+export function provideMainLocale(): void {
+  const schema = useSchema();
+  const locale = ref(schema.site.value?.locales?.default ?? "");
+  provide(FORM_LOCALE, computed(() => (schema.site.value?.locales ? { locales: schema.site.value.locales, locale } : null)));
+}
+
 /** Shows the forms in `locale`, such as the language of the page in the live preview. */
 export function chooseFormLocale(locale: string): void {
   chosen.value = locale;

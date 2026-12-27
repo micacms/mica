@@ -6,7 +6,7 @@
  * A row with rich text carries a key that names its `.mdoc` files (#220).
  */
 
-import { computed, onMounted, ref, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { Plus } from "@lucide/vue";
 
 import { defaultValues, isRecord, needsRowKey, type RepeaterField } from "@micacms/core/internal";
@@ -16,7 +16,7 @@ import RowCard from "./RowCard.vue";
 import { useField, type FieldProps } from "@/composables/useField";
 import { useFormLocale } from "@/composables/useFormLocale";
 import { useRows, type Row } from "@/composables/useRows";
-import { entryOptions } from "@/lib/entry-options";
+import { entriesMade, entryOptions } from "@/lib/entry-options";
 import { t } from "@/lib/language";
 import { addressOf, missingTranslations } from "@/lib/locales";
 import { rowLabel, rowLabelRelation } from "@/lib/row-label";
@@ -42,7 +42,7 @@ const atMin = computed(() => field.value.min !== undefined && rows.value.length 
 const titles = ref(new Map<string, string>());
 const schema = useSchema();
 
-onMounted(async () => {
+async function loadTitles(): Promise<void> {
   const target = rowLabelRelation(field.value);
   if (!target) return;
   try {
@@ -51,7 +51,9 @@ onMounted(async () => {
   } catch {
     // The rows show the IDs; the relation field in the row says that the list did not load.
   }
-});
+}
+onMounted(loadTitles);
+watch(entriesMade, loadTitles);
 
 /** Row summary: the declared `itemLabel` child, else a positional fallback. */
 function summaryFor(row: Record<string, unknown>, index: number): string {

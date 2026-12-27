@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "A field that names other entries can make a new one: \"New\" at the end of its list asks only what the entry needs, and then chooses it.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

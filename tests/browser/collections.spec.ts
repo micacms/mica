@@ -112,3 +112,30 @@ test("an editor creates an entry with an image, changes its ID, discards another
   expect(await published(request, `${folder}/index.json`)).toBe(false);
   expect(await published(request, `content/${image}`)).toBe(true);
 });
+
+test("an editor makes a new entry from a relation field, and the form keeps its place", async ({ page }) => {
+  const name = `Relation Tester ${Date.now().toString(36)}`;
+  await signIn(page);
+
+  await page.goto("/admin/collections/projects/order-to-cash-review");
+  const team = page.getByRole("combobox", { name: /Team/ });
+  await team.fill(name);
+  await page.getByRole("option", { name: `New team member: “${name}”` }).click();
+
+  const dialog = page.getByRole("dialog", { name: "New team member" });
+  await expect(dialog.getByRole("textbox", { name: "Name (required)" })).toHaveValue(name);
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/order-to-cash-review$/);
+  await expect(page.getByRole("button", { name: `Edit "${name}"` })).toBeVisible();
+
+  // Both go back to how they were: the other tests use the same website.
+  await page.getByRole("button", { name: `Remove "${name}"` }).click();
+  await expect(page.getByRole("button", { name: `Edit "${name}"` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Saved/ })).toBeVisible();
+  await page.goto("/admin/collections/team");
+  await page.getByRole("link", { name }).click();
+  await page.getByRole("button", { name: "Delete this team member" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/collections\/team$/);
+});
