@@ -23752,6 +23752,14 @@ ${text3}
     let def = site.collections[name], { entries: entries2 } = await readable(def);
     return filterEntries(entries2.map((entry) => ({ ...entry, title: "" })), filters, def.fields).map(({ id }) => id);
   }
+  async function often(name, id, own2) {
+    let def = site.collections[name];
+    if (!def) return [];
+    let keys = id.split("."), counts = /* @__PURE__ */ new Map(), read = (value, at) => at === keys.length ? list3(value) : Array.isArray(value) ? /^\d+$/.test(keys[at]) ? value.flatMap((row) => read(row, at + 1)) : [] : isRecord(value) ? read(value[keys[at]], at + 1) : [];
+    for (let entry of (await readable(def)).entries)
+      if (entry.id !== own2) for (let value of new Set(read(entry.data, 0))) typeof value == "string" && value && counts.set(value, (counts.get(value) ?? 0) + 1);
+    return [...counts].filter(([, count2]) => count2 > 1).sort((a, b) => b[1] - a[1]).map(([value]) => value);
+  }
   var known = /* @__PURE__ */ new Map(), know = (titles) => {
     for (let [name, all] of Object.entries(titles)) known.set(name, new Map(all.map(({ value, label: label2 }) => [value, label2])));
   };
@@ -24180,7 +24188,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, missing, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, speak, look, know, choices, entries, matching, often, page, edit, keep, resume, close, form, missing, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

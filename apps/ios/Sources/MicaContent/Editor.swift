@@ -112,6 +112,9 @@ public final class Editor {
     /// What a field offers.
     public func choices(_ node: Node) -> [Choice] { workspace?.choices(node) ?? node.options ?? [] }
 
+    /// The values that other entries have most in this field, the most frequent one first.
+    public func often(_ node: Node) async -> [String] { isPiece ? [] : await workspace?.often(self, node) ?? [] }
+
     public func set(_ node: Node, _ value: Any?) {
         suggested.remove(node.id)
         fromPhoto.remove(node.id)

@@ -29,7 +29,8 @@ import MicaGit
     let words = "Checked at \(Date.now.formatted(.iso8601))", home = work.parts.first { $0.name == "home" }!, team = work.parts.first { $0.name == "team" }!
     let page = try work.editor(home, nil), person = try work.editor(team, "anna")
     page.set(all(page.form.nodes).first { $0.id == "hero.tagline" }!, words)
-    await person.setPhoto(person.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(.random(in: 0...1)))
+    // Three colours at random: the app uses a photo again that the library has, and then nothing goes to the host.
+    await person.setPhoto(person.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(.random(in: 0...1), red: .random(in: 0...1), blue: .random(in: 0...1)))
     let photo = person.form.nodes.first { $0.kind == "media" }!.files![0].path!, bytes = try Data(contentsOf: work.file(photo))
     let answer = await work.publish()
     expect("publish a text and a photo", answer == .published, "\(answer)")

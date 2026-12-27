@@ -1962,6 +1962,16 @@
         }
       }
     },
+    "Often used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oft verwendet"
+          }
+        }
+      }
+    },
     "On GitLab or GitHub, as the browser shows it.": {
       "localizations": {
         "de": {

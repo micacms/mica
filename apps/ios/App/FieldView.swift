@@ -308,6 +308,8 @@ struct ChoicesList: View {
     let chose: () -> Void
     @State private var chosen: [String] = []
     @State private var search = EntrySearch()
+    /// The values that other entries have most; nil while the app counts.
+    @State private var often: [String]?
     @Environment(Shell.self) private var shell: Shell?
     @Environment(\.isQuestion) private var isQuestion
 
@@ -335,8 +337,18 @@ struct ChoicesList: View {
                     } content: { entry, _ in label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
                 }
             }
-            if shown.isEmpty { Nothing(title: search.isOn ? "Nothing found" : "Nothing here yet") } else {
-                Card {
+            let first = search.isOn || !isLong(all.count) ? [] : (often ?? []).filter { node.multiple != true || !chosen.contains($0) }.compactMap { id in all.first { $0.id == id } }.prefix(5)
+            if !first.isEmpty {
+                section("Often used") {
+                    ForEach(first) { entry in
+                        if entry != first.first { Line() }
+                        TickRow(isChosen: chosen.contains(entry.id)) { choose(entry.id) } label: { label(entry) }
+                    }
+                }
+            }
+            // The long list waits a moment, so that no row moves under a finger.
+            if isLong(all.count), often == nil { EmptyView() } else if shown.isEmpty { Nothing(title: search.isOn ? "Nothing found" : "Nothing here yet") } else {
+                section(first.isEmpty ? nil : "All") {
                     LazyVStack(spacing: 0) {
                         if hasNone { TickRow(isChosen: chosen.isEmpty) { choose(nil) } label: { Text("None").text(.body).foregroundStyle(Color.ink) }; Line() }
                         ForEach(shown) { entry in
@@ -349,7 +361,19 @@ struct ChoicesList: View {
         }
         .task(id: workspace.version) { if let part { _ = try? await workspace.entries(of: part) } }
         .onAppear { chosen = node.chosen ?? [] }
+        .task {
+            let found = await editor.often(node)
+            if often == nil { often = found }
+        }
+        .task {
+            // It comes at once or not at all.
+            try? await Task.sleep(for: .milliseconds(400))
+            if often == nil { often = [] }
+        }
     }
+
+    /// Longer than a screen: only then it helps to have some values twice.
+    private func isLong(_ count: Int) -> Bool { count > 10 }
 
     private func label(_ entry: Entry) -> some View {
         HStack(spacing: 12) {
@@ -358,9 +382,9 @@ struct ChoicesList: View {
         }
     }
 
-    private func section(_ title: LocalizedStringKey, @ViewBuilder _ rows: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey?, @ViewBuilder _ rows: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader)
+            if let title { Text(title).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader) }
             Card(content: rows)
         }
     }

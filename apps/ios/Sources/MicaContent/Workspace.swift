@@ -275,6 +275,8 @@ public final class Workspace {
     /// The entries that have each of these values, by the keys of the filters.
     public func matching(_ part: Part, _ filters: [String: String]) async throws -> Set<String> { try await reader.ask("matching", [part.name, filters], at: version) }
 
+    func often(_ editor: Editor, _ node: Node) async -> [String] { (try? await reader.ask("often", [editor.part.name, node.id, editor.id], at: version)) ?? [] }
+
     /// The forms can open: the titles for the relations are here.
     public func prepare() async { await preparation?.value }
 

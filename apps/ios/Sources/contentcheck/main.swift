@@ -83,9 +83,9 @@ func differences(_ a: JSON, _ b: JSON) -> String {
 }
 
 /// A photo as a phone makes it: large, turned, and with the place.
-func phonePhoto(_ green: Double = 0.5) -> Data {
+func phonePhoto(_ green: Double = 0.5, red: Double = 0.1, blue: Double = 0.4) -> Data {
     let context = CGContext(data: nil, width: 4000, height: 3000, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.displayP3)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    context.setFillColor(CGColor(red: 0.1, green: green, blue: 0.4, alpha: 1))
+    context.setFillColor(CGColor(red: red, green: green, blue: blue, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
     let out = NSMutableData()
     let target = CGImageDestinationCreateWithData(out, UTType.heic.identifier as CFString, 1, nil)!

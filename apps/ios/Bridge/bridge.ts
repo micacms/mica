@@ -202,6 +202,26 @@ async function matching(name: string, filters: Record<string, string>) {
   return filterEntries(entries.map((entry) => ({ ...entry, title: "" })), filters, def.fields).map(({ id }) => id);
 }
 
+/**
+ * The values that the other entries of a collection have most in a field, the most frequent one first. `id` is the path of
+ * the field in the document, and a number in it stands for each row. One use says nothing yet.
+ */
+async function often(name: string, id: string, own: string | null) {
+  const def = site.collections[name];
+  if (!def) return [];
+  const keys = id.split("."), counts = new Map<string, number>();
+  const read = (value: unknown, at: number): unknown[] => {
+    if (at === keys.length) return list(value);
+    if (Array.isArray(value)) return /^\d+$/.test(keys[at]!) ? value.flatMap((row) => read(row, at + 1)) : [];
+    return isRecord(value) ? read(value[keys[at]!], at + 1) : [];
+  };
+  for (const entry of (await readable(def)).entries) {
+    // An entry counts once, also when several of its rows have the value.
+    if (entry.id !== own) for (const value of new Set(read(entry.data, 0))) if (typeof value === "string" && value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts].filter(([, count]) => count > 1).sort((a, b) => b[1] - a[1]).map(([value]) => value);
+}
+
 /** The titles that this engine has: the engine with the open documents gets them from the other one. */
 const known: Titles = new Map();
 const know = (titles: Record<string, Array<{ value: string; label: string }>>) => {
@@ -919,7 +939,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, missing, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check, removal, order, reviewOrder, version };
+const actions = { open, speak, look, know, choices, entries, matching, often, page, edit, keep, resume, close, form, missing, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {
