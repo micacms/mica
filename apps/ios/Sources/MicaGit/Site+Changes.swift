@@ -209,29 +209,48 @@ extension Site {
     /// The same change by two people stops with `conflict`, until `decisions` has an answer for each document.
     /// The files for Git LFS go first: a commit on the host never points to a file that is not there.
     /// `check` gets the files that go out, and can stop them: what two people changed does not always fit together.
+    /// `report` hears how far it is.
     public func publish(
-        _ decisions: Decisions? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil
+        _ decisions: Decisions? = nil, isolation: isolated (any Actor)? = #isolation, report: (@Sendable (Step) -> Void)? = nil,
+        check: (@Sendable ([FileChange]) async throws -> Void)? = nil
     ) async throws {
-        try fetch()
+        try fetch(report: report)
         let copies = try decisions.map(keep) ?? []
         do { try catchUp(decisions) } catch {
             copies.forEach(forget)
             throw error
         }
         guard try waiting() > 0 else { return }
-        try await check?(unsentChanges())
-        try await largeFiles.send(newPointers())
-        try push()
+        report?(.checking)
+        let changes = try unsentChanges()
+        try await check?(changes)
+        // Git compresses the texts, so this is a little more than what goes out.
+        let texts = changes.reduce(0) { $0 + (size(of: $1.path) ?? 0) }
+        let pointers = try newPointers()
+        let files = pointers.reduce(0) { $0 + $1.size }
+        report?(.sending(bytes: 0, of: texts + files))
+        try await largeFiles.send(pointers) { report?(.sending(bytes: $0, of: texts + files)) }
+        try push(texts) {
+            if case .sending(let bytes, _) = $0 { report?(.sending(bytes: files + bytes, of: texts + files)) } else { report?($0) }
+        }
     }
 
-    private func push() throws {
+    private func size(of path: String) -> Int? {
+        try? FileManager.default.attributesOfItem(atPath: folder.appending(path: path).path)[.size] as? Int
+    }
+
+    private func push(_ load: Int, report: @escaping (Step) -> Void) throws {
         var origin: OpaquePointer?
         try check(git_remote_lookup(&origin, repo, "origin"))
         defer { git_remote_free(origin) }
         var options = git_push_options()
         git_push_options_init(&options, UInt32(GIT_PUSH_OPTIONS_VERSION))
         let branch = try branchName()
-        try Connection(remote).run { callbacks in
+        let connection = Connection(remote, load: max(load, 1)) {
+            report($0)
+            return true
+        }
+        try connection.run { callbacks in
             options.callbacks = callbacks
             return withStrings(["\(branch):\(branch)"]) { git_remote_push(origin, $0, &options) }
         }

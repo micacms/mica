@@ -69,7 +69,19 @@ import MicaGit
     let second = photo().files![0].path!
     let secondBytes = try Data(contentsOf: site.file(second))
     try mode("full")
+    // The screens show this while it runs.
+    let watched = Task {
+        while site.work == nil { await Task.yield() }
+        return site.work!
+    }
     let full = await site.publish()
+    let work = await watched.value
+    if case .sending(let bytes, let all) = work.step {
+        expect("the app knows how much of the photos is out", bytes > 0 && bytes <= all && all >= secondBytes.count && work.part < 0.93, "\(bytes) \(all)")
+    } else {
+        expect("the app knows how much of the photos is out", false, "\(work.step)")
+    }
+    expect("and shows nothing after the end", site.work == nil)
     if case .refused(let text, _) = full {
         expect("a host without space says so, and nothing is on the host", text.contains("No space") && head() == before && site.waiting == 2, text)
     } else {

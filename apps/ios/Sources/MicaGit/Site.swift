@@ -39,7 +39,7 @@ public final class Site {
     }
 
     /// `report` hears how far it is, and ends it with false.
-    public static func clone(_ remote: Remote, to folder: URL, report: ((CloneStep) -> Bool)? = nil) throws -> Site {
+    public static func clone(_ remote: Remote, to folder: URL, report: ((Step) -> Bool)? = nil) throws -> Site {
         start()
         var options = git_clone_options()
         git_clone_options_init(&options, UInt32(GIT_CLONE_OPTIONS_VERSION))

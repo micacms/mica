@@ -60,6 +60,8 @@ struct MainView: View {
         } message: {
             Text(verbatim: problem ?? "")
         }
+        // The phone stays on: iOS would end the connection soon after the screen.
+        .onChange(of: workspace.isPublishing) { _, now in UIApplication.shared.isIdleTimerDisabled = now }
         .sensoryFeedback(trigger: workspace.live) { old, now in
             if old == .building, case .shown = now { .success } else { nil }
         }

@@ -23,6 +23,9 @@ struct Page<Intro: View, Content: View>: View {
     @ViewBuilder let intro: Intro
     @ViewBuilder let content: Content
     @Environment(Shell.self) private var shell: Shell?
+    @Environment(AppModel.self) private var app: AppModel?
+    /// What the open website gets or sends. Its forms wait for that, so each page says why.
+    private var work: Work? { shell == nil ? nil : app?.workspace?.work.flatMap { $0.isLong ? $0 : nil } }
 
     var body: some View {
         ScrollView {
@@ -35,6 +38,8 @@ struct Page<Intro: View, Content: View>: View {
         .background(Color.ground)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { if let step = shell?.step, step.isValid() { StepBack(step: step) { shell?.takeBack() } } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let work { WorkInset(work: work, host: app?.website?.address?.host.name) } }
+        .animation(.easeOut(duration: 0.2), value: work == nil)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(isLarge ? .large : .inline)
     }

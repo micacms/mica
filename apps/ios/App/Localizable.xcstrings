@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%@ checks your change…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ prüft deine Änderung …"
+          }
+        }
+      }
+    },
     "%@ does not know the key of this phone yet.": {
       "localizations": {
         "de": {
@@ -18,6 +28,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» ist danach wieder wie auf der Website."
+          }
+        }
+      }
+    },
+    "%@ so far": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bisher %@"
           }
         }
       }
@@ -602,6 +622,16 @@
         }
       }
     },
+    "Checking that everything fits together…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird geprüft, ob alles zusammenpasst …"
+          }
+        }
+      }
+    },
     "Choose a date": {
       "localizations": {
         "de": {
@@ -768,16 +798,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website verbinden"
-          }
-        }
-      }
-    },
-    "Connecting…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird verbunden …"
           }
         }
       }
@@ -1222,12 +1242,32 @@
         }
       }
     },
-    "Getting the website: %@": {
+    "Getting the newest version…": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Website wird geholt: %@"
+            "value": "Die neueste Version wird geholt …"
+          }
+        }
+      }
+    },
+    "Getting what others published": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues von anderen wird geholt"
+          }
+        }
+      }
+    },
+    "Getting your website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Website wird geholt"
           }
         }
       }
@@ -1418,6 +1458,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meine Version behalten"
+          }
+        }
+      }
+    },
+    "Keep the app open until the website is here. This is necessary only once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass die App offen, bis die Website da ist. Das ist nur einmal nötig."
           }
         }
       }
@@ -2172,6 +2222,16 @@
         }
       }
     },
+    "Opening the website…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website wird geöffnet …"
+          }
+        }
+      }
+    },
     "Opens the browser": {
       "localizations": {
         "de": {
@@ -2592,6 +2652,26 @@
         }
       }
     },
+    "Sending your change: %@ of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung wird gesendet: %1$@ von %2$@"
+          }
+        }
+      }
+    },
+    "Sending your change…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung wird gesendet …"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -2842,6 +2922,16 @@
         }
       }
     },
+    "Starting the demo…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo wird gestartet …"
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "de": {
@@ -2878,6 +2968,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das fehlt noch"
+          }
+        }
+      }
+    },
+    "Stopping…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgebrochen …"
           }
         }
       }
@@ -3498,6 +3598,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Projekt hat kein Mica-Modell (.mica/schema.json)."
+          }
+        }
+      }
+    },
+    "This takes longer than usual. It still runs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert länger als sonst. Es läuft noch."
+          }
+        }
+      }
+    },
+    "This takes longer than usual. Your change is safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert länger als sonst. Deine Änderung ist auf diesem iPhone sicher."
           }
         }
       }

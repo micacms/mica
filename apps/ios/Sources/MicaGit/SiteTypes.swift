@@ -37,11 +37,18 @@ public enum SiteError: Error, Equatable {
     }
 }
 
-/// How far the first copy of a website is.
-public enum CloneStep: Equatable, Sendable {
+/// What a long action does now, and how far it is.
+public enum Step: Equatable, Sendable {
+    /// The host has not said anything yet.
+    case asking
     /// A part of 1, and the bytes so far.
     case receiving(Double, bytes: Int)
     case writing(Double)
+    /// Whether the changes of two people fit together.
+    case checking
+    case sending(bytes: Int, of: Int)
+    /// The host has all, and looks at it.
+    case answering
 }
 
 /// Whose version of a file wins when two people changed the same part of it.

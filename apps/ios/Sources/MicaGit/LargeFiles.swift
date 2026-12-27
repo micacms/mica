@@ -125,31 +125,37 @@ public actor LargeFiles {
         _ = try keep(data)
     }
 
-    /// Sends the files that the host does not have yet.
-    func send(_ pointers: [Pointer]) async throws {
+    /// Sends the files that the host does not have yet. `report` hears how many bytes of all files are there.
+    func send(_ pointers: [Pointer], report: @escaping @Sendable (Int) -> Void) async throws {
+        var done = 0
         for start in stride(from: 0, to: pointers.count, by: 100) {
             let some = Array(pointers[start..<min(start + 100, pointers.count)])
             let wanted = try await actions(.upload, some)
             for pointer in some {
+                let before = done
+                let hears = Upload { report(before + $0) }
                 guard let actions = wanted[pointer.id] else { throw SiteError.offline("The answer of Git LFS is not complete.") }
                 // Without an action, the host has the file.
-                if try await put(pointer, actions) { continue }
-                // The access ended while the files before this one were on their way.
-                access[.upload] = nil
-                guard let again = try await self.actions(.upload, [pointer])[pointer.id], try await put(pointer, again) else {
-                    throw SiteError.refused("Git LFS does not accept the file.")
+                if try await !put(pointer, actions, hears) {
+                    // The access ended while the files before this one were on their way.
+                    access[.upload] = nil
+                    guard let again = try await self.actions(.upload, [pointer])[pointer.id], try await put(pointer, again, hears) else {
+                        throw SiteError.refused("Git LFS does not accept the file.")
+                    }
                 }
+                done += pointer.size
+                report(done)
             }
         }
     }
 
     /// False when the host does not accept the access.
-    private func put(_ pointer: Pointer, _ actions: [String: Action]) async throws -> Bool {
+    private func put(_ pointer: Pointer, _ actions: [String: Action], _ hears: Upload) async throws -> Bool {
         guard let upload = actions["upload"] else { return true }
         guard has(pointer) else { throw SiteError.refused("A file for Git LFS is neither on this device nor on the host.") }
         var put = try request(upload, "PUT")
         if put.value(forHTTPHeaderField: "Content-Type") == nil { put.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type") }
-        let (text, answer) = try await online { try await session.upload(for: put, fromFile: place(of: pointer)) }
+        let (text, answer) = try await online { try await session.upload(for: put, fromFile: place(of: pointer), delegate: hears) }
         if let code = (answer as? HTTPURLResponse)?.statusCode, [401, 403].contains(code) { return false }
         try check(answer, text)
         if let verify = actions["verify"] {
@@ -256,7 +262,7 @@ public actor LargeFiles {
 }
 
 /// The access goes to the host that gave it, and not to another one.
-private final class Redirects: NSObject, URLSessionTaskDelegate {
+private class Redirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async
         -> URLRequest?
     {
@@ -265,4 +271,15 @@ private final class Redirects: NSObject, URLSessionTaskDelegate {
         if request.url?.host() != task.originalRequest?.url?.host() { request.setValue(nil, forHTTPHeaderField: "Authorization") }
         return request
     }
+}
+
+/// Hears how many bytes of one file are out.
+private final class Upload: Redirects, @unchecked Sendable {
+    private let report: @Sendable (Int) -> Void
+    init(_ report: @escaping @Sendable (Int) -> Void) { self.report = report }
+
+    @objc(URLSession:task:didSendBodyData:totalBytesSent:totalBytesExpectedToSend:)
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64
+    ) { report(Int(totalBytesSent)) }
 }

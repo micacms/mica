@@ -78,7 +78,7 @@ do {
         error is CancellationError && !FileManager.default.fileExists(atPath: folder.appendingPathExtension("c").path), "\(error)")
 }
 let start = Date()
-var steps: [CloneStep] = []
+var steps: [Step] = []
 var site = try Site.clone(remote, to: folder) {
     steps.append($0)
     return true
@@ -94,7 +94,14 @@ print("      \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
 try replaceFirst(price, folder, anyPrice, #""price": 41"#)
 try site.commit([price], message: "Change a price", author: me)
 expect("one commit waits", try site.waiting() == 1)
-try await site.publish()
+let (heard, ear) = AsyncStream.makeStream(of: Step.self)
+try await site.publish(report: { ear.yield($0) })
+ear.finish()
+let way = await heard.reduce(into: [Step]()) { $0.append($1) }
+expect(
+    "a publish tells how far it is",
+    way.first == .checking && way.last == .answering
+        && way.contains { if case .sending(let bytes, let all) = $0 { bytes > 0 && bytes <= all } else { false } }, "\(way)")
 expect("the price is on the host", onHost(price) == (try read(price)).trimmingCharacters(in: .whitespacesAndNewlines))
 expect(
     "the commit changes one line", git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)).hasPrefix("1\t1\t"),

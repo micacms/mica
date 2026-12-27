@@ -14,7 +14,8 @@ struct SetupView: View {
     @State private var isWrong = false
     /// The try that runs, and how far it is.
     @State private var attempt: Task<Void, Never>?
-    @State private var step: CloneStep?
+    @State private var work: Work?
+    @State private var stops = false
     private var isConnecting: Bool { attempt != nil }
     @State private var problem: String?
     /// The address whose key a person brings to the host, and who does it. Both stay too: somebody else can need some days.
@@ -30,8 +31,13 @@ struct SetupView: View {
 
     var body: some View {
         ScrollView {
-            Card { VStack(alignment: .leading, spacing: 20) { if let address { connects(address) } else { asks } }.padding(16) }
-                .padding(16).frame(maxWidth: 480).frame(maxWidth: .infinity)
+            Card {
+                VStack(alignment: .leading, spacing: 20) {
+                    // The host knows the key, so the form is done.
+                    if let address, let work, work.step != .asking { gets(address, work) } else if let address { connects(address) } else { asks }
+                }.padding(16)
+            }
+            .padding(16).frame(maxWidth: 480).frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.ground)
@@ -107,37 +113,45 @@ struct SetupView: View {
         Button {
             connect(address)
         } label: {
-            HStack(spacing: 8) {
-                if isConnecting { ProgressView().tint(Color.onMalachite) }
-                Text(isConnecting ? "Connecting…" : "Connect")
-            }
+            if isConnecting { Working("Asking \(address.host.name)…") } else { Text("Connect") }
         }
         .buttonStyle(MicaButton(kind: .primary, isWide: true))
-        .disabled(isConnecting || way.isEmpty)
-        if let attempt {
-            VStack(alignment: .leading, spacing: 8) {
-                switch step {
-                case .receiving(let part, let bytes):
-                    ProgressView(value: part)
-                    Help("Getting the website: \(bytes.formatted(.byteCount(style: .file).locale(Speech.shared.locale)))")
-                case .writing(let part):
-                    ProgressView(value: part)
-                    Help("Almost done…")
-                case nil: Help("Asking \(address.host.name)…")
-                }
-                Button("Cancel") { attempt.cancel() }.buttonStyle(MicaButton(kind: .ghost)).disabled(attempt.isCancelled)
-            }
-            .tint(Color.malachite)
+        .disabled(way.isEmpty).allowsHitTesting(!isConnecting)
+        if isConnecting {
+            if work?.isStuck == true { Help("This takes longer than usual. It still runs.") }
+            stop
         }
     }
 
+    /// The website comes to the phone.
+    @ViewBuilder private func gets(_ address: Address, _ work: Work) -> some View {
+        WorkPanel(work: work, host: address.host.name)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: address.text).text(.code).foregroundStyle(Color.ink)
+            Help("Keep the app open until the website is here. This is necessary only once.")
+        }
+        stop
+    }
+
+    private var stop: some View {
+        Button {
+            stops = true
+            attempt?.cancel()
+        } label: {
+            if stops { Working("Stopping…", tint: .ink) } else { Text("Cancel") }
+        }
+        .buttonStyle(MicaButton(isWide: true)).allowsHitTesting(!stops)
+    }
+
     private func connect(_ address: Address) {
+        guard !isConnecting else { return }
         problem = nil
-        step = nil
+        let new = Work(.connect)
+        work = new
         attempt = Task {
-            defer { attempt = nil }
+            defer { (attempt, work, stops) = (nil, nil, false) }
             do {
-                try await app.connect(address) { step = $0 }
+                try await app.connect(address) { new.reach($0) }
                 (typed, asked, way) = ("", "", "")
                 done()
             } catch is CancellationError {
@@ -175,9 +189,9 @@ struct BrokenView: View {
                         tries = false
                     }
                 } label: {
-                    if tries { ProgressView().tint(Color.onMalachite) } else { Text("Try again") }
+                    if tries { Working("Opening the website…") } else { Text("Try again") }
                 }
-                .buttonStyle(MicaButton(kind: .primary, isWide: true)).disabled(tries)
+                .buttonStyle(MicaButton(kind: .primary, isWide: true)).allowsHitTesting(!tries)
                 TakeOffButton(website: website, hasDrafts: true)
             }
             .toolbar { ToolbarItem(placement: .topBarLeading) { WebsitesButton() } }

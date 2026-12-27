@@ -3,15 +3,19 @@ import Foundation
 
 /// Gets the work of others, and joins it with the commits of this device.
 extension Site {
-    /// Gets what others published. It changes no file.
-    public func fetch() throws {
+    /// Gets what others published. It changes no file. `report` hears how far it is.
+    public func fetch(report: ((Step) -> Void)? = nil) throws {
         try markCommonState()
         var origin: OpaquePointer?
         try check(git_remote_lookup(&origin, repo, "origin"))
         defer { git_remote_free(origin) }
         var options = git_fetch_options()
         git_fetch_options_init(&options, UInt32(GIT_FETCH_OPTIONS_VERSION))
-        try Connection(remote).run { callbacks in
+        let connection = Connection(remote) {
+            report?($0)
+            return true
+        }
+        try connection.run { callbacks in
             options.callbacks = callbacks
             return git_remote_fetch(origin, nil, &options, nil)
         }

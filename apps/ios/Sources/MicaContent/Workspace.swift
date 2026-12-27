@@ -7,7 +7,6 @@ public typealias DeployKey = MicaGit.DeployKey
 public typealias SiteError = MicaGit.SiteError
 public typealias Winner = MicaGit.Winner
 typealias Decisions = MicaGit.Decisions
-public typealias CloneStep = MicaGit.CloneStep
 public typealias Kept = MicaGit.Kept
 typealias Versions = MicaGit.Versions
 public typealias Publication = MicaGit.Publication
@@ -30,6 +29,8 @@ public final class Workspace {
     public internal(set) var isPublishing = false
     /// The app asks the website for news. A person can go on.
     public internal(set) var isUpdating = false
+    /// How far the transfer from or to the host is, while one runs.
+    public internal(set) var work: Work?
     /// The documents that were saved since the drafts were read.
     var justSaved: Set<String> = []
     /// Nobody can change a document at this moment.
@@ -124,7 +125,7 @@ public final class Workspace {
 
     /// A key that can only read is no start: nobody would notice it before the first Publish.
     /// `report` hears how far it is, and ends it with false.
-    public nonisolated static func clone(_ remote: Remote, to folder: URL, report: ((CloneStep) -> Bool)? = nil) throws {
+    public nonisolated static func clone(_ remote: Remote, to folder: URL, report: ((Step) -> Bool)? = nil) throws {
         try Site.checkWriting(remote)
         _ = try Site.clone(remote, to: folder, report: report)
     }

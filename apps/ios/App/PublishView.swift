@@ -41,7 +41,8 @@ struct PublishView: View {
     var body: some View {
         page
             .refreshable { await workspace.readDrafts() }
-            .safeAreaInset(edge: .bottom, spacing: 0) { if canPublish { bottom } }
+            // The page shows how far a long publish is, in the place of the button.
+            .safeAreaInset(edge: .bottom, spacing: 0) { if canPublish, !(workspace.isPublishing && workspace.work?.isLong == true) { bottom } }
             // An answer belongs to the two versions that the person saw.
             .onChange(of: clashes) { old, new in answers = answers.filter { id, _ in new.first { $0.id == id } == old.first { $0.id == id } } }
             .task(id: waits || workspace.live == .building) { canAsk = waits || workspace.live == .building ? await Messages.canAsk() : false }
@@ -213,8 +214,7 @@ struct PublishView: View {
         } label: {
             HStack(spacing: 8) {
                 if workspace.isPublishing {
-                    ProgressView().tint(Color.onMalachite)
-                    Text("Publishing…")
+                    Working("Publishing…")
                 } else if !clashes.isEmpty {
                     Text("Publish")
                 } else if count > 0 {
@@ -225,7 +225,7 @@ struct PublishView: View {
             }
         }
         .buttonStyle(MicaButton(kind: .primary, isWide: true))
-        .disabled(workspace.isBusy || reasonShows)
+        .disabled(workspace.isBusy && !workspace.isPublishing || reasonShows).allowsHitTesting(!workspace.isPublishing)
         .padding(.horizontal, 16).padding(.vertical, 12)
     }
 

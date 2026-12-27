@@ -15,8 +15,14 @@ extension Workspace {
     public func update() async -> Outcome {
         guard !isBusy, !isUpdating, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
         isUpdating = true
-        defer { isUpdating = false }
-        let answer = await outcome(of: { try await network.fetch() })
+        let work = Work(.update)
+        // A person waits for Publish, and not for this.
+        if self.work == nil { self.work = work }
+        defer {
+            isUpdating = false
+            if self.work === work { self.work = nil }
+        }
+        let answer = await outcome(of: { try await network.fetch(work) })
         note(answer, online: true)
         if answer == .published { tries += 1 }
         // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
@@ -27,6 +33,7 @@ extension Workspace {
         saveAll()
         // A new model closes all forms. What is not a file yet would be lost, such as an entry without a title: the model waits for the next time.
         if !unsaved.isEmpty, (try? await repository.onHost(inProject(".mica/schema.json"))) != schema { return answer }
+        work.reach(.writing(0))
         return await exclusively {
             // A draft of a document that somebody else changed: Publish asks whose version wins.
             do { try await repository.catchUp() } catch SiteError.conflict {} catch SiteError.git(code: -13, _) {}
@@ -37,8 +44,8 @@ extension Workspace {
     @discardableResult
     public func publish(_ answers: [Clash.ID: Winner] = [:]) async -> Outcome {
         guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
-        isPublishing = true
-        defer { isPublishing = false }
+        begin()
+        defer { end() }
         var names: [Clash.ID: Decisions.Name] = [:]
         if case .conflict(let clashes) = outcome { for one in clashes { names[one.id] = .init(title: one.title, label: one.label) } }
         let end = await publishDrafts(answers.isEmpty ? nil : seen.map { Decisions(seen: $0, winners: answers, names: names) })
@@ -46,6 +53,9 @@ extension Workspace {
         if !answers.isEmpty { await readKept() }
         return end
     }
+
+    private func begin() { (isPublishing, work) = (true, Work(.publish)) }
+    private func end() { (isPublishing, work) = (false, nil) }
 
     private func publishDrafts(_ decisions: Decisions?) async -> Outcome {
         while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
@@ -76,7 +86,7 @@ extension Workspace {
 
     private func send(_ decisions: Decisions?) async throws {
         let isOwn = try await repository.waiting() > 0
-        try await repository.publish(decisions) { [weak self] in try await self?.checkTogether($0) }
+        try await repository.publish(decisions, work) { [weak self] in try await self?.checkTogether($0) }
         guard isOwn else { return }
         keepSent(Sent(commit: try await repository.hostCommit(), date: .now))
         watch()
@@ -108,12 +118,12 @@ extension Workspace {
     /// Sends what waits for a network. Drafts stay drafts.
     public func send() async {
         guard waiting > 0, !isLocked, !isUpdating else { return }
-        isPublishing = true
-        defer { isPublishing = false }
+        begin()
+        defer { end() }
         saveAll()
         if !unsaved.isEmpty {
             // The way to the host can bring a new model, which closes the open forms: see `update`.
-            let answer = await self.outcome(of: { try await network.fetch() })
+            let answer = await self.outcome(of: { try await network.fetch(work) })
             note(answer, online: true)
             guard answer == .published else {
                 outcome = answer

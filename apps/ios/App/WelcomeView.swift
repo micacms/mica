@@ -27,13 +27,13 @@ struct WelcomeView: View {
                         Button {
                             start()
                         } label: {
-                            if starts { ProgressView() } else { Text("Try the demo") }
+                            if starts { Working("Starting the demo…", tint: .ink) } else { Text("Try the demo") }
                         }.buttonStyle(MicaButton(isWide: true))
                         Help("You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.")
                             .multilineTextAlignment(.center)
                         PageLink(url: AppModel.home, title: "More about Mica on mica.build")
                     }
-                    .disabled(starts)
+                    .allowsHitTesting(!starts)
                 }
                 .padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity)
             }

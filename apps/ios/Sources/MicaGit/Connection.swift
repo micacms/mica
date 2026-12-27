@@ -8,18 +8,23 @@ final class Connection {
     private var refusedPush: String?
     private var shell: SecureShell?
     private var problem: Error?
-    /// Hears how far a clone is, and ends it with false.
-    private let report: ((CloneStep) -> Bool)?
+    /// Hears how far the action is, and ends it with false.
+    private let report: ((Step) -> Bool)?
     private var last = -1
+    private var told = Date.distantPast
+    /// About how many bytes a push sends, and how many it has sent.
+    private let load: Int?
+    private var sent = 0
 
-    init(_ remote: Remote, report: ((CloneStep) -> Bool)? = nil) { (self.remote, self.report) = (remote, report) }
+    init(_ remote: Remote, load: Int? = nil, report: ((Step) -> Bool)? = nil) { (self.remote, self.load, self.report) = (remote, load, report) }
 
-    /// Tells each percent once: Git counts each object. False: a person does not want it any more.
-    private func tell(_ done: Int, of all: Int, _ step: (Double) -> CloneStep) -> Bool {
+    /// Tells each percent once, because Git counts each object. One large object has no percent, so the time counts too.
+    /// False: a person does not want it any more.
+    private func tell(_ done: Int, of all: Int, _ step: (Double) -> Step) -> Bool {
         guard let report, all > 0 else { return true }
-        let percent = done * 100 / all
-        if percent == last { return true }
-        last = percent
+        let percent = min(done, all) * 100 / all
+        if percent == last, Date.now.timeIntervalSince(told) < 0.2 { return true }
+        (last, told) = (percent, .now)
         return report(step(Double(done) / Double(all)))
     }
 
@@ -73,7 +78,7 @@ final class Connection {
                 read: { payload, buffer, size in Connection.at(payload).attempt { try $0.read(.init(start: buffer, count: size)) } },
                 write: { payload, data, size in
                     Connection.at(payload).attempt {
-                        try $0.shell?.write(.init(start: data, count: size))
+                        try $0.write(.init(start: data, count: size))
                         return 0
                     } < 0 ? -1 : 0
                 },
@@ -105,8 +110,17 @@ final class Connection {
         return 0
     }
 
+    private func write(_ data: UnsafeRawBufferPointer) throws {
+        try shell?.write(data)
+        guard let load else { return }
+        sent += data.count
+        _ = tell(sent, of: load) { _ in .sending(bytes: min(sent, load), of: load) }
+    }
+
     private func read(_ buffer: UnsafeMutableRawBufferPointer) throws -> Int {
         guard let shell else { return 0 }
+        // Git listens again when all of a push is on its way.
+        if sent > 0 { _ = report?(.answering) }
         let count = try shell.read(into: buffer)
         // An end without an answer: the host says why in its other stream.
         let words = count == 0 ? shell.complaint : ""

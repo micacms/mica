@@ -77,3 +77,24 @@ private final class Page: URLProtocol, @unchecked Sendable {
     site.page = nil
     expect("without an address the app does not know", site.live == nil)
 }
+
+/// How far a long action is, as the screens show it.
+@MainActor func work() async {
+    let work = Work(.publish, patience: 0.6)
+    expect("a quick action has no sign of its own", !work.isLong && work.part > 0)
+    let steps: [Step] = [
+        .receiving(1, bytes: 10), .checking, .sending(bytes: 50, of: 100), .sending(bytes: 20, of: 100), .sending(bytes: 300, of: 100), .answering,
+    ]
+    var parts = [work.part]
+    for step in steps {
+        work.reach(step)
+        parts.append(work.part)
+    }
+    expect("the line never goes back and never says that all is done", parts == parts.sorted() && parts.last! < 1, "\(parts)")
+    try? await Task.sleep(for: .seconds(0.5))
+    expect("a longer one has a sign", work.isLong && !work.isStuck)
+    try? await Task.sleep(for: .seconds(1.2))
+    let wasStuck = work.isStuck
+    work.reach(.answering)
+    expect("and it says when nothing moves", wasStuck && !work.isStuck)
+}

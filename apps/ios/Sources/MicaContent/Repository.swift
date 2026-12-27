@@ -5,7 +5,7 @@ import MicaGit
 actor Repository {
     private let site: Site
     init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
-    func fetch() throws { try site.fetch() }
+    func fetch(_ work: Work? = nil) throws { try site.fetch(report: work?.report) }
     func hasNews() throws -> Bool { try site.hasNews() }
     func onHost(_ path: String) throws -> String? { try site.onHost(path) }
     func catchUp() throws { try site.catchUp() }
@@ -20,8 +20,8 @@ actor Repository {
     func commit(_ paths: [String], message: String, author: String) throws {
         try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
     }
-    func publish(_ decisions: Decisions?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws {
-        try await site.publish(decisions, check: check)
+    func publish(_ decisions: Decisions?, _ work: Work?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws {
+        try await site.publish(decisions, report: work?.report, check: check)
     }
     func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) { try site.versions(of: ids) }
     func takeBack() throws { try site.takeBack() }

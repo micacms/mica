@@ -414,7 +414,7 @@ final class AppModel {
 
     /// Clones the website next to the others, and shows it. A website that is on the phone already stays as it is, with its drafts.
     /// `report` hears how far it is. A task that somebody cancels leaves nothing behind.
-    func connect(_ address: Address, report: @escaping @MainActor (CloneStep) -> Void = { _ in }) async throws {
+    func connect(_ address: Address, report: @escaping @MainActor (Step) -> Void = { _ in }) async throws {
         if let known = websites.first(where: { $0.id.lowercased() == address.text.lowercased() }) { return show(known) }
         guard connecting.insert(address.text).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
         defer { connecting.remove(address.text) }
