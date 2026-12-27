@@ -483,6 +483,7 @@ export type Icon =
   | "question"
   | "quote"
   | "route"
+  | "search"
   | "settings"
   | "shop"
   | "star"

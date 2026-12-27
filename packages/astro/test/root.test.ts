@@ -108,6 +108,7 @@ describe("the root comes from the model", () => {
     assert.equal(manifest["root"], undefined);
     assert.deepEqual(Object.keys(manifest).sort(), [
       "collections",
+      "contentVersion",
       "generatedBy",
       "protocolVersion",
       "singletons",

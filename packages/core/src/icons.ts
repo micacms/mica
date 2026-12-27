@@ -41,6 +41,7 @@ const NAMES: Record<Icon, true> = {
   question: true,
   quote: true,
   route: true,
+  search: true,
   settings: true,
   shop: true,
   star: true,

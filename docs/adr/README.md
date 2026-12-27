@@ -33,6 +33,7 @@ Each record states a decision that is still true: its context, the decision and 
 - [14. Each entry is a folder, and its ID is the folder name](0014-each-entry-is-a-folder.md)
 - [15. A save keeps what the model does not declare](0015-a-save-keeps-what-the-model-does-not-declare.md)
 - [16. The manifest is committed, and changes only with the model](0016-the-manifest-is-committed.md)
+- [58. The manifest names the version of the content format](0058-the-manifest-names-the-version-of-the-content-format.md)
 - [17. A model that Mica cannot fully read makes it read-only, not stopped](0017-an-unknown-field-makes-its-collection-read-only.md)
 - [18. Media files: one table of types, checked by their bytes](0018-media-files.md)
 - [19. Links are checked at Publish; reference data is an index](0019-links-and-reference-data.md)

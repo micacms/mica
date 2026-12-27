@@ -163,6 +163,9 @@ export type ColorOptions = Omit<ColorField, "kind">;
 // @public
 export type CommonOptions = BaseFieldOptions;
 
+// @public
+export const CONTENT_VERSION = 1;
+
 // @public (undocumented)
 export interface ContentEntry {
     // (undocumented)
@@ -334,7 +337,7 @@ export class FormatError extends Error {
 }
 
 // @public
-export type Icon = "audio" | "award" | "bed" | "book" | "building" | "button" | "calendar" | "camera" | "car" | "chart" | "clock" | "code" | "columns" | "file" | "food" | "form" | "gallery" | "globe" | "heart" | "home" | "image" | "info" | "link" | "list" | "mail" | "map" | "message" | "mountain" | "music" | "news" | "people" | "person" | "phone" | "product" | "question" | "quote" | "route" | "settings" | "shop" | "star" | "table" | "tag" | "text" | "ticket" | "tool" | "video" | "work";
+export type Icon = "audio" | "award" | "bed" | "book" | "building" | "button" | "calendar" | "camera" | "car" | "chart" | "clock" | "code" | "columns" | "file" | "food" | "form" | "gallery" | "globe" | "heart" | "home" | "image" | "info" | "link" | "list" | "mail" | "map" | "message" | "mountain" | "music" | "news" | "people" | "person" | "phone" | "product" | "question" | "quote" | "route" | "search" | "settings" | "shop" | "star" | "table" | "tag" | "text" | "ticket" | "tool" | "video" | "work";
 
 // @public
 export function id<O extends IdOptions>(options?: O): IdField & O;
@@ -619,6 +622,7 @@ export interface ProtocolManifest {
     blocks?: Record<string, Block>;
     // (undocumented)
     collections: Record<string, Collection>;
+    contentVersion?: number;
     defaultLocale?: string;
     fallback?: Record<string, string>;
     generatedBy: string;

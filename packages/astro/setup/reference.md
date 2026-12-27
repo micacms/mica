@@ -66,8 +66,8 @@ Icons, for a collection, a singleton and a block: `audio`, `award`, `bed`,
 `code`, `columns`, `file`, `food`, `form`, `gallery`, `globe`, `heart`, `home`,
 `image`, `info`, `link`, `list`, `mail`, `map`, `message`, `mountain`, `music`,
 `news`, `people`, `person`, `phone`, `product`, `question`, `quote`, `route`,
-`settings`, `shop`, `star`, `table`, `tag`, `text`, `ticket`, `tool`, `video`,
-`work`. Leave `icon` out when none fits.
+`search`, `settings`, `shop`, `star`, `table`, `tag`, `text`, `ticket`, `tool`,
+`video`, `work`. Leave `icon` out when none fits.
 
 Reference sets: data from a file of the website that Mica never edits, such as
 thousands of place names. `defineSite({ references: { places: referenceSet({
