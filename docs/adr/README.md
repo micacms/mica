@@ -61,6 +61,7 @@ Each record states a decision that is still true: its context, the decision and 
 
 - [23. `@micacms/astro` gives what each website needs](0023-astro-integration.md)
 - [24. Setup: guides in the package, a starter, and `mica import`](0024-setup-starter-and-import.md)
+- [59. A build names the commit of its content](0059-a-build-names-the-commit-of-its-content.md)
 
 ## Editor
 

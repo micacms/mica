@@ -438,7 +438,9 @@ composition root. The local editor reads the model from the checkout.
   authoring interface, behind the same rules as the editor, and no build reads
   them.
 - **No build webhook.** A push is the trigger, which every CI system already
-  understands.
+  understands. A build says in its `mica.json` which commit of the content it
+  has, so an editor can see when a change is on the website
+  ([ADR 59](adr/0059-a-build-names-the-commit-of-its-content.md)).
 - **No media server.** Images are repository files, processed by Astro at build
   time. A file of an external media provider stays on that provider's system
   ([ADR 48](adr/0048-media-values-and-providers.md)).

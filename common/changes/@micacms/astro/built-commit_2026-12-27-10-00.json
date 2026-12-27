@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`micaPreview()` writes `mica.json` into each build, with the commit of its content. The iPhone app reads it to show when a published change is on the website.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}
