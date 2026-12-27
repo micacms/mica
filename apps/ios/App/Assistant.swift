@@ -79,22 +79,21 @@ private struct QuestionScreen: View {
     }
 
     @ViewBuilder private func control(_ node: Node, _ shown: Shown) -> some View {
-        let options = shown.node.kind == "select" && shown.node.multiple != true ? editor.choices(shown.node) : []
         if isExtra, node.localized == true, let texts = node.nodes, texts.count > 1 {
             ForEach(texts) { FieldView(workspace: assistant.workspace, editor: editor, node: $0, label: $0.languageName, help: nil) }
         } else if !shown.node.isSimple { FieldSections(workspace: assistant.workspace, editor: editor, nodes: [node], language: .constant(nil)) }
         else if shown.node.kind == "date" { inline(DateInput(editor: editor, node: shown.node, label: shown.label, isOpen: true), shown.node) }
-        else if (1...8).contains(options.count) {
-            Card {
-                ForEach(options, id: \.value) { option in
-                    if option != options.first { Line() }
-                    TickRow(isChosen: shown.node.chosen?.first == option.value) {
-                        editor.set(shown.node, option.value)
-                        // The tick shows first. The tap is the answer.
+        else if ["select", "relation", "tags"].contains(shown.node.kind) {
+            // The options are on the page itself: nobody has to open a field first.
+            Group {
+                if shown.node.kind == "tags" { TagsList(editor: editor, node: shown.node) } else {
+                    ChoicesList(workspace: assistant.workspace, editor: editor, node: shown.node) {
+                        // The tick shows first.
                         Task { try? await Task.sleep(for: .milliseconds(250)); if next == nil { go() } }
-                    } label: { Text(verbatim: option.label).text(.body).foregroundStyle(Color.ink) }
+                    }
                 }
             }
+            .environment(\.isQuestion, true)
             if let issue = shown.node.issue { Issue(text: issue) }
         } else {
             FieldView(workspace: assistant.workspace, editor: editor, node: shown.node, label: shown.label, help: nil)

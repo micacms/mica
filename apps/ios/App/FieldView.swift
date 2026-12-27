@@ -290,16 +290,26 @@ struct ChoiceInput: View {
     }
 }
 
-/// The options of a field as a list. For a relation, it shows the entries as their own list does, with the same search and filters.
 struct ChoicesScreen: View {
     let workspace: Workspace
     let editor: Editor
     let node: Node
     let label: String
+    @Environment(\.dismiss) private var dismiss
+    var body: some View { Page(title: label) { ChoicesList(workspace: workspace, editor: editor, node: node) { dismiss() } } }
+}
+
+/// The options of a field as a list. For a relation, it shows the entries as their own list does, with the same search and filters.
+struct ChoicesList: View {
+    let workspace: Workspace
+    let editor: Editor
+    let node: Node
+    /// After a tap in a field with one value: the tap is the answer.
+    let chose: () -> Void
     @State private var chosen: [String] = []
     @State private var search = EntrySearch()
     @Environment(Shell.self) private var shell: Shell?
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isQuestion) private var isQuestion
 
     /// The collection of the entries; nil for the options of the model and for data of the website.
     private var part: Part? { node.collection.flatMap { name in workspace.parts.first { $0.name == name && $0.collection } } }
@@ -308,7 +318,9 @@ struct ChoicesScreen: View {
         let choices = editor.choices(node)
         let all = part.flatMap { workspace.lists[$0.name]?.entries } ?? choices.map { Entry(id: $0.value, title: $0.label) }
         let shown = search.shown(all, ranks: true)
-        Page(title: label) {
+        // A question can stay without an answer, so it needs no row for that.
+        let hasNone = node.multiple != true && !search.isOn && (chosen.isEmpty ? !isQuestion : !node.required)
+        VStack(alignment: .leading, spacing: 20) {
             if let part { EntrySearchBar(workspace: workspace, part: part, search: $search) } else if all.count > 7 { SearchInput(text: $search.text) }
             // The chosen ones of a long list, in their order: nobody has to look for them.
             if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn {
@@ -323,10 +335,10 @@ struct ChoicesScreen: View {
                     } content: { entry, _ in label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
                 }
             }
-            if shown.isEmpty { Nothing(title: "Nothing found") } else {
+            if shown.isEmpty { Nothing(title: search.isOn ? "Nothing found" : "Nothing here yet") } else {
                 Card {
                     LazyVStack(spacing: 0) {
-                        if node.multiple != true, !search.isOn, !node.required || chosen.isEmpty { TickRow(isChosen: chosen.isEmpty) { choose(nil) } label: { Text("None").text(.body).foregroundStyle(Color.ink) }; Line() }
+                        if hasNone { TickRow(isChosen: chosen.isEmpty) { choose(nil) } label: { Text("None").text(.body).foregroundStyle(Color.ink) }; Line() }
                         ForEach(shown) { entry in
                             if entry != shown.first { Line() }
                             TickRow(isChosen: chosen.contains(entry.id)) { choose(entry.id) } label: { label(entry) }
@@ -357,7 +369,7 @@ struct ChoicesScreen: View {
         guard node.multiple == true, let value else {
             chosen = value.map { [$0] } ?? []
             editor.set(node, value)
-            return dismiss()
+            return chose()
         }
         if chosen.contains(value) { chosen.removeAll { $0 == value } } else { chosen.append(value) }
         editor.set(node, chosen)
@@ -368,12 +380,18 @@ struct TagsScreen: View {
     let editor: Editor
     let node: Node
     let label: String
+    var body: some View { Page(title: label) { TagsList(editor: editor, node: node) } }
+}
+
+struct TagsList: View {
+    let editor: Editor
+    let node: Node
     @State private var tags: [String] = []
     @State private var new = ""
     @FocusState private var isActive: Bool
 
     var body: some View {
-        Page(title: label) {
+        VStack(alignment: .leading, spacing: 20) {
             TextField(text: $new, prompt: Text("New tag").foregroundStyle(Color.inkSubtle)) { Text("New tag") }
                 .text(.body).focused($isActive).submitLabel(.done).inputFrame(isActive: isActive).onSubmit { add(new); new = "" }
             if !tags.isEmpty {
