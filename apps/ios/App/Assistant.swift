@@ -10,7 +10,8 @@ struct Assistant {
 
     enum Screen: Hashable {
         /// `asked`: the fields of the questions up to this one, which is the last.
-        case question(asked: [String]), overview(asked: [String])
+        case question(asked: [String])
+        case overview(asked: [String])
     }
 
     /// Only the way to a screen counts, so a person can go back, change an answer, and go on.
@@ -46,7 +47,9 @@ private struct QuestionScreen: View {
     private var field: String { asked.last ?? "" }
 
     var body: some View {
-        let missing = editor.missing(), isMissing = missing.contains(field), rest = missing.count { !asked.contains($0) }
+        let missing = editor.missing()
+        let isMissing = missing.contains(field)
+        let rest = missing.count { !asked.contains($0) }
         Page(title: String(localized: "New: \(editor.part.single ?? editor.part.label)")) {
             if !isExtra, asked.count + rest > 1 { Progress(step: asked.count, of: asked.count + rest) }
             if let node = editor.node(field) {
@@ -65,11 +68,18 @@ private struct QuestionScreen: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 4) {
-                Button { go() } label: { isExtra ? Text("Done") : Text("Continue") }.buttonStyle(MicaButton(kind: .primary, isWide: true)).disabled(isMissing && !hasStart)
+                Button {
+                    go()
+                } label: {
+                    isExtra ? Text("Done") : Text("Continue")
+                }.buttonStyle(MicaButton(kind: .primary, isWide: true)).disabled(isMissing && !hasStart)
                 if isMissing, !isExtra {
                     // Without a title there is no entry yet, so there is nothing to go on with.
-                    if editor.id != nil || missing.first != field { Button("Skip") { next = assistant.next(after: asked) }.buttonStyle(MicaButton(kind: .ghost)) }
-                    else if !editor.isUntouched || editor.isLoading { Button("Finish it later", action: assistant.postpone).buttonStyle(MicaButton(kind: .ghost)) }
+                    if editor.id != nil || missing.first != field {
+                        Button("Skip") { next = assistant.next(after: asked) }.buttonStyle(MicaButton(kind: .ghost))
+                    } else if !editor.isUntouched || editor.isLoading {
+                        Button("Finish it later", action: assistant.postpone).buttonStyle(MicaButton(kind: .ghost))
+                    }
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color.ground)
@@ -81,15 +91,22 @@ private struct QuestionScreen: View {
     @ViewBuilder private func control(_ node: Node, _ shown: Shown) -> some View {
         if isExtra, node.localized == true, let texts = node.nodes, texts.count > 1 {
             ForEach(texts) { FieldView(workspace: assistant.workspace, editor: editor, node: $0, label: $0.languageName, help: nil) }
-        } else if !shown.node.isSimple { FieldSections(workspace: assistant.workspace, editor: editor, nodes: [node], language: .constant(nil)) }
-        else if shown.node.kind == "date" { inline(DateInput(editor: editor, node: shown.node, label: shown.label, isOpen: true), shown.node) }
-        else if ["select", "relation", "tags"].contains(shown.node.kind) {
+        } else if !shown.node.isSimple {
+            FieldSections(workspace: assistant.workspace, editor: editor, nodes: [node], language: .constant(nil))
+        } else if shown.node.kind == "date" {
+            inline(DateInput(editor: editor, node: shown.node, label: shown.label, isOpen: true), shown.node)
+        } else if ["select", "relation", "tags"].contains(shown.node.kind) {
             // The options are on the page itself: nobody has to open a field first.
             Group {
-                if shown.node.kind == "tags" { TagsList(editor: editor, node: shown.node) } else {
+                if shown.node.kind == "tags" {
+                    TagsList(editor: editor, node: shown.node)
+                } else {
                     ChoicesList(workspace: assistant.workspace, editor: editor, node: shown.node) {
                         // The tick shows first.
-                        Task { try? await Task.sleep(for: .milliseconds(250)); if next == nil { go() } }
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(250))
+                            if next == nil { go() }
+                        }
                     }
                 }
             }
@@ -136,19 +153,25 @@ private struct OverviewScreen: View {
 
     var body: some View {
         let missing = editor.missing()
-        let nodes = editor.form.nodes.filter { !$0.locked && $0.kind != "id" }, open = missing.compactMap(editor.node)
+        let nodes = editor.form.nodes.filter { !$0.locked && $0.kind != "id" }
+        let open = missing.compactMap(editor.node)
         let isOpen = { (node: Node) in missing.contains { $0 == node.id || $0.hasPrefix(node.id + ".") } }
         Page(title: String(localized: "New: \(editor.part.single ?? editor.part.label)")) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: editor.form.title).text(.title).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    if missing.isEmpty { Help("It has all that it needs. Add more now, or at any time later.") } else { Help("You can publish it when nothing is missing.") }
+                    if missing.isEmpty {
+                        Help("It has all that it needs. Add more now, or at any time later.")
+                    } else {
+                        Help("You can publish it when nothing is missing.")
+                    }
                 }
                 Spacer(minLength: 0)
                 NewPicture(assistant: assistant)
             }
             if !open.isEmpty { section("Still missing") { rows(open) { row($0, icon: "circle-alert") } } }
-            let empty = nodes.filter { $0.isEmpty && !isOpen($0) }, filled = nodes.filter { !$0.isEmpty && !isOpen($0) }
+            let empty = nodes.filter { $0.isEmpty && !isOpen($0) }
+            let filled = nodes.filter { !$0.isEmpty && !isOpen($0) }
             if !empty.isEmpty { section("Add more") { rows(empty) { row($0, icon: "plus") } } }
             if !filled.isEmpty { section("Already in it") { rows(filled) { row($0, icon: nil) } } }
         }
@@ -176,14 +199,18 @@ private struct OverviewScreen: View {
     }
 
     private func row(_ node: Node, icon: String?) -> some View {
-        Button { opened = node.id } label: {
+        Button {
+            opened = node.id
+        } label: {
             HStack(spacing: 12) {
                 if let icon { Icon(icon, 20).foregroundStyle(icon == "plus" ? Color.malachite : .danger) }
                 VStack(alignment: .leading, spacing: 1) {
                     if icon == nil {
                         Help(verbatim: node.label)
                         Text(verbatim: node.words(editor)).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-                    } else { Text(verbatim: node.label).text(.body).foregroundStyle(Color.ink) }
+                    } else {
+                        Text(verbatim: node.label).text(.body).foregroundStyle(Color.ink)
+                    }
                 }
                 Spacer(minLength: 0)
                 Chevron()
@@ -202,12 +229,30 @@ private struct Exits: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Button { assistant.showForm() } label: { Label("Show all fields", systemImage: "list.bullet.rectangle") }
-                if assistant.editor.id == nil, !assistant.editor.isUntouched { Button { assistant.postpone() } label: { Label("Finish it later", systemImage: "clock") } }
-                Button(role: .destructive) { asks = true } label: { Label("Discard", systemImage: "trash") }
-            } label: { Image(systemName: "ellipsis") }
+                Button {
+                    assistant.showForm()
+                } label: {
+                    Label("Show all fields", systemImage: "list.bullet.rectangle")
+                }
+                if assistant.editor.id == nil, !assistant.editor.isUntouched {
+                    Button {
+                        assistant.postpone()
+                    } label: {
+                        Label("Finish it later", systemImage: "clock")
+                    }
+                }
+                Button(role: .destructive) {
+                    asks = true
+                } label: {
+                    Label("Discard", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+            }
             .accessibilityLabel("More")
-            .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) { Button("Discard", role: .destructive, action: assistant.discard) }
+            .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
+                Button("Discard", role: .destructive, action: assistant.discard)
+            }
         }
     }
 }
@@ -219,7 +264,9 @@ private struct NewPicture: View {
         if let path = assistant.editor.picture {
             Picture(workspace: assistant.workspace, path: path, side: 160).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.accessibilityHidden(true)
-        } else if assistant.editor.isLoading { ProgressView().frame(width: 64, height: 64).background(Color.surface, in: .rect(cornerRadius: 10)) }
+        } else if assistant.editor.isLoading {
+            ProgressView().frame(width: 64, height: 64).background(Color.surface, in: .rect(cornerRadius: 10))
+        }
     }
 }
 
@@ -231,25 +278,30 @@ private struct Progress: View {
     }
 }
 
-private extension Node {
+extension Node {
     /// People type into it, and one line is the answer.
-    var isTyped: Bool { ["text", "email", "url", "number"].contains(kind) }
-    var languageName: String { Speech.shared.locale.localizedString(forIdentifier: language) ?? language.uppercased() }
+    fileprivate var isTyped: Bool { ["text", "email", "url", "number"].contains(kind) }
+    fileprivate var languageName: String { Speech.shared.locale.localizedString(forIdentifier: language) ?? language.uppercased() }
 
     /// The value as one short text.
-    @MainActor func words(_ editor: Editor) -> String {
+    @MainActor fileprivate func words(_ editor: Editor) -> String {
         switch kind {
         case "date": return DateInput.words(self) ?? text ?? ""
-        case "number": return [number?.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Speech.shared.locale)), unit].compactMap { $0 }.joined(separator: " ")
+        case "number":
+            return [number?.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Speech.shared.locale)), unit].compactMap { $0 }.joined(
+                separator: " ")
         case "boolean": return on == true ? String(localized: "Yes") : String(localized: "No")
-        case "location": return [latitude, longitude].compactMap { $0?.formatted(.number.precision(.fractionLength(4)).locale(Speech.shared.locale)) }.joined(separator: " / ")
+        case "location":
+            return [latitude, longitude].compactMap { $0?.formatted(.number.precision(.fractionLength(4)).locale(Speech.shared.locale)) }.joined(
+                separator: " / ")
         case "select", "relation", "tags":
             let options = editor.choices(self)
             return (chosen ?? []).map { one in options.first { $0.value == one }?.label ?? one }.joined(separator: ", ")
         case "media": return (files ?? []).map { $0.alt.isEmpty ? (($0.path ?? $0.url ?? "") as NSString).lastPathComponent : $0.alt }.joined(separator: ", ")
         default:
             if localized == true { return nodes?.first { !$0.isEmpty }?.words(editor) ?? "" }
-            return plain ?? text ?? rows?.map(\.title).joined(separator: ", ") ?? (nodes ?? []).filter { !$0.isEmpty }.map { $0.words(editor) }.joined(separator: ", ")
+            return plain ?? text ?? rows?.map(\.title).joined(separator: ", ")
+                ?? (nodes ?? []).filter { !$0.isEmpty }.map { $0.words(editor) }.joined(separator: ", ")
         }
     }
 }

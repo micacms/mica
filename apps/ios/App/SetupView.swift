@@ -48,20 +48,26 @@ struct SetupView: View {
     }
 
     @ViewBuilder private var asks: some View {
-        Field(label: String(localized: "Address of the project"), help: String(localized: "On GitLab or GitHub, as the browser shows it."),
-              issue: isWrong ? String(localized: "This is not a project on gitlab.com or github.com.") : nil) {
+        Field(
+            label: String(localized: "Address of the project"), help: String(localized: "On GitLab or GitHub, as the browser shows it."),
+            issue: isWrong ? String(localized: "This is not a project on gitlab.com or github.com.") : nil
+        ) {
             TextInput(text: $typed, label: String(localized: "Address of the project"), prompt: "github.com/name/website", isWrong: isWrong, isLine: true)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 .onChange(of: typed) { isWrong = false }
         }
         Field(label: String(localized: "Your name"), help: String(localized: "The history of the website shows who changed something.")) {
-            TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true).textContentType(.name)
+            TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true).textContentType(
+                .name)
         }
         if let problem { Notice(kind: .error, text: Text(verbatim: problem)) }
         Button("Continue") {
             hideKeyboard()
             problem = nil
-            guard let found = Address(typed) else { return isWrong = true }
+            guard let found = Address(typed) else {
+                isWrong = true
+                return
+            }
             do {
                 line = try app.publicLine(of: found)
                 if asked != found.text { (asked, way) = (found.text, "") }
@@ -75,18 +81,29 @@ struct SetupView: View {
     @ViewBuilder private func connects(_ address: Address) -> some View {
         Field(label: String(localized: "Project on \(address.host.name)")) {
             CodeBox(text: address.path)
-            Button("Change the address") { self.address = nil; problem = nil; asked = "" }.buttonStyle(MicaButton(kind: .ghost)).disabled(isConnecting)
+            Button("Change the address") {
+                self.address = nil
+                problem = nil
+                asked = ""
+            }.buttonStyle(MicaButton(kind: .ghost)).disabled(isConnecting)
         }
         AccessView(address: address, line: line, way: $way)
         if let problem {
             switch obstacle {
             case .newKey: Notice(kind: .warning, text: Text("\(address.host.name) does not know the key of this phone yet."), detail: problem)
-            case .readOnly: Notice(kind: .error, text: Text("The key can only read. Remove it on \(address.host.name), add it again and select “\(address.host.writeOption)”."), detail: problem)
+            case .readOnly:
+                Notice(
+                    kind: .error,
+                    text: Text("The key can only read. Remove it on \(address.host.name), add it again and select “\(address.host.writeOption)”."),
+                    detail: problem)
             case .offline: Notice(kind: .warning, text: Text("No connection. Try again when the network is back."), detail: problem)
-            case .other: Notice(kind: .error, text: Text("The phone could not open the website. Check the address and the key, then try again."), detail: problem)
+            case .other:
+                Notice(kind: .error, text: Text("The phone could not open the website. Check the address and the key, then try again."), detail: problem)
             }
         }
-        Button { connect(address) } label: {
+        Button {
+            connect(address)
+        } label: {
             HStack(spacing: 8) {
                 if isConnecting { ProgressView().tint(Color.onMalachite) }
                 Text(isConnecting ? "Connecting…" : "Connect")
@@ -105,13 +122,14 @@ struct SetupView: View {
                 (typed, asked, way) = ("", "", "")
                 done()
             } catch {
-                obstacle = switch error {
-                case SiteError.readOnly: .readOnly
-                case SiteError.offline: .offline
-                // The host says no more than that. A project that it does not find is another thing.
-                case SiteError.refused(let text) where !text.contains("found"): .newKey
-                default: .other
-                }
+                obstacle =
+                    switch error {
+                    case SiteError.readOnly: .readOnly
+                    case SiteError.offline: .offline
+                    // The host says no more than that. A project that it does not find is another thing.
+                    case SiteError.refused(let text) where !text.contains("found"): .newKey
+                    default: .other
+                    }
                 problem = AppModel.words(error)
             }
             isConnecting = false
@@ -131,8 +149,16 @@ struct BrokenView: View {
                 Help(verbatim: website.id)
             } content: {
                 Notice(kind: .error, text: Text("This website does not open."), detail: app.problems[website.id])
-                Button { tries = true; Task { await app.openAgain(website); tries = false } } label: { if tries { ProgressView().tint(Color.onMalachite) } else { Text("Try again") } }
-                    .buttonStyle(MicaButton(kind: .primary, isWide: true)).disabled(tries)
+                Button {
+                    tries = true
+                    Task {
+                        await app.openAgain(website)
+                        tries = false
+                    }
+                } label: {
+                    if tries { ProgressView().tint(Color.onMalachite) } else { Text("Try again") }
+                }
+                .buttonStyle(MicaButton(kind: .primary, isWide: true)).disabled(tries)
                 TakeOffButton(website: website, hasDrafts: true)
             }
             .toolbar { ToolbarItem(placement: .topBarLeading) { WebsitesButton() } }
@@ -151,8 +177,13 @@ struct TakeOffButton: View {
         VStack(alignment: .leading, spacing: 6) {
             Button("Take the website off this phone") { asks = true }.buttonStyle(MicaButton(kind: .danger, isWide: true))
                 .confirmationDialog("Take the website off this phone?", isPresented: $asks, titleVisibility: .visible) {
-                    Button("Take it off", role: .destructive) { done(); Task { await app.disconnect(website) } }
-                } message: { if website.address == nil { Text("You can start the demo again at any time.") } else { Text("The website itself stays as it is.") } }
+                    Button("Take it off", role: .destructive) {
+                        done()
+                        Task { await app.disconnect(website) }
+                    }
+                } message: {
+                    if website.address == nil { Text("You can start the demo again at any time.") } else { Text("The website itself stays as it is.") }
+                }
             if hasDrafts { Help("This also removes what is not published yet.") }
         }
     }

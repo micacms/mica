@@ -12,10 +12,16 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
     private(set) var problem: Problem?
     @ObservationIgnored var last: CLLocation?
     @ObservationIgnored private var searches = 0
-    @ObservationIgnored private lazy var manager = { let manager = CLLocationManager(); manager.delegate = self; return manager }()
+    @ObservationIgnored private lazy var manager = {
+        let manager = CLLocationManager()
+        manager.delegate = self
+        return manager
+    }()
 
     /// By how many metres a place can be wrong that came from this phone a moment ago; nil when it is good enough.
-    func blur(of place: Place) -> Double? { last.flatMap { $0.horizontalAccuracy > 50 && Place($0.coordinate).distance(to: place) < 1 ? $0.horizontalAccuracy : nil } }
+    func blur(of place: Place) -> Double? {
+        last.flatMap { $0.horizontalAccuracy > 50 && Place($0.coordinate).distance(to: place) < 1 ? $0.horizontalAccuracy : nil }
+    }
 
     var isAllowed: Bool { [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) }
 
@@ -26,10 +32,19 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
         if let last, isFresh(last), last.horizontalAccuracy <= goal { return last }
         searches += 1
         isLooking = true
-        defer { searches -= 1; if searches == 0 { isLooking = false; manager.stopUpdatingLocation() } }
+        defer {
+            searches -= 1
+            if searches == 0 {
+                isLooking = false
+                manager.stopUpdatingLocation()
+            }
+        }
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         while manager.authorizationStatus == .notDetermined { guard await wait() else { return nil } }
-        guard isAllowed else { problem = .denied; return nil }
+        guard isAllowed else {
+            problem = .denied
+            return nil
+        }
         manager.desiredAccuracy = exact ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
         manager.startUpdatingLocation()
         let end = Date.now.addingTimeInterval(exact ? 15 : 8)
@@ -90,7 +105,10 @@ struct HereButton: View {
                 (looks, problem) = (false, Whereabouts.shared.problem)
             }
         } label: {
-            HStack(spacing: 8) { if looks { ProgressView().controlSize(.small) } else { Icon("locate-fixed") }; Text(looks ? "Looking for your location…" : title) }
+            HStack(spacing: 8) {
+                if looks { ProgressView().controlSize(.small) } else { Icon("locate-fixed") }
+                Text(looks ? "Looking for your location…" : title)
+            }
         }
         .buttonStyle(MicaButton()).disabled(looks)
         if let problem { LocationProblem(problem: problem) }

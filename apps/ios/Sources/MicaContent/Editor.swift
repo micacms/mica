@@ -32,7 +32,12 @@ public final class Editor {
     /// It has something that the file does not have; for a piece, that its text does not have.
     @ObservationIgnored private(set) var isDirty = false
     /// The entry is gone: a late save must not bring it back.
-    @ObservationIgnored var isRemoved = false { didSet { saving?.cancel(); if isRemoved { dropKept() } } }
+    @ObservationIgnored var isRemoved = false {
+        didSet {
+            saving?.cancel()
+            if isRemoved { dropKept() }
+        }
+    }
     /// The name of what `keep` writes: a new entry has none of its own yet.
     @ObservationIgnored private let keptName: String
     @ObservationIgnored private var isKept = false
@@ -122,17 +127,23 @@ public final class Editor {
     }
     /// A formatted text as lines; nil when the app cannot give it back as it is, so that only its source can change.
     public func richText(_ node: Node) -> (text: RichText, blocks: [Choice])? {
-        struct Answer: Decodable { let doc: JSON; let locked: [String]; let blocks: [Choice] }
+        struct Answer: Decodable {
+            let doc: JSON
+            let locked: [String]
+            let blocks: [Choice]
+        }
         guard let answer: Answer = try? engine.call("richText", [draft, node.id]), answer.locked.isEmpty, let text = RichText(document: answer.doc),
-              let old: String = try? engine.call("markdoc", [draft, node.id, answer.doc.any]),
-              let new: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), old == new else { return nil }
+            let old: String = try? engine.call("markdoc", [draft, node.id, answer.doc.any]),
+            let new: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), old == new
+        else { return nil }
         return (text, answer.blocks)
     }
     public func setRichText(_ node: Node, _ text: RichText) { change { try $0.run("setRichText", [draft, node.id, text.document.any]) } }
     /// The text of the file when it is not this one: somebody else changed it.
     public func otherText(_ node: Node, than text: RichText) -> RichText? {
         guard let fresh = richText(node)?.text, let new: String = try? engine.call("markdoc", [draft, node.id, fresh.document.any]),
-              let old: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), new != old else { return nil }
+            let old: String = try? engine.call("markdoc", [draft, node.id, text.document.any]), new != old
+        else { return nil }
         return fresh
     }
     /// A new block of the website for a formatted text.
@@ -149,19 +160,26 @@ public final class Editor {
         suggested.remove(Self.place(node, index))
         change { try $0.run("setAlt", [draft, node.id, index, text]) }
     }
-    public func suggestAlt(_ node: Node, _ index: Int, _ text: String) { setAlt(node, index, text); suggested.insert(Self.place(node, index)) }
+    public func suggestAlt(_ node: Node, _ index: Int, _ text: String) {
+        setAlt(node, index, text)
+        suggested.insert(Self.place(node, index))
+    }
     /// Fills the fields that are still empty. Gives the way back, for the texts that nobody changed since; nil when nothing was empty.
     public func suggest(_ texts: [(field: String, text: String)]) -> (count: Int, back: () -> Void)? {
         let new = texts.filter { one in node(one.field)?.text?.isEmpty != false && !one.text.isEmpty }
         guard !new.isEmpty else { return nil }
-        let write = { (editor: Editor, texts: [(String, String?)]) in editor.change { for (id, text) in texts { try $0.run("set", [editor.draft, id, text]) } } }
+        let write = { (editor: Editor, texts: [(String, String?)]) in editor.change { for (id, text) in texts { try $0.run("set", [editor.draft, id, text]) } }
+        }
         write(self, new.map { ($0.field, $0.text) })
         suggested.formUnion(new.map(\.field))
-        return (new.count, { [weak self] in
-            guard let self else { return }
-            write(self, new.filter { one in self.node(one.field)?.text == one.text }.map { ($0.field, nil) })
-            suggested.subtract(new.map(\.field))
-        })
+        return (
+            new.count,
+            { [weak self] in
+                guard let self else { return }
+                write(self, new.filter { one in self.node(one.field)?.text == one.text }.map { ($0.field, nil) })
+                suggested.subtract(new.map(\.field))
+            }
+        )
     }
     public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }
     public func copyRow(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("copyRow", [draft, node.id, index]) } }
@@ -217,7 +235,10 @@ public final class Editor {
     }
 
     /// The paths of the fields that still stop a publish, in the order to ask for them.
-    public func missing() -> [String] { _ = form; return (try? engine.call("missing", [draft])) ?? [] }
+    public func missing() -> [String] {
+        _ = form
+        return (try? engine.call("missing", [draft])) ?? []
+    }
 
     /// A file is on its way to one of the fields.
     public var isLoading: Bool { !loading.isEmpty }
@@ -242,7 +263,9 @@ public final class Editor {
             let data = try await Task.detached { try Self.read(url) }.value
             try stay()
             guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.")) }
-            let ask = { (removed: [String]) throws -> NewFileAnswer in try self.engine.call("newFile", [self.draft, node.id, url.lastPathComponent, data.prefix(4096).map(Int.init), removed]) }
+            let ask = { (removed: [String]) throws -> NewFileAnswer in
+                try self.engine.call("newFile", [self.draft, node.id, url.lastPathComponent, data.prefix(4096).map(Int.init), removed])
+            }
             let answer = try ask([])
             if let problem = answer.problem { throw Self.refusal(problem) }
             guard let type = answer.type else { return try await self.photo(data) }
@@ -252,11 +275,12 @@ public final class Editor {
 
     /// Why the library does not take a file, in words.
     static func refusal(_ problem: String) -> EngineError {
-        let text = switch problem {
-        case "video": String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.")
-        case "accept": String(localized: "This field does not take this type of file.")
-        default: String(localized: "Mica cannot keep this type of file.")
-        }
+        let text =
+            switch problem {
+            case "video": String(localized: "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.")
+            case "accept": String(localized: "This field does not take this type of file.")
+            default: String(localized: "Mica cannot keep this type of file.")
+            }
         return EngineError(message: text)
     }
 
@@ -273,7 +297,8 @@ public final class Editor {
 
     /// A file can need a long time, such as one in iCloud. It comes only when its place is still the same: `stay` throws when it is not.
     private func bring(_ node: Node, _ index: Int, _ load: (_ stay: () throws -> Void) async throws -> NewFile) async {
-        let place = Self.place(node, index), before = (shape, reloads)
+        let place = Self.place(node, index)
+        let before = (shape, reloads)
         guard let workspace, !loading.contains(place) else { return }
         let stay = {
             guard (self.shape, self.reloads) == before, !self.root.isRemoved, !workspace.isOutdated else {
@@ -285,7 +310,9 @@ public final class Editor {
         defer { loading.remove(place) }
         do {
             let file = try await load(stay)
-            var removed: [String] = [], same: String?, version: Int
+            var removed: [String] = []
+            var same: String?
+            var version: Int
             // Publish puts away the files that no document uses. From here to the end nothing can come between.
             repeat {
                 await workspace.settle()
@@ -309,13 +336,21 @@ public final class Editor {
         defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
         let check = { (place: URL) in
             guard let size = try place.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > largest else { return }
-            throw EngineError(message: String(localized: "The file is larger than \(largest.formatted(.byteCount(style: .memory).locale(Speech.shared.locale))). Make it smaller, then try again."))
+            throw EngineError(
+                message: String(
+                    localized:
+                        "The file is larger than \(largest.formatted(.byteCount(style: .memory).locale(Speech.shared.locale))). Make it smaller, then try again."
+                ))
         }
         // Before iCloud sends it, too.
         try check(url)
-        var problem: NSError?, result: Result<Data, Error>?
+        var problem: NSError?
+        var result: Result<Data, Error>?
         NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &problem) { place in
-            result = Result { try check(place); return try Data(contentsOf: place) }
+            result = Result {
+                try check(place)
+                return try Data(contentsOf: place)
+            }
         }
         if let problem { throw problem }
         return try result?.get() ?? Data()
@@ -334,7 +369,10 @@ public final class Editor {
             try action(engine)
             let piece = isPiece ? try engine.call("piece", [draft]) as JSON? : nil
             form = try engine.call("form", [draft])
-            if moves { shape += 1; fileProblem = nil }
+            if moves {
+                shape += 1
+                fileProblem = nil
+            }
             isDirty = !isPiece || piece == nil
             if isPiece { onChange(piece) }
         } catch { problem = error.localizedDescription }
@@ -398,7 +436,8 @@ public final class Editor {
         let files = workspace?.documentFiles(part, id) ?? [:]
         guard files != known else { return }
         guard let fresh: Int = try? engine.call("edit", [part.name, part.collection ? id : nil]),
-              let newForm: Form = try? engine.call("form", [fresh]) else { return }
+            let newForm: Form = try? engine.call("form", [fresh])
+        else { return }
         try? engine.run("close", [draft])
         draft = fresh
         known = files

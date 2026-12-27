@@ -28,7 +28,9 @@ actor Repository {
     func commit(_ paths: [String], message: String, author: String) throws {
         try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
     }
-    func publish(_ decisions: Decisions?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws { try await site.publish(decisions, check: check) }
+    func publish(_ decisions: Decisions?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws {
+        try await site.publish(decisions, check: check)
+    }
     func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) { try site.versions(of: ids) }
     func cleanLargeFiles() throws { try site.cleanLargeFiles() }
     func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
@@ -226,7 +228,10 @@ public final class Workspace {
         targets = model.targets
         locales = model.locales
         reader = Reader(content: content, schema: schema, language: language)
-        preparation = Task { [weak self] in await self?.readTitles(); self?.resumeUnfinished() }
+        preparation = Task { [weak self] in
+            await self?.readTitles()
+            self?.resumeUnfinished()
+        }
         // The first tap on a list finds it ready.
         Task { [weak self, preparation, parts] in
             await preparation?.value
@@ -240,7 +245,9 @@ public final class Workspace {
         for (name, one) in shelf.all() {
             guard let part = parts.first(where: { $0.name == one.part }), part.locked == nil else { continue }
             let key = "\(part.name)/\(one.id ?? "")"
-            guard one.isNew || editors[key] == nil && (!part.collection || !documentFiles(part, one.id).isEmpty), let editor = try? Editor(one, name: name, part: part, workspace: self) else { continue }
+            guard one.isNew || editors[key] == nil && (!part.collection || !documentFiles(part, one.id).isEmpty),
+                let editor = try? Editor(one, name: name, part: part, workspace: self)
+            else { continue }
             if one.isNew { unfinished.append(editor) } else { editors[key] = editor }
             editor.save()
         }
@@ -266,16 +273,21 @@ public final class Workspace {
     /// The entries of a collection. `lists` has the last answer.
     @discardableResult
     public func entries(of part: Part) async throws -> EntryList {
-        let now = version, list: EntryList = try await reader.ask("entries", [part.name], at: now)
+        let now = version
+        let list: EntryList = try await reader.ask("entries", [part.name], at: now)
         // A newer change is on its way.
         if now == version, lists[part.name] != list { lists[part.name] = list }
         return list
     }
 
     /// The entries that have each of these values, by the keys of the filters.
-    public func matching(_ part: Part, _ filters: [String: String]) async throws -> Set<String> { try await reader.ask("matching", [part.name, filters], at: version) }
+    public func matching(_ part: Part, _ filters: [String: String]) async throws -> Set<String> {
+        try await reader.ask("matching", [part.name, filters], at: version)
+    }
 
-    func often(_ editor: Editor, _ node: Node) async -> [String] { (try? await reader.ask("often", [editor.part.name, node.id, editor.id], at: version)) ?? [] }
+    func often(_ editor: Editor, _ node: Node) async -> [String] {
+        (try? await reader.ask("often", [editor.part.name, node.id, editor.id], at: version)) ?? []
+    }
 
     /// The forms can open: the titles for the relations are here.
     public func prepare() async { await preparation?.value }
@@ -356,7 +368,12 @@ public final class Workspace {
     /// Puts a new file into the library.
     func add(_ data: Data, at path: String) throws {
         let path = String(path.dropFirst())
-        guard try !site.isIgnored(inProject(path)) else { throw EngineError(message: String(localized: "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.")) }
+        guard try !site.isIgnored(inProject(path)) else {
+            throw EngineError(
+                message: String(
+                    localized: "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website."
+                ))
+        }
         try write([path: site.content(of: data, at: inProject(path))])
     }
 
@@ -479,7 +496,8 @@ public final class Workspace {
     public func arrange(_ part: Part, _ ids: [String]) throws -> () -> Void {
         struct Order: Decodable { let path: String, text: String }
         let order: Order = try engine.call("order", [part.name, ids])
-        let before = try? Data(contentsOf: content.appending(path: order.path)), old = lists[part.name]?.entries.map(\.id) ?? []
+        let before = try? Data(contentsOf: content.appending(path: order.path))
+        let old = lists[part.name]?.entries.map(\.id) ?? []
         try write([order.path: Data(order.text.utf8)])
         show(part, in: ids)
         filesChanged()
@@ -496,7 +514,8 @@ public final class Workspace {
     private func show(_ part: Part, in ids: [String]) {
         guard var list = lists[part.name] else { return }
         let places = Dictionary(ids.enumerated().map { ($1, $0) }) { first, _ in first }
-        list.entries = list.entries.enumerated().sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }.map(\.element)
+        list.entries = list.entries.enumerated().sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }.map(
+            \.element)
         lists[part.name] = list
     }
 
@@ -520,14 +539,18 @@ public final class Workspace {
     public func library() async -> [LibraryFile] {
         let now = version
         guard let found: [LibraryFile] = try? await reader.ask("library", at: now) else { return files }
-        if now == version { if files != found { files = found }; knowsFiles = true }
+        if now == version {
+            if files != found { files = found }
+            knowsFiles = true
+        }
         return found
     }
 
     /// A copy of a file with its own name, for a look at it: a file in Git LFS has another name on this device. Nil when it did not arrive.
     public func preview(_ path: String) async -> URL? {
         await load(path)
-        let source = file(path), copy = FileManager.default.temporaryDirectory.appending(path: "preview\(path)")
+        let source = file(path)
+        let copy = FileManager.default.temporaryDirectory.appending(path: "preview\(path)")
         guard Pointer(at: source) == nil else { return nil }
         try? FileManager.default.removeItem(at: copy)
         do {
@@ -558,10 +581,16 @@ public final class Workspace {
     @discardableResult
     public func remove(_ file: LibraryFile) async throws -> Removed {
         saveAll()
-        var now: Int, uses: Uses
-        repeat { await settle(); now = version; uses = try await self.uses() } while isBusy || isPublishing || now != version
+        var now: Int
+        var uses: Uses
+        repeat {
+            await settle()
+            now = version
+            uses = try await self.uses()
+        } while isBusy || isPublishing || now != version
         guard uses.isUnused(file.path) else { throw EngineError(message: String(localized: "Something uses this file now. Remove it there first.")) }
-        let path = String(file.path.dropFirst()), removed = Removed(files: files(in: [path]))
+        let path = String(file.path.dropFirst())
+        let removed = Removed(files: files(in: [path]))
         try write([:], remove: [path])
         files.removeAll { $0.path == file.path }
         filesChanged()
@@ -573,7 +602,9 @@ public final class Workspace {
 
     /// The files that somebody put into the library before anything uses them. Other new files go away when no document uses them.
     /// Git cannot say that, so a file in its folder does.
-    @ObservationIgnored private lazy var added: Set<String> = Set(((try? String(contentsOf: addedList, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)) {
+    @ObservationIgnored private lazy var added: Set<String> = Set(
+        ((try? String(contentsOf: addedList, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init))
+    {
         didSet { try? added.sorted().joined(separator: "\n").write(to: addedList, atomically: true, encoding: .utf8) }
     }
     private var addedList: URL { folder.appending(path: ".git/mica-added") }
@@ -586,7 +617,8 @@ public final class Workspace {
 
     /// The same for a file of this device.
     public func addToLibrary(file url: URL) async throws -> (path: String, isNew: Bool) {
-        let data = try await Task.detached { try Editor.read(url) }.value, name = url.lastPathComponent
+        let data = try await Task.detached { try Editor.read(url) }.value
+        let name = url.lastPathComponent
         guard !data.isEmpty else { throw EngineError(message: String(localized: "The file is empty.")) }
         let ask = { (removed: [String]) throws -> NewFileAnswer in try self.engine.call("newLibraryFile", [name, data.prefix(4096).map(Int.init), removed]) }
         let answer = try ask([])
@@ -596,7 +628,9 @@ public final class Workspace {
     }
 
     private func addToLibrary(_ data: Data, type: String, _ place: ([String]) throws -> String) async throws -> (path: String, isNew: Bool) {
-        var removed: [String] = [], same: String?, now: Int
+        var removed: [String] = []
+        var same: String?
+        var now: Int
         repeat {
             await settle()
             now = version
@@ -620,7 +654,8 @@ public final class Workspace {
 
     /// The file of the library with the same type and bytes, so that the library has each one once.
     func sameFile(_ data: Data, type: String) async -> String? {
-        let files = await library(), content = content
+        let files = await library()
+        let content = content
         return await Task.detached {
             let pointer = Pointer(of: data)
             return files.first { one in
@@ -635,7 +670,10 @@ public final class Workspace {
     /// The lists show the change at once, and the drafts follow.
     private func filesChanged() {
         version += 1
-        switch outcome { case .published, .failed: outcome = nil; default: break }
+        switch outcome {
+        case .published, .failed: outcome = nil
+        default: break
+        }
         Task { await readDrafts() }
         Task { await readTitles() }
     }
@@ -649,14 +687,19 @@ public final class Workspace {
     @ObservationIgnored private var resets = 0
     @ObservationIgnored private var looking: Task<[FileChange], Error>?
 
-    private func forgetChanges() { seenChanges = nil; resets += 1 }
+    private func forgetChanges() {
+        seenChanges = nil
+        resets += 1
+    }
 
     /// The files that differ from the last commit. Only the app writes here, so Git looks at all files once, and then at what the app wrote.
     private func changes() async throws -> [FileChange] {
         let before = looking
         let task = Task {
             _ = try? await before?.value
-            let paths = touched, known = seenChanges, now = resets
+            let paths = touched
+            let known = seenChanges
+            let now = resets
             touched = []
             do {
                 let fresh = try await repository.changes(among: known == nil ? nil : Array(paths))
@@ -688,9 +731,16 @@ public final class Workspace {
         asked += 1
         let mine = asked
         while answered < mine {
-            if let reading { await reading.value; continue }
+            if let reading {
+                await reading.value
+                continue
+            }
             let now = asked
-            let task = Task { await listDrafts(); answered = now; reading = nil }
+            let task = Task {
+                await listDrafts()
+                answered = now
+                reading = nil
+            }
             reading = task
             await task.value
         }
@@ -701,30 +751,39 @@ public final class Workspace {
         guard !isOutdated else { return }
         let seen = justSaved
         guard let changes = try? await changes() else { return }
-        defer { justSaved.subtract(seen); knowsDrafts = true }
+        defer {
+            justSaved.subtract(seen)
+            knowsDrafts = true
+        }
         waiting = (try? await repository.waiting()) ?? 0
-        var files: [String: [FileChange]] = [:], order: [String] = []
+        var files: [String: [FileChange]] = [:]
+        var order: [String] = []
         for change in changes {
             guard let key = document(of: change.path) else { continue }
             if files[key] == nil { order.append(key) }
             files[key, default: []].append(change)
         }
-        var found: [Draft] = [], removed: [String: String] = [:]
+        var found: [Draft] = []
+        var removed: [String: String] = [:]
         for key in order {
             let pieces = key.split(separator: "/", maxSplits: 1).map(String.init)
             guard let part = parts.first(where: { $0.name == pieces[0] }) else { continue }
             let entry = pieces.count > 1 ? pieces[1] : nil
             if entry == Draft.order {
                 let path = files[key]![0].path
-                guard let before = try? await repository.committed([path]), let review: Review = try? await reader.ask("reviewOrder", [part.name, before[path]], at: version) else { continue }
+                guard let before = try? await repository.committed([path]),
+                    let review: Review = try? await reader.ask("reviewOrder", [part.name, before[path]], at: version)
+                else { continue }
                 found.append(Draft(id: key, kind: .order, part: part, entry: nil, review: review, files: files[key]!))
                 continue
             }
             // All files of the entry: an unchanged text belongs to the published version too.
             let folder = content.appending(path: key)
-            let names = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
+            let names = Set(
+                ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
             let paths = names.filter { $0 == "index.json" || $0.hasSuffix(".mdoc") }.map { inProject("\(key)/\($0)") }
-            let now = version, before = (try? await repository.committed(paths)) ?? [:]
+            let now = version
+            let before = (try? await repository.committed(paths)) ?? [:]
             let published = Dictionary(uniqueKeysWithValues: before.map { (inContent($0.key), $0.value) })
             guard let review: Review = try? await reader.ask("review", [part.name, entry, published], at: version) else { continue }
             let id = "\(part.name)/\(entry ?? "")"
@@ -749,7 +808,10 @@ public final class Workspace {
         }
         for change in added.isEmpty ? [] : lonePhotos(changes) where added.contains("/" + inContent(change.path)) {
             let path = inContent(change.path)
-            found.append(Draft(id: path, kind: .image, part: nil, entry: nil, review: Review(title: (path as NSString).lastPathComponent, isNew: true, isRemoved: false, changes: []), files: [change]))
+            found.append(
+                Draft(
+                    id: path, kind: .image, part: nil, entry: nil,
+                    review: Review(title: (path as NSString).lastPathComponent, isNew: true, isRemoved: false, changes: []), files: [change]))
         }
         let all = found.flatMap(\.files).map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
         let problems: [String: [String]]? = all.isEmpty ? [:] : try? await reader.ask("check", [all], at: version)
@@ -788,9 +850,10 @@ public final class Workspace {
             try await dropUnusedPhotos()
             // An entry that comes back needs its photos.
             let texts = draft.files.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
-            try await putBackFiles(changes().filter { change in
-                change.isRemoved && document(of: change.path) == nil && texts.contains { $0.contains("/" + inContent(change.path)) }
-            })
+            try await putBackFiles(
+                changes().filter { change in
+                    change.isRemoved && document(of: change.path) == nil && texts.contains { $0.contains("/" + inContent(change.path)) }
+                })
         }
     }
 
@@ -798,7 +861,8 @@ public final class Workspace {
     @discardableResult
     private func dropUnusedPhotos() async throws -> [String: Data] {
         struct Use: Decodable { let path: String }
-        let open: [Use] = try engine.call("filesOf", [unsaved]), inForms = Set(open.map(\.path))
+        let open: [Use] = try engine.call("filesOf", [unsaved])
+        let inForms = Set(open.map(\.path))
         let unused = try await unusedPhotos(changes()).filter { !inForms.contains("/" + inContent($0.path)) }
         let dropped = files(in: unused.map { inContent($0.path) })
         try await putBackFiles(unused)
@@ -809,7 +873,9 @@ public final class Workspace {
     private func unusedPhotos(_ changes: [FileChange]) -> [FileChange] { lonePhotos(changes).filter { !added.contains("/" + inContent($0.path)) } }
 
     private func lonePhotos(_ changes: [FileChange]) -> [FileChange] {
-        let texts = changes.filter { document(of: $0.path) != nil }.compactMap { try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8) }
+        let texts = changes.filter { document(of: $0.path) != nil }.compactMap {
+            try? String(contentsOf: content.appending(path: inContent($0.path)), encoding: .utf8)
+        }
         return changes.filter { change in
             change.isNew && change.path.hasPrefix(inProject("media/")) && !texts.contains { $0.contains("/" + inContent(change.path)) }
         }
@@ -833,7 +899,10 @@ public final class Workspace {
         note(answer, online: true)
         if answer == .published { tries += 1 }
         // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
-        guard answer == .published, !isLocked, (try? await repository.hasNews()) != false, !isLocked else { await readDrafts(); return answer }
+        guard answer == .published, !isLocked, (try? await repository.hasNews()) != false, !isLocked else {
+            await readDrafts()
+            return answer
+        }
         saveAll()
         // A new model closes all forms. What is not a file yet would be lost, such as an entry without a title: the model waits for the next time.
         if !unsaved.isEmpty, (try? await repository.onHost(inProject(".mica/schema.json"))) != schema { return answer }
@@ -864,11 +933,16 @@ public final class Workspace {
         return await exclusively(online: true) {
             if !ready.isEmpty {
                 try await dropUnusedPhotos()
-                let changes = try await changes(), unused = unusedPhotos(changes)
+                let changes = try await changes()
+                let unused = unusedPhotos(changes)
                 let photos = changes.filter { $0.path.hasPrefix(inProject("media/")) && !unused.contains($0) }
                 let removed = String(localized: "removed")
-                let title = ready.map { $0.review.isRemoved ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)" }.joined(separator: ", ")
-                try await repository.commit(Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+                let title = ready.map {
+                    $0.review.isRemoved
+                        ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)"
+                }.joined(separator: ", ")
+                try await repository.commit(
+                    Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
                 added.subtract(photos.map { "/" + inContent($0.path) })
             }
             try await send(decisions)
@@ -887,13 +961,16 @@ public final class Workspace {
         let now = try String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)
         // The others can have brought another model, and that is the one of the website now.
         let reader = now == schema ? reader : Reader(content: content, schema: now, language: language)
-        let all = changes.filter { root.isEmpty || $0.path.hasPrefix("\(root)/") }.map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
+        let all = changes.filter { root.isEmpty || $0.path.hasPrefix("\(root)/") }.map {
+            ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"]
+        }
         let problems: [String: [String]] = try await reader.ask("check", [all], at: version)
         // A draft that nobody published can be unfinished. It does not go out.
         let drafts = Set(try await repository.changes(among: nil).compactMap { document(of: $0.path) })
         var found: [String] = []
         for (key, texts) in problems.sorted(by: { $0.key < $1.key }) where !drafts.contains(key.hasSuffix("/") ? String(key.dropLast()) : key) {
-            let name = await name(of: inProject(key.hasSuffix("/") ? "\(key)index.json" : key.hasSuffix(".json") || key.hasPrefix("media/") ? key : "\(key)/index.json"))
+            let name = await name(
+                of: inProject(key.hasSuffix("/") ? "\(key)index.json" : key.hasSuffix(".json") || key.hasPrefix("media/") ? key : "\(key)/index.json"))
             found += Set(texts).sorted().map { "\(name): \($0)" }
         }
         if !found.isEmpty { throw Broken(documents: found) }
@@ -909,7 +986,10 @@ public final class Workspace {
             // The way to the host can bring a new model, which closes the open forms: see `update`.
             let answer = await self.outcome(of: { try await network.fetch() })
             note(answer, online: true)
-            guard answer == .published else { return outcome = answer }
+            guard answer == .published else {
+                outcome = answer
+                return
+            }
             guard (try? await repository.onHost(inProject(".mica/schema.json"))) == schema else { return }
         }
         outcome = await exclusively(online: true) { try await send(nil) }
@@ -930,7 +1010,10 @@ public final class Workspace {
 
     /// Something waits, and the app can send it without a person.
     public var canSend: Bool {
-        switch outcome { case .conflict, .refused, .broken: false; default: waiting > 0 && !isOutdated }
+        switch outcome {
+        case .conflict, .refused, .broken: false
+        default: waiting > 0 && !isOutdated
+        }
     }
 
     /// Finishes what a person published, before the app stops.
@@ -991,25 +1074,36 @@ public final class Workspace {
         seen = versions?.seen
         var found: [Clash] = []
         for id in ids {
-            let one = versions?.all[id], path = inContent(id), pieces = path.split(separator: "/", maxSplits: 1).map(String.init)
+            let one = versions?.all[id]
+            let path = inContent(id)
+            let pieces = path.split(separator: "/", maxSplits: 1).map(String.init)
             let part = parts.first { $0.name == pieces.first }
             let texts = { (side: Versions.Side?) in Dictionary(uniqueKeysWithValues: (side?.texts ?? [:]).map { (self.inContent($0.key), $0.value) }) }
             var review: Review?
             if let part, one != nil {
-                let theirs = texts(one?.theirs), mine = texts(one?.mine)
-                review = pieces.last == Draft.order ? try? await reader.ask("reviewOrder", [part.name, theirs[path], mine[path] as Any? ?? NSNull()], at: version)
+                let theirs = texts(one?.theirs)
+                let mine = texts(one?.mine)
+                review =
+                    pieces.last == Draft.order
+                    ? try? await reader.ask("reviewOrder", [part.name, theirs[path], mine[path] as Any? ?? NSNull()], at: version)
                     : try? await reader.ask("versions", [part.name, part.collection ? pieces.last : nil, theirs, mine], at: version)
             }
-            found.append(Clash(id: id, title: review?.title ?? (path as NSString).lastPathComponent, label: part?.label ?? String(localized: "Media"), changes: review?.changes ?? [],
-                               remover: one.flatMap { !$0.mine.isThere ? .mine : !$0.theirs.isThere ? .theirs : nil }, other: one?.other))
+            found.append(
+                Clash(
+                    id: id, title: review?.title ?? (path as NSString).lastPathComponent, label: part?.label ?? String(localized: "Media"),
+                    changes: review?.changes ?? [],
+                    remover: one.flatMap { !$0.mine.isThere ? .mine : !$0.theirs.isThere ? .theirs : nil }, other: one?.other))
         }
         return found
     }
 
     private func note(_ outcome: Outcome, online: Bool) {
-        let isAnswer: Bool, text: String
+        let isAnswer: Bool
+        let text: String
         switch outcome {
-        case .published, .conflict, .broken: if online { connection = nil }; return
+        case .published, .conflict, .broken:
+            if online { connection = nil }
+            return
         case .waits(let detail), .refused(let detail, _): (isAnswer, text) = (true, detail)
         case .failed(let detail): (isAnswer, text) = (false, detail)
         }
@@ -1023,7 +1117,9 @@ public final class Workspace {
 
     public func status() async -> Status? {
         guard let history = try? await repository.history(), let core: String = try? engine.call("version", []) else { return nil }
-        let content = content, folder = folder, collections = parts.filter(\.collection).map(\.name)
+        let content = content
+        let folder = folder
+        let collections = parts.filter(\.collection).map(\.name)
         let (entries, media, bytes) = await Task.detached {
             let manager = FileManager.default
             let entries = collections.reduce(0) { sum, name in
@@ -1032,13 +1128,15 @@ public final class Workspace {
             }
             return (entries, Self.files(in: content.appending(path: "media"), isLibrary: true), Self.files(in: folder).bytes)
         }.value
-        return Status(branch: history.branch, commit: history.commit, lastSync: history.lastSync, published: history.published, unsent: history.unsent,
-                      entries: entries, media: media.count, mediaBytes: media.bytes, bytes: bytes, core: core)
+        return Status(
+            branch: history.branch, commit: history.commit, lastSync: history.lastSync, published: history.published, unsent: history.unsent,
+            entries: entries, media: media.count, mediaBytes: media.bytes, bytes: bytes, core: core)
     }
 
     private nonisolated static func files(in folder: URL, isLibrary: Bool = false) -> (count: Int, bytes: Int) {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
-        var count = 0, bytes = 0
+        var count = 0
+        var bytes = 0
         for case let file as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys)) ?? .init() {
             guard let facts = try? file.resourceValues(forKeys: keys), facts.isRegularFile == true else { continue }
             if !file.lastPathComponent.hasPrefix(".") { count += 1 }
@@ -1050,7 +1148,9 @@ public final class Workspace {
 
     /// A file as people know it: "Preise: herren".
     private func name(of path: String) async -> String {
-        guard let pieces = document(of: path)?.split(separator: "/").map(String.init), let part = parts.first(where: { $0.name == pieces[0] }) else { return path }
+        guard let pieces = document(of: path)?.split(separator: "/").map(String.init), let part = parts.first(where: { $0.name == pieces[0] }) else {
+            return path
+        }
         guard pieces.count > 1, pieces[1] != Draft.order else { return part.label }
         let title = (try? await entries(of: part))?.entries.first { $0.id == pieces[1] }?.title
         return "\(part.label): \(title ?? pieces[1])"

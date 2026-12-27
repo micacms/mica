@@ -9,9 +9,14 @@ final class ShareController: UIViewController {
         super.viewDidLoad()
         Look.apply()
         let photos = (extensionContext?.inputItems ?? []).compactMap { $0 as? NSExtensionItem }.flatMap { $0.attachments ?? [] }
-        let page = UIHostingController(rootView: ShareView(photos: photos) { [weak self] isDone in
-            if isDone { self?.extensionContext?.completeRequest(returningItems: nil) } else { self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled)) }
-        })
+        let page = UIHostingController(
+            rootView: ShareView(photos: photos) { [weak self] isDone in
+                if isDone {
+                    self?.extensionContext?.completeRequest(returningItems: nil)
+                } else {
+                    self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
+                }
+            })
         addChild(page)
         page.view.frame = view.bounds
         page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -40,8 +45,16 @@ struct ShareView: View {
             .background(Color.ground)
             .navigationTitle(Text(verbatim: "Mica")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if chosen == nil { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if let folder { Inbox.remove(folder) }; close(false) } } }
-                else { ToolbarItem(placement: .confirmationAction) { Button("Done") { close(true) } } }
+                if chosen == nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            if let folder { Inbox.remove(folder) }
+                            close(false)
+                        }
+                    }
+                } else {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { close(true) } }
+                }
             }
         }
         .tint(Color.malachite)
@@ -60,7 +73,9 @@ struct ShareView: View {
             Text("Mica cannot read this photo.").text(.strong).foregroundStyle(Color.danger)
         } else {
             VStack(alignment: .leading, spacing: 4) {
-                Text(photos.count == 1 ? "What do you want to do with the photo?" : "What do you want to do with the photos?").text(.title).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                Text(photos.count == 1 ? "What do you want to do with the photo?" : "What do you want to do with the photos?").text(.title).foregroundStyle(
+                    Color.ink
+                ).accessibilityAddTraits(.isHeader)
                 if photos.count > 1 { Help("In a collection, each photo becomes an entry of its own.") }
             }
             ForEach(sites) { site in
@@ -81,12 +96,21 @@ struct ShareView: View {
 
     private func row(_ icon: String, _ text: Text, _ choice: Inbox.Choice) -> some View {
         Button {
-            guard let folder, (try? Inbox.send(folder, choice)) != nil else { hasFailed = true; return }
+            guard let folder, (try? Inbox.send(folder, choice)) != nil else {
+                hasFailed = true
+                return
+            }
             chosen = choice
             guard !UIAccessibility.isVoiceOverRunning else { return }
-            Task { try? await Task.sleep(for: .seconds(2.5)); close(true) }
+            Task {
+                try? await Task.sleep(for: .seconds(2.5))
+                close(true)
+            }
         } label: {
-            HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(Color.malachite).frame(width: 24); text.text(.body).foregroundStyle(Color.ink) }.multilineTextAlignment(.leading)
+            HStack(spacing: 12) {
+                Image(systemName: icon).foregroundStyle(Color.malachite).frame(width: 24)
+                text.text(.body).foregroundStyle(Color.ink)
+            }.multilineTextAlignment(.leading)
         }
         .buttonStyle(RowButton())
     }
@@ -94,7 +118,11 @@ struct ShareView: View {
     @ViewBuilder private func done(_ choice: Inbox.Choice) -> some View {
         strip
         Text("It is in Mica").text(.title).foregroundStyle(Color.ink)
-        if choice.collection == nil { Help("You find it in the media library when you open the app.") } else { Help("Open the app to give the entry a title, now or later.") }
+        if choice.collection == nil {
+            Help("You find it in the media library when you open the app.")
+        } else {
+            Help("Open the app to give the entry a title, now or later.")
+        }
     }
 
     @ViewBuilder private var strip: some View {
@@ -107,12 +135,18 @@ struct ShareView: View {
                 if photos.count > pictures.count { Text(verbatim: "+\(photos.count - pictures.count)").text(.strong).foregroundStyle(Color.inkSubtle) }
             }
             .accessibilityHidden(true)
-        } else if count == nil { ProgressView().frame(width: 72, height: 72) }
+        } else if count == nil {
+            ProgressView().frame(width: 72, height: 72)
+        }
     }
 
     /// Copies the files as they are: they say when and where somebody took the photo.
     private func take() async {
-        guard folder == nil, let new = try? Inbox.start() else { count = 0; hasFailed = folder == nil; return }
+        guard folder == nil, let new = try? Inbox.start() else {
+            count = 0
+            hasFailed = folder == nil
+            return
+        }
         folder = new
         var found = 0
         for (index, photo) in photos.enumerated() {
@@ -137,7 +171,9 @@ struct ShareView: View {
 
     /// iOS gives the share menu little memory, so nothing opens a photo in its full size.
     private nonisolated static func small(_ file: URL) -> UIImage? {
-        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 240] as CFDictionary
+        let options =
+            [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 240]
+            as CFDictionary
         return CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options) }.map { UIImage(cgImage: $0) }
     }
 }

@@ -3,7 +3,9 @@ import Foundation
 /// A moment as a date field stores it, such as `2026-12-25T18:00:00+01:00`. The Mica editor writes fractions of a second, and a person can leave the seconds out.
 public enum Moment {
     public static func date(_ text: String) -> Date? {
-        if let date = format(.withInternetDateTime).date(from: text) ?? format([.withInternetDateTime, .withFractionalSeconds]).date(from: text) { return date }
+        if let date = format(.withInternetDateTime).date(from: text) ?? format([.withInternetDateTime, .withFractionalSeconds]).date(from: text) {
+            return date
+        }
         guard let minutes = text.firstMatch(of: #/^(.+T\d\d:\d\d)(Z|[+-]\d\d:?\d\d)$/#) else { return nil }
         return format(.withInternetDateTime).date(from: "\(minutes.1):00\(minutes.2)")
     }

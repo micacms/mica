@@ -14,9 +14,17 @@ struct AccessView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Who can open the settings of the project on \(address.host.name)?").text(.label).foregroundStyle(Color.ink)
             Card {
-                TickRow(isChosen: way == "self") { way = "self" } label: { Text("I can").text(.body).foregroundStyle(Color.ink) }
+                TickRow(isChosen: way == "self") {
+                    way = "self"
+                } label: {
+                    Text("I can").text(.body).foregroundStyle(Color.ink)
+                }
                 Line()
-                TickRow(isChosen: way == "other") { way = "other" } label: { Text("Somebody else").text(.body).foregroundStyle(Color.ink) }
+                TickRow(isChosen: way == "other") {
+                    way = "other"
+                } label: {
+                    Text("Somebody else").text(.body).foregroundStyle(Color.ink)
+                }
             }
         }
         if way == "self" { steps } else if way == "other" { message }
@@ -52,20 +60,21 @@ struct AccessView: View {
     }
 
     private var text: String {
-        String(localized: """
-        Hello
+        String(
+            localized: """
+                Hello
 
-        I would like to edit our website with the Mica app on my iPhone. For that, my iPhone needs a key in the project \(address.path) on \(address.host.name):
+                I would like to edit our website with the Mica app on my iPhone. For that, my iPhone needs a key in the project \(address.path) on \(address.host.name):
 
-        1. Open \(address.keysPage.absoluteString)
-        2. Add a deploy key with the title “Mica iPhone”.
-        3. Paste this key:
-        \(line)
-        4. Select “\(address.host.writeOption)” and save.
+                1. Open \(address.keysPage.absoluteString)
+                2. Add a deploy key with the title “Mica iPhone”.
+                3. Paste this key:
+                \(line)
+                4. Select “\(address.host.writeOption)” and save.
 
-        The key opens only this project, and you can remove it at any time. Thank you!
-        \(app.author)
-        """)
+                The key opens only this project, and you can remove it at any time. Thank you!
+                \(app.author)
+                """)
     }
 }
 
@@ -74,11 +83,14 @@ private struct Step<Content: View>: View {
     let number: Int
     let title: LocalizedStringKey
     let content: Content
-    init(_ number: Int, _ title: LocalizedStringKey, @ViewBuilder _ content: () -> Content) { (self.number, self.title, self.content) = (number, title, content()) }
+    init(_ number: Int, _ title: LocalizedStringKey, @ViewBuilder _ content: () -> Content) {
+        (self.number, self.title, self.content) = (number, title, content())
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(verbatim: "\(number)").text(.label).monospacedDigit().foregroundStyle(Color.malachite).frame(minWidth: 26, minHeight: 26).background(Color.malachiteSoft, in: .circle)
+            Text(verbatim: "\(number)").text(.label).monospacedDigit().foregroundStyle(Color.malachite).frame(minWidth: 26, minHeight: 26).background(
+                Color.malachiteSoft, in: .circle)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).text(.body).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 content
@@ -95,9 +107,19 @@ struct CopyButton: View {
     @State private var isCopied = false
 
     var body: some View {
-        Button { UIPasteboard.general.string = text; isCopied = true } label: { if isCopied { Titled("check", "Copied") } else { Titled("copy", title) } }
-            .buttonStyle(MicaButton(kind: kind)).sensoryFeedback(.success, trigger: isCopied) { _, now in now }
-            .task(id: isCopied) { if isCopied { try? await Task.sleep(for: .seconds(3)); isCopied = false } }
+        Button {
+            UIPasteboard.general.string = text
+            isCopied = true
+        } label: {
+            if isCopied { Titled("check", "Copied") } else { Titled("copy", title) }
+        }
+        .buttonStyle(MicaButton(kind: kind)).sensoryFeedback(.success, trigger: isCopied) { _, now in now }
+        .task(id: isCopied) {
+            if isCopied {
+                try? await Task.sleep(for: .seconds(3))
+                isCopied = false
+            }
+        }
     }
 }
 

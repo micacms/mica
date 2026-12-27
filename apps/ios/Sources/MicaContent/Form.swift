@@ -98,7 +98,9 @@ public struct Node: Decodable, Identifiable, Sendable {
     public let canAdd: Bool?, canRemove: Bool?
 
     /// Something in it is wrong.
-    public var hasIssue: Bool { issue != nil || nodes?.contains(where: \.hasIssue) == true || rows?.contains { $0.issue != nil } == true || files?.contains { $0.issue != nil } == true }
+    public var hasIssue: Bool {
+        issue != nil || nodes?.contains(where: \.hasIssue) == true || rows?.contains { $0.issue != nil } == true || files?.contains { $0.issue != nil } == true
+    }
 }
 
 /// One row of a list, or one block.
@@ -155,7 +157,12 @@ public struct Removal: Decodable, Sendable {
 
 /// What the bridge says about a file from the device.
 struct NewFileAnswer: Decodable { let path: String?, type: String?, isPhoto: Bool?, problem: String? }
-struct Saved: Decodable { let ok: Bool; let id: String?; let files: [String: String]; let remove: [String] }
+struct Saved: Decodable {
+    let ok: Bool
+    let id: String?
+    let files: [String: String]
+    let remove: [String]
+}
 
 /// What changed in a document since it was published.
 public struct Review: Decodable, Sendable {

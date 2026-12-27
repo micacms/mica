@@ -10,9 +10,15 @@ if arg[1] == "key" {
     exit(0)
 }
 let key = try DeployKey(rawRepresentation: Data(contentsOf: URL(filePath: arg[2])))
-let url = arg[3], offlineUrl = arg[4], print256 = arg[5], bare = arg[6], other = URL(filePath: arg[7])
+let url = arg[3]
+let offlineUrl = arg[4]
+let print256 = arg[5]
+let bare = arg[6]
+let other = URL(filePath: arg[7])
 let folder = URL(filePath: arg[8])
-let price = "content/pricing/men/index.json", home = "content/home/index.json", photo = "content/media/anna.jpg"
+let price = "content/pricing/men/index.json"
+let home = "content/home/index.json"
+let photo = "content/media/anna.jpg"
 let me = (name: "Test Phone", email: "phone@example.invalid")
 let remote = Remote(url: url, hostFingerprints: [print256], key: key)
 var failed = 0
@@ -22,7 +28,8 @@ func expect(_ name: String, _ ok: Bool, _ detail: String = "") {
     if !ok { failed += 1 }
 }
 @discardableResult func git(_ arguments: [String], in dir: URL) -> String {
-    let process = Process(), pipe = Pipe()
+    let process = Process()
+    let pipe = Pipe()
     process.executableURL = URL(filePath: "/usr/bin/git")
     process.arguments = ["-C", dir.path] + arguments
     process.standardOutput = pipe
@@ -56,7 +63,10 @@ do {
 do {
     _ = try Site.clone(Remote(url: url, hostFingerprints: [print256], key: DeployKey()), to: folder.appendingPathExtension("b"))
     expect("an unknown deploy key is refused", false)
-} catch { expect("an unknown deploy key is refused", true); print("      \(error)") }
+} catch {
+    expect("an unknown deploy key is refused", true)
+    print("      \(error)")
+}
 
 // Clone
 let start = Date()
@@ -71,15 +81,18 @@ try site.commit([price], message: "Change a price", author: me)
 expect("one commit waits", try site.waiting() == 1)
 try await site.publish()
 expect("the price is on the host", onHost(price) == (try read(price)).trimmingCharacters(in: .whitespacesAndNewlines))
-expect("the commit changes one line", git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)).hasPrefix("1\t1\t"),
-       git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)))
+expect(
+    "the commit changes one line", git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)).hasPrefix("1\t1\t"),
+    git(["diff", "--numstat", "main~1", "main"], in: URL(filePath: bare)))
 
 // Replace a photo
 let newPhoto = try Data(contentsOf: folder.appending(path: "content/media/shop.jpg"))
 try newPhoto.write(to: folder.appending(path: photo))
 try site.commit([photo], message: "Replace a photo", author: me)
 try await site.publish()
-expect("the photo is on the host", git(["rev-parse", "main:\(photo)"], in: URL(filePath: bare)) == git(["rev-parse", "main:content/media/shop.jpg"], in: URL(filePath: bare)))
+expect(
+    "the photo is on the host",
+    git(["rev-parse", "main:\(photo)"], in: URL(filePath: bare)) == git(["rev-parse", "main:content/media/shop.jpg"], in: URL(filePath: bare)))
 
 // No network: the commit stays, also after the app starts again
 let offline = Remote(url: offlineUrl, hostFingerprints: [print256], key: key)
@@ -87,8 +100,12 @@ git(["remote", "set-url", "origin", offlineUrl], in: folder)
 site = try Site.open(folder, remote: offline)
 try replaceFirst(price, folder, anyPrice, #""price": 42"#)
 try site.commit([price], message: "Change a price without a network", author: me)
-do { try await site.publish(); expect("publish without a network fails", false) } catch {
-    expect("publish without a network fails", true); print("      \(error)")
+do {
+    try await site.publish()
+    expect("publish without a network fails", false)
+} catch {
+    expect("publish without a network fails", true)
+    print("      \(error)")
 }
 expect("the change waits", try site.waiting() == 1)
 git(["remote", "set-url", "origin", url], in: folder)
@@ -105,12 +122,21 @@ expect("nothing waits", try site.waiting() == 0)
 try replaceFirst(price, folder, anyPrice, #""price": 43"#)
 try site.commit([price], message: "Change the same price", author: me)
 try somebodyElse(price, anyPrice, #""price": 99"#)
-do { try await site.publish(); expect("the same price gives a conflict", false) } catch {
+do {
+    try await site.publish()
+    expect("the same price gives a conflict", false)
+} catch {
     expect("the same price gives a conflict", error as? SiteError == .conflict([price]), "\(error)")
 }
 let both = try site.versions(of: [price])
-expect("both versions of it are there, with who published the other one", both.all[price]?.mine.texts[price]?.contains(#""price": 43"#) == true && both.all[price]?.theirs.texts[price]?.contains(#""price": 99"#) == true && both.all[price]?.other?.author == "Somebody Else", "\(both)")
-do { try await site.publish(Decisions(seen: "another state", winners: [price: .mine])); expect("an answer for another state of the host does not count", false) } catch {
+expect(
+    "both versions of it are there, with who published the other one",
+    both.all[price]?.mine.texts[price]?.contains(#""price": 43"#) == true && both.all[price]?.theirs.texts[price]?.contains(#""price": 99"#) == true
+        && both.all[price]?.other?.author == "Somebody Else", "\(both)")
+do {
+    try await site.publish(Decisions(seen: "another state", winners: [price: .mine]))
+    expect("an answer for another state of the host does not count", false)
+} catch {
     expect("an answer for another state of the host does not count", error as? SiteError == .conflict([price]), "\(error)")
 }
 expect("the host keeps the other price", onHost(price).contains(#""price": 99"#))
@@ -120,8 +146,15 @@ expect("the phone keeps its price", try read(price).contains(#""price": 43"#) &&
 let hook = URL(filePath: bare).appending(path: "hooks/pre-receive")
 try "#!/bin/sh\necho Only pull requests >&2\nexit 1\n".write(to: hook, atomically: true, encoding: .utf8)
 try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
-do { try await site.publish(Decisions(seen: site.versions(of: [price]).seen, winners: [price: .mine])); expect("a rule of the project refuses the change", false) } catch {
-    if case SiteError.rule = error { expect("a rule of the project refuses the change", try site.waiting() == 1) } else { expect("a rule of the project refuses the change", false, "\(error)") }
+do {
+    try await site.publish(Decisions(seen: site.versions(of: [price]).seen, winners: [price: .mine]))
+    expect("a rule of the project refuses the change", false)
+} catch {
+    if case SiteError.rule = error {
+        expect("a rule of the project refuses the change", try site.waiting() == 1)
+    } else {
+        expect("a rule of the project refuses the change", false, "\(error)")
+    }
 }
 try FileManager.default.removeItem(at: hook)
 try await site.publish(Decisions(seen: site.versions(of: [price]).seen, winners: [price: .mine]))
@@ -132,14 +165,19 @@ git(["update-ref", "refs/heads/main", "main~1"], in: URL(filePath: bare))
 try site.fetch()
 expect("a commit that somebody took back does not wait", try site.waiting() == 0 && site.hasNews())
 try site.catchUp()
-expect("and leaves the phone", try !site.hasNews() && site.position().commit == git(["rev-parse", "main"], in: URL(filePath: bare)) && !read(price).contains(#""price": 43"#))
+expect(
+    "and leaves the phone",
+    try !site.hasNews() && site.position().commit == git(["rev-parse", "main"], in: URL(filePath: bare)) && !read(price).contains(#""price": 43"#))
 try replaceFirst(price, folder, anyPrice, #""price": 51"#)
 try site.commit([price], message: "Waits", author: me)
 let tree = git(["rev-parse", "main^{tree}"], in: URL(filePath: bare))
 let amended = git(["-c", "user.name=x", "-c", "user.email=x@example.invalid", "commit-tree", "-m", "Another history", tree], in: URL(filePath: bare))
 git(["update-ref", "refs/heads/main", amended], in: URL(filePath: bare))
 try await site.publish()
-expect("a change goes on top of another history, alone", onHost(price).contains(#""price": 51"#) && git(["rev-list", "--count", "main"], in: URL(filePath: bare)) == "2" && mine != amended, git(["log", "--oneline", "main"], in: URL(filePath: bare)))
+expect(
+    "a change goes on top of another history, alone",
+    onHost(price).contains(#""price": 51"#) && git(["rev-list", "--count", "main"], in: URL(filePath: bare)) == "2" && mine != amended,
+    git(["log", "--oneline", "main"], in: URL(filePath: bare)))
 
 // The next checks start with this price
 try replaceFirst(price, folder, anyPrice, #""price": 99"#)
@@ -151,22 +189,41 @@ let switches = URL(filePath: bare).deletingLastPathComponent()
 try Site.checkWriting(remote)
 expect("the key can write", true)
 try Data().write(to: switches.appending(path: "readonly"))
-do { try Site.checkWriting(remote); expect("a key that can only read shows at once", false) } catch {
-    if case SiteError.readOnly = error { expect("a key that can only read shows at once", true) } else { expect("a key that can only read shows at once", false, "\(error)") }
+do {
+    try Site.checkWriting(remote)
+    expect("a key that can only read shows at once", false)
+} catch {
+    if case SiteError.readOnly = error {
+        expect("a key that can only read shows at once", true)
+    } else {
+        expect("a key that can only read shows at once", false, "\(error)")
+    }
 }
 try FileManager.default.removeItem(at: switches.appending(path: "readonly"))
 try Data().write(to: switches.appending(path: "silent"))
 Site.patience = (2, 2)
 let asked = Date.now
-do { _ = try Site.open(folder, remote: remote); try Site.checkWriting(remote); expect("a silent host is no network", false) } catch {
-    if case SiteError.offline = error { expect("a silent host is no network", -asked.timeIntervalSinceNow < 12, "\(-asked.timeIntervalSinceNow)") } else { expect("a silent host is no network", false, "\(error)") }
+do {
+    _ = try Site.open(folder, remote: remote)
+    try Site.checkWriting(remote)
+    expect("a silent host is no network", false)
+} catch {
+    if case SiteError.offline = error {
+        expect("a silent host is no network", -asked.timeIntervalSinceNow < 12, "\(-asked.timeIntervalSinceNow)")
+    } else {
+        expect("a silent host is no network", false, "\(error)")
+    }
     print("      \(error), after \(Int(-asked.timeIntervalSinceNow)) s")
 }
 try FileManager.default.removeItem(at: switches.appending(path: "silent"))
 Site.patience = (15, 60)
 _ = try Site.open(folder, remote: remote)
 
-expect("git finds no damage on the phone", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil, git(["fsck"], in: folder))
-expect("git finds no damage on the host", git(["fsck", "--no-dangling"], in: URL(filePath: bare)).range(of: "error|missing|broken", options: .regularExpression) == nil)
+expect(
+    "git finds no damage on the phone", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil,
+    git(["fsck"], in: folder))
+expect(
+    "git finds no damage on the host",
+    git(["fsck", "--no-dangling"], in: URL(filePath: bare)).range(of: "error|missing|broken", options: .regularExpression) == nil)
 print(failed == 0 ? "All checks passed." : "\(failed) checks failed.")
 exit(failed == 0 ? 0 : 1)

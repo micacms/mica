@@ -23,9 +23,14 @@ struct StatusView: View {
     @State private var isCopied = false
 
     var body: some View {
-        Page(title: String(localized: "Status")) { StatusPill(kind: workspace.summary.kind, text: workspace.summary.text) } content: {
+        Page(title: String(localized: "Status")) {
+            StatusPill(kind: workspace.summary.kind, text: workspace.summary.text)
+        } content: {
             if let problem = workspace.connection {
-                Notice(kind: .warning, text: Text("The last contact with \(app.website?.address?.host.name ?? "Git") did not work. Your changes are safe on this phone."), detail: problem.text)
+                Notice(
+                    kind: .warning,
+                    text: Text("The last contact with \(app.website?.address?.host.name ?? "Git") did not work. Your changes are safe on this phone."),
+                    detail: problem.text)
             }
             if let status {
                 section("Connection") {
@@ -58,8 +63,13 @@ struct StatusView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Button { UIPasteboard.general.string = report(status); isCopied = true } label: { if isCopied { Titled("check", "Copied") } else { Titled("copy", "Copy report") } }
-                        .buttonStyle(MicaButton(isWide: true))
+                    Button {
+                        UIPasteboard.general.string = report(status)
+                        isCopied = true
+                    } label: {
+                        if isCopied { Titled("check", "Copied") } else { Titled("copy", "Copy report") }
+                    }
+                    .buttonStyle(MicaButton(isWide: true))
                     Help("For the person who looks after the website, when something does not work.")
                 }
             }
@@ -67,8 +77,12 @@ struct StatusView: View {
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { Task { _ = await workspace.update() } } label: { if workspace.isUpdating || workspace.isBusy { ProgressView() } else { Image(systemName: "arrow.clockwise") } }
-                    .accessibilityLabel("Refresh").disabled(workspace.isUpdating || workspace.isBusy)
+                Button {
+                    Task { _ = await workspace.update() }
+                } label: {
+                    if workspace.isUpdating || workspace.isBusy { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                }
+                .accessibilityLabel("Refresh").disabled(workspace.isUpdating || workspace.isBusy)
             }
         }
         .refreshable { _ = await workspace.update() }
@@ -95,7 +109,8 @@ struct StatusView: View {
 
     /// In English, as the report of the Mica editor: it is for a developer.
     private func report(_ status: Status) -> String {
-        let facts = Bundle.main.infoDictionary ?? [:], system = ProcessInfo.processInfo.operatingSystemVersion
+        let facts = Bundle.main.infoDictionary ?? [:]
+        let system = ProcessInfo.processInfo.operatingSystemVersion
         let time = { (date: Date) in date.formatted(.iso8601) }
         var lines = [
             "Mica for iPhone \(facts["CFBundleShortVersionString"] ?? "?") (\(facts["CFBundleVersion"] ?? "?")), core \(status.core), iOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
@@ -114,7 +129,11 @@ struct StatusView: View {
 /// A name with its value.
 private struct Fact: View {
     let name: LocalizedStringKey, value: String, isCode: Bool
-    init(_ name: LocalizedStringKey, _ value: String, isCode: Bool = false) { self.name = name; self.value = value; self.isCode = isCode }
+    init(_ name: LocalizedStringKey, _ value: String, isCode: Bool = false) {
+        self.name = name
+        self.value = value
+        self.isCode = isCode
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -131,7 +150,8 @@ private struct Entry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: publication.title).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))").text(.help).foregroundStyle(Color.inkSubtle)
+            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))").text(.help)
+                .foregroundStyle(Color.inkSubtle)
         }
         .accessibilityElement(children: .combine)
     }

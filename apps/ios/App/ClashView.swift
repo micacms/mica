@@ -16,7 +16,9 @@ struct ClashView: View {
                 Text(verbatim: clash.title).text(.strong).foregroundStyle(Color.ink)
                 if clash.title != clash.label { Help(verbatim: clash.label) }
                 if let other = clash.other {
-                    Help(verbatim: String(localized: "Other version: \(other.author), \(other.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))"))
+                    Help(
+                        verbatim: String(
+                            localized: "Other version: \(other.author), \(other.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))"))
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -28,7 +30,9 @@ struct ClashView: View {
                 case nil: if clash.changes.isEmpty { Text("Mica cannot show what differs.").text(.body).foregroundStyle(Color.ink) }
                 }
                 ForEach(clash.changes, id: \.self) { change in
-                    BeforeAfter(change: change, titles: ("Other version", "My version"), lines: showsAll ? nil : 8, isChoice: true, chosen: answer.map { $0 == .mine ? 1 : 0 })
+                    BeforeAfter(
+                        change: change, titles: ("Other version", "My version"), lines: showsAll ? nil : 8, isChoice: true,
+                        chosen: answer.map { $0 == .mine ? 1 : 0 })
                 }
                 if isLong, !showsAll { Button("Show everything") { showsAll = true }.buttonStyle(MicaButton()) }
             }
@@ -42,7 +46,11 @@ struct ClashView: View {
     }
 
     private func choice(_ winner: Winner, _ title: LocalizedStringKey) -> some View {
-        TickRow(isChosen: answer == winner) { answer = winner } label: { Text(title).text(.strong).foregroundStyle(Color.ink) }
+        TickRow(isChosen: answer == winner) {
+            answer = winner
+        } label: {
+            Text(title).text(.strong).foregroundStyle(Color.ink)
+        }
     }
 }
 
@@ -72,7 +80,11 @@ struct BeforeAfter: View {
         let isChosen = chosen == index
         return VStack(alignment: .leading, spacing: 2) {
             Text(title).text(.help).foregroundStyle(Color.inkMuted)
-            if value.isEmpty { Text("empty").text(.body).foregroundStyle(Color.inkMuted) } else { Text(verbatim: value).text(.body).foregroundStyle(Color.ink).lineLimit(lines) }
+            if value.isEmpty {
+                Text("empty").text(.body).foregroundStyle(Color.inkMuted)
+            } else {
+                Text(verbatim: value).text(.body).foregroundStyle(Color.ink).lineLimit(lines)
+            }
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -2,15 +2,18 @@ import Foundation
 
 /// The Git hosts that the app knows.
 public enum Host: String, CaseIterable, Sendable {
-    case gitlab = "gitlab.com", github = "github.com"
+    case gitlab = "gitlab.com"
+    case github = "github.com"
 
     public var name: String { self == .gitlab ? "GitLab" : "GitHub" }
 
     /// From docs.gitlab.com/user/gitlab_com and api.github.com/meta: ED25519, RSA and ECDSA.
     public var fingerprints: Set<String> {
         switch self {
-        case .gitlab: ["eUXGGm1YGsMAS7vkcx6JOJdOGHPem5gQp4taiCfCLB8", "ROQFvPThGrW4RuWLoL9tq9I9zJ42fK4XywyRtbOz/EQ", "HbW3g8zUjNSksFbqTiUWPWg2Bq1x8xdGUrliXFzSnUw"]
-        case .github: ["+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU", "uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s", "p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM"]
+        case .gitlab:
+            ["eUXGGm1YGsMAS7vkcx6JOJdOGHPem5gQp4taiCfCLB8", "ROQFvPThGrW4RuWLoL9tq9I9zJ42fK4XywyRtbOz/EQ", "HbW3g8zUjNSksFbqTiUWPWg2Bq1x8xdGUrliXFzSnUw"]
+        case .github:
+            ["+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU", "uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s", "p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM"]
         }
     }
 
@@ -41,9 +44,12 @@ public struct Address: Equatable, Sendable {
         // The pages in a project: GitLab has groups in groups, and `-` before each page.
         parts = host == .github ? Array(parts.prefix(2)) : Array(parts.prefix { $0 != "-" })
         if let last = parts.last, last.hasSuffix(".git") { parts[parts.count - 1] = String(last.dropLast(4)) }
-        guard parts.count >= 2, parts.allSatisfy({ part in
-            !part.isEmpty && !part.hasPrefix("-") && !part.hasPrefix(".") && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
-        }) else { return nil }
+        guard parts.count >= 2,
+            parts.allSatisfy({ part in
+                !part.isEmpty && !part.hasPrefix("-") && !part.hasPrefix(".")
+                    && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
+            })
+        else { return nil }
         self.host = host
         path = parts.joined(separator: "/")
     }

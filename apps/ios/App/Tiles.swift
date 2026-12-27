@@ -6,17 +6,25 @@ struct TileLayout: Layout {
     var gap: CGFloat = 4
 
     static func columns(_ width: CGFloat, _ gap: CGFloat) -> Int { max(3, Int((width + gap) / (130 + gap))) }
-    static func side(_ width: CGFloat, _ gap: CGFloat) -> CGFloat { let columns = columns(width, gap); return max(0, (width - gap * CGFloat(columns - 1)) / CGFloat(columns)) }
+    static func side(_ width: CGFloat, _ gap: CGFloat) -> CGFloat {
+        let columns = columns(width, gap)
+        return max(0, (width - gap * CGFloat(columns - 1)) / CGFloat(columns))
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.replacingUnspecifiedDimensions().width, columns = Self.columns(width, gap), rows = (subviews.count + columns - 1) / columns
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let columns = Self.columns(width, gap)
+        let rows = (subviews.count + columns - 1) / columns
         return CGSize(width: width, height: max(0, CGFloat(rows) * (Self.side(width, gap) + gap) - gap))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let columns = Self.columns(bounds.width, gap), side = Self.side(bounds.width, gap)
+        let columns = Self.columns(bounds.width, gap)
+        let side = Self.side(bounds.width, gap)
         for (index, view) in subviews.enumerated() {
-            view.place(at: CGPoint(x: bounds.minX + CGFloat(index % columns) * (side + gap), y: bounds.minY + CGFloat(index / columns) * (side + gap)), proposal: ProposedViewSize(width: side, height: side))
+            view.place(
+                at: CGPoint(x: bounds.minX + CGFloat(index % columns) * (side + gap), y: bounds.minY + CGFloat(index / columns) * (side + gap)),
+                proposal: ProposedViewSize(width: side, height: side))
         }
     }
 }
@@ -36,7 +44,12 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     /// How far the page is scrolled past the first tile, in steps.
     @State private var scrolled = 0
 
-    private struct Drag { let from: Int; var target: Int; var offset = CGSize.zero; var isOver = false }
+    private struct Drag {
+        let from: Int
+        var target: Int
+        var offset = CGSize.zero
+        var isOver = false
+    }
     private let gap: CGFloat = 4
     private static var step: CGFloat { 200 }
     private var columns: Int { TileLayout.columns(width, gap) }
@@ -50,8 +63,16 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
             }
             end
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onGeometryChange(for: Int.self) { Int((-$0.frame(in: .global).minY / Self.step).rounded(.down)) } action: { scrolled = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
+        .onGeometryChange(for: Int.self) {
+            Int((-$0.frame(in: .global).minY / Self.step).rounded(.down))
+        } action: {
+            scrolled = $0
+        }
         .sensoryFeedback(.impact, trigger: drag?.from) { _, now in now != nil }
         .sensoryFeedback(.selection, trigger: drag?.target)
         .onChange(of: items.count) { drag = nil }
@@ -60,7 +81,8 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     /// A large album draws only what is on the screen, or almost.
     private var drawn: Range<Int> {
         guard items.count > 30, width > 0 else { return items.indices }
-        let first = Int(CGFloat(scrolled - 1) * Self.step / side), last = Int((CGFloat(scrolled + 2) * Self.step + UIScreen.main.bounds.height) / side)
+        let first = Int(CGFloat(scrolled - 1) * Self.step / side)
+        let last = Int((CGFloat(scrolled + 2) * Self.step + UIScreen.main.bounds.height) / side)
         let start = min(max(0, first * columns), items.count)
         return start..<max(start, min(items.count, (last + 1) * columns))
     }
@@ -68,7 +90,15 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     private func cell(_ index: Int, _ item: Item) -> some View {
         let isDragged = drag?.from == index
         return tile(item, index)
-            .overlay { DragHandle(hold: 0.3, tap: { hideKeyboard(); open(index) }) { if move != nil { follow(index, $0) } } }
+            .overlay {
+                DragHandle(
+                    hold: 0.3,
+                    tap: {
+                        hideKeyboard()
+                        open(index)
+                    }
+                ) { if move != nil { follow(index, $0) } }
+            }
             .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: name(index))).accessibilityAddTraits(.isButton)
             .accessibilityAction { open(index) }
             // Nobody can drag with VoiceOver.
@@ -91,7 +121,10 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     }
 
     private func follow(_ index: Int, _ step: HandleView.Step) {
-        if case .began = step, drag == nil, items.count > 1 { hideKeyboard(); withAnimation(.easeOut(duration: 0.15)) { drag = Drag(from: index, target: index) } }
+        if case .began = step, drag == nil, items.count > 1 {
+            hideKeyboard()
+            withAnimation(.easeOut(duration: 0.15)) { drag = Drag(from: index, target: index) }
+        }
         guard var now = drag, now.from == index, !now.isOver, items.indices.contains(index) else { return }
         switch step {
         case .began: break
@@ -103,7 +136,11 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
             now.isOver = true
             if !isDone { now.target = index }
             now.offset = DragOrder.way(from: index, to: now.target, side: side, columns: columns)
-            withAnimation(.easeOut(duration: 0.2)) { drag = now } completion: { land(now) }
+            withAnimation(.easeOut(duration: 0.2)) {
+                drag = now
+            } completion: {
+                land(now)
+            }
         }
     }
 
@@ -128,12 +165,20 @@ struct FileTile: View {
 
     var body: some View {
         Color.ground.aspectRatio(1, contentMode: .fit).overlay {
-            if isImage, let path { Picture(workspace: workspace, path: path, side: 480) }
-            else if isImage, let url = url.flatMap(URL.init) { AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { ProgressView() } }
-            else {
+            if isImage, let path {
+                Picture(workspace: workspace, path: path, side: 480)
+            } else if isImage, let url = url.flatMap(URL.init) {
+                AsyncImage(url: url) {
+                    $0.resizable().scaledToFill()
+                } placeholder: {
+                    ProgressView()
+                }
+            } else {
                 VStack(spacing: 6) {
                     FileMark(path: path ?? url ?? "").frame(width: 44, height: 44)
-                    Text(verbatim: ((path ?? url ?? "") as NSString).lastPathComponent).text(.help).foregroundStyle(Color.inkMuted).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.center)
+                    Text(verbatim: ((path ?? url ?? "") as NSString).lastPathComponent).text(.help).foregroundStyle(Color.inkMuted).lineLimit(2).truncationMode(
+                        .middle
+                    ).multilineTextAlignment(.center)
                 }
                 .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.surface)
             }

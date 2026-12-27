@@ -24,8 +24,13 @@ struct WelcomeView: View {
                     if let problem { Notice(kind: .error, text: Text(verbatim: problem)) }
                     VStack(spacing: 12) {
                         Button("Connect a website") { connects = true }.buttonStyle(MicaButton(kind: .primary, isWide: true))
-                        Button { start() } label: { if starts { ProgressView() } else { Text("Try the demo") } }.buttonStyle(MicaButton(isWide: true))
-                        Help("You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.").multilineTextAlignment(.center)
+                        Button {
+                            start()
+                        } label: {
+                            if starts { ProgressView() } else { Text("Try the demo") }
+                        }.buttonStyle(MicaButton(isWide: true))
+                        Help("You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.")
+                            .multilineTextAlignment(.center)
                         PageLink(url: AppModel.home, title: "More about Mica on mica.build")
                     }
                     .disabled(starts)
@@ -33,7 +38,15 @@ struct WelcomeView: View {
                 .padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity)
             }
             .background(Color.ground)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showsApp = true } label: { Image("settings") }.accessibilityLabel("This app") } }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showsApp = true
+                    } label: {
+                        Image("settings")
+                    }.accessibilityLabel("This app")
+                }
+            }
             .sheet(isPresented: $showsApp) { AppView() }
             .navigationDestination(isPresented: $connects) { SetupView {} }
         }

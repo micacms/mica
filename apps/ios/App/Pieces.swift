@@ -26,8 +26,11 @@ struct Page<Intro: View, Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) { intro; content }
-                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 720).frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 20) {
+                intro
+                content
+            }
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
         .background(Color.ground)
         .scrollDismissesKeyboard(.interactively)
@@ -38,7 +41,9 @@ struct Page<Intro: View, Content: View>: View {
 }
 
 extension Page where Intro == EmptyView {
-    init(title: String, isLarge: Bool = false, @ViewBuilder content: () -> Content) { self.init(title: title, isLarge: isLarge, intro: { EmptyView() }, content: content) }
+    init(title: String, isLarge: Bool = false, @ViewBuilder content: () -> Content) {
+        self.init(title: title, isLarge: isLarge, intro: { EmptyView() }, content: content)
+    }
 }
 
 /// What belongs to the whole app: the tab that shows, and the last thing that somebody deleted.
@@ -177,7 +182,10 @@ struct TextInput: View {
     @FocusState private var isActive: Bool
     @Environment(\.goesOn) private var goesOn
 
-    init(text: Binding<String>, label: String, prompt: String? = nil, style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isWrong: Bool = false, isLine: Bool = false) {
+    init(
+        text: Binding<String>, label: String, prompt: String? = nil, style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isWrong: Bool = false,
+        isLine: Bool = false
+    ) {
         _text = text
         self.label = label
         self.prompt = prompt
@@ -225,8 +233,15 @@ struct SearchInput: View {
     var body: some View {
         HStack(spacing: 8) {
             Icon("search").foregroundStyle(Color.inkSubtle)
-            TextField(text: $text, prompt: Text(prompt).foregroundStyle(Color.inkSubtle)) { Text(prompt) }.text(.body).submitLabel(.search).focused($isActive).autocorrectionDisabled()
-            if !text.isEmpty { Button { text = "" } label: { Icon("x") }.foregroundStyle(Color.inkSubtle).accessibilityLabel("Clear") }
+            TextField(text: $text, prompt: Text(prompt).foregroundStyle(Color.inkSubtle)) { Text(prompt) }.text(.body).submitLabel(.search).focused($isActive)
+                .autocorrectionDisabled()
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Icon("x")
+                }.foregroundStyle(Color.inkSubtle).accessibilityLabel("Clear")
+            }
         }
         .inputFrame(isActive: isActive)
     }
@@ -236,9 +251,20 @@ struct SearchInput: View {
 struct Titled: View {
     let icon: String
     let text: Text
-    init(_ icon: String, _ key: LocalizedStringKey) { self.icon = icon; text = Text(key) }
-    init(_ icon: String, verbatim: String) { self.icon = icon; text = Text(verbatim: verbatim) }
-    var body: some View { HStack(spacing: 8) { Icon(icon); text } }
+    init(_ icon: String, _ key: LocalizedStringKey) {
+        self.icon = icon
+        text = Text(key)
+    }
+    init(_ icon: String, verbatim: String) {
+        self.icon = icon
+        text = Text(verbatim: verbatim)
+    }
+    var body: some View {
+        HStack(spacing: 8) {
+            Icon(icon)
+            text
+        }
+    }
 }
 
 struct Chevron: View { var body: some View { Icon("chevron-right").foregroundStyle(Color.inkSubtle) } }
@@ -260,8 +286,22 @@ struct StatusPill: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var dot: Color { switch kind { case .draft: .glint; case .success: .malachite; case .error: .danger; case .busy: .inkSubtle } }
-    private var ground: Color { switch kind { case .success: .malachiteSoft; case .error: .dangerSoft; case .draft: .glintSoft; case .busy: .line.opacity(0.6) } }
+    private var dot: Color {
+        switch kind {
+        case .draft: .glint
+        case .success: .malachite
+        case .error: .danger
+        case .busy: .inkSubtle
+        }
+    }
+    private var ground: Color {
+        switch kind {
+        case .success: .malachiteSoft
+        case .error: .dangerSoft
+        case .draft: .glintSoft
+        case .busy: .line.opacity(0.6)
+        }
+    }
 }
 
 /// A number in a small round pill.
@@ -292,8 +332,15 @@ struct Notice<Action: View>: View {
             }
             action
             if let detail {
-                Button { showsDetail.toggle() } label: { HStack(spacing: 6) { Icon("chevron-down").rotationEffect(.degrees(showsDetail ? 180 : 0)); Text("Details") } }
-                    .text(.label).foregroundStyle(Color.inkMuted).frame(minHeight: 28)
+                Button {
+                    showsDetail.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Icon("chevron-down").rotationEffect(.degrees(showsDetail ? 180 : 0))
+                        Text("Details")
+                    }
+                }
+                .text(.label).foregroundStyle(Color.inkMuted).frame(minHeight: 28)
                 if showsDetail { Text(verbatim: detail).text(.code).foregroundStyle(Color.ink).textSelection(.enabled) }
             }
         }
@@ -339,15 +386,25 @@ struct Flow: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { places(proposal.width ?? .infinity, subviews).size }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for (view, place) in zip(subviews, places(bounds.width, subviews).points) {
-            view.place(at: CGPoint(x: bounds.minX + place.x, y: bounds.minY + place.y), proposal: ProposedViewSize(width: min(bounds.width, view.sizeThatFits(.unspecified).width), height: nil))
+            view.place(
+                at: CGPoint(x: bounds.minX + place.x, y: bounds.minY + place.y),
+                proposal: ProposedViewSize(width: min(bounds.width, view.sizeThatFits(.unspecified).width), height: nil))
         }
     }
 
     private func places(_ width: CGFloat, _ views: Subviews) -> (points: [CGPoint], size: CGSize) {
-        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, height: CGFloat = 0, widest: CGFloat = 0
+        var points: [CGPoint] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var height: CGFloat = 0
+        var widest: CGFloat = 0
         for view in views {
             let size = view.sizeThatFits(.unspecified)
-            if x > 0, x + size.width > width { x = 0; y += height + gap; height = 0 }
+            if x > 0, x + size.width > width {
+                x = 0
+                y += height + gap
+                height = 0
+            }
             points.append(CGPoint(x: x, y: y))
             x += size.width + gap
             height = max(height, size.height)
@@ -372,7 +429,10 @@ struct Waiting: View {
     @State private var isSlow = false
     var body: some View {
         ProgressView().opacity(isSlow ? 1 : 0).frame(maxWidth: .infinity)
-            .task { try? await Task.sleep(for: .milliseconds(300)); isSlow = true }
+            .task {
+                try? await Task.sleep(for: .milliseconds(300))
+                isSlow = true
+            }
     }
 }
 
@@ -389,17 +449,24 @@ struct Waiting: View {
     var top = window.rootViewController
     while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
     guard let view = top?.view else { return }
-    let all = inputs(view).map { (view: $0, place: $0.convert(CGPoint.zero, to: nil)) }.sorted { ($0.place.y, $0.place.x) < ($1.place.y, $1.place.x) }.map(\.view)
+    let all = inputs(view).map { (view: $0, place: $0.convert(CGPoint.zero, to: nil)) }.sorted { ($0.place.y, $0.place.x) < ($1.place.y, $1.place.x) }.map(
+        \.view)
     guard let now = all.firstIndex(where: \.isFirstResponder) else { return hideKeyboard() }
     let next = all.indices.contains(now + step) ? all[now + step] : nil
     let way = next.map { abs($0.convert(CGPoint.zero, to: all[now]).y) } ?? .infinity
-    if canScroll, way > 400, let page = sequence(first: all[now], next: \.superview).lazy.compactMap({ $0 as? UIScrollView }).first(where: { !($0 is UITextView) }) {
-        let field = all[now].convert(all[now].bounds, to: page), inset = page.adjustedContentInset
+    if canScroll, way > 400,
+        let page = sequence(first: all[now], next: \.superview).lazy.compactMap({ $0 as? UIScrollView }).first(where: { !($0 is UITextView) })
+    {
+        let field = all[now].convert(all[now].bounds, to: page)
+        let inset = page.adjustedContentInset
         let last = max(-inset.top, page.contentSize.height + inset.bottom - page.bounds.height)
         let y = min(max(step > 0 ? field.minY - inset.top - 16 : field.maxY + inset.bottom + 16 - page.bounds.height, -inset.top), last)
         if abs(y - page.contentOffset.y) > 1 {
             page.contentOffset.y = y
-            Task { try? await Task.sleep(for: .milliseconds(50)); moveFocus(step, canScroll: false) }
+            Task {
+                try? await Task.sleep(for: .milliseconds(50))
+                moveFocus(step, canScroll: false)
+            }
             return
         }
     }
@@ -417,8 +484,16 @@ struct Waiting: View {
 struct KeyboardBar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .keyboard) {
-            Button { moveFocus(-1) } label: { Image(systemName: "chevron.up") }.accessibilityLabel("Previous field")
-            Button { moveFocus(1) } label: { Image(systemName: "chevron.down") }.accessibilityLabel("Next field")
+            Button {
+                moveFocus(-1)
+            } label: {
+                Image(systemName: "chevron.up")
+            }.accessibilityLabel("Previous field")
+            Button {
+                moveFocus(1)
+            } label: {
+                Image(systemName: "chevron.down")
+            }.accessibilityLabel("Next field")
             Spacer()
             Button("Done", action: hideKeyboard).text(.strong)
         }

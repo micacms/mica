@@ -27,12 +27,18 @@ struct PieceScreen: View {
     var body: some View {
         Group {
             if let place = piece.place, let table = RichText.Table(piece.node) {
-                TableScreen(editor: editor, features: field.features ?? [], table: table) { tools.replace(place, $0.node) } remove: { remove(place) }
+                TableScreen(editor: editor, features: field.features ?? [], table: table) {
+                    tools.replace(place, $0.node)
+                } remove: {
+                    remove(place)
+                }
             } else if let own {
                 FormScreen(workspace: workspace, editor: own, place: nil, language: $language, ending: ending)
             } else if let problem {
                 Page(title: field.label) { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) }
-            } else { Color.ground }
+            } else {
+                Color.ground
+            }
         }
         .onAppear {
             guard own == nil, piece.node["type"]?.string != "table" else { return }
@@ -51,12 +57,18 @@ struct PieceScreen: View {
 
     private var ending: FormScreen.Ending {
         guard let place = piece.place else {
-            return .init(title: Text("Add the image"), kind: .primary, isReady: ready.node != nil) { if let node = ready.node { tools.insert(node) }; dismiss() }
+            return .init(title: Text("Add the image"), kind: .primary, isReady: ready.node != nil) {
+                if let node = ready.node { tools.insert(node) }
+                dismiss()
+            }
         }
         return .init(title: Text(piece.node["type"]?.string == "image" ? "Remove the image" : "Remove the block"), kind: .danger) { remove(place) }
     }
 
-    private func remove(_ place: UUID) { tools.remove(place); dismiss() }
+    private func remove(_ place: UUID) {
+        tools.remove(place)
+        dismiss()
+    }
 }
 
 /// A table as two lists: its columns, and its rows.
@@ -80,18 +92,56 @@ struct TableScreen: View {
     private struct Column: Identifiable { let id: Int, name: String }
 
     var body: some View {
-        let columns = (0..<table.width).map { Column(id: $0, name: name($0)) }, rows = Array(table.rows.dropFirst())
+        let columns = (0..<table.width).map { Column(id: $0, name: name($0)) }
+        let rows = Array(table.rows.dropFirst())
         Page(title: String(localized: "Table")) {
             list("Columns", isEmpty: false) {
-                DragRows(items: columns, name: \.name, canDelete: { _ in columns.count > 1 }, delete: { column, index in let cells = table.rows.map { $0.cells[index] }; table.removeColumn(index); offer(column.name) { table.putColumn(cells, at: index) } }) { let name = columns[$0].name, old = table; table.moveColumn(from: $0, to: $1); offerMove(name, old) } content: { column, _ in
+                DragRows(
+                    items: columns, name: \.name, canDelete: { _ in columns.count > 1 },
+                    delete: { column, index in
+                        let cells = table.rows.map { $0.cells[index] }
+                        table.removeColumn(index)
+                        offer(column.name) { table.putColumn(cells, at: index) }
+                    }
+                ) {
+                    let name = columns[$0].name
+                    let old = table
+                    table.moveColumn(from: $0, to: $1)
+                    offerMove(name, old)
+                } content: { column, _ in
                     link(0, Text(verbatim: column.name), hasHandle: columns.count > 1)
                 }
-            } add: { Button { table.addColumn(after: table.width - 1) } label: { Titled("plus", "Add column") } }
+            } add: {
+                Button {
+                    table.addColumn(after: table.width - 1)
+                } label: {
+                    Titled("plus", "Add column")
+                }
+            }
             list("Rows", isEmpty: rows.isEmpty) {
-                DragRows(items: rows, name: \.words, canDelete: { _ in true }, delete: { row, index in table.removeRow(index + 1); offer(row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words) { table.rows.insert(row, at: min(index + 1, table.rows.count)) } }) { let name = rows[$0].words.isEmpty ? String(localized: "Row \($0 + 1)") : rows[$0].words, old = table; table.moveRow(from: $0 + 1, to: $1 + 1); offerMove(name, old) } content: { row, index in
+                DragRows(
+                    items: rows, name: \.words, canDelete: { _ in true },
+                    delete: { row, index in
+                        table.removeRow(index + 1)
+                        offer(row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words) {
+                            table.rows.insert(row, at: min(index + 1, table.rows.count))
+                        }
+                    }
+                ) {
+                    let name = rows[$0].words.isEmpty ? String(localized: "Row \($0 + 1)") : rows[$0].words
+                    let old = table
+                    table.moveRow(from: $0 + 1, to: $1 + 1)
+                    offerMove(name, old)
+                } content: { row, index in
                     link(index + 1, row.words.isEmpty ? Text("empty") : Text(verbatim: row.words), hasHandle: rows.count > 1)
                 }
-            } add: { Button { table.addRow(after: table.rows.count - 1) } label: { Titled("plus", "Add row") } }
+            } add: {
+                Button {
+                    table.addRow(after: table.rows.count - 1)
+                } label: {
+                    Titled("plus", "Add row")
+                }
+            }
             Button("Remove the table", action: remove).buttonStyle(MicaButton(kind: .danger))
         }
         .onChange(of: table) { onChange(table) }
@@ -115,8 +165,16 @@ struct TableScreen: View {
 
     /// The names of the columns are the first row of the table.
     private func link(_ row: Int, _ text: Text, hasHandle: Bool) -> some View {
-        NavigationLink { CellsScreen(editor: editor, features: features, table: $table, row: row, names: (0..<table.width).map { row == 0 ? String(localized: "Column \($0 + 1)") : name($0) }) } label: {
-            HStack { text.text(.body).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading); Spacer(minLength: 0); if !hasHandle { Chevron() } }
+        NavigationLink {
+            CellsScreen(
+                editor: editor, features: features, table: $table, row: row,
+                names: (0..<table.width).map { row == 0 ? String(localized: "Column \($0 + 1)") : name($0) })
+        } label: {
+            HStack {
+                text.text(.body).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if !hasHandle { Chevron() }
+            }
         }
         .buttonStyle(RowButton())
     }
@@ -169,7 +227,9 @@ struct PieceFace {
     static let handle: CGFloat = 48
 
     /// The height of the line with the name.
-    @MainActor func bar(_ traits: UITraitCollection) -> CGFloat { UIFontMetrics(forTextStyle: .body).scaledValue(for: (issue ?? detail).isEmpty ? 48 : 64, compatibleWith: traits) }
+    @MainActor func bar(_ traits: UITraitCollection) -> CGFloat {
+        UIFontMetrics(forTextStyle: .body).scaledValue(for: (issue ?? detail).isEmpty ? 48 : 64, compatibleWith: traits)
+    }
 
     @MainActor func image(width: CGFloat, hasHandle: Bool, traits: UITraitCollection) -> UIImage {
         let scaled = { (size: CGFloat) in UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: traits) }
@@ -177,7 +237,9 @@ struct PieceFace {
             NSAttributedString(string: words, attributes: [.font: style.font(scaled(size)), .foregroundColor: color])
         }
         let below = issue ?? detail
-        let bar = bar(traits), line = scaled(34), shown = table?.rows.prefix(5) ?? []
+        let bar = bar(traits)
+        let line = scaled(34)
+        let shown = table?.rows.prefix(5) ?? []
         let inside = CGSize(width: width - 2, height: 200)
         let photo = large.map { image in
             let scale = min(inside.width / image.size.width, inside.height / image.size.height)
@@ -188,16 +250,21 @@ struct PieceFace {
         traits.performAsCurrent {
             result = UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { context in
                 let box = UIBezierPath(roundedRect: CGRect(x: 0.5, y: 0.5, width: width - 1, height: height - 1), cornerRadius: 6)
-                UIColor.sidebar.setFill(); box.fill()
+                UIColor.sidebar.setFill()
+                box.fill()
                 context.cgContext.saveGState()
                 box.addClip()
                 let draw = { (words: NSAttributedString, x: CGFloat, middle: CGFloat, width: CGFloat) in
                     let high = words.size().height
-                    words.draw(with: CGRect(x: x, y: middle - high / 2, width: width, height: high), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
+                    words.draw(
+                        with: CGRect(x: x, y: middle - high / 2, width: width, height: high), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                        context: nil)
                 }
                 var x: CGFloat = 12
                 if let small {
-                    let side = bar - 16, place = CGRect(x: 8, y: 8, width: side, height: side), scale = max(side / small.size.width, side / small.size.height)
+                    let side = bar - 16
+                    let place = CGRect(x: 8, y: 8, width: side, height: side)
+                    let scale = max(side / small.size.width, side / small.size.height)
                     let size = CGSize(width: small.size.width * scale, height: small.size.height * scale)
                     context.cgContext.saveGState()
                     UIBezierPath(roundedRect: place, cornerRadius: 4).addClip()
@@ -208,26 +275,35 @@ struct PieceFace {
                 let room = width - x - (hasHandle ? Self.handle : 12)
                 draw(text(title, .strong, 17, .ink), x, below.isEmpty ? bar / 2 : bar * 0.34, room)
                 if !below.isEmpty { draw(text(below, .help, 14, issue == nil ? .inkMuted : .danger), x, bar * 0.7, room) }
-                if hasHandle, let grip = UIImage(systemName: "line.3.horizontal", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17))?.withTintColor(.tertiaryLabel) {
+                if hasHandle,
+                    let grip = UIImage(systemName: "line.3.horizontal", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17))?.withTintColor(
+                        .tertiaryLabel)
+                {
                     grip.draw(at: CGPoint(x: width - (Self.handle + grip.size.width) / 2, y: (bar - grip.size.height) / 2))
                 }
                 if let large, let photo {
-                    UIColor.ground.setFill(); UIRectFill(CGRect(x: 0, y: bar, width: width, height: height - bar))
+                    UIColor.ground.setFill()
+                    UIRectFill(CGRect(x: 0, y: bar, width: width, height: height - bar))
                     large.draw(in: CGRect(x: (width - photo.width) / 2, y: bar + 1, width: photo.width, height: photo.height))
                 }
                 if let table {
                     let column = width / CGFloat(table.width)
                     for (index, row) in shown.enumerated() {
                         let top = bar + CGFloat(index) * line
-                        UIColor.surface.setFill(); UIRectFill(CGRect(x: 0, y: top, width: width, height: line))
-                        UIColor.line.setFill(); UIRectFill(CGRect(x: 0, y: top, width: width, height: 1))
+                        UIColor.surface.setFill()
+                        UIRectFill(CGRect(x: 0, y: top, width: width, height: line))
+                        UIColor.line.setFill()
+                        UIRectFill(CGRect(x: 0, y: top, width: width, height: 1))
                         for (number, cell) in row.cells.enumerated() {
-                            draw(text(cell.map(\.text).joined(), index == 0 ? .strong : .help, 14, .ink), CGFloat(number) * column + 12, top + line / 2, column - 16)
+                            draw(
+                                text(cell.map(\.text).joined(), index == 0 ? .strong : .help, 14, .ink), CGFloat(number) * column + 12, top + line / 2,
+                                column - 16)
                         }
                     }
                 }
                 context.cgContext.restoreGState()
-                UIColor.line.setStroke(); box.stroke()
+                UIColor.line.setStroke()
+                box.stroke()
             }
         }
         return result
@@ -247,10 +323,15 @@ struct PieceFace {
         switch node["type"]?.string {
         case "table":
             guard let table = RichText.Table(node) else { return PieceFace(title: String(localized: "Table")) }
-            return PieceFace(title: String(localized: "Table"), detail: table.rows.count > 5 ? String(localized: "\(table.rows.count - 1) rows") : "", table: table, opens: true)
+            return PieceFace(
+                title: String(localized: "Table"), detail: table.rows.count > 5 ? String(localized: "\(table.rows.count - 1) rows") : "", table: table,
+                opens: true)
         case "image":
-            let card = editor.card(field, node), words = card?.title ?? ""
-            return PieceFace(title: String(localized: "Image"), detail: words, issue: words.isEmpty ? String(localized: "The description is missing") : nil, large: picture(card?.thumbnail, 1200), opens: true)
+            let card = editor.card(field, node)
+            let words = card?.title ?? ""
+            return PieceFace(
+                title: String(localized: "Image"), detail: words, issue: words.isEmpty ? String(localized: "The description is missing") : nil,
+                large: picture(card?.thumbnail, 1200), opens: true)
         case "textBlock":
             guard let card = editor.card(field, node) else { return PieceFace(title: String(localized: "Block")) }
             return PieceFace(title: card.title, detail: card.summary, issue: card.issue, small: picture(card.thumbnail, 160), opens: true)
@@ -292,7 +373,10 @@ final class PieceTouch: NSObject, UIGestureRecognizerDelegate {
         press.allowableMovement = .infinity
         tap.addTarget(self, action: #selector(tapped))
         press.addTarget(self, action: #selector(pressed))
-        for one in [tap, press] { one.delegate = self; view.addGestureRecognizer(one) }
+        for one in [tap, press] {
+            one.delegate = self
+            view.addGestureRecognizer(one)
+        }
     }
 
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -300,7 +384,9 @@ final class PieceTouch: NSObject, UIGestureRecognizerDelegate {
         return recognizer === press ? hit.isHandle : !hit.isHandle
     }
     /// The text view does not place its cursor with the same tap.
-    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { recognizer === tap && other is UITapGestureRecognizer }
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        recognizer === tap && other is UITapGestureRecognizer
+    }
 
     @objc private func tapped() { if let view, let hit = view.piece(at: tap.location(in: view)) { view.open(hit.id) } }
     @objc private func pressed() { track(press.state, press.location(in: nil)) }
@@ -325,11 +411,17 @@ final class PieceTouch: NSObject, UIGestureRecognizerDelegate {
 
     /// At the edge of the page it scrolls on.
     @objc private func scroll() {
-        guard let view else { clock?.invalidate(); return }
-        let page = view.bounds.inset(by: view.adjustedContentInset), y = view.convert(finger, from: nil).y, edge: CGFloat = 72
+        guard let view else {
+            clock?.invalidate()
+            return
+        }
+        let page = view.bounds.inset(by: view.adjustedContentInset)
+        let y = view.convert(finger, from: nil).y
+        let edge: CGFloat = 72
         let over = y < page.minY + edge ? y - page.minY - edge : y > page.maxY - edge ? y - page.maxY + edge : 0
         guard over != 0 else { return }
-        let top = -view.adjustedContentInset.top, bottom = max(top, view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height)
+        let top = -view.adjustedContentInset.top
+        let bottom = max(top, view.contentSize.height + view.adjustedContentInset.bottom - view.bounds.height)
         view.contentOffset.y = min(bottom, max(top, view.contentOffset.y + max(-10, min(10, over / 6))))
         view.drag(to: view.convert(finger, from: nil).y)
     }

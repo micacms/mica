@@ -27,7 +27,10 @@ enum Background {
     /// iOS started the app because a change waits.
     static func wake(_ app: AppModel) async {
         var isDone = false
-        Task { await app.send(); isDone = true }
+        Task {
+            await app.send()
+            isDone = true
+        }
         // iOS ends this when the time is over. A transfer that still runs then must not hold the answer.
         while !isDone, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
         plan(app)

@@ -14,7 +14,8 @@ struct EntrySearch: Equatable {
     /// Those with a title that starts with the words come first, when `ranks` says so.
     func shown(_ entries: [Entry], ranks: Bool = false) -> [Entry] {
         guard isOn else { return entries }
-        let chosen = ids.map { ids in entries.filter { ids.contains($0.id) } } ?? entries, words = text.trimmingCharacters(in: .whitespaces)
+        let chosen = ids.map { ids in entries.filter { ids.contains($0.id) } } ?? entries
+        let words = text.trimmingCharacters(in: .whitespaces)
         let left = near?.sorted(chosen) ?? chosen
         guard !words.isEmpty else { return left }
         let found = left.filter { "\($0.title) \($0.summary) \($0.id)".localizedStandardContains(words) }
@@ -49,43 +50,75 @@ struct EntrySearchBar: View {
                 SearchInput(text: $search.text)
                 let filters = list?.filters(with: Set(search.filters.keys)) ?? []
                 if !filters.isEmpty || hasPlaces {
-                    ScrollView(.horizontal) { HStack(spacing: 8) { if hasPlaces { nearby }; ForEach(filters) { chip($0) } } }.scrollIndicators(.hidden).scrollClipDisabled()
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            if hasPlaces { nearby }
+                            ForEach(filters) { chip($0) }
+                        }
+                    }.scrollIndicators(.hidden).scrollClipDisabled()
                 }
                 if looks, let problem = whereabouts.problem { LocationProblem(problem: problem) }
                 if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
             }
             .task(id: Need(filters: search.filters, version: workspace.version)) {
-                guard !search.filters.isEmpty else { search.ids = nil; failure = nil; return }
+                guard !search.filters.isEmpty else {
+                    search.ids = nil
+                    failure = nil
+                    return
+                }
                 do {
                     let ids = try await workspace.matching(part, search.filters)
-                    if !Task.isCancelled { search.ids = ids; failure = nil }
-                } catch { if !Task.isCancelled { search.ids = []; failure = error.localizedDescription } }
+                    if !Task.isCancelled {
+                        search.ids = ids
+                        failure = nil
+                    }
+                } catch {
+                    if !Task.isCancelled {
+                        search.ids = []
+                        failure = error.localizedDescription
+                    }
+                }
             }
             .sheet(item: $opened) { FilterSheet(filter: $0, value: value($0)) }
         }
     }
 
     private struct Need: Equatable { let filters: [String: String], version: Int }
-    private func value(_ filter: EntryList.Filter) -> Binding<String?> { Binding(get: { search.filters[filter.key] }, set: { search.filters[filter.key] = $0 }) }
+    private func value(_ filter: EntryList.Filter) -> Binding<String?> {
+        Binding(get: { search.filters[filter.key] }, set: { search.filters[filter.key] = $0 })
+    }
 
     /// The entries around the person.
     private var nearby: some View {
         let near = search.near
-        let name = if let near { !near.isHere ? String(localized: "Around the map") : near.metres.map { String(localized: "Up to \(EntrySearch.words($0))") } ?? String(localized: "Nearest first") } else { String(localized: "Nearby") }
+        let name =
+            if let near {
+                !near.isHere
+                    ? String(localized: "Around the map")
+                    : near.metres.map { String(localized: "Up to \(EntrySearch.words($0))") } ?? String(localized: "Nearest first")
+            } else { String(localized: "Nearby") }
         return Menu {
             Picker(selection: Binding(get: { near.map { $0.isHere ? $0.metres ?? 0 : -2 } ?? -1 }, set: { look($0) })) {
                 Text("Everywhere").tag(-1.0)
                 Text("Nearest first").tag(0.0)
                 ForEach([1000.0, 5000, 10_000, 25_000, 50_000], id: \.self) { Text("Up to \(EntrySearch.words($0))").tag($0) }
-            } label: { Text("Nearby") }
+            } label: {
+                Text("Nearby")
+            }
             .pickerStyle(.inline)
-        } label: { ChipLabel(text: name, isOn: near != nil, icon: "locate-fixed", works: looks && whereabouts.isLooking) }
+        } label: {
+            ChipLabel(text: name, isOn: near != nil, icon: "locate-fixed", works: looks && whereabouts.isLooking)
+        }
         .buttonStyle(.plain)
         .accessibilityLabel("Nearby").accessibilityValue(near == nil ? Text("Everywhere") : Text(verbatim: name))
     }
 
     private func look(_ metres: Double) {
-        guard metres >= 0 else { search.near = nil; looks = false; return }
+        guard metres >= 0 else {
+            search.near = nil
+            looks = false
+            return
+        }
         looks = true
         Task {
             guard let here = await whereabouts.find(exact: false) else { return }
@@ -97,14 +130,25 @@ struct EntrySearchBar: View {
         let chosen = search.filters[filter.key].map { value in filter.choices.first { $0.value == value }?.label ?? value }
         let name = ChipLabel(text: chosen ?? filter.label, isOn: chosen != nil)
         Group {
-            if filter.choices.count > 15 { Button { hideKeyboard(); opened = filter } label: { name } } else {
+            if filter.choices.count > 15 {
+                Button {
+                    hideKeyboard()
+                    opened = filter
+                } label: {
+                    name
+                }
+            } else {
                 Menu {
                     Picker(selection: value(filter)) {
                         Text("All").tag(String?.none)
                         ForEach(filter.choices, id: \.value) { Text(verbatim: $0.label).tag(Optional($0.value)) }
-                    } label: { Text(verbatim: filter.label) }
+                    } label: {
+                        Text(verbatim: filter.label)
+                    }
                     .pickerStyle(.inline)
-                } label: { name }
+                } label: {
+                    name
+                }
             }
         }
         .buttonStyle(.plain)
@@ -141,13 +185,26 @@ private struct FilterSheet: View {
         Sheet {
             Page(title: filter.label) {
                 SearchInput(text: $search)
-                if shown.isEmpty { Nothing(title: "Nothing found") } else {
+                if shown.isEmpty {
+                    Nothing(title: "Nothing found")
+                } else {
                     Card {
                         LazyVStack(spacing: 0) {
-                            if search.isEmpty { TickRow(isChosen: value == nil) { choose(nil) } label: { Text("All").text(.body).foregroundStyle(Color.ink) }; Line() }
+                            if search.isEmpty {
+                                TickRow(isChosen: value == nil) {
+                                    choose(nil)
+                                } label: {
+                                    Text("All").text(.body).foregroundStyle(Color.ink)
+                                }
+                                Line()
+                            }
                             ForEach(shown, id: \.value) { one in
                                 if one != shown.first { Line() }
-                                TickRow(isChosen: value == one.value) { choose(one.value) } label: { Text(verbatim: one.label).text(.body).foregroundStyle(Color.ink) }
+                                TickRow(isChosen: value == one.value) {
+                                    choose(one.value)
+                                } label: {
+                                    Text(verbatim: one.label).text(.body).foregroundStyle(Color.ink)
+                                }
                             }
                         }
                     }
@@ -157,7 +214,10 @@ private struct FilterSheet: View {
         }
     }
 
-    private func choose(_ new: String?) { value = new; dismiss() }
+    private func choose(_ new: String?) {
+        value = new
+        dismiss()
+    }
 }
 
 /// A row that somebody can choose.
@@ -168,7 +228,11 @@ struct TickRow<Label: View>: View {
 
     var body: some View {
         Button(action: choose) {
-            HStack(spacing: 12) { label; Spacer(minLength: 0); if isChosen { Icon("check", 20).foregroundStyle(Color.malachite) } }.multilineTextAlignment(.leading)
+            HStack(spacing: 12) {
+                label
+                Spacer(minLength: 0)
+                if isChosen { Icon("check", 20).foregroundStyle(Color.malachite) }
+            }.multilineTextAlignment(.leading)
         }
         .buttonStyle(RowButton()).accessibilityAddTraits(isChosen ? .isSelected : [])
     }

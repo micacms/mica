@@ -12,26 +12,45 @@ import MicaGit
     expect("clone, with the fingerprints of the app", true)
     try Data("check".utf8).write(to: site.folder.appending(path: "check.txt"))
     try site.commit(["check.txt"], message: "Check", author: ("Test Person", "phone@example.invalid"))
-    do { try await site.publish(); expect("a key without write access is refused", false, "the host took it") } catch {
+    do {
+        try await site.publish()
+        expect("a key without write access is refused", false, "the host took it")
+    } catch {
         print("      \(error)")
-        if case SiteError.readOnly = error { expect("a key without write access is refused", true) } else { expect("a key without write access is refused", false) }
+        if case SiteError.readOnly = error {
+            expect("a key without write access is refused", true)
+        } else {
+            expect("a key without write access is refused", false)
+        }
     }
-    do { try Site.checkWriting(read); expect("and the app sees it before the first change", false) } catch {
-        if case SiteError.readOnly = error { expect("and the app sees it before the first change", true) } else { expect("and the app sees it before the first change", false, "\(error)") }
+    do {
+        try Site.checkWriting(read)
+        expect("and the app sees it before the first change", false)
+    } catch {
+        if case SiteError.readOnly = error {
+            expect("and the app sees it before the first change", true)
+        } else {
+            expect("and the app sees it before the first change", false, "\(error)")
+        }
     }
     guard let writer else { return }
 
-    let remote = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: writer))), clone = folder.appending(path: "write")
+    let remote = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: writer)))
+    let clone = folder.appending(path: "write")
     try Site.checkWriting(remote)
     expect("a key with write access passes", true)
     try Workspace.clone(remote, to: clone)
     let work = try Workspace(folder: clone, remote: remote, author: "Test Person")
-    let words = "Checked at \(Date.now.formatted(.iso8601))", home = work.parts.first { $0.name == "home" }!, team = work.parts.first { $0.name == "team" }!
-    let page = try work.editor(home, nil), person = try work.editor(team, "anna")
+    let words = "Checked at \(Date.now.formatted(.iso8601))"
+    let home = work.parts.first { $0.name == "home" }!
+    let team = work.parts.first { $0.name == "team" }!
+    let page = try work.editor(home, nil)
+    let person = try work.editor(team, "anna")
     page.set(all(page.form.nodes).first { $0.id == "hero.tagline" }!, words)
     // Three colours at random: the app uses a photo again that the library has, and then nothing goes to the host.
     await person.setPhoto(person.form.nodes.first { $0.kind == "media" }!, 0, phonePhoto(.random(in: 0...1), red: .random(in: 0...1), blue: .random(in: 0...1)))
-    let photo = person.form.nodes.first { $0.kind == "media" }!.files![0].path!, bytes = try Data(contentsOf: work.file(photo))
+    let photo = person.form.nodes.first { $0.kind == "media" }!.files![0].path!
+    let bytes = try Data(contentsOf: work.file(photo))
     let answer = await work.publish()
     expect("publish a text and a photo", answer == .published, "\(answer)")
 

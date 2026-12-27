@@ -19,7 +19,9 @@ public struct Pointer: Hashable, Sendable {
         let lines = text.split(separator: "\n")
         func value(_ key: String) -> Substring? { lines.first { $0.hasPrefix(key + " ") }?.dropFirst(key.count + 1) }
         // The ID becomes the name of a file: only the digits of a hash are possible.
-        guard lines.first == Self.version[...], let id = value("oid"), id.hasPrefix("sha256:"), let size = value("size").flatMap({ Int($0) }), size >= 0 else { return nil }
+        guard lines.first == Self.version[...], let id = value("oid"), id.hasPrefix("sha256:"), let size = value("size").flatMap({ Int($0) }), size >= 0 else {
+            return nil
+        }
         self.id = String(id.dropFirst(7))
         self.size = size
         guard self.id.utf8.count == 64, self.id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return nil }
@@ -28,7 +30,8 @@ public struct Pointer: Hashable, Sendable {
     /// The pointer in this file of the project; nil when the file is there itself.
     public init?(at file: URL) {
         guard let size = try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int, size <= Self.longest,
-              let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+            let text = try? String(contentsOf: file, encoding: .utf8)
+        else { return nil }
         self.init(text)
     }
 
@@ -51,12 +54,13 @@ public actor LargeFiles {
     private var isClosed = false
     /// SSH blocks its thread: one connection at a time, away from the threads of Swift.
     private static let shell = DispatchQueue(label: "mica.lfs.ssh")
-    private let session = URLSession(configuration: {
-        let all = URLSessionConfiguration.ephemeral
-        all.httpMaximumConnectionsPerHost = 4
-        all.timeoutIntervalForRequest = 60
-        return all
-    }(), delegate: Redirects(), delegateQueue: nil)
+    private let session = URLSession(
+        configuration: {
+            let all = URLSessionConfiguration.ephemeral
+            all.httpMaximumConnectionsPerHost = 4
+            all.timeoutIntervalForRequest = 60
+            return all
+        }(), delegate: Redirects(), delegateQueue: nil)
 
     public init(folder: URL, remote: Remote) {
         self.remote = remote
@@ -66,12 +70,15 @@ public actor LargeFiles {
     deinit { session.finishTasksAndInvalidate() }
 
     /// Where a file is on this device, when it is here.
-    public nonisolated func place(of pointer: Pointer) -> URL { store.appending(path: "\(pointer.id.prefix(2))/\(pointer.id.dropFirst(2).prefix(2))/\(pointer.id)") }
+    public nonisolated func place(of pointer: Pointer) -> URL {
+        store.appending(path: "\(pointer.id.prefix(2))/\(pointer.id.dropFirst(2).prefix(2))/\(pointer.id)")
+    }
     public nonisolated func has(_ pointer: Pointer) -> Bool { FileManager.default.fileExists(atPath: place(of: pointer).path) }
 
     /// Keeps a new file, and gives its pointer.
     nonisolated func keep(_ data: Data) throws -> Pointer {
-        let pointer = Pointer(of: data), place = place(of: pointer)
+        let pointer = Pointer(of: data)
+        let place = place(of: pointer)
         try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: place, options: .atomic)
         return pointer
@@ -82,7 +89,8 @@ public actor LargeFiles {
         let files = FileManager.default.enumerator(at: store, includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey])
         for case let file as URL in files ?? .init() {
             guard let facts = try? file.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey]), facts.isRegularFile == true,
-                  !needed.contains(file.lastPathComponent), let date = facts.contentModificationDate, date < .now - 86400 else { continue }
+                !needed.contains(file.lastPathComponent), let date = facts.contentModificationDate, date < .now - 86400
+            else { continue }
             try? FileManager.default.removeItem(at: file)
         }
     }
@@ -105,7 +113,9 @@ public actor LargeFiles {
     }
 
     private func download(_ pointer: Pointer) async throws {
-        guard let action = try await actions(.download, [pointer])[pointer.id]?["download"] else { throw SiteError.refused("The host does not have this file.") }
+        guard let action = try await actions(.download, [pointer])[pointer.id]?["download"] else {
+            throw SiteError.refused("The host does not have this file.")
+        }
         let (file, answer) = try await online { try await session.download(for: request(action)) }
         defer { try? FileManager.default.removeItem(at: file) }
         try check(answer, nil)
@@ -118,14 +128,17 @@ public actor LargeFiles {
     /// Sends the files that the host does not have yet.
     func send(_ pointers: [Pointer]) async throws {
         for start in stride(from: 0, to: pointers.count, by: 100) {
-            let some = Array(pointers[start..<min(start + 100, pointers.count)]), wanted = try await actions(.upload, some)
+            let some = Array(pointers[start..<min(start + 100, pointers.count)])
+            let wanted = try await actions(.upload, some)
             for pointer in some {
                 guard let actions = wanted[pointer.id] else { throw SiteError.offline("The answer of Git LFS is not complete.") }
                 // Without an action, the host has the file.
                 if try await put(pointer, actions) { continue }
                 // The access ended while the files before this one were on their way.
                 access[.upload] = nil
-                guard let again = try await self.actions(.upload, [pointer])[pointer.id], try await put(pointer, again) else { throw SiteError.refused("Git LFS does not accept the file.") }
+                guard let again = try await self.actions(.upload, [pointer])[pointer.id], try await put(pointer, again) else {
+                    throw SiteError.refused("Git LFS does not accept the file.")
+                }
             }
         }
     }
@@ -154,8 +167,9 @@ public actor LargeFiles {
             let objects: [File]
         }
         let access = try await access(way)
-        let ask = try json(request(Action(href: access.address.appending(path: "objects/batch"), header: access.header), "POST"),
-                           ["operation": way.rawValue, "transfers": ["basic"], "objects": pointers.map { ["oid": $0.id, "size": $0.size] }])
+        let ask = try json(
+            request(Action(href: access.address.appending(path: "objects/batch"), header: access.header), "POST"),
+            ["operation": way.rawValue, "transfers": ["basic"], "objects": pointers.map { ["oid": $0.id, "size": $0.size] }])
         let (text, answer) = try await online { try await session.data(for: ask) }
         // The access ended before its time.
         if again, (answer as? HTTPURLResponse)?.statusCode == 401 {
@@ -194,7 +208,9 @@ public actor LargeFiles {
             let expires_in: Double?
         }
         let text = try SecureShell.run(on: remote) { "git-lfs-authenticate \($0) \(way.rawValue)" }
-        guard let answer = try? JSONDecoder().decode(Answer.self, from: text) else { throw SiteError.refused("The host does not offer Git LFS for this project.") }
+        guard let answer = try? JSONDecoder().decode(Answer.self, from: text) else {
+            throw SiteError.refused("The host does not offer Git LFS for this project.")
+        }
         // Without a time, one access is for the next minutes only. A very short time must not lead to an endless question.
         return Access(address: answer.href, header: answer.header ?? [:], end: .now + max(answer.expires_in ?? 300, 120))
     }
@@ -203,11 +219,15 @@ public actor LargeFiles {
 
     private func request(_ action: Action, _ method: String = "GET") throws -> URLRequest {
         // Only the host that the key trusts names an address. An address without encryption is for the check on this Mac.
-        guard action.href.scheme == "https" || action.href.scheme == "http" && action.href.host() == "127.0.0.1" else { throw SiteError.refused("Git LFS has an address that is not safe.") }
+        guard action.href.scheme == "https" || action.href.scheme == "http" && action.href.host() == "127.0.0.1" else {
+            throw SiteError.refused("Git LFS has an address that is not safe.")
+        }
         var request = URLRequest(url: action.href)
         request.httpMethod = method
         // The system sets these from the file.
-        for (name, value) in action.header ?? [:] where !["transfer-encoding", "content-length", "host"].contains(name.lowercased()) { request.setValue(value, forHTTPHeaderField: name) }
+        for (name, value) in action.header ?? [:] where !["transfer-encoding", "content-length", "host"].contains(name.lowercased()) {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
         return request
     }
 
@@ -233,7 +253,9 @@ public actor LargeFiles {
 
 /// The access goes to the host that gave it, and not to another one.
 private final class Redirects: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async
+        -> URLRequest?
+    {
         guard request.url?.scheme == "https" else { return nil }
         var request = request
         if request.url?.host() != task.originalRequest?.url?.host() { request.setValue(nil, forHTTPHeaderField: "Authorization") }

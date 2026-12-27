@@ -57,7 +57,9 @@ enum Inbox {
 
     /// Photos that never got a choice: iOS can end the share menu at any time.
     static func clean() {
-        for folder in contents(newFolder) where (folder.lastPathComponent.split(separator: " ").first.flatMap { Int($0) } ?? 0) < now - 3_600_000 { remove(folder) }
+        for folder in contents(newFolder) where (folder.lastPathComponent.split(separator: " ").first.flatMap { Int($0) } ?? 0) < now - 3_600_000 {
+            remove(folder)
+        }
     }
 
     /// In milliseconds: the names of the folders sort by it.

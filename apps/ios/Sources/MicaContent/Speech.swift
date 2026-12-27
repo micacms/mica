@@ -21,7 +21,10 @@ public final class Speech: @unchecked Sendable {
     }
 
     // Any thread can ask for a text.
-    private var now: Voice { access(keyPath: \.language); return voice.withLock { $0 } }
+    private var now: Voice {
+        access(keyPath: \.language)
+        return voice.withLock { $0 }
+    }
     public var language: String { now.language }
     public var locale: Locale { now.locale }
     fileprivate var bundle: Bundle { now.bundle }
@@ -40,7 +43,9 @@ public final class Speech: @unchecked Sendable {
             UserDefaults.standard.removeObject(forKey: Self.key)
             let phone = UserDefaults.standard.stringArray(forKey: Self.key) ?? []
             // Swiss German stays Swiss German.
-            if let language { UserDefaults.standard.set([phone.first { Self.match([$0]) == language && $0.hasPrefix(language) } ?? language], forKey: Self.key) }
+            if let language {
+                UserDefaults.standard.set([phone.first { Self.match([$0]) == language && $0.hasPrefix(language) } ?? language], forKey: Self.key)
+            }
             let next = Self.voice(language ?? Self.match(phone))
             voice.withLock { $0 = next }
         }
@@ -56,7 +61,8 @@ public final class Speech: @unchecked Sendable {
             parts.languageComponents = .init(languageCode: .init(language), region: locale.region)
             locale = Locale(components: parts)
         }
-        return Voice(language: language, locale: locale, bundle: Bundle.main.url(forResource: language, withExtension: "lproj").flatMap(Bundle.init(url:)) ?? .main)
+        return Voice(
+            language: language, locale: locale, bundle: Bundle.main.url(forResource: language, withExtension: "lproj").flatMap(Bundle.init(url:)) ?? .main)
     }
 }
 

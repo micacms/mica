@@ -12,10 +12,13 @@ struct PhotosInput: View {
     var body: some View {
         let files = node.files ?? []
         VStack(alignment: .leading, spacing: 8) {
-            if files.isEmpty { if !node.locked { FileSources(workspace: workspace, editor: editor, node: node, index: 0) } }
-            else if node.multiple == true { Album(workspace: workspace, editor: editor, node: node, label: label, isShort: true) }
-            else if files[0].isImage { one(files[0]) }
-            else {
+            if files.isEmpty {
+                if !node.locked { FileSources(workspace: workspace, editor: editor, node: node, index: 0) }
+            } else if node.multiple == true {
+                Album(workspace: workspace, editor: editor, node: node, label: label, isShort: true)
+            } else if files[0].isImage {
+                one(files[0])
+            } else {
                 // The row of a file shows the file itself, so its actions stand below.
                 VStack(alignment: .leading, spacing: 12) {
                     FileFrame(workspace: workspace, file: files[0])
@@ -30,14 +33,25 @@ struct PhotosInput: View {
     private func one(_ file: Node.File) -> some View {
         let side: CGFloat = 96
         return HStack(alignment: .top, spacing: 12) {
-            NavigationLink { FileScreen(workspace: workspace, editor: editor, id: node.id, label: label, index: 0) } label: {
+            NavigationLink {
+                FileScreen(workspace: workspace, editor: editor, id: node.id, label: label, index: 0)
+            } label: {
                 FileTile(workspace: workspace, path: file.path, isImage: true, url: file.url).frame(width: side, height: side)
-                    .overlay { if editor.loading.contains(Editor.place(node, 0)) { Color.ground.opacity(0.7); ProgressView() } }
+                    .overlay {
+                        if editor.loading.contains(Editor.place(node, 0)) {
+                            Color.ground.opacity(0.7)
+                            ProgressView()
+                        }
+                    }
                     .clipShape(.rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }
             }
-            .buttonStyle(.plain).accessibilityLabel(Text(verbatim: file.alt.isEmpty ? label : file.alt)).accessibilityHint("Shows the photo, and what you can do with it")
-            if node.alt != nil { DescriptionInput(workspace: workspace, editor: editor, node: node, index: 0) } else {
-                Text(verbatim: ((file.path ?? file.url ?? "") as NSString).lastPathComponent).text(.help).foregroundStyle(Color.inkMuted).lineLimit(2).truncationMode(.middle).frame(minHeight: side)
+            .buttonStyle(.plain).accessibilityLabel(Text(verbatim: file.alt.isEmpty ? label : file.alt)).accessibilityHint(
+                "Shows the photo, and what you can do with it")
+            if node.alt != nil {
+                DescriptionInput(workspace: workspace, editor: editor, node: node, index: 0)
+            } else {
+                Text(verbatim: ((file.path ?? file.url ?? "") as NSString).lastPathComponent).text(.help).foregroundStyle(Color.inkMuted).lineLimit(2)
+                    .truncationMode(.middle).frame(minHeight: side)
             }
         }
     }
@@ -58,11 +72,17 @@ private struct Album: View {
     /// A file can be in the list twice when somebody wrote it by hand.
     private var all: [One] {
         var seen: [String: Int] = [:]
-        return (node.files ?? []).map { file in let name = file.path ?? file.url ?? ""; seen[name, default: 0] += 1; return One(id: "\(name) \(seen[name]!)", file: file) }
+        return (node.files ?? []).map { file in
+            let name = file.path ?? file.url ?? ""
+            seen[name, default: 0] += 1
+            return One(id: "\(name) \(seen[name]!)", file: file)
+        }
     }
 
     var body: some View {
-        let all = all, canAdd = node.canAdd == true && !node.locked, most = canAdd ? 8 : 9
+        let all = all
+        let canAdd = node.canAdd == true && !node.locked
+        let most = canAdd ? 8 : 9
         let shown = isShort && all.count > most ? Array(all.prefix(most - 1)) : all
         let missing = node.alt == nil ? 0 : all.count { $0.file.alt.isEmpty }
         VStack(alignment: .leading, spacing: 8) {
@@ -73,14 +93,25 @@ private struct Album: View {
                             Icon("circle-alert", 16).foregroundStyle(Color.danger).padding(3).background(Color.surface, in: .circle).padding(4)
                         }
                     }
-                    .overlay { if editor.loading.contains(Editor.place(node, index)) { Color.ground.opacity(0.7); ProgressView() } }
+                    .overlay {
+                        if editor.loading.contains(Editor.place(node, index)) {
+                            Color.ground.opacity(0.7)
+                            ProgressView()
+                        }
+                    }
                     .clipShape(.rect(cornerRadius: 6))
             } end: {
                 if shown.count < all.count {
-                    Button { hideKeyboard(); opensAll = true } label: {
+                    Button {
+                        hideKeyboard()
+                        opensAll = true
+                    } label: {
                         let next = all[shown.count].file
                         FileTile(workspace: workspace, path: next.path, isImage: next.isImage, url: next.url)
-                            .overlay { Color.black.opacity(0.55); Text(verbatim: "+\(all.count - shown.count)").text(.title).foregroundStyle(.white) }
+                            .overlay {
+                                Color.black.opacity(0.55)
+                                Text(verbatim: "+\(all.count - shown.count)").text(.title).foregroundStyle(.white)
+                            }
                             .clipShape(.rect(cornerRadius: 6))
                     }
                     .buttonStyle(.plain).accessibilityLabel("Show all \(all.count)")
@@ -97,7 +128,9 @@ private struct Album: View {
     }
 
     private func move(_ from: Int, _ to: Int) {
-        let title = name(from), back = editor.moveRow(node, from: from, to: to > from ? to + 1 : to), shape = editor.shape
+        let title = name(from)
+        let back = editor.moveRow(node, from: from, to: to > from ? to + 1 : to)
+        let shape = editor.shape
         shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, back)
     }
 
@@ -144,17 +177,29 @@ private struct FileScreen: View {
     }
 
     var body: some View {
-        let node = editor.node(id), files = node?.files ?? [], index = min(max(0, shown), max(0, files.count - 1))
+        let node = editor.node(id)
+        let files = node?.files ?? []
+        let index = min(max(0, shown), max(0, files.count - 1))
         Page(title: files.count > 1 ? String(localized: "\(index + 1) of \(files.count)") : label) {
             if let node, files.indices.contains(index) {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 0) {
-                        ForEach(files.indices, id: \.self) { FileFrame(workspace: workspace, file: files[$0]).padding(.horizontal, 16).containerRelativeFrame(.horizontal) }
+                        ForEach(files.indices, id: \.self) {
+                            FileFrame(workspace: workspace, file: files[$0]).padding(.horizontal, 16).containerRelativeFrame(.horizontal)
+                        }
                     }
                     .scrollTargetLayout()
-                    .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .scrollView).minX } action: { if width > 0 { shown = Int(($0 / width).rounded()) } }
+                    .onGeometryChange(for: CGFloat.self) {
+                        -$0.frame(in: .scrollView).minX
+                    } action: {
+                        if width > 0 { shown = Int(($0 / width).rounded()) }
+                    }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    width = $0
+                }
                 .scrollTargetBehavior(.paging).scrollPosition(id: $position).scrollIndicators(.hidden).scrollDisabled(files.count < 2)
                 .frame(height: files.contains(where: \.isImage) ? UIScreen.main.bounds.height * 0.42 : 72).padding(.horizontal, -16)
                 if node.alt != nil { DescriptionInput(workspace: workspace, editor: editor, node: node, index: index).id(index) }
@@ -167,8 +212,12 @@ private struct FileScreen: View {
 
     /// The next file takes the place, as in the Photos app.
     private func remove(_ node: Node, _ index: Int) {
-        let left = (node.files?.count ?? 0) - 1, back = editor.removeFile(node, index), shape = editor.shape
-        shell?.offer(node.files?[index].isImage == false ? String(localized: "File removed") : String(localized: "Photo removed"), while: { [weak editor] in editor?.shape == shape }, back)
+        let left = (node.files?.count ?? 0) - 1
+        let back = editor.removeFile(node, index)
+        let shape = editor.shape
+        shell?.offer(
+            node.files?[index].isImage == false ? String(localized: "File removed") : String(localized: "Photo removed"),
+            while: { [weak editor] in editor?.shape == shape }, back)
         if left == 0 { dismiss() }
     }
 }
@@ -179,9 +228,22 @@ private struct FileFrame: View {
     let file: Node.File
     var body: some View {
         if let path = file.path {
-            if file.isImage { Zoomable(workspace: workspace, path: path) { frame { Picture(workspace: workspace, path: path, side: 1200, fills: false) } } } else { FileCard(workspace: workspace, path: path).id(path) }
-        } else if !file.isImage { Titled("file", verbatim: file.url ?? "").text(.body).foregroundStyle(Color.ink).lineLimit(2) }
-        else if let url = file.url.flatMap(URL.init) { frame { AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { ProgressView() } } }
+            if file.isImage {
+                Zoomable(workspace: workspace, path: path) { frame { Picture(workspace: workspace, path: path, side: 1200, fills: false) } }
+            } else {
+                FileCard(workspace: workspace, path: path).id(path)
+            }
+        } else if !file.isImage {
+            Titled("file", verbatim: file.url ?? "").text(.body).foregroundStyle(Color.ink).lineLimit(2)
+        } else if let url = file.url.flatMap(URL.init) {
+            frame {
+                AsyncImage(url: url) {
+                    $0.resizable().scaledToFit()
+                } placeholder: {
+                    ProgressView()
+                }
+            }
+        }
     }
 
     private func frame(@ViewBuilder _ content: () -> some View) -> some View { Color.clear.overlay(content: content).clipShape(.rect(cornerRadius: 10)) }
@@ -200,21 +262,31 @@ private struct DescriptionInput: View {
         if let file = node.files.flatMap({ index < $0.count ? $0[index] : nil }) {
             let name = file.isImage ? String(localized: "What the photo shows") : String(localized: "What the file is about")
             Field(label: name, required: node.alt == "required", issue: file.issue) {
-                TextInput(text: Binding(get: { file.alt }, set: { editor.setAlt(node, index, $0) }), label: name,
-                          prompt: file.isImage ? String(localized: "For people who cannot see it") : "", isWrong: file.issue != nil, isLine: true)
+                TextInput(
+                    text: Binding(get: { file.alt }, set: { editor.setAlt(node, index, $0) }), label: name,
+                    prompt: file.isImage ? String(localized: "For people who cannot see it") : "", isWrong: file.issue != nil, isLine: true)
                 if editor.suggested.contains(Editor.place(node, index)) { SuggestionHint() }
-                if file.alt.isEmpty, file.isImage, let path = file.path { DescribeButton(workspace: workspace, editor: editor, node: node, index: index, path: path).id(path) }
+                if file.alt.isEmpty, file.isImage, let path = file.path {
+                    DescribeButton(workspace: workspace, editor: editor, node: node, index: index, path: path).id(path)
+                }
                 if file.alt.isEmpty, !others.isEmpty {
                     Help("Text from another place:")
                     ForEach(others.prefix(3), id: \.self) { text in
-                        Button { editor.setAlt(node, index, text) } label: { Text(verbatim: "“\(text)”").multilineTextAlignment(.leading) }
-                            .text(.label).foregroundStyle(Color.malachite).frame(minHeight: 44)
+                        Button {
+                            editor.setAlt(node, index, text)
+                        } label: {
+                            Text(verbatim: "“\(text)”").multilineTextAlignment(.leading)
+                        }
+                        .text(.label).foregroundStyle(Color.malachite).frame(minHeight: 44)
                     }
                 }
             }
             .disabled(node.locked)
             .task(id: file.alt.isEmpty ? file.path : nil) {
-                guard file.alt.isEmpty, let path = file.path else { others = []; return }
+                guard file.alt.isEmpty, let path = file.path else {
+                    others = []
+                    return
+                }
                 others = (try? await workspace.uses())?.descriptions(path) ?? []
             }
         }
@@ -243,23 +315,89 @@ private struct FileSources: View {
             if isTile {
                 if hasCamera {
                     Menu {
-                        Button { chooses = true } label: { Label(node.takesFiles ? "Choose image or file" : "Choose image", systemImage: "photo") }
-                        Button { shoots = true } label: { Label("Take photo", systemImage: "camera") }
-                    } label: { plus }
-                } else { Button { hideKeyboard(); chooses = true } label: { plus } }
+                        Button {
+                            chooses = true
+                        } label: {
+                            Label(node.takesFiles ? "Choose image or file" : "Choose image", systemImage: "photo")
+                        }
+                        Button {
+                            shoots = true
+                        } label: {
+                            Label("Take photo", systemImage: "camera")
+                        }
+                    } label: {
+                        plus
+                    }
+                } else {
+                    Button {
+                        hideKeyboard()
+                        chooses = true
+                    } label: {
+                        plus
+                    }
+                }
             } else if let remove {
                 Card {
-                    Button { hideKeyboard(); chooses = true } label: { if works { ProgressView() } else if !node.takesFiles { Titled("image", "Choose another image") } else { Titled("files", "Choose another file") } }.buttonStyle(RowButton())
-                    if hasCamera { Line(); Button { hideKeyboard(); shoots = true } label: { Titled("camera", "Take photo") }.buttonStyle(RowButton()) }
-                    if !node.required || node.multiple == true { Line(); Button(role: .destructive) { hideKeyboard(); remove() } label: { Titled("trash", "Remove").foregroundStyle(Color.danger) }.buttonStyle(RowButton()) }
+                    Button {
+                        hideKeyboard()
+                        chooses = true
+                    } label: {
+                        if works {
+                            ProgressView()
+                        } else if !node.takesFiles {
+                            Titled("image", "Choose another image")
+                        } else {
+                            Titled("files", "Choose another file")
+                        }
+                    }.buttonStyle(RowButton())
+                    if hasCamera {
+                        Line()
+                        Button {
+                            hideKeyboard()
+                            shoots = true
+                        } label: {
+                            Titled("camera", "Take photo")
+                        }.buttonStyle(RowButton())
+                    }
+                    if !node.required || node.multiple == true {
+                        Line()
+                        Button(role: .destructive) {
+                            hideKeyboard()
+                            remove()
+                        } label: {
+                            Titled("trash", "Remove").foregroundStyle(Color.danger)
+                        }.buttonStyle(RowButton())
+                    }
                 }
                 .text(.body).foregroundStyle(Color.ink)
             } else {
                 Flow(gap: 8) {
-                    Button { hideKeyboard(); chooses = true } label: { if !node.takesFiles { Titled("image", "Choose image") } else if node.takesImages { Titled("files", "Choose image or file") } else { Titled("file", "Choose file") } }.buttonStyle(MicaButton())
-                    if hasCamera { Button { hideKeyboard(); shoots = true } label: { Titled("camera", "Take photo") }.buttonStyle(MicaButton()) }
+                    Button {
+                        hideKeyboard()
+                        chooses = true
+                    } label: {
+                        if !node.takesFiles {
+                            Titled("image", "Choose image")
+                        } else if node.takesImages {
+                            Titled("files", "Choose image or file")
+                        } else {
+                            Titled("file", "Choose file")
+                        }
+                    }.buttonStyle(MicaButton())
+                    if hasCamera {
+                        Button {
+                            hideKeyboard()
+                            shoots = true
+                        } label: {
+                            Titled("camera", "Take photo")
+                        }.buttonStyle(MicaButton())
+                    }
                     if hasFile, !node.required || node.multiple == true {
-                        Button { take() } label: { Titled("trash", "Remove") }.buttonStyle(MicaButton(kind: .ghost))
+                        Button {
+                            take()
+                        } label: {
+                            Titled("trash", "Remove")
+                        }.buttonStyle(MicaButton(kind: .ghost))
                     }
                     if works { ProgressView().frame(width: 44, height: 44) }
                 }
@@ -269,7 +407,9 @@ private struct FileSources: View {
         .sheet(isPresented: $chooses) {
             FilePicker(workspace: workspace, types: node.types ?? [], own: editor.ownFolder, taken: Set(node.files?.compactMap(\.path) ?? [])) { file in
                 editor.setFile(node, index, file.path)
-            } load: { use($0) } open: { url in
+            } load: {
+                use($0)
+            } open: { url in
                 Task { await editor.addFile(node, index, from: url) }
             }
         }
@@ -285,7 +425,8 @@ private struct FileSources: View {
     }
 
     private func take() {
-        let back = editor.removeFile(node, index), shape = editor.shape
+        let back = editor.removeFile(node, index)
+        let shape = editor.shape
         shell?.offer(String(localized: "File removed"), while: { [weak editor] in editor?.shape == shape }, back)
     }
 
@@ -321,7 +462,9 @@ struct FileCard: View {
                     FileMark(path: path).frame(width: 44, height: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: (path as NSString).lastPathComponent).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-                        if let size = workspace.size(path) { Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale))).text(.help).foregroundStyle(Color.inkSubtle) }
+                        if let size = workspace.size(path) {
+                            Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale))).text(.help).foregroundStyle(Color.inkSubtle)
+                        }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)

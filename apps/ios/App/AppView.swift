@@ -7,7 +7,9 @@ struct WebsitesButton: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Button { shows = true } label: {
+        Button {
+            shows = true
+        } label: {
             HStack(spacing: 6) {
                 if let website = app.website { SiteIconView(website: website) }
                 Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.inkSubtle)
@@ -43,13 +45,29 @@ struct AppView: View {
             Card {
                 ForEach(app.websites) { website in
                     if website != app.websites.first { Line() }
-                    Button { dismiss(); app.show(website) } label: { row(website) }.buttonStyle(RowButton())
+                    Button {
+                        dismiss()
+                        app.show(website)
+                    } label: {
+                        row(website)
+                    }.buttonStyle(RowButton())
                         .accessibilityAddTraits(website.id == app.current ? .isSelected : [])
                 }
             }
-            NavigationLink { SetupView { dismiss() } } label: { Titled("plus", "Add a website") }.buttonStyle(MicaButton(isWide: true))
+            NavigationLink {
+                SetupView { dismiss() }
+            } label: {
+                Titled("plus", "Add a website")
+            }.buttonStyle(MicaButton(isWide: true))
             if !app.websites.contains(where: { $0.address == nil }) {
-                Button("Try the demo") { Task { do { try await app.startDemo(); dismiss() } catch { problem = AppModel.words(error) } } }.buttonStyle(MicaButton(kind: .ghost, isWide: true))
+                Button("Try the demo") {
+                    Task {
+                        do {
+                            try await app.startDemo()
+                            dismiss()
+                        } catch { problem = AppModel.words(error) }
+                    }
+                }.buttonStyle(MicaButton(kind: .ghost, isWide: true))
             }
             if let problem { Notice(kind: .error, text: Text(verbatim: problem)) }
         }
@@ -61,9 +79,14 @@ struct AppView: View {
             SiteIconView(website: website, side: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: website.name).text(.strong).foregroundStyle(Color.ink)
-                (website.address == nil ? Text("Demo, only on this phone") : Text(verbatim: website.id)).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1).truncationMode(.middle)
-                if let summary = app.workspace(of: website)?.summary { StatusPill(kind: summary.kind, text: summary.text).padding(.top, 4) }
-                else if app.problems[website.id] != nil { StatusPill(kind: .error, text: "Needs your attention").padding(.top, 4) }
+                (website.address == nil ? Text("Demo, only on this phone") : Text(verbatim: website.id)).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(
+                    1
+                ).truncationMode(.middle)
+                if let summary = app.workspace(of: website)?.summary {
+                    StatusPill(kind: summary.kind, text: summary.text).padding(.top, 4)
+                } else if app.problems[website.id] != nil {
+                    StatusPill(kind: .error, text: "Needs your attention").padding(.top, 4)
+                }
             }
             Spacer(minLength: 0)
             if website.id == app.current { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.malachite) }
@@ -105,7 +128,15 @@ private struct AppSettings: View {
     }
 
     private func row(_ title: LocalizedStringKey, @ViewBuilder _ page: @escaping () -> some View) -> some View {
-        NavigationLink { page() } label: { HStack(spacing: 8) { Text(title).text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); Chevron() } }.buttonStyle(RowButton())
+        NavigationLink {
+            page()
+        } label: {
+            HStack(spacing: 8) {
+                Text(title).text(.body).foregroundStyle(Color.ink)
+                Spacer(minLength: 0)
+                Chevron()
+            }
+        }.buttonStyle(RowButton())
     }
 }
 
@@ -123,7 +154,10 @@ struct Benefits: View {
     private func point(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Icon(icon, 24).foregroundStyle(Color.malachite)
-            VStack(alignment: .leading, spacing: 2) { Text(title).text(.strong).foregroundStyle(Color.ink); Help(text) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).text(.strong).foregroundStyle(Color.ink)
+                Help(text)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
@@ -135,7 +169,9 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Image("wordmark").resizable().scaledToFit().frame(height: 32).accessibilityLabel("Mica")
                 Text("Mica is the editor for websites built with Astro.").text(.strong).foregroundStyle(Color.ink)
-                Text("Its forms come from your website: texts, photos, building blocks and languages, as you need them. The content is plain files in the project of your website. It stays yours, also without Mica.").text(.body).foregroundStyle(Color.inkMuted)
+                Text(
+                    "Its forms come from your website: texts, photos, building blocks and languages, as you need them. The content is plain files in the project of your website. It stays yours, also without Mica."
+                ).text(.body).foregroundStyle(Color.inkMuted)
             }
             .fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
             Heading("What this app does for you")
@@ -151,12 +187,15 @@ private struct LanguageRow: View {
     private static let names = ["en": "English", "de": "Deutsch"]
 
     var body: some View {
-        let choice = Speech.shared.choice, name = choice.flatMap { Self.names[$0] }.map { Text(verbatim: $0) } ?? Text("As on this phone")
+        let choice = Speech.shared.choice
+        let name = choice.flatMap { Self.names[$0] }.map { Text(verbatim: $0) } ?? Text("As on this phone")
         Menu {
             Picker(selection: Binding(get: { choice }, set: { language in Task { await app.speak(language) } })) {
                 Text("As on this phone").tag(String?.none)
                 ForEach(Speech.languages, id: \.self) { Text(verbatim: Self.names[$0] ?? $0).tag(Optional($0)) }
-            } label: { Text("Language") }
+            } label: {
+                Text("Language")
+            }
             .pickerStyle(.inline)
         } label: {
             HStack(spacing: 8) {
@@ -189,40 +228,80 @@ private struct TextPage: View {
 
 private struct HelpView: View {
     var body: some View {
-        TextPage(title: String(localized: "Help"), parts: [
-            ("When does the website show my change?", "The app saves each change as a draft. Publish sends all drafts to the website. It then builds itself again, often within a few minutes."),
-            ("What can I do without a network?", "Everything, also Publish. The app sends your changes when the network is back. When the app is closed, iOS decides when it can do that. Open the app to send them at once."),
-            ("Somebody else changed the same thing", "The app shows both versions, and you choose for each entry. Until then, nothing on the website changes."),
-            ("I lost this phone", "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website."),
-            ("Can the app write for me?", "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish."),
-            ("Something does not work", "Open Status, copy the report, and send it to the person who looks after your website."),
-        ])
+        TextPage(
+            title: String(localized: "Help"),
+            parts: [
+                (
+                    "When does the website show my change?",
+                    "The app saves each change as a draft. Publish sends all drafts to the website. It then builds itself again, often within a few minutes."
+                ),
+                (
+                    "What can I do without a network?",
+                    "Everything, also Publish. The app sends your changes when the network is back. When the app is closed, iOS decides when it can do that. Open the app to send them at once."
+                ),
+                (
+                    "Somebody else changed the same thing",
+                    "The app shows both versions, and you choose for each entry. Until then, nothing on the website changes."
+                ),
+                ("I lost this phone", "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website."),
+                (
+                    "Can the app write for me?",
+                    "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish."
+                ),
+                ("Something does not work", "Open Status, copy the report, and send it to the person who looks after your website."),
+            ])
     }
 }
 
 private struct PrivacyView: View {
     var body: some View {
-        TextPage(title: String(localized: "Privacy"), parts: [
-            ("Mica collects nothing", "The app has no account, no server of its own and no statistics."),
-            ("Who the app talks to", "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map."),
-            ("Where you are", "The app asks for your location only when you look for entries nearby, use it as a place, or start an entry with the camera. From a photo that you choose for a new entry, it takes the date and the place. Both stay on this phone until you publish the entry."),
-            ("What this phone suggests", "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that."),
-            ("What others can see", "Your name and your changes are in the history of the website. Everybody who can open the project can read it."),
-            ("What stays on this phone", "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone."),
-        ])
+        TextPage(
+            title: String(localized: "Privacy"),
+            parts: [
+                ("Mica collects nothing", "The app has no account, no server of its own and no statistics."),
+                (
+                    "Who the app talks to",
+                    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map."
+                ),
+                (
+                    "Where you are",
+                    "The app asks for your location only when you look for entries nearby, use it as a place, or start an entry with the camera. From a photo that you choose for a new entry, it takes the date and the place. Both stay on this phone until you publish the entry."
+                ),
+                (
+                    "What this phone suggests",
+                    "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that."
+                ),
+                ("What others can see", "Your name and your changes are in the history of the website. Everybody who can open the project can read it."),
+                (
+                    "What stays on this phone",
+                    "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone."
+                ),
+            ])
     }
 }
 
 private struct LicencesView: View {
     private let files = (Bundle.main.urls(forResourcesWithExtension: "txt", subdirectory: nil) ?? []).filter { $0.lastPathComponent.hasSuffix("-LICENSE.txt") }
-        .map { (name: $0.lastPathComponent.replacingOccurrences(of: "-LICENSE.txt", with: ""), file: $0) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        .map { (name: $0.lastPathComponent.replacingOccurrences(of: "-LICENSE.txt", with: ""), file: $0) }.sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
 
     var body: some View {
-        Page(title: String(localized: "Licences")) { Help("Mica is open source. It contains the work of these projects.") } content: {
+        Page(title: String(localized: "Licences")) {
+            Help("Mica is open source. It contains the work of these projects.")
+        } content: {
             Card {
                 ForEach(files, id: \.name) { one in
                     if one.name != files.first?.name { Line() }
-                    NavigationLink { LicenceView(name: one.name, file: one.file) } label: { HStack { Text(verbatim: one.name).text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); Chevron() } }.buttonStyle(RowButton())
+                    NavigationLink {
+                        LicenceView(name: one.name, file: one.file)
+                    } label: {
+                        HStack {
+                            Text(verbatim: one.name).text(.body).foregroundStyle(Color.ink)
+                            Spacer(minLength: 0)
+                            Chevron()
+                        }
+                    }.buttonStyle(RowButton())
                 }
             }
         }
@@ -235,7 +314,9 @@ private struct LicenceView: View {
     var body: some View {
         ScrollView {
             // Some of these texts are long: only what shows is laid out.
-            LazyVStack(alignment: .leading, spacing: 12) { ForEach(paragraphs.indices, id: \.self) { Text(verbatim: paragraphs[$0]).text(.help).foregroundStyle(Color.ink) } }.padding(16)
+            LazyVStack(alignment: .leading, spacing: 12) {
+                ForEach(paragraphs.indices, id: \.self) { Text(verbatim: paragraphs[$0]).text(.help).foregroundStyle(Color.ink) }
+            }.padding(16)
         }
         .background(Color.ground).navigationTitle(name).navigationBarTitleDisplayMode(.inline)
         .onAppear { paragraphs = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").components(separatedBy: "\n\n").filter { !$0.isEmpty } }

@@ -21,7 +21,10 @@ actor Reader {
         let key = arguments.isEmpty ? action : arguments.count == 1 && arguments[0] is String ? "\(action) \(arguments[0]!)" : nil
         if version > seen { answers = [:] } else if let key, let kept = answers[key], let answer = kept as? Answer { return answer }
         let engine = try ready()
-        if version > seen { try engine.run("look", []); seen = version }
+        if version > seen {
+            try engine.run("look", [])
+            seen = version
+        }
         let answer: Answer = try engine.call(action, arguments)
         if let key { answers[key] = answer }
         return answer

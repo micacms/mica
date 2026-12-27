@@ -60,15 +60,38 @@ extension ShapeStyle where Self == Color {
     case title, heading, body, strong, label, help, code
 
     fileprivate var size: CGFloat {
-        switch self { case .title: 28; case .heading: 20; case .body, .strong: 17; case .label: 15; case .help, .code: 14 }
+        switch self {
+        case .title: 28
+        case .heading: 20
+        case .body, .strong: 17
+        case .label: 15
+        case .help, .code: 14
+        }
     }
     fileprivate var height: CGFloat {
-        switch self { case .title: 34; case .heading: 26; case .body, .strong: 24; case .label: 20; case .help: 20; case .code: 21 }
+        switch self {
+        case .title: 34
+        case .heading: 26
+        case .body, .strong: 24
+        case .label: 20
+        case .help: 20
+        case .code: 21
+        }
     }
-    fileprivate var weight: Int { switch self { case .title, .heading, .strong, .label: 600; default: 400 } }
+    fileprivate var weight: Int {
+        switch self {
+        case .title, .heading, .strong, .label: 600
+        default: 400
+        }
+    }
     /// The style of the system that this one grows with, when somebody sets a larger text on the phone.
     fileprivate var grows: Font.TextStyle {
-        switch self { case .title: .title; case .heading: .title3; case .body, .strong: .body; default: .subheadline }
+        switch self {
+        case .title: .title
+        case .heading: .title3
+        case .body, .strong: .body
+        default: .subheadline
+        }
     }
 
     func font(_ size: CGFloat? = nil) -> UIFont { BrandFont.font(mono: self == .code, weight: weight, size: size ?? self.size) }
@@ -83,7 +106,8 @@ extension ShapeStyle where Self == Color {
         let name = mono ? "IBMPlexMono-Regular" : "InstrumentSans-Variable"
         // The second file has the other Latin letters, such as those of Turkish and Croatian names.
         guard let other = descriptor("\(name)-LatinExt", weight, more: []),
-              let all = descriptor(name, weight, more: [other]) else { return .systemFont(ofSize: size) }
+            let all = descriptor(name, weight, more: [other])
+        else { return .systemFont(ofSize: size) }
         let font = CTFontCreateWithFontDescriptor(all, size, nil) as UIFont
         made[key] = font
         return font
@@ -91,8 +115,9 @@ extension ShapeStyle where Self == Color {
 
     private static func descriptor(_ file: String, _ weight: Int, more: [CTFontDescriptor]) -> CTFontDescriptor? {
         guard let url = Bundle.main.url(forResource: file, withExtension: "ttf"),
-              let font = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first else { return nil }
-        var attributes: [CFString: Any] = [kCTFontVariationAttribute: [0x77676874: weight]] // wght
+            let font = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first
+        else { return nil }
+        var attributes: [CFString: Any] = [kCTFontVariationAttribute: [0x7767_6874: weight]]  // wght
         if !more.isEmpty { attributes[kCTFontCascadeListAttribute] = more }
         return CTFontDescriptorCreateCopyWithAttributes(font, attributes as CFDictionary)
     }
@@ -125,8 +150,12 @@ enum Look {
         let back = UIBarButtonItemAppearance()
         back.normal.titleTextAttributes = [.font: TextStyle.label.font(), .foregroundColor: UIColor.inkSubtle]
         bar.backButtonAppearance = back
-        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: TextStyle.strong.font(), maximumPointSize: 24), .foregroundColor: UIColor.ink]
-        bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: TextStyle.title.font(32), maximumPointSize: 48), .foregroundColor: UIColor.ink]
+        bar.titleTextAttributes = [
+            .font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: TextStyle.strong.font(), maximumPointSize: 24), .foregroundColor: UIColor.ink,
+        ]
+        bar.largeTitleTextAttributes = [
+            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: TextStyle.title.font(32), maximumPointSize: 48), .foregroundColor: UIColor.ink,
+        ]
         UINavigationBar.appearance().scrollEdgeAppearance = bar
         let scrolled = bar.copy()
         // From iOS 26 on, the system fades the content out below the bar.

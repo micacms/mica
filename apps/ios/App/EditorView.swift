@@ -12,7 +12,9 @@ struct EditorView: View {
 
     var body: some View {
         Group {
-            if let editor { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } else {
+            if let editor {
+                FormScreen(workspace: workspace, editor: editor, place: nil, language: $language)
+            } else {
                 Page(title: part.label) {
                     if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() }
                 }
@@ -51,24 +53,48 @@ struct NewEntryView: View {
 
     /// What the new entry has at the start: nothing, the place where the person is, a photo, or the values of another entry.
     enum Start: Identifiable {
-        case empty, here, photo(NewPhoto), copy(String), unfinished(Editor)
-        var id: String { switch self { case .empty: "empty"; case .here: "here"; case .photo(let photo): "photo \(photo.id)"; case .copy(let id): "copy \(id)"; case .unfinished(let editor): "\(ObjectIdentifier(editor))" } }
+        case empty, here
+        case photo(NewPhoto)
+        case copy(String)
+        case unfinished(Editor)
+        var id: String {
+            switch self {
+            case .empty: "empty"
+            case .here: "here"
+            case .photo(let photo): "photo \(photo.id)"
+            case .copy(let id): "copy \(id)"
+            case .unfinished(let editor): "\(ObjectIdentifier(editor))"
+            }
+        }
     }
 
     var body: some View {
         Sheet {
             Group {
-                if let editor { if let first, !showsForm { assistant(editor).view(first) } else { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } } else {
+                if let editor {
+                    if let first, !showsForm {
+                        assistant(editor).view(first)
+                    } else {
+                        FormScreen(workspace: workspace, editor: editor, place: nil, language: $language)
+                    }
+                } else {
                     Page(title: part.label) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() } }
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { if isEmpty { dismiss() } else { hideKeyboard(); asks = true } }
-                        .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
-                            Button("Discard", role: .destructive, action: discard)
-                            if editor?.id == nil { Button("Finish it later") { postpone() } }
+                    Button("Cancel") {
+                        if isEmpty {
+                            dismiss()
+                        } else {
+                            hideKeyboard()
+                            asks = true
                         }
+                    }
+                    .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
+                        Button("Discard", role: .destructive, action: discard)
+                        if editor?.id == nil { Button("Finish it later") { postpone() } }
+                    }
                 }
                 if first == nil || showsForm { ToolbarItem(placement: .confirmationAction) { Button("Done", action: finish) } }
             }
@@ -101,7 +127,8 @@ struct NewEntryView: View {
                 // The photo comes also when the person closes this sheet to finish the entry later.
                 Task {
                     await editor.start {
-                        let data = try await photo.load(), facts = photo.isNew ? .now : await Task.detached { Photo.facts(of: data) }.value
+                        let data = try await photo.load()
+                        let facts = photo.isNew ? .now : await Task.detached { Photo.facts(of: data) }.value
                         photoHasNoPlace = !photo.isNew && facts.place == nil
                         return (data, facts)
                     }
@@ -116,17 +143,29 @@ struct NewEntryView: View {
     private var isEmpty: Bool { editor.map { $0.isUntouched && !$0.isLoading } ?? true }
 
     /// People take the photo now and write the text later, so Done does not ask for a title.
-    private var waits: Bool { switch start { case .photo, .unfinished: true; default: false } }
+    private var waits: Bool {
+        switch start {
+        case .photo, .unfinished: true
+        default: false
+        }
+    }
 
     private func findPlace(_ editor: Editor) async {
         guard let path = part.place else { return }
         looks = true
-        if let here = await Whereabouts.shared.find(exact: true), let node = editor.node(path), node.latitude == nil { editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
+        if let here = await Whereabouts.shared.find(exact: true), let node = editor.node(path), node.latitude == nil {
+            editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)
+        }
         looks = false
     }
 
     private func assistant(_ editor: Editor) -> Assistant {
-        Assistant(workspace: workspace, editor: editor, showForm: { hideKeyboard(); showsForm = true }, postpone: postpone, discard: discard, finish: finish)
+        Assistant(
+            workspace: workspace, editor: editor,
+            showForm: {
+                hideKeyboard()
+                showsForm = true
+            }, postpone: postpone, discard: discard, finish: finish)
     }
 
     private func finish() {
@@ -134,7 +173,13 @@ struct NewEntryView: View {
         Task {
             await workspace.settle()
             editor?.save()
-            if isEmpty || editor?.id != nil && editor?.hasProblem == false { dismiss() } else if waits, editor?.hasProblem == false { postpone() } else { needsTitle = true }
+            if isEmpty || editor?.id != nil && editor?.hasProblem == false {
+                dismiss()
+            } else if waits, editor?.hasProblem == false {
+                postpone()
+            } else {
+                needsTitle = true
+            }
         }
     }
 
@@ -166,25 +211,41 @@ struct FormScreen: View {
     @Environment(Shell.self) private var shell: Shell?
     @Environment(AppModel.self) private var app: AppModel?
 
-    struct Ending { let title: Text, kind: MicaButton.Kind; var isReady = true; let run: () -> Void }
+    struct Ending {
+        let title: Text, kind: MicaButton.Kind
+        var isReady = true
+        let run: () -> Void
+    }
 
     var body: some View {
         let screen = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
         let languages = Language.all(in: screen?.nodes ?? [])
-        Page(title: isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? "") { status } content: {
+        Page(title: isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? "") {
+            status
+        } content: {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
-            if languages.count > 1, editor.part.locked == nil, let screen { TranslateButton(editor: editor, missing: MissingTexts(in: screen.nodes, to: language ?? languages[0].id)) }
+            if languages.count > 1, editor.part.locked == nil, let screen {
+                TranslateButton(editor: editor, missing: MissingTexts(in: screen.nodes, to: language ?? languages[0].id))
+            }
             if let screen {
                 // Nobody can change the ID of a saved entry, so it does not stand in the way.
                 let isFixed = { (node: Node) in node.kind == "id" && node.locked && place == nil && !isNew }
-                FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) } + screen.nodes.filter(isFixed), language: $language)
+                FieldSections(
+                    workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) } + screen.nodes.filter(isFixed), language: $language)
             }
             if let ending {
-                Button { hideKeyboard(); ending.run() } label: { ending.title }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
+                Button {
+                    hideKeyboard()
+                    ending.run()
+                } label: {
+                    ending.title
+                }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
             }
             if place == nil, !editor.isPiece, !isNew, let link = link(language ?? languages.first?.id) { PageLink(url: link) }
-            if place == nil, !editor.isPiece, !isNew, editor.part.collection, editor.part.locked == nil, let id = editor.id { delete(id).disabled(workspace.isBusy) }
+            if place == nil, !editor.isPiece, !isNew, editor.part.collection, editor.part.locked == nil, let id = editor.id {
+                delete(id).disabled(workspace.isBusy)
+            }
         }
         .safeAreaInset(edge: .top, spacing: 0) { if languages.count > 1 { switcher(languages).background(Color.ground) } }
         .disabled(workspace.isLocked)
@@ -198,10 +259,29 @@ struct FormScreen: View {
     }
 
     @ViewBuilder private var status: some View {
-        if editor.isPiece || isNew { EmptyView() } else if editor.hasProblem { StatusPill(kind: .error, text: "Not saved yet: correct the marked field") } else if workspace.isDraft(editor.part, editor.id) {
+        if editor.isPiece || isNew {
+            EmptyView()
+        } else if editor.hasProblem {
+            StatusPill(kind: .error, text: "Not saved yet: correct the marked field")
+        } else if workspace.isDraft(editor.part, editor.id) {
             let pill = StatusPill(kind: .draft, text: "Saved · not published")
-            if let shell { Button { shell.tab = .publish } label: { HStack(spacing: 6) { pill; Chevron() }.contentShape(.rect) }.buttonStyle(.plain) } else { pill }
-        } else if workspace.waiting > 0 { StatusPill(kind: .busy, text: "Waits for the network") } else { StatusPill(kind: .success, text: "Published") }
+            if let shell {
+                Button {
+                    shell.tab = .publish
+                } label: {
+                    HStack(spacing: 6) {
+                        pill
+                        Chevron()
+                    }.contentShape(.rect)
+                }.buttonStyle(.plain)
+            } else {
+                pill
+            }
+        } else if workspace.waiting > 0 {
+            StatusPill(kind: .busy, text: "Waits for the network")
+        } else {
+            StatusPill(kind: .success, text: "Published")
+        }
     }
 
     @ViewBuilder private func delete(_ id: String) -> some View {
@@ -217,7 +297,8 @@ struct FormScreen: View {
     private func delete(_ id: String, _ removal: Removal, withFiles: Bool) {
         Task {
             do {
-                let title = editor.form.title, removed = try await workspace.remove(editor.part, id, removal, withFiles: withFiles)
+                let title = editor.form.title
+                let removed = try await workspace.remove(editor.part, id, removal, withFiles: withFiles)
                 shell?.offer(String(localized: "“\(title)” deleted")) { Task { try? await workspace.putBack(removed) } }
                 dismiss()
             } catch { failure = error.localizedDescription }
@@ -229,7 +310,10 @@ struct FormScreen: View {
             HStack(spacing: 4) {
                 ForEach(languages) { one in
                     let isChosen = one.id == language ?? languages[0].id
-                    Button { hideKeyboard(); language = one.id } label: {
+                    Button {
+                        hideKeyboard()
+                        language = one.id
+                    } label: {
                         HStack(spacing: 6) {
                             Text(verbatim: one.id.uppercased())
                             if one.issues > 0 { Count(number: one.issues, isWrong: true) } else if one.missing > 0 { Count(number: one.missing) }
@@ -279,7 +363,10 @@ struct Language: Identifiable {
 extension Node {
     /// It fits into the form itself. A list and a group do not.
     var isSimple: Bool { nodes == nil && rows == nil }
-    var isEmpty: Bool { (text ?? "").isEmpty && number == nil && latitude == nil && kind != "boolean" && (files ?? []).isEmpty && (rows ?? []).isEmpty && (chosen ?? []).isEmpty && (nodes ?? []).allSatisfy(\.isEmpty) }
+    var isEmpty: Bool {
+        (text ?? "").isEmpty && number == nil && latitude == nil && kind != "boolean" && (files ?? []).isEmpty && (rows ?? []).isEmpty && (chosen ?? []).isEmpty
+            && (nodes ?? []).allSatisfy(\.isEmpty)
+    }
 }
 
 /// A field as the form shows it: a translated field shows one language, under the name of the field.
@@ -304,23 +391,32 @@ struct FieldSections: View {
     /// The groups that somebody opened or closed.
     @State private var opened: [String: Bool] = [:]
 
-    private struct Box: Identifiable { let title: String?; var fields: [Shown]; var id: String { fields[0].id } }
+    private struct Box: Identifiable {
+        let title: String?
+        var fields: [Shown]
+        var id: String { fields[0].id }
+    }
 
     private var boxes: [Box] {
         nodes.reduce(into: []) { boxes, node in
             let field = Shown(node, language)
             if field.node.isSimple, let last = boxes.last, last.fields[0].node.isSimple, last.title == node.group {
                 boxes[boxes.count - 1].fields.append(field)
-            } else { boxes.append(Box(title: field.node.isSimple ? node.group : field.label, fields: [field])) }
+            } else {
+                boxes.append(Box(title: field.node.isSimple ? node.group : field.label, fields: [field]))
+            }
         }
     }
 
     var body: some View {
         ForEach(boxes) { box in
             let first = box.fields[0]
-            if first.node.rows != nil { Rows(workspace: workspace, editor: editor, node: first.node, label: first.label, help: first.help, language: $language) } else if let title = box.title {
+            if first.node.rows != nil {
+                Rows(workspace: workspace, editor: editor, node: first.node, label: first.label, help: first.help, language: $language)
+            } else if let title = box.title {
                 // A closed group must not hide what is wrong in it.
-                let folds = first.node.folds == true, isOpen = !folds || first.node.hasIssue || opened[box.id] ?? (first.node.folded != true)
+                let folds = first.node.folds == true
+                let isOpen = !folds || first.node.hasIssue || opened[box.id] ?? (first.node.folded != true)
                 let head = VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: title).text(.strong).foregroundStyle(Color.ink)
                     if !first.node.isSimple {
@@ -330,11 +426,21 @@ struct FieldSections: View {
                 }
                 Card {
                     if folds {
-                        Button { hideKeyboard(); withAnimation(.easeOut(duration: 0.2)) { opened[box.id] = !isOpen } } label: {
-                            HStack(spacing: 8) { head.multilineTextAlignment(.leading); Spacer(minLength: 0); Icon("chevron-down").foregroundStyle(Color.inkSubtle).rotationEffect(.degrees(isOpen ? 180 : 0)) }
+                        Button {
+                            hideKeyboard()
+                            withAnimation(.easeOut(duration: 0.2)) { opened[box.id] = !isOpen }
+                        } label: {
+                            HStack(spacing: 8) {
+                                head.multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
+                                Icon("chevron-down").foregroundStyle(Color.inkSubtle).rotationEffect(.degrees(isOpen ? 180 : 0))
+                            }
                         }
-                        .buttonStyle(RowButton()).disabled(first.node.hasIssue).accessibilityAddTraits(.isHeader).accessibilityValue(isOpen ? Text("open") : Text("closed"))
-                    } else { head.padding(.horizontal, 16).padding(.vertical, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader) }
+                        .buttonStyle(RowButton()).disabled(first.node.hasIssue).accessibilityAddTraits(.isHeader).accessibilityValue(
+                            isOpen ? Text("open") : Text("closed"))
+                    } else {
+                        head.padding(.horizontal, 16).padding(.vertical, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                    }
                     if isOpen {
                         Line()
                         fields(first.node.nodes.map { $0.map { Shown($0, language) } } ?? box.fields).padding(16)
@@ -342,18 +448,28 @@ struct FieldSections: View {
                 }
                 // It stays open after the correction.
                 .onChange(of: first.node.hasIssue, initial: true) { _, isWrong in if folds, isWrong { opened[box.id] = true } }
-            } else { fields(box.fields) }
+            } else {
+                fields(box.fields)
+            }
         }
     }
 
     private func fields(_ fields: [Shown]) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             ForEach(fields) { field in
-                if field.node.isSimple { FieldView(workspace: workspace, editor: editor, node: field.node, label: field.label, help: field.help) } else {
+                if field.node.isSimple {
+                    FieldView(workspace: workspace, editor: editor, node: field.node, label: field.label, help: field.help)
+                } else {
                     // A list or a group inside a group gets a screen of its own.
                     Field(label: field.label, help: field.help, issue: field.node.issue) {
-                        NavigationLink { FormScreen(workspace: workspace, editor: editor, place: field.id, language: $language) } label: {
-                            HStack { Text(verbatim: summary(field)).text(.body).lineLimit(2).multilineTextAlignment(.leading); Spacer(minLength: 0); Chevron() }.inputFrame()
+                        NavigationLink {
+                            FormScreen(workspace: workspace, editor: editor, place: field.id, language: $language)
+                        } label: {
+                            HStack {
+                                Text(verbatim: summary(field)).text(.body).lineLimit(2).multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
+                                Chevron()
+                            }.inputFrame()
                         }
                         .buttonStyle(.plain)
                     }
@@ -396,15 +512,22 @@ struct Rows: View {
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 48)
             if !rows.isEmpty { Line() }
-            DragRows(items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false }, delete: { [editor] row, index in
-                let back = editor.removeRow(node, index)
-                // Another change of the rows can give the place to another row.
+            DragRows(
+                items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false },
+                delete: { [editor] row, index in
+                    let back = editor.removeRow(node, index)
+                    // Another change of the rows can give the place to another row.
+                    let shape = editor.shape
+                    shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, back)
+                }, copy: node.canAdd == true && !node.locked ? { editor.copyRow(node, $1) } : nil
+            ) {
+                let title = rows[$0].title
+                let back = editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1)
                 let shape = editor.shape
-                shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, back)
-            }, copy: node.canAdd == true && !node.locked ? { editor.copyRow(node, $1) } : nil) {
-                let title = rows[$0].title, back = editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1), shape = editor.shape
                 shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, back)
-            } content: { row, _ in open(row, hasHandle: !node.locked && rows.count > 1) }
+            } content: { row, _ in
+                open(row, hasHandle: !node.locked && rows.count > 1)
+            }
             if node.canAdd == true, !node.locked {
                 Line()
                 add
@@ -414,12 +537,24 @@ struct Rows: View {
 
     private func open(_ row: Row, hasHandle: Bool) -> some View {
         HStack(spacing: 8) {
-            NavigationLink { FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language) } label: {
-                HStack(spacing: 8) { name(row); Spacer(minLength: 0); if row.number == nil, !hasHandle { Chevron() } }.frame(minHeight: 44).contentShape(.rect)
+            NavigationLink {
+                FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language)
+            } label: {
+                HStack(spacing: 8) {
+                    name(row)
+                    Spacer(minLength: 0)
+                    if row.number == nil, !hasHandle { Chevron() }
+                }.frame(minHeight: 44).contentShape(.rect)
             }
             if let number = row.number {
                 NumberInput(editor: editor, node: number).frame(width: min(numberWidth, 180))
-                if !hasHandle { NavigationLink { FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language) } label: { Chevron().frame(width: 24, height: 44).contentShape(.rect) }.accessibilityHidden(true) }
+                if !hasHandle {
+                    NavigationLink {
+                        FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language)
+                    } label: {
+                        Chevron().frame(width: 24, height: 44).contentShape(.rect)
+                    }.accessibilityHidden(true)
+                }
             }
         }
         .buttonStyle(.plain)
@@ -437,22 +572,36 @@ struct Rows: View {
     @ViewBuilder private var add: some View {
         let label = (node.addLabel.map { Titled("plus", verbatim: $0) } ?? Titled("plus", "Add")).text(.strong).foregroundStyle(Color.ink)
         if let blocks = node.blocks {
-            Menu { ForEach(blocks, id: \.value) { block in Button(block.label) { editor.addRow(node, block: block.value) } } } label: {
+            Menu {
+                ForEach(blocks, id: \.value) { block in Button(block.label) { editor.addRow(node, block: block.value) } }
+            } label: {
                 label.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 4).contentShape(.rect)
             }
-        } else { Button { editor.addRow(node) } label: { label }.buttonStyle(RowButton()) }
+        } else {
+            Button {
+                editor.addRow(node)
+            } label: {
+                label
+            }.buttonStyle(RowButton())
+        }
     }
 }
 
 extension View {
     /// Asks before an entry goes: what still links to it, and what happens to the files that only it uses.
     func asksRemoval(_ removal: Binding<Removal?>, of title: String, delete: @escaping (Removal, Bool) -> Void) -> some View {
-        confirmationDialog("Delete “\(title)”?", isPresented: Binding(get: { removal.wrappedValue != nil }, set: { if !$0 { removal.wrappedValue = nil } }), titleVisibility: .visible, presenting: removal.wrappedValue) { removal in
+        confirmationDialog(
+            "Delete “\(title)”?", isPresented: Binding(get: { removal.wrappedValue != nil }, set: { if !$0 { removal.wrappedValue = nil } }),
+            titleVisibility: .visible, presenting: removal.wrappedValue
+        ) { removal in
             Button("Delete", role: .destructive) { delete(removal, false) }
             if !removal.files.isEmpty { Button("Delete with \(removal.files.count) files", role: .destructive) { delete(removal, true) } }
         } message: { removal in
             let saved = Text("It leaves the website when you publish.")
-            let links = removal.referrers.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Still links to it, change this first:") + Text(verbatim: "\n" + removal.referrers.joined(separator: "\n"))
+            let links =
+                removal.referrers.isEmpty
+                ? Text(verbatim: "")
+                : Text(verbatim: "\n\n") + Text("Still links to it, change this first:") + Text(verbatim: "\n" + removal.referrers.joined(separator: "\n"))
             let files = removal.files.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Nothing else uses \(removal.files.count) of its files.")
             saved + links + files
         }

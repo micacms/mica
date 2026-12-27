@@ -26,10 +26,13 @@ enum SecureShell {
         defer { libssh2_session_disconnect_ex(session, SSH_DISCONNECT_BY_APPLICATION, "", "") }
 
         guard let hash = libssh2_hostkey_hash(session, LIBSSH2_HOSTKEY_HASH_SHA256),
-              remote.trusts(Data(bytes: hash, count: 32)) else { throw SiteError.unknownHost }
+            remote.trusts(Data(bytes: hash, count: 32))
+        else { throw SiteError.unknownHost }
 
-        let publicLine = remote.key.publicLine, privatePEM = remote.key.privatePEM
-        let code = libssh2_userauth_publickey_frommemory(session, user, user.utf8.count, publicLine, publicLine.utf8.count, privatePEM, privatePEM.utf8.count, nil)
+        let publicLine = remote.key.publicLine
+        let privatePEM = remote.key.privatePEM
+        let code = libssh2_userauth_publickey_frommemory(
+            session, user, user.utf8.count, publicLine, publicLine.utf8.count, privatePEM, privatePEM.utf8.count, nil)
         guard code == 0 else {
             let refusals = [LIBSSH2_ERROR_AUTHENTICATION_FAILED, LIBSSH2_ERROR_PUBLICKEY_UNVERIFIED]
             throw refusals.contains(code) ? SiteError.refused(problem(session)) : .offline(problem(session))
@@ -39,7 +42,8 @@ enum SecureShell {
         defer { libssh2_channel_free(channel) }
         let line = command(path)
         guard libssh2_channel_process_startup(channel, "exec", 4, line, UInt32(line.utf8.count)) == 0 else { throw SiteError.offline(problem(session)) }
-        let out = try read(channel, 0, session), complaint = try read(channel, SSH_EXTENDED_DATA_STDERR, session)
+        let out = try read(channel, 0, session)
+        let complaint = try read(channel, SSH_EXTENDED_DATA_STDERR, session)
         guard libssh2_channel_close(channel) == 0, libssh2_channel_wait_closed(channel) == 0 else { throw SiteError.offline(problem(session)) }
         guard libssh2_channel_get_exit_status(channel) == 0 else {
             throw SiteError.answer(String(decoding: complaint, as: UTF8.self))
@@ -48,7 +52,8 @@ enum SecureShell {
     }
 
     private static func read(_ channel: OpaquePointer, _ stream: Int32, _ session: OpaquePointer) throws -> Data {
-        var all = Data(), part = [CChar](repeating: 0, count: 8192)
+        var all = Data()
+        var part = [CChar](repeating: 0, count: 8192)
         while true {
             let count = libssh2_channel_read_ex(channel, stream, &part, part.count)
             if count < 0 { throw SiteError.offline(problem(session)) }
@@ -66,7 +71,8 @@ enum SecureShell {
 
     /// A connection that gives up after some seconds.
     private static func connect(to host: String, port: Int) throws -> Int32 {
-        var hints = addrinfo(), found: UnsafeMutablePointer<addrinfo>?
+        var hints = addrinfo()
+        var found: UnsafeMutablePointer<addrinfo>?
         hints.ai_socktype = SOCK_STREAM
         let code = getaddrinfo(host, String(port), &hints, &found)
         guard code == 0 else { throw SiteError.offline(String(cString: gai_strerror(code))) }
@@ -74,13 +80,17 @@ enum SecureShell {
         var last = ETIMEDOUT
         for address in sequence(first: found, next: { $0?.pointee.ai_next }).compactMap({ $0?.pointee }) {
             let socket = Darwin.socket(address.ai_family, address.ai_socktype, address.ai_protocol)
-            guard socket >= 0 else { last = errno; continue }
+            guard socket >= 0 else {
+                last = errno
+                continue
+            }
             // A host that goes away must not end the app with a signal.
             var on: Int32 = 1
             setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
             let flags = fcntl(socket, F_GETFL)
             _ = fcntl(socket, F_SETFL, flags | O_NONBLOCK)
-            var state: Int32 = 0, size = socklen_t(MemoryLayout<Int32>.size)
+            var state: Int32 = 0
+            var size = socklen_t(MemoryLayout<Int32>.size)
             if Darwin.connect(socket, address.ai_addr, address.ai_addrlen) != 0 {
                 state = errno
                 var wait = pollfd(fd: socket, events: Int16(POLLOUT), revents: 0)
@@ -89,7 +99,10 @@ enum SecureShell {
                     if poll(&wait, 1, Int32(seconds * 1000)) == 1 { getsockopt(socket, SOL_SOCKET, SO_ERROR, &state, &size) }
                 }
             }
-            if state == 0 { _ = fcntl(socket, F_SETFL, flags); return socket }
+            if state == 0 {
+                _ = fcntl(socket, F_SETFL, flags)
+                return socket
+            }
             last = state
             close(socket)
         }

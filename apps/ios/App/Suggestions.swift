@@ -6,7 +6,9 @@ import Translation
 // What the models on this iPhone suggest. No text and no photo leaves the phone, and a person reads each suggestion before it goes to the website.
 
 struct PhotoHint: View { var body: some View { Help("From the photo. Check it before you publish.").frame(maxWidth: .infinity, alignment: .leading) } }
-struct SuggestionHint: View { var body: some View { Help("A suggestion of this iPhone. Read it before you publish.").frame(maxWidth: .infinity, alignment: .leading) } }
+struct SuggestionHint: View {
+    var body: some View { Help("A suggestion of this iPhone. Read it before you publish.").frame(maxWidth: .infinity, alignment: .leading) }
+}
 
 /// The name of a language in the language of the app.
 private func name(_ language: String) -> String { Speech.shared.locale.localizedString(forIdentifier: language) ?? language.uppercased() }
@@ -49,8 +51,10 @@ private struct Translator: ViewModifier {
     }
 }
 
-private extension View {
-    @ViewBuilder func translates(_ job: Binding<TranslationJob?>) -> some View { if #available(iOS 18, macCatalyst 26, *) { modifier(Translator(job: job)) } else { self } }
+extension View {
+    @ViewBuilder fileprivate func translates(_ job: Binding<TranslationJob?>) -> some View {
+        if #available(iOS 18, macCatalyst 26, *) { modifier(Translator(job: job)) } else { self }
+    }
 }
 
 /// Translates the empty texts of a form from a language that has them.
@@ -66,7 +70,10 @@ struct TranslateButton: View {
         // It stays while there is nothing to do, so that the work ends in the same view.
         VStack(alignment: .leading, spacing: 6) {
             if let missing, isPossible {
-                Button { hideKeyboard(); start(missing) } label: {
+                Button {
+                    hideKeyboard()
+                    start(missing)
+                } label: {
                     HStack(spacing: 8) {
                         if job == nil { Icon("languages") } else { ProgressView().controlSize(.small) }
                         Text("Translate \(missing.texts.count) empty texts").multilineTextAlignment(.leading)
@@ -89,7 +96,9 @@ struct TranslateButton: View {
         job = TranslationJob(from: missing.from, to: missing.to, texts: missing.texts.map(\.text)) { texts in
             guard let new = editor.suggest(zip(missing.texts, texts).map { ($0.field, $1) }) else { return }
             shell?.offer(String(localized: "\(new.count) texts translated"), new.back)
-        } failed: { error in hasFailed = !(error is CancellationError) }
+        } failed: { error in
+            hasFailed = !(error is CancellationError)
+        }
     }
 }
 
@@ -110,8 +119,14 @@ struct DescribeButton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if isPossible {
-                Button { hideKeyboard(); describe() } label: {
-                    HStack(spacing: 8) { if works { ProgressView().controlSize(.small) } else { Icon("sparkles") }; Text("Suggest a description") }
+                Button {
+                    hideKeyboard()
+                    describe()
+                } label: {
+                    HStack(spacing: 8) {
+                        if works { ProgressView().controlSize(.small) } else { Icon("sparkles") }
+                        Text("Suggest a description")
+                    }
                 }
                 .buttonStyle(MicaButton()).disabled(works)
                 if hasFailed { Issue(text: String(localized: "This iPhone has no suggestion for this photo.")) }
@@ -131,11 +146,18 @@ struct DescribeButton: View {
         Task {
             do {
                 await workspace.load(path)
-                let file = workspace.file(path), language = language
+                let file = workspace.file(path)
+                let language = language
                 guard let image = await Task.detached(operation: { Photo.thumbnail(of: file, longestSide: 1024) }).value else { throw CancellationError() }
                 let text = try await Self.sentence(about: image)
-                if language.hasPrefix("en") { finish(text) } else {
-                    job = TranslationJob(from: "en", to: language, texts: [text]) { finish($0[0]) } failed: { _ in finish("") }
+                if language.hasPrefix("en") {
+                    finish(text)
+                } else {
+                    job = TranslationJob(from: "en", to: language, texts: [text]) {
+                        finish($0[0])
+                    } failed: { _ in
+                        finish("")
+                    }
                 }
             } catch { finish("") }
         }
@@ -144,17 +166,23 @@ struct DescribeButton: View {
     private func finish(_ text: String) {
         (works, hasFailed) = (false, text.isEmpty)
         // Somebody else can have written one by now, or chosen another photo.
-        guard !text.isEmpty, let now = editor.node(node.id), let file = now.files.flatMap({ index < $0.count ? $0[index] : nil }), file.path == path, file.alt.isEmpty else { return }
+        guard !text.isEmpty, let now = editor.node(node.id), let file = now.files.flatMap({ index < $0.count ? $0[index] : nil }), file.path == path,
+            file.alt.isEmpty
+        else { return }
         editor.suggestAlt(now, index, text)
     }
 
     @available(iOS 27, macCatalyst 27, *)
     private static func sentence(about image: CGImage) async throws -> String {
-        let session = LanguageModelSession(instructions: """
-            You write the alternative text of an image on a website, for people who cannot see it. Write one plain English sentence of at most 15 words. \
-            Say what the image shows, with the detail that matters most. Do not begin with words such as image, picture or photo. Do not guess names, places or feelings.
-            """)
-        let answer = try await session.respond(options: GenerationOptions(temperature: 0)) { "Describe this image."; Attachment(image) }
+        let session = LanguageModelSession(
+            instructions: """
+                You write the alternative text of an image on a website, for people who cannot see it. Write one plain English sentence of at most 15 words. \
+                Say what the image shows, with the detail that matters most. Do not begin with words such as image, picture or photo. Do not guess names, places or feelings.
+                """)
+        let answer = try await session.respond(options: GenerationOptions(temperature: 0)) {
+            "Describe this image."
+            Attachment(image)
+        }
         return answer.content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

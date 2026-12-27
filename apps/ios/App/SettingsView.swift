@@ -15,8 +15,15 @@ struct SettingsView: View {
         Page(title: String(localized: "Settings of the website")) {
             if let website = app.website {
                 Card {
-                    NavigationLink { StatusView(workspace: workspace) } label: {
-                        HStack(spacing: 8) { Text("Status").text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); StatusPill(kind: workspace.summary.kind, text: workspace.summary.text); Chevron() }
+                    NavigationLink {
+                        StatusView(workspace: workspace)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text("Status").text(.body).foregroundStyle(Color.ink)
+                            Spacer(minLength: 0)
+                            StatusPill(kind: workspace.summary.kind, text: workspace.summary.text)
+                            Chevron()
+                        }
                     }
                     .buttonStyle(RowButton())
                     Line()
@@ -28,7 +35,15 @@ struct SettingsView: View {
     }
 
     private func row(_ title: LocalizedStringKey, @ViewBuilder _ page: @escaping () -> some View) -> some View {
-        NavigationLink { page() } label: { HStack(spacing: 8) { Text(title).text(.body).foregroundStyle(Color.ink); Spacer(minLength: 0); Chevron() } }.buttonStyle(RowButton())
+        NavigationLink {
+            page()
+        } label: {
+            HStack(spacing: 8) {
+                Text(title).text(.body).foregroundStyle(Color.ink)
+                Spacer(minLength: 0)
+                Chevron()
+            }
+        }.buttonStyle(RowButton())
     }
 }
 
@@ -41,7 +56,10 @@ private struct AddressInput: View {
     private var isWrong: Bool { !text.isEmpty && AppModel.webAddress(text) == nil }
 
     var body: some View {
-        Field(label: String(localized: "Address of the website"), help: String(localized: "The app then links to the pages of the website, and shows its icon."), issue: isWrong ? String(localized: "This is not a web address.") : nil) {
+        Field(
+            label: String(localized: "Address of the website"), help: String(localized: "The app then links to the pages of the website, and shows its icon."),
+            issue: isWrong ? String(localized: "This is not a web address.") : nil
+        ) {
             TextInput(text: $text, label: String(localized: "Address of the website"), prompt: "www.example.com", isWrong: isWrong, isLine: true)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).textContentType(.URL)
         }
@@ -62,7 +80,9 @@ private struct ConnectionView: View {
             if let address = website.address {
                 Field(label: String(localized: "Project on \(address.host.name)")) { CodeBox(text: address.path) }
                 if let line = try? app.publicLine(of: address) { KeyView(line: line, address: address) }
-            } else { Text("The demo is on this phone only. It has no project and no key.").text(.body).foregroundStyle(Color.ink) }
+            } else {
+                Text("The demo is on this phone only. It has no project and no key.").text(.body).foregroundStyle(Color.ink)
+            }
             TakeOffButton(website: website, hasDrafts: !workspace.knowsDrafts || !workspace.drafts.isEmpty || workspace.waiting > 0, done: done)
         }
     }

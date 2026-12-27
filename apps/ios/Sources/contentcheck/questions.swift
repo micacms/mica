@@ -15,11 +15,14 @@ import MicaContent
     expect("an answer takes its question away", project.missing() == ["cover", "kind"], "\(project.missing())")
     await project.setPhoto(project.node("cover")!, 0, cameraPhoto(taken: nil, green: 0.3))
     expect("a photo needs its description too", project.missing().first == "cover", "\(project.missing())")
-    project.setAlt(project.node("cover")!, 0, "A hut"); project.set(project.node("kind")!, project.node("kind")!.options![0].value)
+    project.setAlt(project.node("cover")!, 0, "A hut")
+    project.set(project.node("kind")!, project.node("kind")!.options![0].value)
     expect("then nothing is missing", project.missing().isEmpty, "\(project.missing())")
     project.save()
     await site.readDrafts()
-    expect("and Publish agrees", project.id == "a-hut-in-the-snow" && site.drafts.first { $0.entry == project.id }?.problems.isEmpty == true, "\(project.id ?? "-") \(site.drafts.map(\.problems))")
+    expect(
+        "and Publish agrees", project.id == "a-hut-in-the-snow" && site.drafts.first { $0.entry == project.id }?.problems.isEmpty == true,
+        "\(project.id ?? "-") \(site.drafts.map(\.problems))")
 
     // A field that can stay empty is a question as soon as its value is wrong
     let web = project.form.nodes.first { $0.kind == "url" }!
@@ -28,19 +31,29 @@ import MicaContent
     _ = await site.abandon(project)
 
     // The values that others have most: kinds of the projects, and people in a list
-    let kinds = await project.often(project.node("kind")!), all = try await site.entries(of: part("projects")).entries
+    let kinds = await project.often(project.node("kind")!)
+    let all = try await site.entries(of: part("projects")).entries
     var counts: [String: Int] = [:]
     for entry in all { counts[try site.editor(part("projects"), entry.id).node("kind")!.chosen!.first!, default: 0] += 1 }
-    expect("the most frequent values come first, and one use does not count", !kinds.isEmpty && Set(kinds) == Set(counts.filter { $0.value > 1 }.keys) && zip(kinds, kinds.dropFirst()).allSatisfy { counts[$0]! >= counts[$1]! }, "\(kinds) \(counts)")
-    let one = try site.editor(part("projects"), all.first { entry in counts.contains { $0.value == 2 && (try? site.editor(part("projects"), entry.id).node("kind")!.chosen!.first) == $0.key } }?.id ?? all[0].id), own = one.node("kind")!.chosen![0]
+    expect(
+        "the most frequent values come first, and one use does not count",
+        !kinds.isEmpty && Set(kinds) == Set(counts.filter { $0.value > 1 }.keys) && zip(kinds, kinds.dropFirst()).allSatisfy { counts[$0]! >= counts[$1]! },
+        "\(kinds) \(counts)")
+    let one = try site.editor(
+        part("projects"),
+        all.first { entry in counts.contains { $0.value == 2 && (try? site.editor(part("projects"), entry.id).node("kind")!.chosen!.first) == $0.key } }?.id
+            ?? all[0].id)
+    let own = one.node("kind")!.chosen![0]
     let others = await one.often(one.node("kind")!)
     expect("the entry itself does not count", counts[own]! != 2 || !others.contains(own), "\(own) \(others)")
-    let menu = try site.editor(part("settings"), nil), none = await menu.often(menu.form.nodes[0])
+    let menu = try site.editor(part("settings"), nil)
+    let none = await menu.often(menu.form.nodes[0])
     expect("a page of its own has no other entries", none.isEmpty)
 
     let person = try site.editor(part("people"), "")
     expect("a small model has one question", person.missing() == ["name"], "\(person.missing())")
-    let settings = try site.editor(part("settings"), nil), group = settings.form.nodes.first { $0.id == "email" }!
+    let settings = try site.editor(part("settings"), nil)
+    let group = settings.form.nodes.first { $0.id == "email" }!
     settings.set(group, nil)
     expect("a page of its own can tell it too", settings.missing() == ["email"], "\(settings.missing())")
     settings.set(group, group.text)

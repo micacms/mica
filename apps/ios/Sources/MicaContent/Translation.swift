@@ -15,7 +15,8 @@ public struct MissingTexts: Equatable, Sendable {
             for node in nodes where !node.locked {
                 if node.localized == true, let texts = node.nodes, texts.contains(where: { ["text", "textarea"].contains($0.kind) }) {
                     guard let empty = texts.first(where: { $0.language == language }), empty.text?.isEmpty != false, !empty.locked,
-                          let full = texts.first(where: { $0.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }), let text = full.text else { continue }
+                        let full = texts.first(where: { $0.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }), let text = full.text
+                    else { continue }
                     found.append((full.language, One(field: empty.id, text: text)))
                 } else {
                     read(node.nodes ?? [])
@@ -40,7 +41,12 @@ extension Workspace {
     public func language(of node: Node, in editor: Editor) -> String? {
         if let own = node.id.split(separator: ".").last(where: { locales.contains(String($0)) }) { return String(own) }
         if let first = locales.first { return first }
-        func words(_ nodes: [Node]) -> [String] { nodes.flatMap { [$0.plain ?? ($0.kind == "text" || $0.kind == "textarea" ? $0.text : nil) ?? ""] + words($0.nodes ?? []) + ($0.rows ?? []).flatMap { words($0.nodes) } } }
+        func words(_ nodes: [Node]) -> [String] {
+            nodes.flatMap {
+                [$0.plain ?? ($0.kind == "text" || $0.kind == "textarea" ? $0.text : nil) ?? ""] + words($0.nodes ?? [])
+                    + ($0.rows ?? []).flatMap { words($0.nodes) }
+            }
+        }
         let texts = words(editor.form.nodes) + lists.values.flatMap { $0.entries.prefix(20).map(\.title) }
         let guess = NLLanguageRecognizer()
         guess.processString(String(texts.joined(separator: "\n").prefix(4000)))

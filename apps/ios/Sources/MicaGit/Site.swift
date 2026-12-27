@@ -28,7 +28,8 @@ public enum SiteError: Error, Equatable {
     /// The answer of a host that is there, but does not do it: GitLab puts lines around it.
     static func answer(_ text: String) -> SiteError {
         let line = text.split(separator: "\n").first { $0.contains("ERROR: ") }?.split(separator: "ERROR: ").last.map(String.init) ?? text
-        let words = line.trimmingCharacters(in: .whitespacesAndNewlines), small = words.lowercased()
+        let words = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        let small = words.lowercased()
         func has(_ some: [String]) -> Bool { some.contains { small.contains($0) } }
         // A host with a trouble of its own is as good as no network: the change goes later.
         if has(["internal", "unavailable", "timeout", "timed out", "try again", "maintenance"]) { return .offline(words) }
@@ -160,7 +161,9 @@ public final class Site {
     /// iOS can stop the app while it writes the index or a branch. Nobody takes these locks away, and no write needs a minute.
     private static func removeOldLocks(in folder: URL) {
         let manager = FileManager.default
-        let names = ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? []) + ((try? manager.subpathsOfDirectory(atPath: folder.appending(path: "refs").path)) ?? []).map { "refs/\($0)" }
+        let names =
+            ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? [])
+            + ((try? manager.subpathsOfDirectory(atPath: folder.appending(path: "refs").path)) ?? []).map { "refs/\($0)" }
         for lock in names.filter({ $0.hasSuffix(".lock") }).map({ folder.appending(path: $0).path }) {
             guard let date = (try? manager.attributesOfItem(atPath: lock))?[.modificationDate] as? Date, date.timeIntervalSinceNow < -60 else { continue }
             try? manager.removeItem(atPath: lock)
@@ -179,7 +182,9 @@ public final class Site {
             try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(contentsOf: file).write(to: place)
         }
-        var options = git_repository_init_options(), repo: OpaquePointer?, host: OpaquePointer?
+        var options = git_repository_init_options()
+        var repo: OpaquePointer?
+        var host: OpaquePointer?
         git_repository_init_options_init(&options, UInt32(GIT_REPOSITORY_INIT_OPTIONS_VERSION))
         options.flags = GIT_REPOSITORY_INIT_MKDIR.rawValue
         try "main".withCString { name in
@@ -190,7 +195,12 @@ public final class Site {
         try check(git_repository_init(&host, self.host(in: folder), 1))
         git_repository_free(host)
 
-        var index: OpaquePointer?, treeId = git_oid(), tree: OpaquePointer?, commit = git_oid(), sign: UnsafeMutablePointer<git_signature>?, origin: OpaquePointer?
+        var index: OpaquePointer?
+        var treeId = git_oid()
+        var tree: OpaquePointer?
+        var commit = git_oid()
+        var sign: UnsafeMutablePointer<git_signature>?
+        var origin: OpaquePointer?
         try check(git_repository_index(&index, repo))
         defer { git_index_free(index) }
         try withStrings(["*"]) { try check(git_index_add_all(index, $0, 0, nil, nil)) }
@@ -220,7 +230,9 @@ public final class Site {
 
     /// Before a fetch, because only then it is sure what the host had.
     private func markCommonState() throws {
-        var local = try head(), upstream = try id(of: upstreamName()), found = git_oid()
+        var local = try head()
+        var upstream = try id(of: upstreamName())
+        var found = git_oid()
         if var old = try commonState() {
             // The host has another history now. `catchUp` ends that.
             guard try has(upstream, &old) else { return }
@@ -232,7 +244,8 @@ public final class Site {
     }
 
     private func mark(_ state: git_oid) throws {
-        var state = state, ref: OpaquePointer?
+        var state = state
+        var ref: OpaquePointer?
         try check(git_reference_create(&ref, repo, Self.common, &state, 1, "the last common state"))
         git_reference_free(ref)
     }
@@ -262,9 +275,14 @@ public final class Site {
         try check(git_revwalk_new(&walk, repo))
         defer { git_revwalk_free(walk) }
         git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue)
-        var start = start, next = git_oid(), found: [git_oid] = []
+        var start = start
+        var next = git_oid()
+        var found: [git_oid] = []
         try check(git_revwalk_push(walk, &start))
-        for one in hidden { var one = one; try check(git_revwalk_hide(walk, &one)) }
+        for one in hidden {
+            var one = one
+            try check(git_revwalk_hide(walk, &one))
+        }
         while git_revwalk_next(&next, walk) == 0 { found.append(next) }
         return found
     }
@@ -338,8 +356,9 @@ public final class Site {
         defer { git_status_list_free(list) }
         return (0..<git_status_list_entrycount(list)).compactMap { index in
             guard let entry = git_status_byindex(list, index)?.pointee, let delta = entry.index_to_workdir ?? entry.head_to_index else { return nil }
-            return FileChange(path: String(cString: delta.pointee.new_file.path), isNew: entry.status.rawValue & GIT_STATUS_WT_NEW.rawValue != 0,
-                              isRemoved: entry.status.rawValue & GIT_STATUS_WT_DELETED.rawValue != 0)
+            return FileChange(
+                path: String(cString: delta.pointee.new_file.path), isNew: entry.status.rawValue & GIT_STATUS_WT_NEW.rawValue != 0,
+                isRemoved: entry.status.rawValue & GIT_STATUS_WT_DELETED.rawValue != 0)
         }
     }
 
@@ -369,7 +388,9 @@ public final class Site {
         guard git_object_type(object) == GIT_OBJECT_TREE else { return [:] }
         var found: [String: String] = [:]
         for index in 0..<git_tree_entrycount(object) {
-            guard let entry = git_tree_entry_byindex(object, index), git_tree_entry_type(entry) == GIT_OBJECT_BLOB, let name = git_tree_entry_name(entry).map({ String(cString: $0) }) else { continue }
+            guard let entry = git_tree_entry_byindex(object, index), git_tree_entry_type(entry) == GIT_OBJECT_BLOB,
+                let name = git_tree_entry_name(entry).map({ String(cString: $0) })
+            else { continue }
             found[name] = try committed("\(folder)/\(name)")
         }
         return found
@@ -393,7 +414,9 @@ public final class Site {
     /// The same change by two people stops with `conflict`, until `decisions` has an answer for each document.
     /// The files for Git LFS go first: a commit on the host never points to a file that is not there.
     /// `check` gets the files that go out, and can stop them: what two people changed does not always fit together.
-    public func publish(_ decisions: Decisions? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil) async throws {
+    public func publish(
+        _ decisions: Decisions? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil
+    ) async throws {
         try fetch()
         try catchUp(decisions)
         guard try waiting() > 0 else { return }
@@ -439,7 +462,8 @@ public final class Site {
             let commit = try lookup(one)
             defer { git_commit_free(commit) }
             for delta in try differences(from: git_commit_parent_id(commit, 0).pointee, to: one) where delta.status != GIT_DELTA_DELETED {
-                var id = delta.id, blob: OpaquePointer?
+                var id = delta.id
+                var blob: OpaquePointer?
                 guard git_blob_lookup(&blob, repo, &id) == 0 else { continue }
                 defer { git_blob_free(blob) }
                 let size = Int(git_blob_rawsize(blob))
@@ -453,12 +477,22 @@ public final class Site {
     /// The files that differ between two commits.
     private func differences(from old: git_oid, to new: git_oid) throws -> [Difference] {
         let (before, after) = try (lookup(old), lookup(new))
-        var from: OpaquePointer?, to: OpaquePointer?, diff: OpaquePointer?
-        defer { git_diff_free(diff); git_tree_free(to); git_tree_free(from); git_commit_free(after); git_commit_free(before) }
+        var from: OpaquePointer?
+        var to: OpaquePointer?
+        var diff: OpaquePointer?
+        defer {
+            git_diff_free(diff)
+            git_tree_free(to)
+            git_tree_free(from)
+            git_commit_free(after)
+            git_commit_free(before)
+        }
         try check(git_commit_tree(&from, before))
         try check(git_commit_tree(&to, after))
         try check(git_diff_tree_to_tree(&diff, repo, from, to, nil))
-        return (0..<git_diff_num_deltas(diff)).compactMap { git_diff_get_delta(diff, $0)?.pointee }.map { Difference(path: String(cString: $0.new_file.path), id: $0.new_file.id, status: $0.status) }
+        return (0..<git_diff_num_deltas(diff)).compactMap { git_diff_get_delta(diff, $0)?.pointee }.map {
+            Difference(path: String(cString: $0.new_file.path), id: $0.new_file.id, status: $0.status)
+        }
     }
 
     private struct Difference { let path: String, id: git_oid, status: git_delta_t }
@@ -492,7 +526,8 @@ public final class Site {
     /// Puts the local commits on top of the host's branch, in memory: a conflict changes nothing.
     /// A draft of a file that somebody else changed stops it too: publish the draft first.
     public func catchUp(_ decisions: Decisions? = nil) throws {
-        let start = try head(), upstream = try id(of: upstreamName())
+        let start = try head()
+        let upstream = try id(of: upstreamName())
         let valid = decisions?.seen == Self.text(upstream) ? decisions : nil
         var (tip, open) = try join { valid?.winner(of: $0) }
         guard open.isEmpty else { throw SiteError.conflict(open) }
@@ -512,11 +547,19 @@ public final class Site {
 
     /// The local commits on top of the host's branch, and the paths in conflict that have no answer yet. It changes no file and no branch.
     private func join(_ winner: (String) -> Winner?) throws -> (tip: git_oid, open: [String]) {
-        var tip = try id(of: upstreamName()), open: [String] = []
+        var tip = try id(of: upstreamName())
+        var open: [String] = []
         for next in try ownCommits().reversed() {
-            let commit = try lookup(next), onto = try lookup(tip)
-            defer { git_commit_free(commit); git_commit_free(onto) }
-            if git_oid_equal(git_commit_parent_id(commit, 0), &tip) == 1 { tip = next; continue }
+            let commit = try lookup(next)
+            let onto = try lookup(tip)
+            defer {
+                git_commit_free(commit)
+                git_commit_free(onto)
+            }
+            if git_oid_equal(git_commit_parent_id(commit, 0), &tip) == 1 {
+                tip = next
+                continue
+            }
             var index: OpaquePointer?
             try check(git_cherrypick_commit(&index, repo, commit, onto, 0, nil))
             defer { git_index_free(index) }
@@ -529,8 +572,9 @@ public final class Site {
             try check(git_index_write_tree_to(&tree, index, repo))
             // Their version won everywhere: nothing of this commit is left.
             if git_oid_equal(&tree, git_commit_tree_id(onto)) == 1 { continue }
-            tip = try write(tree: tree, parent: tip, author: git_commit_author(commit),
-                            message: String(cString: git_commit_message(commit)), updating: nil)
+            tip = try write(
+                tree: tree, parent: tip, author: git_commit_author(commit),
+                message: String(cString: git_commit_message(commit)), updating: nil)
         }
         return (tip, open)
     }
@@ -538,19 +582,27 @@ public final class Site {
     /// Both versions of each document in conflict, by its folder or its path, and the state of the host that they come from.
     public func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) {
         let upstream = try id(of: upstreamName())
-        let mine = try lookup(join { _ in .mine }.tip), theirs = try lookup(join { _ in .theirs }.tip)
-        defer { git_commit_free(theirs); git_commit_free(mine) }
+        let mine = try lookup(join { _ in .mine }.tip)
+        let theirs = try lookup(join { _ in .theirs }.tip)
+        defer {
+            git_commit_free(theirs)
+            git_commit_free(mine)
+        }
         // The newest first. The oldest commit of a lean clone has no parent here.
-        let others = try commits(from: upstream, without: [head()] + [commonState()].compactMap { $0 }).prefix(50).compactMap { one -> (id: git_oid, paths: [String])? in
+        let others = try commits(from: upstream, without: [head()] + [commonState()].compactMap { $0 }).prefix(50).compactMap {
+            one -> (id: git_oid, paths: [String])? in
             let commit = try lookup(one)
             defer { git_commit_free(commit) }
             guard git_commit_parentcount(commit) > 0, let changes = try? differences(from: git_commit_parent_id(commit, 0).pointee, to: one) else { return nil }
             return (one, changes.map(\.path))
         }
-        return (Self.text(upstream), try ids.reduce(into: [:]) { found, id in
-            let last = others.first { $0.paths.contains { $0 == id || $0.hasPrefix("\(id)/") } }
-            found[id] = try Versions(mine: side(id, in: mine), theirs: side(id, in: theirs), other: last.map { try publication($0.id) })
-        })
+        return (
+            Self.text(upstream),
+            try ids.reduce(into: [:]) { found, id in
+                let last = others.first { $0.paths.contains { $0 == id || $0.hasPrefix("\(id)/") } }
+                found[id] = try Versions(mine: side(id, in: mine), theirs: side(id, in: theirs), other: last.map { try publication($0.id) })
+            }
+        )
     }
 
     private func side(_ id: String, in commit: OpaquePointer) throws -> Versions.Side {
@@ -580,7 +632,9 @@ public final class Site {
         try check(git_revwalk_new(&walk, repo))
         defer { git_revwalk_free(walk) }
         git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_TIME.rawValue)
-        var start = start, next = git_oid(), found: [Publication] = []
+        var start = start
+        var next = git_oid()
+        var found: [Publication] = []
         try check(git_revwalk_push(walk, &start))
         while found.count < limit, git_revwalk_next(&next, walk) == 0 { found.append(try publication(next)) }
         return found
@@ -590,8 +644,9 @@ public final class Site {
         let commit = try lookup(id)
         defer { git_commit_free(commit) }
         let author = git_commit_author(commit).pointee
-        return Publication(id: Self.text(id), title: git_commit_summary(commit).map { String(cString: $0) } ?? "",
-                           author: String(cString: author.name), date: Date(timeIntervalSince1970: TimeInterval(author.when.time)))
+        return Publication(
+            id: Self.text(id), title: git_commit_summary(commit).map { String(cString: $0) } ?? "",
+            author: String(cString: author.name), date: Date(timeIntervalSince1970: TimeInterval(author.when.time)))
     }
 
     private func branchName() throws -> String {
@@ -606,14 +661,19 @@ public final class Site {
     }
 
     private func lookup(_ id: git_oid) throws -> OpaquePointer {
-        var id = id, commit: OpaquePointer?
+        var id = id
+        var commit: OpaquePointer?
         try check(git_commit_lookup(&commit, repo, &id))
         return commit!
     }
 
-    private func write(tree: git_oid, parent: git_oid, author: UnsafePointer<git_signature>,
-                       message: String, updating ref: String?) throws -> git_oid {
-        var treeId = tree, treeObject: OpaquePointer?, created = git_oid()
+    private func write(
+        tree: git_oid, parent: git_oid, author: UnsafePointer<git_signature>,
+        message: String, updating ref: String?
+    ) throws -> git_oid {
+        var treeId = tree
+        var treeObject: OpaquePointer?
+        var created = git_oid()
         try check(git_tree_lookup(&treeObject, repo, &treeId))
         defer { git_tree_free(treeObject) }
         let parentCommit = try lookup(parent)
@@ -634,7 +694,9 @@ public final class Site {
         guard git_index_conflict_iterator_new(&iterator, index) == 0 else { return [] }
         defer { git_index_conflict_iterator_free(iterator) }
         var found: [Conflict] = []
-        var base: UnsafePointer<git_index_entry>?, host = base, local = base
+        var base: UnsafePointer<git_index_entry>?
+        var host = base
+        var local = base
         while git_index_conflict_next(&base, &host, &local, iterator) == 0 {
             guard let entry = host ?? local ?? base else { continue }
             found.append(Conflict(path: String(cString: entry.pointee.path), mine: local?.pointee, theirs: host?.pointee))
@@ -647,9 +709,11 @@ public final class Site {
     private func settle(_ index: OpaquePointer?, mine: OpaquePointer, theirs: OpaquePointer, _ winner: (String) -> Winner) throws {
         var documents: [String: OpaquePointer] = [:]
         for conflict in conflicts(in: index) {
-            let winner = winner(conflict.path), (won, lost) = winner == .mine ? (mine, theirs) : (theirs, mine)
+            let winner = winner(conflict.path)
+            let (won, lost) = winner == .mine ? (mine, theirs) : (theirs, mine)
             let document = (conflict.path as NSString).deletingLastPathComponent
-            if conflict.mine == nil || conflict.theirs == nil, file("\(document)/index.json", in: won) != nil || file("\(document)/index.json", in: lost) != nil {
+            if conflict.mine == nil || conflict.theirs == nil, file("\(document)/index.json", in: won) != nil || file("\(document)/index.json", in: lost) != nil
+            {
                 documents[document] = won
             }
             let entry = winner == .mine ? conflict.mine : conflict.theirs
@@ -685,7 +749,8 @@ public final class Site {
     private func restoreMedia(of path: String, from commit: OpaquePointer, to index: OpaquePointer?) throws {
         guard path.hasSuffix(".json") || path.hasSuffix(".mdoc"), let text = try blob(path, in: commit) else { return }
         for match in text.matches(of: #/\/(media\/[^"\s)]+)/#) {
-            let name = String(match.1), folders = path.split(separator: "/").dropLast()
+            let name = String(match.1)
+            let folders = path.split(separator: "/").dropLast()
             for depth in 0..<folders.count {
                 try restore((folders.prefix(depth).map(String.init) + [name.removingPercentEncoding ?? name]).joined(separator: "/"), from: commit, to: index)
             }
@@ -758,7 +823,10 @@ private final class Connection {
         }
     }
 
-    private func refuse() -> Int32 { refusedHost = true; return GIT_ECERTIFICATE.rawValue }
+    private func refuse() -> Int32 {
+        refusedHost = true
+        return GIT_ECERTIFICATE.rawValue
+    }
 }
 
 /// `isOnline`: an error of the system is one of the network. Elsewhere it is one of this device, such as no space.

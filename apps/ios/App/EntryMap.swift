@@ -13,7 +13,12 @@ struct EntryMap: UIViewRepresentable {
 
     final class Pin: MKPointAnnotation {
         let entry: Entry
-        init(_ entry: Entry, at place: Place) { self.entry = entry; super.init(); coordinate = place.coordinate; title = entry.title }
+        init(_ entry: Entry, at place: Place) {
+            self.entry = entry
+            super.init()
+            coordinate = place.coordinate
+            title = entry.title
+        }
     }
 
     func makeCoordinator() -> Guide { Guide(self) }
@@ -30,7 +35,8 @@ struct EntryMap: UIViewRepresentable {
     }
 
     func updateUIView(_ map: SizedMap, context: Context) {
-        let guide = context.coordinator, isNew = guide.near != near || !guide.hasShown
+        let guide = context.coordinator
+        let isNew = guide.near != near || !guide.hasShown
         guide.map = self
         // The map asks nobody for permission.
         map.showsUserLocation = Whereabouts.shared.isAllowed
@@ -58,14 +64,19 @@ struct EntryMap: UIViewRepresentable {
     }
 
     private func show(_ area: MKMapRect, on map: SizedMap, _ guide: Guide) {
-        map.whenSized = { [animated = guide.hasShown] map in map.setVisibleMapRect(area, edgePadding: .init(top: 64, left: 40, bottom: 40, right: 40), animated: animated) }
+        map.whenSized = { [animated = guide.hasShown] map in
+            map.setVisibleMapRect(area, edgePadding: .init(top: 64, left: 40, bottom: 40, right: 40), animated: animated)
+        }
         guide.hasShown = true
     }
 
     /// A map without a size cannot show an area.
     final class SizedMap: MKMapView {
         var whenSized: ((MKMapView) -> Void)? { didSet { run() } }
-        override func layoutSubviews() { super.layoutSubviews(); run() }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            run()
+        }
         private func run() {
             guard !bounds.isEmpty, let work = whenSized else { return }
             whenSized = nil
@@ -81,7 +92,9 @@ struct EntryMap: UIViewRepresentable {
         func mapView(_ view: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
             guard !(annotation is MKUserLocation) else { return nil }
             let cluster = annotation as? MKClusterAnnotation
-            let pin = view.dequeueReusableAnnotationView(withIdentifier: cluster == nil ? "pin" : MKMapViewDefaultClusterAnnotationViewReuseIdentifier, for: annotation) as! MKMarkerAnnotationView
+            let pin =
+                view.dequeueReusableAnnotationView(
+                    withIdentifier: cluster == nil ? "pin" : MKMapViewDefaultClusterAnnotationViewReuseIdentifier, for: annotation) as! MKMarkerAnnotationView
             pin.markerTintColor = .malachite
             pin.glyphTintColor = .onMalachite
             pin.glyphImage = cluster == nil ? UIImage(named: "map-pin") : nil
@@ -95,9 +108,12 @@ struct EntryMap: UIViewRepresentable {
         func mapView(_ view: MKMapView, didSelect annotation: any MKAnnotation) {
             if let pin = annotation as? Pin { map.chosen = [pin.entry] }
             guard let cluster = annotation as? MKClusterAnnotation else { return }
-            let pins = cluster.memberAnnotations.compactMap { $0 as? Pin }, first = Place(cluster.coordinate)
+            let pins = cluster.memberAnnotations.compactMap { $0 as? Pin }
+            let first = Place(cluster.coordinate)
             // No zoom takes those at the same place apart.
-            if pins.allSatisfy({ Place($0.coordinate).distance(to: first) < 20 }) { map.chosen = pins.map(\.entry) } else {
+            if pins.allSatisfy({ Place($0.coordinate).distance(to: first) < 20 }) {
+                map.chosen = pins.map(\.entry)
+            } else {
                 view.deselectAnnotation(cluster, animated: false)
                 view.showAnnotations(pins, animated: true)
             }
@@ -107,8 +123,11 @@ struct EntryMap: UIViewRepresentable {
 
         func mapView(_ view: MKMapView, regionDidChangeAnimated animated: Bool) {
             // Only what a finger moved.
-            guard view.subviews.first?.gestureRecognizers?.contains(where: { $0.state == .began || $0.state == .changed || $0.state == .ended }) == true else { return }
-            let center = Place(view.centerCoordinate), region = view.region
+            guard view.subviews.first?.gestureRecognizers?.contains(where: { $0.state == .began || $0.state == .changed || $0.state == .ended }) == true else {
+                return
+            }
+            let center = Place(view.centerCoordinate)
+            let region = view.region
             let up = center.distance(to: Place(latitude: center.latitude + region.span.latitudeDelta / 2, longitude: center.longitude))
             let across = center.distance(to: Place(latitude: center.latitude, longitude: center.longitude + region.span.longitudeDelta / 2))
             map.area = Nearby(center: center, metres: min(up, across), isHere: false)

@@ -19,8 +19,12 @@ public struct DeployKey: Sendable {
         let check = withUnsafeBytes(of: UInt32.random(in: .min ... .max)) { Data($0) }
         var secret = check + check + field("ssh-ed25519") + field(pub) + field(key.rawRepresentation + pub) + field("mica-iphone")
         var pad: UInt8 = 1
-        while secret.count % 8 != 0 { secret.append(pad); pad += 1 }
-        let blob = Data("openssh-key-v1\0".utf8) + field("none") + field("none") + field("")
+        while secret.count % 8 != 0 {
+            secret.append(pad)
+            pad += 1
+        }
+        let blob =
+            Data("openssh-key-v1\0".utf8) + field("none") + field("none") + field("")
             + number(1) + field(publicBlob) + field(secret)
         let body = blob.base64EncodedString(options: [.lineLength64Characters, .endLineWithLineFeed])
         return "-----BEGIN OPENSSH PRIVATE KEY-----\n\(body)\n-----END OPENSSH PRIVATE KEY-----\n"

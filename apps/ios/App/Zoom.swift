@@ -9,7 +9,10 @@ struct Zoomable<Content: View>: View {
     @State private var isLarge = false
 
     var body: some View {
-        Button { hideKeyboard(); isLarge = true } label: {
+        Button {
+            hideKeyboard()
+            isLarge = true
+        } label: {
             content.overlay(alignment: .bottomTrailing) {
                 Icon("maximize-2", 16).foregroundStyle(Color.ink).padding(8).background(Color.surface.opacity(0.9), in: .circle).padding(8)
             }
@@ -30,14 +33,24 @@ struct ZoomScreen: View {
     var body: some View {
         ZStack {
             Color.black
-            if let image { ZoomView(image: image) { dismiss() } } else if hasFailed {
-                Text("The file is not on this phone yet. Try again when you have a connection.").text(.body).foregroundStyle(.white).multilineTextAlignment(.center).padding(32)
-            } else { ProgressView().tint(.white) }
+            if let image {
+                ZoomView(image: image) { dismiss() }
+            } else if hasFailed {
+                Text("The file is not on this phone yet. Try again when you have a connection.").text(.body).foregroundStyle(.white).multilineTextAlignment(
+                    .center
+                ).padding(32)
+            } else {
+                ProgressView().tint(.white)
+            }
         }
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) {
-            Button { dismiss() } label: { Icon("x", 20).foregroundStyle(.white).frame(width: 44, height: 44).background(.black.opacity(0.5), in: .circle).contentShape(.circle) }
-                .buttonStyle(.plain).padding(12).accessibilityLabel("Close")
+            Button {
+                dismiss()
+            } label: {
+                Icon("x", 20).foregroundStyle(.white).frame(width: 44, height: 44).background(.black.opacity(0.5), in: .circle).contentShape(.circle)
+            }
+            .buttonStyle(.plain).padding(12).accessibilityLabel("Close")
         }
         .statusBarHidden()
         .task {
@@ -103,7 +116,8 @@ final class ZoomScroll: UIScrollView, UIScrollViewDelegate {
     @objc private func tapped(_ tap: UITapGestureRecognizer) { zoom(at: tap.location(in: picture)) }
     func zoom(at place: CGPoint) {
         guard zoomScale < 1.01 else { return setZoomScale(1, animated: true) }
-        let scale = min(3, maximumZoomScale), size = CGSize(width: bounds.width / scale, height: bounds.height / scale)
+        let scale = min(3, maximumZoomScale)
+        let size = CGSize(width: bounds.width / scale, height: bounds.height / scale)
         zoom(to: CGRect(x: place.x - size.width / 2, y: place.y - size.height / 2, width: size.width, height: size.height), animated: true)
     }
 }

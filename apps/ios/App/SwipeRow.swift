@@ -26,7 +26,9 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
             .offset(x: offset)
             .background(alignment: .trailing) {
                 if offset < 0 {
-                    Button { remove() } label: {
+                    Button {
+                        remove()
+                    } label: {
                         Text("Delete").text(.strong).foregroundStyle(Color.surface).fixedSize()
                             .frame(width: button).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isFull ? .leading : .trailing)
                             .background(Color.danger).contentShape(.rect)
@@ -35,7 +37,11 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
                 }
             }
             .background { SwipeSensor(isOff: isOff || isGone, isOpen: open == id) { follow($0) } }
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { if !isGone { size = $0 } }
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: {
+                if !isGone { size = $0 }
+            }
             .frame(maxHeight: isGone ? 0 : nil, alignment: .top)
             .clipped()
             .sensoryFeedback(.impact, trigger: isFull) { _, now in now }
@@ -51,16 +57,26 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
             let now = -offset > size.width * 0.6
             if now != isFull { withAnimation(.easeOut(duration: 0.15)) { isFull = now } }
         case .ended(let speed):
-            if isFull, speed < 300 { remove() } else if speed < -300 || speed < 300 && -offset > button / 2 {
+            if isFull, speed < 300 {
+                remove()
+            } else if speed < -300 || speed < 300 && -offset > button / 2 {
                 open = id
-                withAnimation(.easeOut(duration: 0.2)) { offset = -button; isFull = false }
-            } else { close() }
+                withAnimation(.easeOut(duration: 0.2)) {
+                    offset = -button
+                    isFull = false
+                }
+            } else {
+                close()
+            }
         }
     }
 
     private func close() {
         if open == id { open = nil }
-        withAnimation(.easeOut(duration: 0.2)) { offset = 0; isFull = false }
+        withAnimation(.easeOut(duration: 0.2)) {
+            offset = 0
+            isFull = false
+        }
     }
 
     private func remove() {
@@ -74,14 +90,21 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
     }
 
     private func leave() {
-        withAnimation(.easeOut(duration: 0.2)) { offset = -size.width; isGone = true } completion: {
+        withAnimation(.easeOut(duration: 0.2)) {
+            offset = -size.width
+            isGone = true
+        } completion: {
             Task {
                 open = nil
                 await delete()
                 // The next row can take the place of this one: it must not start as a row that is gone.
                 var still = Transaction()
                 still.disablesAnimations = true
-                withTransaction(still) { offset = 0; isFull = false; isGone = false }
+                withTransaction(still) {
+                    offset = 0
+                    isFull = false
+                    isGone = false
+                }
             }
         }
     }
@@ -91,12 +114,19 @@ private struct SwipeSensor: UIViewRepresentable {
     let isOff: Bool, isOpen: Bool
     let follow: (SwipeView.Step) -> Void
     func makeUIView(context: Context) -> SwipeView { SwipeView() }
-    func updateUIView(_ view: SwipeView, context: Context) { view.isOff = isOff; view.isOpen = isOpen; view.follow = follow }
+    func updateUIView(_ view: SwipeView, context: Context) {
+        view.isOff = isOff
+        view.isOpen = isOpen
+        view.follow = follow
+    }
 }
 
 /// Lies behind a row and watches the page for a swipe over it. The page scrolls only when the finger goes up or down.
 final class SwipeView: UIView, UIGestureRecognizerDelegate {
-    enum Step { case moved(CGFloat), ended(CGFloat) }
+    enum Step {
+        case moved(CGFloat)
+        case ended(CGFloat)
+    }
     var isOff = false, isOpen = false
     var follow: (Step) -> Void = { _ in }
     private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(panned))

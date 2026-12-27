@@ -6,15 +6,21 @@ import MicaGit
 /// A step with `limit` keeps the screen waiting, so more than that many milliseconds is a failure.
 @MainActor func speed(_ clone: URL) async throws {
     func time<Result>(_ name: String, limit: Double = .infinity, _ work: () async throws -> Result) async rethrows -> Result {
-        let start = ContinuousClock.now, result = try await work(), used = ContinuousClock.now - start
+        let start = ContinuousClock.now
+        let result = try await work()
+        let used = ContinuousClock.now - start
         let needed = Double(used.components.attoseconds) / 1e15 + Double(used.components.seconds) * 1000
         if needed > limit { failed += 1 }
-        print("\(needed.formatted(.number.precision(.fractionLength(0)).grouping(.never))) ms".padding(toLength: 10, withPad: " ", startingAt: 0) + name + (needed > limit ? "  FAIL: more than \(Int(limit)) ms" : ""))
+        print(
+            "\(needed.formatted(.number.precision(.fractionLength(0)).grouping(.never))) ms".padding(toLength: 10, withPad: " ", startingAt: 0) + name
+                + (needed > limit ? "  FAIL: more than \(Int(limit)) ms" : ""))
         return result
     }
     let site = try await time("open the website") { try Workspace(folder: clone, remote: .device, author: "You") }
     await time("ready for a form") { await site.prepare() }
-    if let last = site.parts.last(where: \.collection) { try await time("ready for all lists") { while site.lists[last.name] == nil { try await Task.sleep(for: .milliseconds(1)) } } }
+    if let last = site.parts.last(where: \.collection) {
+        try await time("ready for all lists") { while site.lists[last.name] == nil { try await Task.sleep(for: .milliseconds(1)) } }
+    }
     await time("read the drafts") { await site.readDrafts() }
     for part in site.parts where part.collection {
         let list = try await time("list \(part.name)") { try await site.entries(of: part) }

@@ -22,7 +22,11 @@ struct MicaPhoneApp: App {
                 if let workspace = app.workspace {
                     // Another website starts at its first screen. In another language too: the tab bar keeps the widths of its old names.
                     MainView(workspace: workspace).id([AnyHashable(ObjectIdentifier(workspace)), app.spoken])
-                } else if let website = app.website { BrokenView(website: website) } else { WelcomeView() }
+                } else if let website = app.website {
+                    BrokenView(website: website)
+                } else {
+                    WelcomeView()
+                }
             }
             .environment(app)
             .environment(\.locale, Speech.shared.locale)
@@ -86,7 +90,8 @@ final class AppModel {
     /// Reads which websites there are. It writes no setting: what it reads can be empty when the phone is locked.
     private func load() {
         takeOver()
-        let names = Self.settings.dictionary(forKey: "names") as? [String: String] ?? [:], order = Self.settings.stringArray(forKey: "order") ?? []
+        let names = Self.settings.dictionary(forKey: "names") as? [String: String] ?? [:]
+        let order = Self.settings.stringArray(forKey: "order") ?? []
         let found = ((try? Self.files.contentsOfDirectory(atPath: Self.folders.path)) ?? []).compactMap { name -> Website? in
             if name == Website.demo { return Website(address: nil, name: name) }
             return Address(name.replacingOccurrences(of: "~", with: "/")).map { Website(address: $0, name: names[$0.text] ?? $0.path) }
@@ -120,10 +125,14 @@ final class AppModel {
     private func takeOver() {
         let old = Self.support.appending(path: "site")
         guard Self.isClone(old) else { return }
-        let lines = ((try? String(contentsOf: old.appending(path: ".git/config"), encoding: .utf8)) ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let lines = ((try? String(contentsOf: old.appending(path: ".git/config"), encoding: .utf8)) ?? "").split(separator: "\n").map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }
         let origin = lines.first { $0.hasPrefix("url = ") }.flatMap { Address(String($0.dropFirst(6))) }
-        guard let address = origin ?? Self.settings.string(forKey: "project").flatMap({ Address("gitlab.com/\($0)") }), !Self.isClone(Self.folder(of: address.text)),
-              (try? Data().write(to: old.appending(path: Self.oldKey))) != nil else { return }
+        guard let address = origin ?? Self.settings.string(forKey: "project").flatMap({ Address("gitlab.com/\($0)") }),
+            !Self.isClone(Self.folder(of: address.text)),
+            (try? Data().write(to: old.appending(path: Self.oldKey))) != nil
+        else { return }
         try? Self.files.createDirectory(at: Self.folders, withIntermediateDirectories: true)
         try? Self.files.moveItem(at: old, to: Self.folder(of: address.text))
     }
@@ -131,7 +140,8 @@ final class AppModel {
     // MARK: Open
 
     func remote(of address: Address) throws -> Remote {
-        try address.remote(key: KeyStore.key(for: address, takesOld: Self.files.fileExists(atPath: Self.folder(of: address.text).appending(path: Self.oldKey).path)))
+        try address.remote(
+            key: KeyStore.key(for: address, takesOld: Self.files.fileExists(atPath: Self.folder(of: address.text).appending(path: Self.oldKey).path)))
     }
 
     private func remote(of website: Website) throws -> Remote { try website.address.map(remote(of:)) ?? .device }
@@ -142,8 +152,9 @@ final class AppModel {
     func open(_ website: Website) {
         problems[website.id] = nil
         do {
-            let workspace = try Workspace(folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
-                                          language: Speech.shared.language)
+            let workspace = try Workspace(
+                folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
+                language: Speech.shared.language)
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
                 websites[index].name = name
@@ -241,7 +252,9 @@ final class AppModel {
     /// `www.example.com` as a person writes it.
     static func webAddress(_ text: String) -> URL? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: text.contains("://") ? text : "https://\(text)"), ["http", "https"].contains(url.scheme?.lowercased()), let host = url.host(), host.contains("."), !host.hasSuffix(".") else { return nil }
+        guard let url = URL(string: text.contains("://") ? text : "https://\(text)"), ["http", "https"].contains(url.scheme?.lowercased()),
+            let host = url.host(), host.contains("."), !host.hasSuffix(".")
+        else { return nil }
         return url
     }
 
@@ -260,9 +273,12 @@ final class AppModel {
         if let known = websites.first(where: { $0.id == demo.id }) { return show(known) }
         guard connecting.insert(demo.id).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
         defer { connecting.remove(demo.id) }
-        let content = Bundle.main.url(forResource: "content", withExtension: nil)!, folder = Self.folder(of: demo.id), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
+        let content = Bundle.main.url(forResource: "content", withExtension: nil)!
+        let folder = Self.folder(of: demo.id)
+        let new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
         defer { try? Self.files.removeItem(at: new) }
-        let model = Self.demoModels[Speech.shared.language], icon = Bundle.main.url(forResource: "icon", withExtension: "png")
+        let model = Self.demoModels[Speech.shared.language]
+        let icon = Bundle.main.url(forResource: "icon", withExtension: "png")
         try await Task.detached { try Workspace.create(from: content, to: new, model: model, icon: icon) }.value
         try? Self.files.removeItem(at: folder)
         try Self.files.moveItem(at: new, to: folder)
@@ -270,12 +286,16 @@ final class AppModel {
     }
 
     /// The models of the demo: they have the names of the fields.
-    private static let demoModels = ["en": Bundle.main.url(forResource: "content", withExtension: nil)!.appending(path: ".mica/schema.json"), "de": Bundle.main.url(forResource: "schema.de", withExtension: "json")!]
+    private static let demoModels = [
+        "en": Bundle.main.url(forResource: "content", withExtension: nil)!.appending(path: ".mica/schema.json"),
+        "de": Bundle.main.url(forResource: "schema.de", withExtension: "json")!,
+    ]
 
     /// Gives the demo the names of its fields in the language of the app. A demo with another model stays as it is.
     func translateDemo() async {
         guard let demo = workspaces[Website.demo], let model = Self.demoModels[Speech.shared.language],
-              Self.demoModels.values.contains(where: { $0 != model && (try? String(contentsOf: $0, encoding: .utf8)) == demo.schema }) else { return }
+            Self.demoModels.values.contains(where: { $0 != model && (try? String(contentsOf: $0, encoding: .utf8)) == demo.schema })
+        else { return }
         await demo.take(model: model, message: String(localized: "Language"))
     }
 
@@ -301,7 +321,12 @@ final class AppModel {
     // MARK: The share menu
 
     /// What came from the share menu, for the screen to show.
-    enum Arrival { case entry(Editor), entries(Part), library, problem(String) }
+    enum Arrival {
+        case entry(Editor)
+        case entries(Part)
+        case library
+        case problem(String)
+    }
     var arrival: Arrival?
     private var isReceiving = false
 
@@ -323,15 +348,22 @@ final class AppModel {
         isReceiving = true
         defer { isReceiving = false }
         Inbox.clean()
-        var last: (website: Website, arrival: Arrival)?, count = 0
+        var last: (website: Website, arrival: Arrival)?
+        var count = 0
         parcels: for parcel in Inbox.parcels {
             // The website is not on this phone any more. The photo is still in the library of the phone.
-            guard let website = websites.first(where: { $0.id == parcel.choice.site }) else { if !websites.isEmpty { Inbox.remove(parcel.folder) }; continue }
+            guard let website = websites.first(where: { $0.id == parcel.choice.site }) else {
+                if !websites.isEmpty { Inbox.remove(parcel.folder) }
+                continue
+            }
             if workspaces[website.id] == nil { await openAgain(website) }
             guard let workspace = workspaces[website.id], !workspace.isOutdated else { continue }
             await workspace.prepare()
             for photo in parcel.photos {
-                do { last = (website, try await take(photo, for: parcel.choice.collection, in: workspace)); count += 1 } catch {
+                do {
+                    last = (website, try await take(photo, for: parcel.choice.collection, in: workspace))
+                    count += 1
+                } catch {
                     // The website opens again with another model, and the photo waits for that.
                     if workspace.isOutdated { continue parcels }
                     last = (website, .problem(error.localizedDescription))
@@ -349,7 +381,8 @@ final class AppModel {
     }
 
     private func take(_ photo: URL, for collection: String?, in workspace: Workspace) async throws -> Arrival {
-        let data = try Data(contentsOf: photo), facts = await Task.detached { Photo.facts(of: data) }.value
+        let data = try Data(contentsOf: photo)
+        let facts = await Task.detached { Photo.facts(of: data) }.value
         // A new model can be without the collection.
         guard let part = workspace.parts.first(where: { $0.name == collection && $0.photo != nil && $0.locked == nil }) else {
             _ = try await workspace.addToLibrary(photo: data, name: LibraryView.photoName(facts.day))
@@ -378,9 +411,11 @@ final class AppModel {
         if let known = websites.first(where: { $0.id.lowercased() == address.text.lowercased() }) { return show(known) }
         guard connecting.insert(address.text).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
         defer { connecting.remove(address.text) }
-        let folder = Self.folder(of: address.text), isHere = Self.isClone(folder)
+        let folder = Self.folder(of: address.text)
+        let isHere = Self.isClone(folder)
         if !isHere {
-            let remote = try remote(of: address), new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
+            let remote = try remote(of: address)
+            let new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
             defer { try? Self.files.removeItem(at: new) }
             try await Task.detached {
                 try FileManager.default.createDirectory(at: new.deletingLastPathComponent(), withIntermediateDirectories: true)

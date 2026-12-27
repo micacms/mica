@@ -19,7 +19,9 @@ final class Engine: @unchecked Sendable {
             // A text that nobody asked for is old by now.
             lock.withLock { texts = [:] }
             DispatchQueue.concurrentPerform(iterations: (paths.count + 63) / 64) { part in
-                let some = paths[part * 64 ..< min(paths.count, part * 64 + 64)].compactMap { path in (try? String(contentsOfFile: "\(folder)/\(path)", encoding: .utf8)).map { (path, $0) } }
+                let some = paths[part * 64..<min(paths.count, part * 64 + 64)].compactMap { path in
+                    (try? String(contentsOfFile: "\(folder)/\(path)", encoding: .utf8)).map { (path, $0) }
+                }
                 lock.withLock { for (path, text) in some { texts[path] = text } }
             }
         }
@@ -50,7 +52,8 @@ final class Engine: @unchecked Sendable {
         let address: @convention(block) (String) -> Any = { text in
             guard let url = URL(string: text), let scheme = url.scheme?.lowercased() else { return NSNull() }
             if ["http", "https"].contains(scheme), url.host() == nil { return NSNull() }
-            let host = url.host() ?? "", port = url.port.map { ":\($0)" } ?? ""
+            let host = url.host() ?? ""
+            let port = url.port.map { ":\($0)" } ?? ""
             return ["href": url.absoluteString, "protocol": "\(scheme):", "hostname": host, "origin": "\(scheme)://\(host)\(port)"]
         }
         let random: @convention(block) (Int) -> [UInt8] = { count in (0..<count).map { _ in UInt8.random(in: .min ... .max) } }
@@ -74,15 +77,16 @@ final class Engine: @unchecked Sendable {
         native.setObject(address, forKeyedSubscript: "address" as NSString)
         native.setObject(random, forKeyedSubscript: "random" as NSString)
         context.setObject(native, forKeyedSubscript: "native" as NSString)
-        context.evaluateScript("""
-        globalThis.URL = class { constructor(text) { const parts = native.address(text); if (!parts) throw new TypeError("Invalid URL"); Object.assign(this, parts); } };
-        globalThis.TextDecoder = class {
-          constructor(_, options) { this.fatal = options?.fatal === true; }
-          decode(bytes, options) { const text = native.utf8([...bytes], this.fatal, options?.stream === true); if (text === null) throw new TypeError("Not UTF-8"); return text; }
-        };
-        globalThis.atob = (text) => native.base64(text + "=".repeat((4 - text.length % 4) % 4));
-        globalThis.crypto = { getRandomValues: (array) => { array.set(native.random(array.length)); return array; } };
-        """)
+        context.evaluateScript(
+            """
+            globalThis.URL = class { constructor(text) { const parts = native.address(text); if (!parts) throw new TypeError("Invalid URL"); Object.assign(this, parts); } };
+            globalThis.TextDecoder = class {
+              constructor(_, options) { this.fatal = options?.fatal === true; }
+              decode(bytes, options) { const text = native.utf8([...bytes], this.fatal, options?.stream === true); if (text === null) throw new TypeError("Not UTF-8"); return text; }
+            };
+            globalThis.atob = (text) => native.base64(text + "=".repeat((4 - text.length % 4) % 4));
+            globalThis.crypto = { getRandomValues: (array) => { array.set(native.random(array.length)); return array; } };
+            """)
         let file = Bundle.module.url(forResource: "mica", withExtension: "js")!
         context.evaluateScript(try String(contentsOf: file, encoding: .utf8), withSourceURL: file)
         if let problem = context.exception { throw EngineError(message: "\(problem)") }
@@ -90,16 +94,19 @@ final class Engine: @unchecked Sendable {
 
     /// The folders and documents of the parts of a website. It asks the file system only once for each file: see `native.look` in the bridge.
     private static func look(at parts: [String], in content: URL) -> String {
-        var found = "", isFirst = true
+        var found = ""
+        var isFirst = true
         let start = content.path.utf8.count + 1
         var roots = parts.map { strdup(content.path + "/" + $0) } + [nil]
         defer { roots.forEach { free($0) } }
         guard let walk = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return "" }
         defer { fts_close(walk) }
         while let item = fts_read(walk) {
-            let kind = Int32(item.pointee.fts_info), level = item.pointee.fts_level
+            let kind = Int32(item.pointee.fts_info)
+            let level = item.pointee.fts_level
             guard level > 0, kind == FTS_D || kind == FTS_F else { continue }
-            let path = String(decoding: UnsafeRawBufferPointer(start: item.pointee.fts_path + start, count: Int(item.pointee.fts_pathlen) - start), as: UTF8.self)
+            let path = String(
+                decoding: UnsafeRawBufferPointer(start: item.pointee.fts_path + start, count: Int(item.pointee.fts_pathlen) - start), as: UTF8.self)
             if kind == FTS_D {
                 // The files of an entry are in its own folder. What is deeper is no document.
                 if level > 1 { _ = fts_set(walk, item, FTS_SKIP) }

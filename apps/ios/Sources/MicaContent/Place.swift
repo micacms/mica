@@ -7,7 +7,8 @@ public struct Place: Hashable, Sendable {
 
     /// The way through the air, in metres.
     public func distance(to other: Place) -> Double {
-        let up = (other.latitude - latitude) * .pi / 180, across = (other.longitude - longitude) * .pi / 180
+        let up = (other.latitude - latitude) * .pi / 180
+        let across = (other.longitude - longitude) * .pi / 180
         let a = pow(sin(up / 2), 2) + cos(latitude * .pi / 180) * cos(other.latitude * .pi / 180) * pow(sin(across / 2), 2)
         return 2 * 6_371_000 * asin(min(1, sqrt(a)))
     }

@@ -15,13 +15,20 @@ struct FieldView: View {
         Group {
             if node.kind == "boolean" {
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle(isOn: Binding(get: { node.on ?? false }, set: { editor.set(node, $0) })) { FieldLabel(label: label, required: node.required) }.tint(Color.malachite).frame(minHeight: 44)
+                    Toggle(isOn: Binding(get: { node.on ?? false }, set: { editor.set(node, $0) })) { FieldLabel(label: label, required: node.required) }.tint(
+                        Color.malachite
+                    ).frame(minHeight: 44)
                     if let issue = node.issue { Issue(text: issue) }
                     if let help { Help(verbatim: help) }
                 }
             } else if isQuestion {
-                VStack(alignment: .leading, spacing: 6) { control; if let issue = node.issue { Issue(text: issue) } }
-            } else { Field(label: label, required: node.required, help: help, issue: node.issue) { control } }
+                VStack(alignment: .leading, spacing: 6) {
+                    control
+                    if let issue = node.issue { Issue(text: issue) }
+                }
+            } else {
+                Field(label: label, required: node.required, help: help, issue: node.issue) { control }
+            }
         }
         // A person can still open a file that they cannot change.
         .disabled(node.locked && node.kind != "media")
@@ -36,9 +43,15 @@ struct FieldView: View {
         case "textarea": input(lines: (node.lines ?? 4)...max(12, node.lines ?? 0))
         case "richText":
             if let (text, blocks) = editor.richText(node) {
-                NavigationLink { RichTextScreen(workspace: workspace, editor: editor, node: node, label: label, text: text, blocks: blocks) } label: {
+                NavigationLink {
+                    RichTextScreen(workspace: workspace, editor: editor, node: node, label: label, text: text, blocks: blocks)
+                } label: {
                     HStack(alignment: .top, spacing: 8) {
-                        if let plain = node.plain, !plain.isEmpty { Text(verbatim: plain).text(.body).lineLimit(8).multilineTextAlignment(.leading) } else { Text("Write a text").text(.body).foregroundStyle(Color.inkSubtle) }
+                        if let plain = node.plain, !plain.isEmpty {
+                            Text(verbatim: plain).text(.body).lineLimit(8).multilineTextAlignment(.leading)
+                        } else {
+                            Text("Write a text").text(.body).foregroundStyle(Color.inkSubtle)
+                        }
                         Spacer(minLength: 0)
                         Chevron().padding(.top, 3)
                     }
@@ -58,7 +71,11 @@ struct FieldView: View {
         case "color": ColorInput(editor: editor, node: node, label: label)
         case "select", "relation": ChoiceInput(workspace: workspace, editor: editor, node: node, label: label)
         case "tags":
-            NavigationLink { TagsScreen(editor: editor, node: node, label: label) } label: { ChipsFrame(texts: node.chosen ?? [], empty: "New tag", isWrong: node.issue != nil) }.buttonStyle(.plain)
+            NavigationLink {
+                TagsScreen(editor: editor, node: node, label: label)
+            } label: {
+                ChipsFrame(texts: node.chosen ?? [], empty: "New tag", isWrong: node.issue != nil)
+            }.buttonStyle(.plain)
         case "location":
             PlaceInput(editor: editor, node: node, label: label)
             if editor.fromPhoto.contains(node.id) { PhotoHint() }
@@ -70,7 +87,9 @@ struct FieldView: View {
     /// Nobody needs to read that a price is not below zero.
     private var limits: LocalizedStringKey? {
         // A year has no sign for the thousands.
-        let words = { (number: Double) in number.formatted(.number.grouping(abs(number) < 10_000 ? .never : .automatic).precision(.fractionLength(0...10)).locale(Speech.shared.locale)) }
+        let words = { (number: Double) in
+            number.formatted(.number.grouping(abs(number) < 10_000 ? .never : .automatic).precision(.fractionLength(0...10)).locale(Speech.shared.locale))
+        }
         switch (node.least, node.most) {
         case (let least?, let most?): return "From \(words(least)) to \(words(most))"
         case (nil, let most?): return "At most \(words(most))"
@@ -81,11 +100,14 @@ struct FieldView: View {
 
     private func input(_ style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = false) -> some View {
         VStack(alignment: .trailing, spacing: 4) {
-            TextInput(text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines, isWrong: node.issue != nil, isLine: isLine)
+            TextInput(
+                text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label, prompt: node.placeholder, style: style, lines: lines,
+                isWrong: node.issue != nil, isLine: isLine)
             if editor.suggested.contains(node.id) { SuggestionHint() }
             // Only when the limit gets close, as in the Mica editor, and with the same count.
             if let limit = node.limit, let count = node.text?.utf16.count, Double(count) > Double(limit) * 0.7 {
-                Text(verbatim: "\(count) / \(limit)").text(.help).monospacedDigit().foregroundStyle(count > limit ? Color.danger : .inkSubtle).accessibilityLabel("\(count) of \(limit) characters")
+                Text(verbatim: "\(count) / \(limit)").text(.help).monospacedDigit().foregroundStyle(count > limit ? Color.danger : .inkSubtle)
+                    .accessibilityLabel("\(count) of \(limit) characters")
             }
         }
     }
@@ -152,7 +174,8 @@ struct DateInput: View {
 
     /// The value in words; nil without one.
     static func words(_ node: Node) -> String? {
-        DateInput(editor: nil, node: node, label: "").date?.formatted(Date.FormatStyle(date: .long, time: node.withTime == true ? .shortened : .omitted, locale: Speech.shared.locale))
+        DateInput(editor: nil, node: node, label: "").date?.formatted(
+            Date.FormatStyle(date: .long, time: node.withTime == true ? .shortened : .omitted, locale: Speech.shared.locale))
     }
 
     /// Writes the day that an empty calendar shows.
@@ -181,14 +204,23 @@ struct DateInput: View {
     var body: some View { if isOpen { calendar } else { button } }
 
     private var calendar: some View {
-        DatePicker(selection: Binding(get: { date ?? start }, set: write), in: limits, displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
-            .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
+        DatePicker(selection: Binding(get: { date ?? start }, set: write), in: limits, displayedComponents: withTime ? [.date, .hourAndMinute] : .date) {
+            Text(verbatim: label)
+        }
+        .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
     }
 
     private var button: some View {
-        Button { hideKeyboard(); opens = true } label: {
+        Button {
+            hideKeyboard()
+            opens = true
+        } label: {
             HStack(spacing: 8) {
-                if let words = Self.words(node) { Text(verbatim: words).text(.body) } else { Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle) }
+                if let words = Self.words(node) {
+                    Text(verbatim: words).text(.body)
+                } else {
+                    Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle)
+                }
                 Spacer(minLength: 0)
                 Icon("calendar").foregroundStyle(Color.inkSubtle)
             }
@@ -198,13 +230,25 @@ struct DateInput: View {
         .sheet(isPresented: $opens) {
             Sheet {
                 ScrollView { calendar }
-                .background(Color.surface)
-                .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    if !node.required, date != nil { ToolbarItem(placement: .cancellationAction) { Button("Clear") { editor?.set(node, nil); opens = false } } }
-                    // The day that shows is the choice. A look at an empty date, closed with a swipe, writes nothing.
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { if date.map({ inLimits($0) != $0 }) ?? true { write(inLimits(date ?? .now)) }; opens = false } }
-                }
+                    .background(Color.surface)
+                    .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        if !node.required, date != nil {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Clear") {
+                                    editor?.set(node, nil)
+                                    opens = false
+                                }
+                            }
+                        }
+                        // The day that shows is the choice. A look at an empty date, closed with a swipe, writes nothing.
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                if date.map({ inLimits($0) != $0 }) ?? true { write(inLimits(date ?? .now)) }
+                                opens = false
+                            }
+                        }
+                    }
             }
             .presentationDetents([.height(withTime ? 520 : 470), .large])
         }
@@ -221,7 +265,9 @@ struct ColorInput: View {
     let label: String
 
     var body: some View {
-        ColorPicker(selection: Binding(get: { Color(uiColor: UIColor(hex: number(node.text) ?? 0xFFFFFF)) }, set: { editor.set(node, hex($0)) }), supportsOpacity: false) {
+        ColorPicker(
+            selection: Binding(get: { Color(uiColor: UIColor(hex: number(node.text) ?? 0xFFFFFF)) }, set: { editor.set(node, hex($0)) }), supportsOpacity: false
+        ) {
             Text(verbatim: node.text ?? "").text(.code).accessibilityLabel(Text(verbatim: label))
         }
         .inputFrame(isWrong: node.issue != nil)
@@ -229,9 +275,13 @@ struct ColorInput: View {
             Flow(gap: 8) {
                 ForEach(presets, id: \.value) { preset in
                     let isChosen = preset.value.lowercased() == node.text?.lowercased()
-                    Button { editor.set(node, preset.value) } label: {
-                        RoundedRectangle(cornerRadius: 6).fill(Color(uiColor: UIColor(hex: number(preset.value) ?? 0))).strokeBorder(Color.lineStrong).frame(width: 36, height: 36)
-                            .padding(4).overlay { if isChosen { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.strata, lineWidth: 2) } }
+                    Button {
+                        editor.set(node, preset.value)
+                    } label: {
+                        RoundedRectangle(cornerRadius: 6).fill(Color(uiColor: UIColor(hex: number(preset.value) ?? 0))).strokeBorder(Color.lineStrong).frame(
+                            width: 36, height: 36
+                        )
+                        .padding(4).overlay { if isChosen { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.strata, lineWidth: 2) } }
                     }
                     .buttonStyle(.plain).accessibilityLabel(Text(verbatim: preset.label)).accessibilityAddTraits(isChosen ? .isSelected : [])
                 }
@@ -258,13 +308,22 @@ struct ChoiceInput: View {
     let label: String
 
     var body: some View {
-        let options = editor.choices(node), chosen = node.chosen ?? []
+        let options = editor.choices(node)
+        let chosen = node.chosen ?? []
         let name = { (one: String) in options.first { $0.value == one }?.label ?? one }
         if node.multiple == true {
-            NavigationLink { ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label) } label: { ChipsFrame(texts: chosen.map(name), empty: "None", isWrong: node.issue != nil) }.buttonStyle(.plain)
+            NavigationLink {
+                ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label)
+            } label: {
+                ChipsFrame(texts: chosen.map(name), empty: "None", isWrong: node.issue != nil)
+            }.buttonStyle(.plain)
         } else if options.count > 20 {
             // Too many for a menu: a list with a search.
-            NavigationLink { ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label) } label: { value(chosen.first.map(name), "chevron-right") }.buttonStyle(.plain)
+            NavigationLink {
+                ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label)
+            } label: {
+                value(chosen.first.map(name), "chevron-right")
+            }.buttonStyle(.plain)
         } else {
             Menu {
                 Picker(selection: Binding(get: { chosen.first }, set: { editor.set(node, $0) })) {
@@ -272,9 +331,13 @@ struct ChoiceInput: View {
                     ForEach(options, id: \.value) { Text(verbatim: $0.label).tag(Optional($0.value)) }
                     // A value that the model does not offer stays until somebody changes it.
                     if let one = chosen.first, !options.contains(where: { $0.value == one }) { Text(verbatim: one).tag(Optional(one)) }
-                } label: { Text(verbatim: label) }
+                } label: {
+                    Text(verbatim: label)
+                }
                 .pickerStyle(.inline)
-            } label: { value(chosen.first.map(name), "chevron-down") }
+            } label: {
+                value(chosen.first.map(name), "chevron-down")
+            }
             .buttonStyle(.plain)
         }
     }
@@ -328,32 +391,62 @@ struct ChoicesList: View {
             if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn {
                 let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
                 section("Chosen") {
-                    DragRows(items: chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }, name: \.title, canMove: chosen.count > 1, canDelete: { _ in true }, delete: { entry, _ in choose(entry.id) }) { from, to in
-                        let old = chosen, title = titles[chosen[from]]?.title ?? chosen[from]
+                    DragRows(
+                        items: chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }, name: \.title, canMove: chosen.count > 1, canDelete: { _ in true },
+                        delete: { entry, _ in choose(entry.id) }
+                    ) { from, to in
+                        let old = chosen
+                        let title = titles[chosen[from]]?.title ?? chosen[from]
                         chosen.insert(chosen.remove(at: from), at: to)
                         editor.set(node, chosen)
                         let new = chosen
-                        shell?.offer(String(localized: "“\(title)” moved"), while: { chosen == new }) { chosen = old; editor.set(node, old) }
-                    } content: { entry, _ in label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                        shell?.offer(String(localized: "“\(title)” moved"), while: { chosen == new }) {
+                            chosen = old
+                            editor.set(node, old)
+                        }
+                    } content: { entry, _ in
+                        label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                 }
             }
-            let first = search.isOn || !isLong(all.count) ? [] : (often ?? []).filter { node.multiple != true || !chosen.contains($0) }.compactMap { id in all.first { $0.id == id } }.prefix(5)
+            let first =
+                search.isOn || !isLong(all.count)
+                ? [] : (often ?? []).filter { node.multiple != true || !chosen.contains($0) }.compactMap { id in all.first { $0.id == id } }.prefix(5)
             if !first.isEmpty {
                 section("Often used") {
                     ForEach(first) { entry in
                         if entry != first.first { Line() }
-                        TickRow(isChosen: chosen.contains(entry.id)) { choose(entry.id) } label: { label(entry) }
+                        TickRow(isChosen: chosen.contains(entry.id)) {
+                            choose(entry.id)
+                        } label: {
+                            label(entry)
+                        }
                     }
                 }
             }
             // The long list waits a moment, so that no row moves under a finger.
-            if isLong(all.count), often == nil { EmptyView() } else if shown.isEmpty { Nothing(title: search.isOn ? "Nothing found" : "Nothing here yet") } else {
+            if isLong(all.count), often == nil {
+                EmptyView()
+            } else if shown.isEmpty {
+                Nothing(title: search.isOn ? "Nothing found" : "Nothing here yet")
+            } else {
                 section(first.isEmpty ? nil : "All") {
                     LazyVStack(spacing: 0) {
-                        if hasNone { TickRow(isChosen: chosen.isEmpty) { choose(nil) } label: { Text("None").text(.body).foregroundStyle(Color.ink) }; Line() }
+                        if hasNone {
+                            TickRow(isChosen: chosen.isEmpty) {
+                                choose(nil)
+                            } label: {
+                                Text("None").text(.body).foregroundStyle(Color.ink)
+                            }
+                            Line()
+                        }
                         ForEach(shown) { entry in
                             if entry != shown.first { Line() }
-                            TickRow(isChosen: chosen.contains(entry.id)) { choose(entry.id) } label: { label(entry) }
+                            TickRow(isChosen: chosen.contains(entry.id)) {
+                                choose(entry.id)
+                            } label: {
+                                label(entry)
+                            }
                         }
                     }
                 }
@@ -378,7 +471,10 @@ struct ChoicesList: View {
     private func label(_ entry: Entry) -> some View {
         HStack(spacing: 12) {
             RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
-            if let way = search.way(to: entry) { Spacer(minLength: 0); Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
+            if let way = search.way(to: entry) {
+                Spacer(minLength: 0)
+                Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize()
+            }
         }
     }
 
@@ -417,7 +513,10 @@ struct TagsList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             TextField(text: $new, prompt: Text("New tag").foregroundStyle(Color.inkSubtle)) { Text("New tag") }
-                .text(.body).focused($isActive).submitLabel(.done).inputFrame(isActive: isActive).onSubmit { add(new); new = "" }
+                .text(.body).focused($isActive).submitLabel(.done).inputFrame(isActive: isActive).onSubmit {
+                    add(new)
+                    new = ""
+                }
             if !tags.isEmpty {
                 Card {
                     ForEach(tags, id: \.self) { tag in
@@ -425,7 +524,12 @@ struct TagsList: View {
                         HStack {
                             Text(verbatim: tag).text(.body).foregroundStyle(Color.ink)
                             Spacer(minLength: 0)
-                            Button { tags.removeAll { $0 == tag }; editor.set(node, tags) } label: { Icon("x", 20).foregroundStyle(Color.inkMuted).frame(width: 44, height: 44).contentShape(.rect) }.accessibilityLabel("Remove")
+                            Button {
+                                tags.removeAll { $0 == tag }
+                                editor.set(node, tags)
+                            } label: {
+                                Icon("x", 20).foregroundStyle(Color.inkMuted).frame(width: 44, height: 44).contentShape(.rect)
+                            }.accessibilityLabel("Remove")
                         }
                         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 4)
                     }
@@ -435,7 +539,15 @@ struct TagsList: View {
             if !more.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Suggestions").text(.label).foregroundStyle(Color.inkSubtle)
-                    Flow(gap: 8) { ForEach(more, id: \.value) { tag in Button { add(tag.value) } label: { Titled("plus", verbatim: tag.label) }.buttonStyle(MicaButton()) } }
+                    Flow(gap: 8) {
+                        ForEach(more, id: \.value) { tag in
+                            Button {
+                                add(tag.value)
+                            } label: {
+                                Titled("plus", verbatim: tag.label)
+                            }.buttonStyle(MicaButton())
+                        }
+                    }
                 }
             }
         }
@@ -461,15 +573,25 @@ struct PlaceInput: View {
     @Environment(\.looksForPlace) private var looks
     @Environment(\.photoHasNoPlace) private var photoHasNoPlace
 
-    private var place: CLLocationCoordinate2D? { node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } } }
+    private var place: CLLocationCoordinate2D? {
+        node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } }
+    }
 
     var body: some View {
-        Button { hideKeyboard(); opens = true } label: {
+        Button {
+            hideKeyboard()
+            opens = true
+        } label: {
             Group {
                 if let place {
-                    Map(initialPosition: .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)), interactionModes: []) { Pin(place: place) }
-                        .id("\(place.latitude) \(place.longitude)").allowsHitTesting(false)
-                } else { Titled("map-pin", "Choose a place").text(.strong).foregroundStyle(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.surface) }
+                    Map(initialPosition: .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)), interactionModes: []) {
+                        Pin(place: place)
+                    }
+                    .id("\(place.latitude) \(place.longitude)").allowsHitTesting(false)
+                } else {
+                    Titled("map-pin", "Choose a place").text(.strong).foregroundStyle(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity).background(
+                        Color.surface)
+                }
             }
             .frame(height: place == nil ? 56 : 180)
             .clipShape(.rect(cornerRadius: 10))
@@ -481,13 +603,20 @@ struct PlaceInput: View {
         .sheet(isPresented: $opens) { PlaceSheet(editor: editor, node: node, label: label, place: place) }
         if place == nil, !node.locked {
             if photoHasNoPlace { Help("The photo does not say where it was taken.") }
-            if looks == true { HStack(spacing: 8) { ProgressView().controlSize(.small); Help("Looking for your location…") } } else {
+            if looks == true {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Help("Looking for your location…")
+                }
+            } else {
                 HereButton(title: "Use my location") { here in
                     editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)
                 }
             }
             if looks == false, let problem = Whereabouts.shared.problem { LocationProblem(problem: problem) }
-        } else if let place, let blur = Whereabouts.shared.blur(of: Place(place)) { Help("The location can be wrong by \(EntrySearch.words(blur)). Tap the map to correct it.") }
+        } else if let place, let blur = Whereabouts.shared.blur(of: Place(place)) {
+            Help("The location can be wrong by \(EntrySearch.words(blur)). Tap the map to correct it.")
+        }
     }
 }
 
@@ -503,7 +632,9 @@ private struct Pin: MapContent {
     var body: some MapContent {
         Annotation(coordinate: place, anchor: .bottom) {
             Icon("map-pin", 20).foregroundStyle(Color.onMalachite).padding(8).background(Color.malachite, in: .circle)
-        } label: { Text(verbatim: "") }
+        } label: {
+            Text(verbatim: "")
+        }
     }
 }
 
@@ -537,7 +668,11 @@ private struct PlaceSheet: View {
                         Card {
                             ForEach(found.prefix(4), id: \.self) { item in
                                 if item != found.first { Line() }
-                                Button { hideKeyboard(); choose(item.placemark.coordinate); found = [] } label: {
+                                Button {
+                                    hideKeyboard()
+                                    choose(item.placemark.coordinate)
+                                    found = []
+                                } label: {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(verbatim: item.name ?? "").text(.body).foregroundStyle(Color.ink)
                                         if let address = item.placemark.title { Help(verbatim: address) }
@@ -554,15 +689,36 @@ private struct PlaceSheet: View {
             .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                if !node.required, node.latitude != nil { ToolbarItem(placement: .topBarTrailing) { Button("Clear") { editor.set(node, nil); dismiss() } } }
+                if !node.required, node.latitude != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Clear") {
+                            editor.set(node, nil)
+                            dismiss()
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { if let place { editor.setPlace(node, latitude: place.latitude, longitude: place.longitude) }; dismiss() }.disabled(place == nil)
+                    Button("Done") {
+                        if let place { editor.setPlace(node, latitude: place.latitude, longitude: place.longitude) }
+                        dismiss()
+                    }.disabled(place == nil)
                 }
             }
         }
         .interactiveDismissDisabled()
-        .onAppear { if let place { camera = region(place) } else { camera = .region(.init(center: .init(latitude: 47.37, longitude: 8.54), latitudinalMeters: 200_000, longitudinalMeters: 200_000)) } }
-        .onChange(of: search) { if search.isEmpty { found = []; isEmpty = false } }
+        .onAppear {
+            if let place {
+                camera = region(place)
+            } else {
+                camera = .region(.init(center: .init(latitude: 47.37, longitude: 8.54), latitudinalMeters: 200_000, longitudinalMeters: 200_000))
+            }
+        }
+        .onChange(of: search) {
+            if search.isEmpty {
+                found = []
+                isEmpty = false
+            }
+        }
     }
 
     private func region(_ place: CLLocationCoordinate2D) -> MapCameraPosition { .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)) }
@@ -579,7 +735,10 @@ private struct PlaceSheet: View {
         Task {
             found = (try? await MKLocalSearch(request: request).start())?.mapItems ?? []
             isEmpty = found.isEmpty
-            if found.count == 1 { choose(found[0].placemark.coordinate); found = [] }
+            if found.count == 1 {
+                choose(found[0].placemark.coordinate)
+                found = []
+            }
         }
     }
 }

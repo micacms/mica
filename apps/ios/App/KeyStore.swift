@@ -24,9 +24,10 @@ enum KeyStore {
             guard moved == errSecItemNotFound else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(moved)) }
         }
         let key = DeployKey()
-        let added = SecItemAdd(item(account).merging([
-            kSecValueData: key.rawRepresentation,
-        ]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
+        let added = SecItemAdd(
+            item(account).merging([
+                kSecValueData: key.rawRepresentation
+            ]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
         guard added == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(added)) }
         return key
     }
@@ -35,9 +36,13 @@ enum KeyStore {
         var found: CFTypeRef?
         let status = SecItemCopyMatching(item(account).merging([kSecReturnData: true, kSecReturnAttributes: true]) { $1 } as CFDictionary, &found)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let facts = found as? [CFString: Any], let data = facts[kSecValueData] as? Data else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+        guard status == errSecSuccess, let facts = found as? [CFString: Any], let data = facts[kSecValueData] as? Data else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
         // A key from before opens only while the phone is unlocked.
-        if facts[kSecAttrAccessible] as? String != kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String { SecItemUpdate(item(account) as CFDictionary, access as CFDictionary) }
+        if facts[kSecAttrAccessible] as? String != kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String {
+            SecItemUpdate(item(account) as CFDictionary, access as CFDictionary)
+        }
         return try DeployKey(rawRepresentation: data)
     }
 }
