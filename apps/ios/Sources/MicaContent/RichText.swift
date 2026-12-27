@@ -1,5 +1,13 @@
 import Foundation
 
+extension String {
+    /// The text with one sign for each new line. Windows, old programs and Word have others, and Swift takes `\r\n` for one letter that is not `\n`.
+    public var plainLines: String {
+        guard unicodeScalars.contains(where: { $0 != "\n" && CharacterSet.newlines.contains($0) }) else { return self }
+        return ["\r\n", "\r", "\u{2028}", "\u{2029}", "\u{85}", "\u{B}", "\u{C}"].reduce(self) { $0.replacingOccurrences(of: $1, with: "\n") }
+    }
+}
+
 /// A JSON value that the app keeps and gives back, without a look into it.
 public indirect enum JSON: Codable, Hashable, Sendable {
     case null

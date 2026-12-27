@@ -266,14 +266,30 @@ public final class Workspace {
     }
 
     /// The file of a path in the media library, such as `/media/anna.jpg`. One in Git LFS is perhaps not on this device yet.
+    /// The path comes from the content, so somebody can have written anything there. A path outside the library gives an empty file.
     public func file(_ path: String) -> URL {
-        let file = content.appending(path: String(path.drop { $0 == "/" }))
-        return Pointer(at: file).map(site.largeFiles.place) ?? file
+        guard let place = place(path) else { return URL(filePath: "/dev/null") }
+        return Pointer(at: place).map(site.largeFiles.place) ?? place
+    }
+
+    /// Where the project has this file of the library; nil for a path that leaves the content, also through a link in the project.
+    func place(_ path: String) -> URL? {
+        guard Self.isMediaPath(path) else { return nil }
+        let file = content.appending(path: String(path.dropFirst()))
+        return file.resolvingSymlinksInPath().path.hasPrefix(content.resolvingSymlinksInPath().path + "/") ? file : nil
+    }
+
+    /// The rule of `isMediaPath` in the core. It compares bytes: for Swift, a slash with an accent is another letter, but not for the file system.
+    public nonisolated static func isMediaPath(_ path: String) -> Bool {
+        let pieces = path.utf8.split(separator: UInt8(ascii: "/"), omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
+        guard pieces.count > 2, pieces[0] == "", pieces[1] == "media" else { return false }
+        return !path.unicodeScalars.contains { $0 == "\\" || $0.properties.generalCategory == .control }
+            && !pieces.dropFirst().contains { ["", ".", "..", ".git"].contains($0.lowercased()) }
     }
 
     /// Gets the file from Git LFS when it is not on this device.
     public func load(_ path: String) async {
-        guard let pointer = Pointer(at: content.appending(path: String(path.drop { $0 == "/" }))), !site.largeFiles.has(pointer) else { return }
+        guard let pointer = place(path).flatMap(Pointer.init(at:)), !site.largeFiles.has(pointer) else { return }
         do {
             try await site.largeFiles.load(pointer)
             arrived += 1

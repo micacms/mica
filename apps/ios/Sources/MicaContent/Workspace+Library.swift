@@ -17,6 +17,7 @@ extension Workspace {
 
     /// A copy of a file with its own name, for a look at it: a file in Git LFS has another name on this device. Nil when it did not arrive.
     public func preview(_ path: String) async -> URL? {
+        guard place(path) != nil else { return nil }
         await load(path)
         let source = file(path)
         let copy = FileManager.default.temporaryDirectory.appending(path: "preview\(path)")
@@ -31,7 +32,7 @@ extension Workspace {
 
     /// The size of a file of the library, also when it is not on this device yet.
     public func size(_ path: String) -> Int? {
-        let place = content.appending(path: String(path.drop { $0 == "/" }))
+        guard let place = place(path) else { return nil }
         return Pointer(at: place)?.size ?? (try? place.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
     }
 

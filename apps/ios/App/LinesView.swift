@@ -333,7 +333,7 @@ final class LinesView: UITextView, UITextViewDelegate {
     override var undoManager: UndoManager? { steering }
 
     override func insertText(_ text: String) {
-        if text.contains("\n") { _ = textView(self, shouldChangeTextIn: selectedRange, replacementText: text) } else { super.insertText(text) }
+        if text.plainLines.contains("\n") { _ = textView(self, shouldChangeTextIn: selectedRange, replacementText: text) } else { super.insertText(text) }
     }
 
     override func deleteBackward() {
@@ -360,6 +360,13 @@ final class LinesView: UITextView, UITextViewDelegate {
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        // A paste from another system or from a program for letters. The sign of a piece belongs only to this view.
+        let plain = text.plainLines.replacingOccurrences(of: Self.piece, with: "")
+        if plain != text {
+            selectedRange = range
+            if !plain.isEmpty { insert(plain) }
+            return false
+        }
         if isLine, text.contains(where: \.isNewline) {
             // A cell of a table is one line.
             if text == "\n" { resignFirstResponder() } else { insert(text.split(whereSeparator: \.isNewline).joined(separator: " ")) }
@@ -404,7 +411,7 @@ final class LinesView: UITextView, UITextViewDelegate {
         remember()
         let marks = Self.own(tools.marks, nil)
         inputDelegate?.textWillChange(self)
-        let new = NSMutableAttributedString(string: text.replacingOccurrences(of: "\r", with: ""), attributes: marks)
+        let new = NSMutableAttributedString(string: text, attributes: marks)
         let above = format.isFixed ? Format(.text) : format
         new.addAttribute(.format, value: before.isEmpty || !format.isFixed ? above : format, range: NSRange(location: 0, length: new.length))
         let isAtEnd = NSMaxRange(range) == textStorage.length

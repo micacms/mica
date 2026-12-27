@@ -465,6 +465,7 @@ import MicaGit
 
     try await live({ try Workspace(folder: folder, remote: remote, author: "Test Person") }, bare: bare, price: { price($0) }, somebodyElse: somebodyElse)
     await work()
+    try await strangers(Workspace(folder: folder, remote: remote, author: "Test Person"))
 
     // A row that somebody drags
     let sizes: [CGFloat] = [50, 50, 100, 50]

@@ -230,3 +230,29 @@ import MicaGit
         "\(site.drafts.map(\.id))"
     )
 }
+
+/// Paths and texts that come from somebody else.
+@MainActor func strangers(_ site: Workspace) async throws {
+    let good = ["/media/anna.jpg", "/media/team/Zürich 1.jpg", "/media/..hidden/a.b"]
+    let bad = [
+        "/media/../home/index.json", "/media/../../.git/config", "/media//a.jpg", "/media/./a.jpg", "/media", "/media/", "media/a.jpg", "/other/a.jpg",
+        "/media/a\\b.jpg", "/media/a\0.jpg", "/media/.GIT/config", "/media/x/../\u{301}../\u{301}../y", "",
+    ]
+    expect("only paths in the library are files", good.allSatisfy(Workspace.isMediaPath) && !bad.contains(where: Workspace.isMediaPath))
+    var opened: [String] = []
+    for path in bad {
+        let copy = await site.preview(path)
+        if copy != nil || site.size(path) != nil || site.file(path).path != "/dev/null" { opened.append(path) }
+    }
+    expect("another path from the content opens nothing", opened.isEmpty, "\(opened)")
+
+    // A link in the project that leaves the content
+    let link = site.folder.appending(path: "content/media/link.json")
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: site.folder.appending(path: ".git/config"))
+    let copy = await site.preview("/media/link.json")
+    expect("nor does a link that leaves the content", copy == nil && site.file("/media/link.json").path == "/dev/null")
+    try FileManager.default.removeItem(at: link)
+
+    let lines = ["a\r\nb", "a\rb", "a\u{2028}b", "a\u{2029}b", "a\u{B}b", "a\nb"]
+    expect("each kind of new line becomes the same", lines.allSatisfy { $0.plainLines == "a\nb" } && "a\r\n\r\nb é 👩‍👩‍👧".plainLines == "a\n\nb é 👩‍👩‍👧")
+}
