@@ -3472,6 +3472,26 @@
         }
       }
     },
+    "This website needs an update to Mica 0.17 first. Until then, you can look at it here, but not change it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website braucht zuerst ein Update auf Mica 0.17. Bis dahin kannst du sie hier anschauen, aber nicht ändern."
+          }
+        }
+      }
+    },
+    "This website uses a newer Mica than this app. Update the app to change it. Until then, you can look at it here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website hat ein neueres Mica als diese App. Aktualisiere die App, um sie zu ändern. Bis dahin kannst du sie hier anschauen."
+          }
+        }
+      }
+    },
     "To take the access away, remove the key on %@.": {
       "localizations": {
         "de": {

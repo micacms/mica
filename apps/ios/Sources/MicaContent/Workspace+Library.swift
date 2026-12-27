@@ -49,6 +49,7 @@ extension Workspace {
     /// Deletes a file that nothing uses. It is a draft, as every change.
     @discardableResult
     public func remove(_ file: LibraryFile) async throws -> Removed {
+        if let age { throw EngineError(message: age.words) }
         saveAll()
         var now: Int
         var uses: Uses
@@ -90,6 +91,7 @@ extension Workspace {
     }
 
     private func addToLibrary(_ data: Data, type: String, _ place: ([String]) throws -> String) async throws -> (path: String, isNew: Bool) {
+        if let age { throw EngineError(message: age.words) }
         var removed: [String] = []
         var same: String?
         var now: Int

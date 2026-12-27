@@ -29,6 +29,46 @@ import MicaContent
     expect("the next start has it, and finds no news", news == .published && role == "Barber and owner", "\(news)")
 }
 
+/// One app opens websites of many ages. One whose content has another form is only to look at.
+@MainActor func ages(_ content: URL, in folder: URL) async throws {
+    func open(_ name: String, _ change: (inout String) -> Void, photo: String? = nil) async throws -> Workspace {
+        let source = folder.appending(path: "\(name)-source")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: content, to: source)
+        let model = source.appending(path: ".mica/schema.json")
+        var text = try String(contentsOf: model, encoding: .utf8)
+        change(&text)
+        try text.write(to: model, atomically: true, encoding: .utf8)
+        if let photo {
+            let anna = source.appending(path: "team/anna/index.json")
+            var person = try JSONSerialization.jsonObject(with: Data(contentsOf: anna)) as! [String: Any]
+            person["photo"] = photo.hasPrefix("{") ? try JSONSerialization.jsonObject(with: Data(photo.utf8)) : photo
+            try JSONSerialization.data(withJSONObject: person).write(to: anna)
+        }
+        let place = folder.appending(path: name)
+        try Workspace.create(from: source, to: place)
+        return try Workspace(folder: place, remote: .device, author: "You")
+    }
+    let line = #/"contentVersion": 1,\s*/#
+    let now = try await open("now", { _ in })
+    let before = try await open("before", { $0.replace(line, with: "") })
+    expect("a website with this form, or with no version, can change", [now, before].allSatisfy { $0.age == nil && $0.parts.allSatisfy { $0.locked == nil } })
+    let next = try await open("next", { $0.replace(line, with: #""contentVersion": 2, "#) })
+    let old = try await open("old", { $0.replace(line, with: "") }, photo: #"{"path": "media/anna.jpg", "alt": "Anna"}"#)
+    let text = try await open("text", { $0.replace(line, with: "") }, photo: "media/anna.jpg")
+    expect(
+        "one with another form is only to look at",
+        next.age == .new && [old, text].allSatisfy { $0.age == .old }
+            && [next, old, text].allSatisfy { $0.parts.allSatisfy { $0.locked != nil && !$0.sortable } })
+    var answers: [String] = []
+    for site in [next, old] {
+        do { _ = try await site.addToLibrary(photo: phonePhoto(), name: "new") } catch { answers.append(error.localizedDescription) }
+        let team = site.parts.first { $0.name == "team" }!
+        if try await site.entries(of: team).entries.isEmpty { answers.append("no entries") }
+    }
+    expect("it says why, and shows its entries", answers == [Age.new.words, Age.old.words], "\(answers)")
+}
+
 /// The demo of the app, in both languages: each document is complete, and there is something to find, to translate and to clean up.
 @MainActor func showcase(_ demo: URL, in folder: URL) async throws {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

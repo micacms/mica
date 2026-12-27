@@ -34,7 +34,9 @@ struct LibraryView: View {
         } content: {
             if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
             if let news { Notice(kind: .success, text: Text(news)) }
-            if let uses, !uses.isKnown {
+            if let age = workspace.age {
+                Notice(kind: .warning, text: Text(verbatim: age.words))
+            } else if let uses, !uses.isKnown {
                 Notice(kind: .warning, text: Text("Mica cannot read a part of the content, so it does not know every use. No file can be deleted."))
             }
             if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
@@ -85,29 +87,31 @@ struct LibraryView: View {
                     Image(isList ? "layout-grid" : "list")
                 }.accessibilityLabel(isList ? "Show as tiles" : "Show as a list")
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        way = .photos
-                    } label: {
-                        Label("Photos from this iPhone", systemImage: "photo.on.rectangle")
-                    }
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            if workspace.age == nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
                         Button {
-                            way = .camera
+                            way = .photos
                         } label: {
-                            Label("Take photo", systemImage: "camera")
+                            Label("Photos from this iPhone", systemImage: "photo.on.rectangle")
                         }
-                    }
-                    Button {
-                        way = .files
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                            Button {
+                                way = .camera
+                            } label: {
+                                Label("Take photo", systemImage: "camera")
+                            }
+                        }
+                        Button {
+                            way = .files
+                        } label: {
+                            Label("File from this iPhone", systemImage: "folder")
+                        }
                     } label: {
-                        Label("File from this iPhone", systemImage: "folder")
+                        if isAdding { ProgressView() } else { Image("plus") }
                     }
-                } label: {
-                    if isAdding { ProgressView() } else { Image("plus") }
+                    .accessibilityLabel("Add").disabled(isAdding)
                 }
-                .accessibilityLabel("Add").disabled(isAdding)
             }
         }
         .photosPicker(isPresented: isOpen(.photos), selection: $picks, maxSelectionCount: 20, matching: .images)
@@ -172,7 +176,7 @@ struct LibraryView: View {
         }
     }
 
-    private func canRemove(_ image: LibraryFile) -> Bool { uses?.isUnused(image.path) == true }
+    private func canRemove(_ image: LibraryFile) -> Bool { workspace.age == nil && uses?.isUnused(image.path) == true }
 
     private func remove(_ image: LibraryFile) async {
         do {

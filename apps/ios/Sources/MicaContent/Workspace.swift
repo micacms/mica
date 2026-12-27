@@ -18,6 +18,8 @@ public typealias Pointer = MicaGit.Pointer
 public final class Workspace {
     public let parts: [Part]
     public let label: String?
+    /// Nil when this app can change the website.
+    public let age: Age?
     public internal(set) var drafts: [Draft] = []
     /// The drafts were read at least once.
     public internal(set) var knowsDrafts = false
@@ -153,6 +155,7 @@ public final class Workspace {
         let model: Model = try engine.call("open", [schema, language])
         parts = model.parts
         label = model.label
+        age = model.age
         targets = model.targets
         locales = model.locales
         reader = Reader(content: content, schema: schema, language: language)

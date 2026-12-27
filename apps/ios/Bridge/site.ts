@@ -4,12 +4,14 @@ import {
 } from "@micacms/core/internal";
 
 import { speak } from "@/lib/language";
+import { ageOf } from "./age";
 
 export type Data = Record<string, unknown>;
 
 export let site: Site;
 
 export let readOnly: Map<string, string>;
+let age: ReturnType<typeof ageOf>;
 
 export const definition = (name: string): Collection | Singleton => {
   const def = site.collections[name] ?? site.singletons[name];
@@ -17,11 +19,15 @@ export const definition = (name: string): Collection | Singleton => {
   return def;
 };
 
-export const lockOf = (name: string) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
+/** Why nobody can change this part. The app has its own words for the age of the website. */
+export const lockOf = (name: string) => age ?? readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
 
 export function open(manifest: string, appLanguage: string) {
   speak(appLanguage);
-  ({ site, readOnly } = readManifest(JSON.parse(manifest)));
+  const raw = JSON.parse(manifest);
+  age = undefined;
+  ({ site, readOnly } = readManifest(raw));
+  age = ageOf(raw, site);
   const part = (def: Collection | Singleton) => ({
     name: def.name, label: def.label, help: def.description, icon: def.icon, collection: def.type === "collection",
     single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
@@ -35,7 +41,7 @@ export function open(manifest: string, appLanguage: string) {
   const targets = targetsOf({});
   for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
   const locales = site.locales ? [...new Set([site.defaultLocale ?? site.locales[0]!, ...site.locales])] : [];
-  return { label: site.label, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+  return { label: site.label, age, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
 }
 
 const takesImage = (field: AnyField) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");

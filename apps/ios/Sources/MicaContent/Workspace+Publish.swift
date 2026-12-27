@@ -52,6 +52,7 @@ extension Workspace {
         if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.")) }
         await readDrafts()
         let ready = drafts
+        if let age, !ready.isEmpty { return .failed(age.words) }
         guard ready.allSatisfy(\.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.")) }
         return await exclusively(online: true) {
             if !ready.isEmpty {

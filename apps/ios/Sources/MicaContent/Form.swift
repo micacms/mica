@@ -20,8 +20,21 @@ public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public var id: String { name }
 }
 
+/// The website stores its content in another form than this app: nobody can change it here.
+public enum Age: String, Decodable, Sendable {
+    case old, new
+
+    public var words: String {
+        switch self {
+        case .old: String(localized: "This website needs an update to Mica 0.17 first. Until then, you can look at it here, but not change it.")
+        case .new: String(localized: "This website uses a newer Mica than this app. Update the app to change it. Until then, you can look at it here.")
+        }
+    }
+}
+
 struct Model: Decodable, Sendable {
     let label: String?
+    let age: Age?
     /// The languages of the website, the first one first; none when it has no translations.
     let locales: [String]
     let parts: [Part]

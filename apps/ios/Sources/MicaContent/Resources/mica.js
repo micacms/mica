@@ -89,6 +89,7 @@
     question: !0,
     quote: !0,
     route: !0,
+    search: !0,
     settings: !0,
     shop: !0,
     star: !0,
@@ -22751,7 +22752,7 @@ ${body}
   }
 
   // ../../packages/core/dist/protocol.js
-  var PROTOCOL_VERSION = 1;
+  var PROTOCOL_VERSION = 1, CONTENT_VERSION = 1;
   function checkCompatibility(manifest) {
     return manifest.protocolVersion === PROTOCOL_VERSION ? { ok: !0 } : {
       ok: !1,
@@ -22855,6 +22856,12 @@ ${body}
       }
     for (let [key, reason] of unknownTypes)
       readOnly2.has(key) || readOnly2.set(key, reason);
+    if (raw.contentVersion !== void 0 && raw.contentVersion !== CONTENT_VERSION) {
+      let reason = `The website stores its content in version ${JSON.stringify(raw.contentVersion)} of the content format, and this version of Mica writes version ${CONTENT_VERSION}. Use the same version of Mica for both.`;
+      for (let kind of ["collections", "singletons", "blocks"])
+        for (let name of Object.keys(site2[kind] ?? {}))
+          readOnly2.set(`${kind}.${name}`, reason);
+    }
     return { site: site2, readOnly: readOnly2, warnings };
   }
   function assertFieldMap(fields, at, origin) {
@@ -23487,14 +23494,40 @@ ${body}
     return active.length === 0 ? [...entries2] : entries2.filter((entry) => active.every(([key, wanted]) => filterValues(entry, key, fields[key]).includes(wanted)));
   }
 
+  // Bridge/age.ts
+  var SAMPLE = 20;
+  function ageOf(manifest, site2) {
+    let version3 = manifest.contentVersion;
+    return version3 === void 0 ? hasOldValues(site2) ? "old" : void 0 : version3 === CONTENT_VERSION ? void 0 : typeof version3 == "number" && version3 < CONTENT_VERSION ? "old" : "new";
+  }
+  function hasOldValues(site2) {
+    let parts = [...Object.values(site2.collections), ...Object.values(site2.singletons)];
+    return parts.some((def) => hasKind(def.fields, "coordinates")) || parts.filter((def) => hasKind(def.fields, "media")).some((def) => (def.type === "singleton" ? [def.name] : native.list(def.name).filter((one) => one.type === "directory").map((one) => `${def.name}/${one.name}`)).slice(0, SAMPLE).some((folder) => {
+      try {
+        return hasOldFile(def.fields, JSON.parse(native.read(`${folder}/index.json`) ?? "{}"));
+      } catch {
+        return !1;
+      }
+    }));
+  }
+  var hasKind = (fields, kind) => Object.values(fields).some((field) => field.kind === kind || (field.kind === "object" || field.kind === "repeater") && hasKind(field.fields, kind));
+  function hasOldFile(fields, data) {
+    return data === null || typeof data != "object" ? !1 : Object.entries(fields).some(([key, field]) => {
+      let value = data[key], all = (Array.isArray(value) ? value : [value]).filter((one) => one != null && one !== "");
+      return field.kind === "media" ? all.some((one) => typeof one == "string" || String(one.path ?? "/").startsWith("media/")) : (field.kind === "object" || field.kind === "repeater") && all.some((one) => hasOldFile(field.fields, one));
+    });
+  }
+
   // Bridge/site.ts
-  var site, readOnly, definition = (name) => {
+  var site, readOnly, age, definition = (name) => {
     let def = site.collections[name] ?? site.singletons[name];
     if (!def) throw new Error(`The model has no "${name}".`);
     return def;
-  }, lockOf = (name) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
+  }, lockOf = (name) => age ?? readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
   function open2(manifest, appLanguage) {
-    speak(appLanguage), { site, readOnly } = readManifest(JSON.parse(manifest));
+    speak(appLanguage);
+    let raw = JSON.parse(manifest);
+    age = void 0, { site, readOnly } = readManifest(raw), age = ageOf(raw, site);
     let part = (def) => ({
       name: def.name,
       label: def.label,
@@ -23512,7 +23545,7 @@ ${body}
     }), targets = targetsOf({});
     for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
     let locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
-    return { label: site.label, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+    return { label: site.label, age, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
   }
   var takesImage = (field) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
   function firstField(fields, fits) {

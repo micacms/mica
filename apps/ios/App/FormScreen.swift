@@ -30,7 +30,7 @@ struct FormScreen: View {
         Page(title: isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? "") {
             status
         } content: {
-            if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
+            if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: workspace.age?.words ?? locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
             if languages.count > 1, editor.part.locked == nil, let screen {
                 TranslateButton(editor: editor, missing: MissingTexts(in: screen.nodes, to: language ?? languages[0].id))

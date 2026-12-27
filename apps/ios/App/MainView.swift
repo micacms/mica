@@ -133,6 +133,7 @@ struct WebsiteView: View {
             .buttonStyle(.plain)
             if app.website?.address == nil { Help("This is a demo. Change what you like: it all stays on this phone.") }
         } content: {
+            if let age = workspace.age { Notice(kind: .warning, text: Text(verbatim: age.words)) }
             let favourites = app.favourites
             let others = workspace.parts.filter { !favourites.contains($0) }
             if !favourites.isEmpty { list(of: favourites) }
