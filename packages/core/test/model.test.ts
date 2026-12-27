@@ -100,6 +100,8 @@ describe("toId", () => {
 
   it("truncates on a word boundary", () => {
     assert.equal(toId("alpha beta gamma delta", 14), "alpha-beta");
+    assert.equal(toId("alpha beta gamma delta", 11), "alpha-beta");
+    assert.equal(toId(`${"-".repeat(5000)}alpha${" -".repeat(5000)}beta`), "alpha-beta");
   });
 
 });
