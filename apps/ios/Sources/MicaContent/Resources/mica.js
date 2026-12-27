@@ -5,7 +5,7 @@
       __defProp(target, name, { get: all[name], enumerable: !0 });
   };
 
-  // ../../packages/core/dist/fields.js
+  // packages/core/dist/fields.js
   var FIELD_KINDS = [
     "text",
     "textarea",
@@ -50,7 +50,7 @@
     return typeof value == "string" && FIELD_KINDS.includes(value);
   }
 
-  // ../../packages/core/dist/walk.js
+  // packages/core/dist/walk.js
   var BLOCK_KEY = "_block";
   var hasRows = (field) => field.kind === "repeater" || field.kind === "blocks";
   function rowFields(field, row) {
@@ -72,7 +72,7 @@
     return value !== null && typeof value == "object" && !Array.isArray(value);
   }
 
-  // ../../packages/core/dist/locale.js
+  // packages/core/dist/locale.js
   var LOCALE_PATTERN = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
   function localesProblem(locales, defaultLocale, fallback) {
     if (!Array.isArray(locales) || locales.length === 0)
@@ -200,7 +200,7 @@
     return value == null || value === "" || Array.isArray(value) && value.length === 0;
   }
 
-  // ../../packages/core/dist/block.js
+  // packages/core/dist/block.js
   var permitsBlocks = (field) => field.kind === "blocks" || field.kind === "richText" && field.blocks !== void 0;
   function mapBlocksFields(fields, change) {
     return Object.fromEntries(Object.entries(fields).map(([key, field]) => permitsBlocks(field) ? [key, change(field)] : [key, field.kind === "object" ? { ...field, fields: mapBlocksFields(field.fields, change) } : field]));
@@ -276,7 +276,7 @@
     return field.kind === "object" && isLocalizedObject(field) ? Object.values(field.fields)[0] : field;
   }
 
-  // ../../packages/core/dist/source.js
+  // packages/core/dist/source.js
   var ContentSourceError = class extends Error {
     name = "ContentSourceError";
   }, ContentPathError = class extends ContentSourceError {
@@ -304,7 +304,7 @@
     return clean;
   }
 
-  // ../../packages/core/dist/layout.js
+  // packages/core/dist/layout.js
   var FormatError = class extends Error {
     name = "FormatError";
   }, INDEX_FILE = "index.json", MEDIA_DIR = "media";
@@ -368,7 +368,7 @@
     return files;
   }
 
-  // ../../packages/core/dist/map.js
+  // packages/core/dist/map.js
   var MAP_PRESETS = ["liberty", "bright", "positron"];
   var httpsUrl = (value) => {
     try {
@@ -400,7 +400,7 @@
     return null;
   }
 
-  // ../../packages/core/dist/media-types.js
+  // packages/core/dist/media-types.js
   var MEDIA_FILE_TYPES = {
     image: {
       label: "Images",
@@ -421,7 +421,7 @@
     return MEDIA_FILE_TYPE_NAMES.find((name) => MEDIA_FILE_TYPES[name].mimeTypes.includes(mimeType));
   }
 
-  // ../../packages/core/dist/page-url.js
+  // packages/core/dist/page-url.js
   var PLACEHOLDER = /\{([^{}]*)\}/g;
   function addressLocale(site2, locale) {
     if (!site2?.locales)
@@ -481,7 +481,7 @@
     return empty ? null : page2;
   }
 
-  // ../../packages/core/dist/plugin.js
+  // packages/core/dist/plugin.js
   var NAME = /^[a-z][a-z0-9-]*$/, PACKAGE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/, ITEM_KEYS = /* @__PURE__ */ new Set(["name", "package", "options", "collections"]);
   function pluginProblem(value) {
     if (!isPlainObject(value))
@@ -533,7 +533,7 @@
     return open3.delete(value), valid;
   }
 
-  // ../../packages/core/dist/pattern.js
+  // packages/core/dist/pattern.js
   function textPattern(pattern) {
     return new RegExp(`^(?:${pattern})$`, "u");
   }
@@ -559,7 +559,7 @@
     return null;
   }
 
-  // ../../packages/core/dist/rich-text.js
+  // packages/core/dist/rich-text.js
   var RICH_TEXT_TOOLBARS = {
     minimal: ["bold", "italic", "link"],
     default: ["bold", "italic", "heading", "bulletList", "orderedList", "link"],
@@ -596,7 +596,7 @@
     return isMediaPath(decoded) ? decoded.slice(1) : null;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
   var external_exports = {};
   __export(external_exports, {
     $brand: () => $brand,
@@ -859,7 +859,7 @@
     xor: () => xor
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/index.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/index.js
   var core_exports2 = {};
   __export(core_exports2, {
     $ZodAny: () => $ZodAny,
@@ -1176,7 +1176,7 @@
     withParser: () => withParser
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js
   var util_exports = {};
   __export(util_exports, {
     BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -1438,8 +1438,8 @@
     return keyCount;
   }
   var getParsedType = (data) => {
-    let t = typeof data;
-    switch (t) {
+    let t2 = typeof data;
+    switch (t2) {
       case "undefined":
         return "undefined";
       case "string":
@@ -1457,7 +1457,7 @@
       case "object":
         return Array.isArray(data) ? "array" : data === null ? "null" : data.then && typeof data.then == "function" && data.catch && typeof data.catch == "function" ? "promise" : typeof Map < "u" && data instanceof Map ? "map" : typeof Set < "u" && data instanceof Set ? "set" : typeof Date < "u" && data instanceof Date ? "date" : typeof File < "u" && data instanceof File ? "file" : "object";
       default:
-        throw new Error(`Unknown data type: ${t}`);
+        throw new Error(`Unknown data type: ${t2}`);
     }
   }, propertyKeyTypes = /* @__PURE__ */ new Set(["string", "number", "symbol"]), primitiveTypes = /* @__PURE__ */ new Set([
     "string",
@@ -1670,8 +1670,8 @@
     return Array.isArray(input2) ? "array" : typeof input2 == "string" ? "string" : "unknown";
   }
   function parsedType(data) {
-    let t = typeof data;
-    switch (t) {
+    let t2 = typeof data;
+    switch (t2) {
       case "number":
         return Number.isNaN(data) ? "nan" : "number";
       case "object": {
@@ -1684,7 +1684,7 @@
           return obj.constructor.name;
       }
     }
-    return t;
+    return t2;
   }
   function issue(...args) {
     let [iss, input2, inst] = args;
@@ -1826,7 +1826,7 @@
     return fn[CONSTANT_CATCH] = !0, fn;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/core.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/core.js
   var _a, NEVER = /* @__PURE__ */ Object.freeze({
     status: "aborted"
   }), _zodDesc = { value: void 0, enumerable: !1 }, _E = "captureStackTrace" in Error ? Error : null;
@@ -1915,7 +1915,7 @@
     return newConfig && Object.assign(globalConfig, newConfig), globalConfig;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/errors.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/errors.js
   function _getMessage() {
     let internals = this._zod;
     return internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2)), internals.message;
@@ -2033,7 +2033,7 @@
 `);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/parse.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/parse.js
   function finalizeParams(callee, params) {
     return { callee: params?.callee ?? callee, Err: params?.Err };
   }
@@ -2125,7 +2125,7 @@
     return _safeParseAsync(_Err)(schema, value, ctx);
   }, safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync($ZodRealError), _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => _safeParseAsync(_Err)(schema, value, _ctx), safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js
   var regexes_exports = {};
   __export(regexes_exports, {
     anyString: () => anyString,
@@ -2236,7 +2236,7 @@
   }
   var md5_hex = /^[0-9a-fA-F]{32}$/, md5_base64 = /* @__PURE__ */ fixedBase64(22, "=="), md5_base64url = /* @__PURE__ */ fixedBase64url(22), sha1_hex = /^[0-9a-fA-F]{40}$/, sha1_base64 = /* @__PURE__ */ fixedBase64(27, "="), sha1_base64url = /* @__PURE__ */ fixedBase64url(27), sha256_hex = /^[0-9a-fA-F]{64}$/, sha256_base64 = /* @__PURE__ */ fixedBase64(43, "="), sha256_base64url = /* @__PURE__ */ fixedBase64url(43), sha384_hex = /^[0-9a-fA-F]{96}$/, sha384_base64 = /* @__PURE__ */ fixedBase64(64, ""), sha384_base64url = /* @__PURE__ */ fixedBase64url(64), sha512_hex = /^[0-9a-fA-F]{128}$/, sha512_base64 = /* @__PURE__ */ fixedBase64(86, "=="), sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/checks.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/checks.js
   var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
     var _a3;
     inst._zod ?? (inst._zod = {}), inst._zod.def = def, (_a3 = inst._zod).onattach ?? (_a3.onattach = []);
@@ -2595,7 +2595,7 @@
     };
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/doc.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/doc.js
   var Doc = class {
     constructor(args = [], closed = {}) {
       this.content = [], this.indent = 0, this.args = args, this.closed = closed;
@@ -2628,14 +2628,14 @@ ${content.join(`
     }
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/versions.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/versions.js
   var version = {
     major: 4,
     minor: 6,
     patch: 7
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js
   var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
     var _a3;
     inst ?? (inst = {}), inst._zod.def = def, inst._zod.bag = inst._zod.bag || {}, inst._zod.version = version;
@@ -3253,7 +3253,7 @@ ${content.join(`
     };
   }
   function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
-    let unrecognized = [], keySet = def.keySet, _catchall = def.catchall._zod, t = _catchall.def.type, optin = _catchall.optin, optout = _catchall.optout, seen = 0;
+    let unrecognized = [], keySet = def.keySet, _catchall = def.catchall._zod, t2 = _catchall.def.type, optin = _catchall.optin, optout = _catchall.optout, seen = 0;
     for (let key in input2) {
       if (abortEarly && payload.issues.length !== seen) {
         if (aborted(payload, seen))
@@ -3263,10 +3263,10 @@ ${content.join(`
       if (keySet.has(key))
         continue;
       if (key === "__proto__") {
-        t === "never" && unrecognized.push(key);
+        t2 === "never" && unrecognized.push(key);
         continue;
       }
-      if (t === "never") {
+      if (t2 === "never") {
         unrecognized.push(key);
         continue;
       }
@@ -4218,7 +4218,7 @@ ${content.join(`
     }
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/memoizer.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/memoizer.js
   var $ZodCyclicError = class extends Error {
     constructor() {
       super("Cannot parse a reference cycle that closes through a transform"), this.name = "ZodCyclicError";
@@ -4416,7 +4416,7 @@ ${content.join(`
     return backEdges !== void 0 && isRef(value) && backEdges.has(value);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/index.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/index.js
   var locales_exports = {};
   __export(locales_exports, {
     ar: () => ar_default,
@@ -4484,7 +4484,7 @@ ${content.join(`
     zhTW: () => zh_TW_default
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ar.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ar.js
   var error = () => {
     let Sizable = {
       string: { unit: "حرف", verb: "أن يحوي" },
@@ -4573,7 +4573,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/az.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/az.js
   var error2 = () => {
     let Sizable = {
       string: { unit: "simvol", verb: "olmalıdır" },
@@ -4662,7 +4662,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/be.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/be.js
   function getBelarusianPlural(count2, one, few, many) {
     let absCount = Math.abs(count2), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
     return lastTwoDigits >= 11 && lastTwoDigits <= 19 ? many : lastDigit === 1 ? one : lastDigit >= 2 && lastDigit <= 4 ? few : many;
@@ -4800,7 +4800,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bg.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bg.js
   var error4 = () => {
     let Sizable = {
       string: { unit: "символа", verb: "да съдържа" },
@@ -4900,7 +4900,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bn.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bn.js
   var error5 = () => {
     let Sizable = {
       string: { unit: "অক্ষর", verb: "থাকতে হবে" },
@@ -4989,7 +4989,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ca.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ca.js
   var error6 = () => {
     let Sizable = {
       string: { unit: "caràcters", verb: "contenir" },
@@ -5079,7 +5079,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ckb.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ckb.js
   var error7 = () => {
     let Sizable = {
       string: { unit: "پیت", verb: "بێت" },
@@ -5186,7 +5186,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/cs.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/cs.js
   var error8 = () => {
     let Sizable = {
       string: { unit: "znaků", verb: "mít" },
@@ -5279,7 +5279,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/da.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/da.js
   var error9 = () => {
     let Sizable = {
       string: { unit: "tegn", verb: "havde" },
@@ -5375,7 +5375,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/de.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/de.js
   var error10 = () => {
     let Sizable = {
       string: { unit: "Zeichen", verb: "zu haben" },
@@ -5466,7 +5466,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/el.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/el.js
   var error11 = () => {
     let Sizable = {
       string: { unit: "χαρακτήρες", verb: "να έχει" },
@@ -5555,7 +5555,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/en.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/en.js
   var error12 = () => {
     let Sizable = {
       string: { unit: "characters", verb: "to have" },
@@ -5649,7 +5649,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/eo.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/eo.js
   var error13 = () => {
     let Sizable = {
       string: { unit: "karaktrojn", verb: "havi" },
@@ -5741,7 +5741,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/es.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/es.js
   var error14 = () => {
     let Sizable = {
       string: { unit: "caracteres", verb: "tener" },
@@ -5853,7 +5853,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fa.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fa.js
   var error15 = () => {
     let Sizable = {
       string: { unit: "کاراکتر", verb: "داشته باشد" },
@@ -5944,7 +5944,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fi.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fi.js
   var error16 = () => {
     let Sizable = {
       string: { unit: "merkkiä", subject: "merkkijonon" },
@@ -6037,7 +6037,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr.js
   var error17 = () => {
     let Sizable = {
       string: { unit: "caractères", verb: "avoir" },
@@ -6145,7 +6145,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr-CA.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr-CA.js
   var error18 = () => {
     let Sizable = {
       string: { unit: "caractères", verb: "avoir" },
@@ -6234,7 +6234,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/gu.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/gu.js
   var error19 = () => {
     let Sizable = {
       string: { unit: "અક્ષર", verb: "હોવા જોઈએ" },
@@ -6323,7 +6323,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/he.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/he.js
   var error20 = () => {
     let TypeNames = {
       string: { label: "מחרוזת", gender: "f" },
@@ -6351,10 +6351,10 @@ ${content.join(`
       set: { unit: "פריטים", shortLabel: "קטן", longLabel: "גדול" },
       number: { unit: "", shortLabel: "קטן", longLabel: "גדול" }
       // no unit
-    }, typeEntry = (t) => t ? TypeNames[t] : void 0, typeLabel = (t) => {
-      let e = typeEntry(t);
-      return e ? e.label : t ?? TypeNames.unknown.label;
-    }, withDefinite = (t) => `ה${typeLabel(t)}`, verbFor = (t) => (typeEntry(t)?.gender ?? "m") === "f" ? "צריכה להיות" : "צריך להיות", getSizing = (origin) => origin ? Sizable[origin] ?? null : null, FormatDictionary = {
+    }, typeEntry = (t2) => t2 ? TypeNames[t2] : void 0, typeLabel = (t2) => {
+      let e = typeEntry(t2);
+      return e ? e.label : t2 ?? TypeNames.unknown.label;
+    }, withDefinite = (t2) => `ה${typeLabel(t2)}`, verbFor = (t2) => (typeEntry(t2)?.gender ?? "m") === "f" ? "צריכה להיות" : "צריך להיות", getSizing = (origin) => origin ? Sizable[origin] ?? null : null, FormatDictionary = {
       regex: { label: "קלט", gender: "m" },
       email: { label: "כתובת אימייל", gender: "f" },
       url: { label: "כתובת רשת", gender: "f" },
@@ -6479,7 +6479,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hi.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hi.js
   var error21 = () => {
     let Sizable = {
       string: { unit: "अक्षर", verb: "रखने के लिए" },
@@ -6568,7 +6568,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hr.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hr.js
   var error22 = () => {
     let Sizable = {
       string: { unit: "znakova", verb: "imati" },
@@ -6670,7 +6670,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hu.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hu.js
   var error23 = () => {
     let Sizable = {
       string: { unit: "karakter", verb: "legyen" },
@@ -6761,7 +6761,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hy.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hy.js
   function getArmenianPlural(count2, one, many) {
     return Math.abs(count2) === 1 ? one : many;
   }
@@ -6899,7 +6899,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/id.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/id.js
   var error25 = () => {
     let Sizable = {
       string: { unit: "karakter", verb: "memiliki" },
@@ -6988,7 +6988,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/is.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/is.js
   var error26 = () => {
     let Sizable = {
       string: { unit: "stafi", verb: "að hafa" },
@@ -7079,7 +7079,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/it.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/it.js
   var error27 = () => {
     let Sizable = {
       string: { unit: "caratteri", verb: "avere" },
@@ -7170,7 +7170,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ja.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ja.js
   var error28 = () => {
     let Sizable = {
       string: { unit: "文字", verb: "である" },
@@ -7261,7 +7261,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ka.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ka.js
   var error29 = () => {
     let Sizable = {
       string: { unit: "სიმბოლო", verb: "უნდა შეიცავდეს" },
@@ -7355,7 +7355,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/km.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/km.js
   var error30 = () => {
     let Sizable = {
       string: { unit: "តួអក្សរ", verb: "គួរមាន" },
@@ -7447,12 +7447,12 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kh.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kh.js
   function kh_default() {
     return km_default();
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kn.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kn.js
   var error31 = () => {
     let Sizable = {
       string: { unit: "ಅಕ್ಷರಗಳು", verb: "ಹೊಂದಲು" },
@@ -7543,7 +7543,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ko.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ko.js
   var error32 = () => {
     let Sizable = {
       string: { unit: "문자", verb: "to have" },
@@ -7632,7 +7632,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/lt.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/lt.js
   var capitalizeFirstCharacter = (text3) => text3.charAt(0).toUpperCase() + text3.slice(1);
   function getUnitTypeFromNumber(number4) {
     let abs = Math.abs(number4), last = abs % 10, last2 = abs % 100;
@@ -7811,7 +7811,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/mk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/mk.js
   var error34 = () => {
     let Sizable = {
       string: { unit: "знаци", verb: "да имаат" },
@@ -7902,7 +7902,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ms.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ms.js
   var error35 = () => {
     let Sizable = {
       string: { unit: "aksara", verb: "mempunyai" },
@@ -7992,7 +7992,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ne.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ne.js
   var error36 = () => {
     let Sizable = {
       string: { unit: "अक्षर", verb: "हुनुपर्छ" },
@@ -8081,7 +8081,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nl.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nl.js
   var error37 = () => {
     let Sizable = {
       string: { unit: "tekens", verb: "heeft" },
@@ -8171,7 +8171,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nn.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nn.js
   var error38 = () => {
     let Sizable = {
       string: { unit: "teikn", verb: "å ha" },
@@ -8262,7 +8262,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/no.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/no.js
   var error39 = () => {
     let Sizable = {
       string: { unit: "tegn", verb: "å ha" },
@@ -8353,7 +8353,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ota.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ota.js
   var error40 = () => {
     let Sizable = {
       string: { unit: "harf", verb: "olmalıdır" },
@@ -8445,7 +8445,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ps.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ps.js
   var error41 = () => {
     let Sizable = {
       string: { unit: "توکي", verb: "ولري" },
@@ -8536,7 +8536,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pl.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pl.js
   var error42 = () => {
     let Sizable = {
       string: { unit: "znaków", verb: "mieć" },
@@ -8627,7 +8627,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt.js
   var error43 = () => {
     let Sizable = {
       string: { unit: "caracteres" },
@@ -8746,7 +8746,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt-BR.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt-BR.js
   var error44 = () => {
     let Sizable = {
       string: { unit: "caracteres" },
@@ -8865,7 +8865,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ro.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ro.js
   var error45 = () => {
     let Sizable = {
       string: { unit: "caractere", verb: "să aibă" },
@@ -8967,7 +8967,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ru.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ru.js
   function getRussianPlural(count2, one, few, many) {
     let absCount = Math.abs(count2), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
     return lastTwoDigits >= 11 && lastTwoDigits <= 19 ? many : lastDigit === 1 ? one : lastDigit >= 2 && lastDigit <= 4 ? few : many;
@@ -9105,7 +9105,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sk.js
   var error47 = () => {
     let Sizable = {
       string: { unit: "znakov", verb: "mať" },
@@ -9198,7 +9198,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sl.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sl.js
   var error48 = () => {
     let Sizable = {
       string: { unit: "znakov", verb: "imeti" },
@@ -9289,7 +9289,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sv.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sv.js
   var error49 = () => {
     let Sizable = {
       string: { unit: "tecken", verb: "att ha" },
@@ -9380,7 +9380,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ta.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ta.js
   var error50 = () => {
     let Sizable = {
       string: { unit: "எழுத்துக்கள்", verb: "கொண்டிருக்க வேண்டும்" },
@@ -9472,7 +9472,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tg.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tg.js
   var error51 = () => {
     let Sizable = {
       string: { unit: "аломат", verb: "дошта бошад" },
@@ -9566,7 +9566,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/th.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/th.js
   var error52 = () => {
     let Sizable = {
       string: { unit: "ตัวอักษร", verb: "ควรมี" },
@@ -9658,7 +9658,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tk.js
   var error53 = () => {
     let Sizable = {
       string: { unit: "simwol", verb: "bolmaly" },
@@ -9747,7 +9747,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tr.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tr.js
   var error54 = () => {
     let Sizable = {
       string: { unit: "karakter", verb: "olmalı" },
@@ -9836,7 +9836,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uk.js
   var error55 = () => {
     let Sizable = {
       string: { unit: "символів", verb: "матиме" },
@@ -9927,12 +9927,12 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ua.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ua.js
   function ua_default() {
     return uk_default();
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ur.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ur.js
   var error56 = () => {
     let Sizable = {
       string: { unit: "حروف", verb: "ہونا" },
@@ -10024,7 +10024,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uz.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uz.js
   var error57 = () => {
     let Sizable = {
       string: { unit: "belgi", verb: "bo‘lishi kerak" },
@@ -10115,7 +10115,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/vi.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/vi.js
   var error58 = () => {
     let Sizable = {
       string: { unit: "ký tự", verb: "có" },
@@ -10206,7 +10206,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-CN.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-CN.js
   var error59 = () => {
     let Sizable = {
       string: { unit: "字符", verb: "包含" },
@@ -10298,7 +10298,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-TW.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-TW.js
   var error60 = () => {
     let Sizable = {
       string: { unit: "字元", verb: "擁有" },
@@ -10387,7 +10387,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/yo.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/yo.js
   var error61 = () => {
     let Sizable = {
       string: { unit: "àmi", verb: "ní" },
@@ -10478,7 +10478,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/registries.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/registries.js
   var _a2, $output = /* @__PURE__ */ Symbol("ZodOutput"), $input = /* @__PURE__ */ Symbol("ZodInput"), $ZodRegistry = class {
     constructor() {
       this._map = /* @__PURE__ */ new WeakMap(), this._idmap = /* @__PURE__ */ new Map();
@@ -10514,7 +10514,7 @@ ${content.join(`
   (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
   var globalRegistry = globalThis.__zod_globalRegistry;
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/compile.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/compile.js
   var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid"), FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback"), ZodCompileAsyncError = class extends Error {
     constructor(message = "z.compile does not support async refinements, transforms, or checks") {
       super(message), this.name = "ZodCompileAsyncError";
@@ -11698,7 +11698,7 @@ ${code3}
     return accessor;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/api.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/api.js
   function snapshotChecks(def) {
     return def.checks && (def.checks = [...def.checks]), def;
   }
@@ -12699,7 +12699,7 @@ ${code3}
     return fnOrRegex instanceof RegExp && (def.pattern = fnOrRegex), new Class3(def);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/to-json-schema.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/to-json-schema.js
   function assignProps(target, ...sources) {
     for (let source2 of sources)
       for (let key of Reflect.ownKeys(source2))
@@ -13067,7 +13067,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return processSchema(schema, ctx), extractDefs(ctx, schema), finalize(ctx, schema);
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-processors.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-processors.js
   var narrowMin = (agg, key, value) => {
     (agg[key] === void 0 || value > agg[key]) && (agg[key] = value);
   }, narrowMax = (agg, key, value) => {
@@ -13308,7 +13308,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       let mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
       mapped.some((branch, i) => branch !== branches[i]) && (json2 = { ...json2, [keyword]: mapped });
     }
-    let types = Array.isArray(json2.type) ? json2.type : [json2.type], numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer"), values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
+    let types = Array.isArray(json2.type) ? json2.type : [json2.type], numericType = !types.includes("string") && types.some((t2) => t2 === "number" || t2 === "integer"), values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
     if (!numericType && !values?.some((v) => typeof v == "number"))
       return json2;
     let { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format: format3, id, ...rest } = json2;
@@ -13501,7 +13501,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return processSchema(input2, ctx), extractDefs(ctx, input2), finalize(ctx, input2);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-generator.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-generator.js
   var JSONSchemaGenerator = class {
     /** @deprecated Access via ctx instead */
     get metadataRegistry() {
@@ -13564,10 +13564,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema.js
   var json_schema_exports = {};
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
   var schemas_exports2 = {};
   __export(schemas_exports2, {
     ZodAny: () => ZodAny,
@@ -13748,7 +13748,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     xor: () => xor
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/checks.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/checks.js
   var checks_exports2 = {};
   __export(checks_exports2, {
     endsWith: () => _endsWith,
@@ -13783,7 +13783,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uppercase: () => _uppercase
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/errors.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/errors.js
   var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
   function _lazyMethod(proto, key, make) {
     Object.defineProperty(proto, key, {
@@ -13816,10 +13816,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     Parent: Error
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/parse.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/parse.js
   var parse2 = /* @__PURE__ */ _parse(ZodRealError), parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError), safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError), safeParseAsync2 = /* @__PURE__ */ _safeParseAsync(ZodRealError), encode2 = /* @__PURE__ */ _encode(ZodRealError), decode2 = /* @__PURE__ */ _decode(ZodRealError), encodeAsync2 = /* @__PURE__ */ _encodeAsync(ZodRealError), decodeAsync2 = /* @__PURE__ */ _decodeAsync(ZodRealError), safeEncode2 = /* @__PURE__ */ _safeEncode(ZodRealError), safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError), safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError), safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
   function _ensureDefaultLocale() {
     globalConfig.localeError || config(en_default());
   }
@@ -15066,7 +15066,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/compat.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/compat.js
   var ZodIssueCode = {
     invalid_type: "invalid_type",
     too_big: "too_big",
@@ -15091,7 +15091,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var ZodFirstPartyTypeKind;
   ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {});
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/iso.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/iso.js
   var iso_exports = {};
   __export(iso_exports, {
     ZodISODate: () => ZodISODate,
@@ -15116,7 +15116,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return _isoDuration(ZodISODuration, params);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/from-json-schema.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/from-json-schema.js
   var z = {
     ...schemas_exports2,
     ...checks_exports2,
@@ -15416,8 +15416,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       return z.literal(schema.const);
     let type = schema.type;
     if (Array.isArray(type)) {
-      let typeSchemas = type.map((t) => {
-        let typeSchema = { ...schema, type: t };
+      let typeSchemas = type.map((t2) => {
+        let typeSchema = { ...schema, type: t2 };
         return convertBaseSchema(typeSchema, ctx);
       });
       return typeSchemas.length === 0 ? z.never() : typeSchemas.length === 1 ? typeSchemas[0] : z.union(typeSchemas);
@@ -15591,7 +15591,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return convertSchema(normalized, ctx);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/visit.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/visit.js
   var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
   function visit(schema, fnOrHandlers) {
     let fn = typeof fnOrHandlers == "function" ? fnOrHandlers : (node4, rewritten) => {
@@ -15711,7 +15711,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return run(schema);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/deep-partial.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/deep-partial.js
   function deepPartial(schema) {
     return visit(schema, {
       object: (s2) => s2.partial(),
@@ -15723,7 +15723,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/in-out.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/in-out.js
   function withChecks(side, checks) {
     if (!checks?.length)
       return side;
@@ -15753,7 +15753,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/coerce.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/coerce.js
   var coerce_exports = {};
   __export(coerce_exports, {
     bigint: () => bigint3,
@@ -15778,7 +15778,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return _coercedDate(ZodDate, params);
   }
 
-  // ../../packages/core/dist/to-id.js
+  // packages/core/dist/to-id.js
   var TRANSLITERATE = {
     ä: "ae",
     ö: "oe",
@@ -15805,7 +15805,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
   }
 
-  // ../../packages/core/dist/row-key.js
+  // packages/core/dist/row-key.js
   var ROW_KEY = "_key", KEY_PATTERN = /^[a-z][a-z0-9]{3,15}$/;
   function isRowKey(value) {
     return typeof value == "string" && KEY_PATTERN.test(value);
@@ -15832,7 +15832,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return rows.flatMap((row) => isRecord(row) && isRowKey(row[ROW_KEY]) ? [row[ROW_KEY]] : []);
   }
 
-  // ../../common/temp/node_modules/.pnpm/@markdoc+markdoc@0.5.14/node_modules/@markdoc/markdoc/dist/index.mjs
+  // common/temp/node_modules/.pnpm/@markdoc+markdoc@0.5.14/node_modules/@markdoc/markdoc/dist/index.mjs
   var __create = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc = Object.getOwnPropertyDescriptor, __getOwnPropNames = Object.getOwnPropertyNames, __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwnProperty, __commonJS = (cb, mod) => function() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -18292,10 +18292,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         index >= inputLength && error62("invalid-input");
         let digit = basicToDigit(input2.charCodeAt(index++));
         digit >= base && error62("invalid-input"), digit > floor((maxInt - i) / w) && error62("overflow"), i += digit * w;
-        let t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
-        if (digit < t)
+        let t2 = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+        if (digit < t2)
           break;
-        let baseMinusT = base - t;
+        let baseMinusT = base - t2;
         w > floor(maxInt / baseMinusT) && error62("overflow"), w *= baseMinusT;
       }
       let out = output2.length + 1;
@@ -18319,12 +18319,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         if (currentValue < n && ++delta > maxInt && error62("overflow"), currentValue === n) {
           let q = delta;
           for (let k = base; ; k += base) {
-            let t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
-            if (q < t)
+            let t2 = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+            if (q < t2)
               break;
-            let qMinusT = q - t, baseMinusT = base - t;
+            let qMinusT = q - t2, baseMinusT = base - t2;
             output2.push(
-              stringFromCharCode(digitToBasic(t + qMinusT % baseMinusT, 0))
+              stringFromCharCode(digitToBasic(t2 + qMinusT % baseMinusT, 0))
             ), q = floor(qMinusT / baseMinusT);
           }
           output2.push(stringFromCharCode(digitToBasic(q, 0))), bias = adapt(delta, handledCPCountPlusOne, handledCPCount === basicLength), delta = 0, ++handledCPCount;
@@ -18620,27 +18620,27 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       return o2 && typeof Symbol == "function" && o2.constructor === Symbol && o2 !== Symbol.prototype ? "symbol" : typeof o2;
     }, _typeof(o);
   }
-  function toPrimitive(t, r) {
-    if (_typeof(t) != "object" || !t) return t;
-    var e = t[Symbol.toPrimitive];
+  function toPrimitive(t2, r) {
+    if (_typeof(t2) != "object" || !t2) return t2;
+    var e = t2[Symbol.toPrimitive];
     if (e !== void 0) {
-      var i = e.call(t, r || "default");
+      var i = e.call(t2, r || "default");
       if (_typeof(i) != "object") return i;
       throw new TypeError("@@toPrimitive must return a primitive value.");
     }
-    return (r === "string" ? String : Number)(t);
+    return (r === "string" ? String : Number)(t2);
   }
-  function toPropertyKey(t) {
-    var i = toPrimitive(t, "string");
+  function toPropertyKey(t2) {
+    var i = toPrimitive(t2, "string");
     return _typeof(i) == "symbol" ? i : i + "";
   }
-  function _defineProperty(e, r, t) {
+  function _defineProperty(e, r, t2) {
     return (r = toPropertyKey(r)) in e ? Object.defineProperty(e, r, {
-      value: t,
+      value: t2,
       enumerable: !0,
       configurable: !0,
       writable: !0
-    }) : e[r] = t, e;
+    }) : e[r] = t2, e;
   }
   var Token = class {
     constructor(type, tag, nesting) {
@@ -19241,12 +19241,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       let text3 = token.content, pos = 0, max2 = text3.length;
       OUTER: for (; pos < max2; ) {
         QUOTE_RE.lastIndex = pos;
-        let t = QUOTE_RE.exec(text3);
-        if (!t) break;
+        let t2 = QUOTE_RE.exec(text3);
+        if (!t2) break;
         let canOpen = !0, canClose = !0;
-        pos = t.index + 1;
-        let isSingle = t[0] === "'", lastChar = 32;
-        if (t.index - 1 >= 0) lastChar = text3.charCodeAt(t.index - 1);
+        pos = t2.index + 1;
+        let isSingle = t2[0] === "'", lastChar = 32;
+        if (t2.index - 1 >= 0) lastChar = text3.charCodeAt(t2.index - 1);
         else for (j = i - 1; j >= 0 && !(tokens[j].type === "softbreak" || tokens[j].type === "hardbreak"); j--)
           if (tokens[j].content) {
             lastChar = tokens[j].content.charCodeAt(tokens[j].content.length - 1);
@@ -19260,8 +19260,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             break;
           }
         let isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctCharCode(lastChar), isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctCharCode(nextChar), isLastWhiteSpace = isWhiteSpace(lastChar), isNextWhiteSpace = isWhiteSpace(nextChar);
-        if (isNextWhiteSpace ? canOpen = !1 : isNextPunctChar && (isLastWhiteSpace || isLastPunctChar || (canOpen = !1)), isLastWhiteSpace ? canClose = !1 : isLastPunctChar && (isNextWhiteSpace || isNextPunctChar || (canClose = !1)), nextChar === 34 && t[0] === '"' && lastChar >= 48 && lastChar <= 57 && (canClose = canOpen = !1), canOpen && canClose && (canOpen = isLastPunctChar, canClose = isNextPunctChar), !canOpen && !canClose) {
-          isSingle && addReplacement(replacements, i, t.index, APOSTROPHE);
+        if (isNextWhiteSpace ? canOpen = !1 : isNextPunctChar && (isLastWhiteSpace || isLastPunctChar || (canOpen = !1)), isLastWhiteSpace ? canClose = !1 : isLastPunctChar && (isNextWhiteSpace || isNextPunctChar || (canClose = !1)), nextChar === 34 && t2[0] === '"' && lastChar >= 48 && lastChar <= 57 && (canClose = canOpen = !1), canOpen && canClose && (canOpen = isLastPunctChar, canClose = isNextPunctChar), !canOpen && !canClose) {
+          isSingle && addReplacement(replacements, i, t2.index, APOSTROPHE);
           continue;
         }
         if (canClose) for (j = stack.length - 1; j >= 0; j--) {
@@ -19270,16 +19270,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           if (item2.single === isSingle && stack[j].level === thisLevel) {
             item2 = stack[j];
             let openQuote, closeQuote;
-            isSingle ? (openQuote = state.md.options.quotes[2], closeQuote = state.md.options.quotes[3]) : (openQuote = state.md.options.quotes[0], closeQuote = state.md.options.quotes[1]), addReplacement(replacements, i, t.index, closeQuote), addReplacement(replacements, item2.token, item2.pos, openQuote), stack.length = j;
+            isSingle ? (openQuote = state.md.options.quotes[2], closeQuote = state.md.options.quotes[3]) : (openQuote = state.md.options.quotes[0], closeQuote = state.md.options.quotes[1]), addReplacement(replacements, i, t2.index, closeQuote), addReplacement(replacements, item2.token, item2.pos, openQuote), stack.length = j;
             continue OUTER;
           }
         }
         canOpen ? stack.push({
           token: i,
-          pos: t.index,
+          pos: t2.index,
           single: isSingle,
           level: thisLevel
-        }) : canClose && isSingle && addReplacement(replacements, i, t.index, APOSTROPHE);
+        }) : canClose && isSingle && addReplacement(replacements, i, t2.index, APOSTROPHE);
       }
     }
     Object.keys(replacements).forEach(function(tokenIdx) {
@@ -19424,13 +19424,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     let lineText = getLine(state, startLine + 1), columns = lineText.split("|"), aligns = [];
     for (let i = 0; i < columns.length; i++) {
-      let t = columns[i].trim();
-      if (!t) {
+      let t2 = columns[i].trim();
+      if (!t2) {
         if (i === 0 || i === columns.length - 1) continue;
         return !1;
       }
-      if (!/^:?-+:?$/.test(t)) return !1;
-      t.charCodeAt(t.length - 1) === 58 ? aligns.push(t.charCodeAt(0) === 58 ? "center" : "right") : t.charCodeAt(0) === 58 ? aligns.push("left") : aligns.push("");
+      if (!/^:?-+:?$/.test(t2)) return !1;
+      t2.charCodeAt(t2.length - 1) === 58 ? aligns.push(t2.charCodeAt(0) === 58 ? "center" : "right") : t2.charCodeAt(0) === 58 ? aligns.push("left") : aligns.push("");
     }
     if (lineText = getLine(state, startLine).trim(), lineText.indexOf("|") === -1 || !state.md.options.allowIndentation && state.sCount[startLine] - state.blkIndent >= 4) return !1;
     columns = escapedSplit(lineText), columns.length && columns[0] === "" && columns.shift(), columns.length && columns[columns.length - 1] === "" && columns.pop();
@@ -21507,11 +21507,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (!type) return !0;
     if (ast_default.isFunction(value) && config22.validation?.validateFunctions) {
       let schema = config22.functions?.[value.name];
-      return schema?.returns ? Array.isArray(schema.returns) ? schema.returns.find((t) => t === type) !== void 0 : schema.returns === type : !0;
+      return schema?.returns ? Array.isArray(schema.returns) ? schema.returns.find((t2) => t2 === type) !== void 0 : schema.returns === type : !0;
     }
     if (ast_default.isAst(value)) return !0;
     if (Array.isArray(type))
-      return type.some((t) => validateType(t, value, config22, key));
+      return type.some((t2) => validateType(t2, value, config22, key));
     if (typeof type == "string" && (type = TypeMappings[type]), typeof type == "function") {
       let instance = new type();
       if (instance.validate)
@@ -21798,7 +21798,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     (*! markdown-it 15.0.1 https://github.com/markdown-it/markdown-it @license MIT *)
   */
 
-  // ../../packages/core/dist/serialize.js
+  // packages/core/dist/serialize.js
   function serializeEntry(fields, data, stored = {}) {
     let documents = {}, structured = project(fields, data, [], documents, stored);
     return { data: `${JSON.stringify(structured, null, 2)}
@@ -21870,7 +21870,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return value !== null && typeof value == "object" && !Array.isArray(value) ? value : {};
   }
 
-  // ../../packages/core/dist/text-blocks.js
+  // packages/core/dist/text-blocks.js
   var bodyField = (fields) => Object.keys(fields).find((key) => fields[key].kind === "richText");
   function tagSources(text3) {
     let lines = [...text3.matchAll(/([^\r\n]*)(\r\n?|\n|$)/g)].map(({ index, 1: line }) => ({ line, start: index, end: index + line.length }));
@@ -21944,7 +21944,7 @@ ${body}
     return typeof value == "string" ? JSON.stringify(value.replace(NOT_TEXT, "")) : typeof value == "number" && String(value).includes("e") ? value.toLocaleString("en-US", { useGrouping: !1, maximumFractionDigits: 20 }) : Array.isArray(value) ? `[${value.map(writeValue).join(", ")}]` : isRecord(value) ? `{${Object.entries(value).filter(([, one]) => one !== void 0).map(([key, one]) => `${/^[a-zA-Z][\w-]*$/.test(key) ? key : writeValue(key)}: ${writeValue(one)}`).join(", ")}}` : JSON.stringify(value ?? null);
   }
 
-  // ../../packages/core/dist/validation.js
+  // packages/core/dist/validation.js
   var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
   function neverNull(field) {
     return field.kind === "boolean" || field.kind === "object" || field.kind === "repeater" || field.kind === "blocks" || field.kind === "tags" ? !0 : "multiple" in field && field.multiple === !0;
@@ -22157,7 +22157,7 @@ ${body}
     return result.success ? { ok: !0, data: result.data } : { ok: !1, issues: toIssues(result.error) };
   }
 
-  // ../../packages/core/dist/define.js
+  // packages/core/dist/define.js
   var ModelError = class extends Error {
     name = "ModelError";
   };
@@ -22378,7 +22378,7 @@ ${body}
     return typeof label2 != "string" || label2.trim() === "" ? "must be a text that is not empty" : label2.length > SITE_LABEL_MAX ? `must have ${SITE_LABEL_MAX} characters at most` : null;
   }
 
-  // ../../packages/core/dist/defaults.js
+  // packages/core/dist/defaults.js
   function emptyValue(field) {
     switch (field.kind) {
       case "boolean":
@@ -22458,7 +22458,7 @@ ${body}
     return result;
   }
 
-  // ../../packages/core/dist/parse.js
+  // packages/core/dist/parse.js
   function parseEntry(fields, files) {
     let data = withEmptyValues(fields, parseJson(files.data));
     for (let [name, contents] of Object.entries(files.documents ?? {}))
@@ -22503,7 +22503,7 @@ ${body}
     }
   }
 
-  // ../../packages/core/dist/references.js
+  // packages/core/dist/references.js
   var REFERENCES_DIR = ".mica/references", referenceIndexPath = (name) => `${REFERENCES_DIR}/${name}.json`;
   function parseReferenceIndex(text3) {
     let raw = JSON.parse(text3);
@@ -22521,7 +22521,7 @@ ${body}
     return text3 === null ? null : parseReferenceIndex(text3);
   }
 
-  // ../../packages/core/dist/links.js
+  // packages/core/dist/links.js
   function documentLinks(fields, data) {
     let found = [];
     return walkFields(fields, data, (field, value, at) => {
@@ -22552,7 +22552,7 @@ ${body}
     return found;
   }
 
-  // ../../packages/core/dist/read.js
+  // packages/core/dist/read.js
   var ORDER_FILE = "_order.json", ContentReadError = class extends Error {
     path;
     name = "ContentReadError";
@@ -22716,7 +22716,7 @@ ${body}
     };
   }
 
-  // ../../packages/core/dist/protocol.js
+  // packages/core/dist/protocol.js
   var PROTOCOL_VERSION = 1;
   function checkCompatibility(manifest) {
     return manifest.protocolVersion === PROTOCOL_VERSION ? { ok: !0 } : {
@@ -22735,7 +22735,7 @@ ${body}
     return value !== null && typeof value == "object" && !Array.isArray(value);
   }
 
-  // ../../packages/core/dist/manifest.js
+  // packages/core/dist/manifest.js
   var ManifestError = class extends Error {
     name = "ManifestError";
   };
@@ -22888,7 +22888,7 @@ ${body}
     return found;
   }
 
-  // ../../packages/core/dist/owner.js
+  // packages/core/dist/owner.js
   function ownerOfPath(model, path) {
     let segments = path.split("/"), head = segments[0] ?? "", collection = Object.hasOwn(model.collections, head) ? model.collections[head] : void 0;
     if (collection && segments.length > 1) {
@@ -22902,7 +22902,7 @@ ${body}
     return singleton && segments.length > 1 ? { kind: "singleton", name: head, label: singleton.label } : head === MEDIA_DIR ? { kind: "media", label: "Media" } : { kind: "other", label: path };
   }
 
-  // ../../packages/core/dist/site-links.js
+  // packages/core/dist/site-links.js
   async function scanSite(model, source2, visit2, options = {}) {
     let readable2 = async (def, read) => {
       if (!options.unreadable)
@@ -22992,7 +22992,60 @@ ${body}
     return `${def.labelSingular ?? def.label}: ${title ?? id}`;
   }
 
-  // ../../packages/core/dist/renames.js
+  // packages/core/dist/compare.js
+  function compareDocuments(fields, before, after, nameOf2) {
+    return compareFields(fields, before ?? {}, after ?? {}, [], [], nameOf2);
+  }
+  function compareFields(fields, before, after, path, label2, nameOf2) {
+    return Object.entries(fields).flatMap(([key, field]) => {
+      if (field.hidden)
+        return [];
+      let [a, b] = [before[key], after[key]], [at, named] = [[...path, key], [...label2, field.label ?? humanise(key)]];
+      return field.kind === "object" ? compareFields(field.fields, asRecord2(a), asRecord2(b), at, named, nameOf2) : field.kind === "repeater" ? compareRows(field, asList(a), asList(b), at, named, nameOf2) : field.kind === "blocks" ? compareBlocks(field, asList(a), asList(b), at, named, nameOf2) : isSame(a, b) ? [] : [{ kind: "value", path: at.join("."), label: named, field, before: a, after: b }];
+    });
+  }
+  function compareRows(field, before, after, path, label2, nameOf2) {
+    let shorter = Math.min(before.length, after.length), start = 0;
+    for (; start < shorter && isSame(before[start], after[start]); )
+      start++;
+    let end = 0;
+    for (; end < shorter - start && isSame(before.at(-1 - end), after.at(-1 - end)); )
+      end++;
+    let changes = [], [oldRows, newRows] = [before.slice(0, before.length - end), after.slice(0, after.length - end)];
+    for (let index = start; index < Math.max(oldRows.length, newRows.length); index++) {
+      let name = nameOf2(field, asRecord2(newRows[index] ?? oldRows[index]), index);
+      changes.push(...compareFields(field.fields, asRecord2(oldRows[index]), asRecord2(newRows[index]), [...path, `${index}`], [...label2, name], nameOf2));
+    }
+    return changes;
+  }
+  function compareBlocks(field, before, after, path, label2, nameOf2) {
+    let olds = blocksById(before, after), news = blocksById(after, before), changes = [];
+    if ([...olds.keys()].join(`
+`) !== [...news.keys()].join(`
+`)) {
+      let isMoved = olds.size === news.size && [...olds.keys()].every((id) => news.has(id));
+      changes.push({ kind: isMoved ? "order" : "blocks", path: path.join("."), label: label2, field, before, after });
+    }
+    for (let id of /* @__PURE__ */ new Set([...news.keys(), ...olds.keys()])) {
+      let [a, b] = [olds.get(id), news.get(id)], row = asRecord2(b ?? a), at = [...path, id], named = [...label2, nameOf2(field, row, (b === void 0 ? before : after).indexOf(b ?? a))], fields = rowFields(field, row);
+      fields ? changes.push(...compareFields(fields, asRecord2(a), asRecord2(b), at, named, nameOf2)) : a !== void 0 && b !== void 0 && !isSame(a, b) && changes.push({ kind: "item", path: at.join("."), label: named, field, before: a, after: b });
+    }
+    return changes;
+  }
+  function blocksById(items, others) {
+    let result = /* @__PURE__ */ new Map();
+    for (let [index, item2] of items.entries()) {
+      let { [ROW_KEY]: own2, [BLOCK_KEY]: name } = asRecord2(item2), other = asRecord2(others[index]), key = own2 ?? (other[BLOCK_KEY] === name ? other[ROW_KEY] : void 0), id = `${String(key)} ${String(name)}`;
+      result.set(typeof key == "string" && !result.has(id) ? id : `${index} ${String(name)}`, item2);
+    }
+    return result;
+  }
+  var asRecord2 = (value) => isRecord(value) ? value : {}, asList = (value) => Array.isArray(value) ? value : [], isSame = (a, b) => canonicalJson(a) === canonicalJson(b);
+  function canonicalJson(value) {
+    return JSON.stringify(value ?? null, (_key, entry) => isRecord(entry) ? Object.fromEntries(Object.entries(entry).sort(([a], [b]) => a < b ? -1 : 1)) : entry);
+  }
+
+  // packages/core/dist/renames.js
   var RENAME_SIMILARITY = 0.5;
   async function detectRenames(model, published, source2, changes, owners, staged) {
     let kinds = /* @__PURE__ */ new Map();
@@ -23072,27 +23125,19 @@ ${body}
     if (!Array.isArray(before) || !Array.isArray(after))
       return !1;
     let expected = before.map((id) => typeof id == "string" ? renamedTo.get(id) ?? id : id);
-    return canonical(expected) === canonical(after);
+    return canonicalJson(expected) === canonicalJson(after);
   }
   function similarity(def, a, b) {
     let idKey = resolveIdField(def), compared = 0, equal = 0;
     for (let key of Object.keys(def.fields))
-      key === idKey || isEmpty(a[key]) && isEmpty(b[key]) || (compared += 1, canonical(a[key]) === canonical(b[key]) && (equal += 1));
+      key === idKey || isEmpty(a[key]) && isEmpty(b[key]) || (compared += 1, canonicalJson(a[key]) === canonicalJson(b[key]) && (equal += 1));
     return compared === 0 ? 0 : equal / compared;
   }
   function isEmpty(value) {
     return value == null || value === "" || Array.isArray(value) && value.length === 0;
   }
-  function canonical(value) {
-    return JSON.stringify(value ?? null, (_key, entry) => {
-      if (entry === null || typeof entry != "object" || Array.isArray(entry))
-        return entry;
-      let record2 = entry;
-      return Object.fromEntries(Object.keys(record2).sort().map((key) => [key, record2[key]]));
-    });
-  }
 
-  // ../../packages/core/dist/changes.js
+  // packages/core/dist/changes.js
   async function analyseChanges(model, source2, changes, published, options = {}) {
     let owners = changes.map((change) => ownerOfPath(model, change.path)), problems = [], titles = /* @__PURE__ */ new Map(), entriesByCollection = /* @__PURE__ */ new Map(), ordersChanged = /* @__PURE__ */ new Set();
     for (let owner of owners)
@@ -23218,13 +23263,153 @@ ${body}
     return owner.kind === "entry" ? `entry:${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `singleton:${owner.name}` : owner.kind === "order" ? `order:${owner.collection}` : `file:${path}`;
   }
 
-  // ../../packages/editor-ui/src/lib/links.ts
-  var ALLOWED = /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/\S*)$/i;
-  function linkProblem(href) {
-    return ALLOWED.test(href.trim()) ? null : "Start the address with https://, http://, mailto:, tel: or /.";
+  // packages/core/dist/names.js
+  function wantedId(def, data) {
+    let own2 = data[resolveIdField(def)];
+    if (typeof own2 == "string" && own2.trim())
+      return own2.trim();
+    let titleKey = resolveTitleField(def), title = titleKey ? singleValue(def.fields[titleKey], data[titleKey]) : void 0;
+    return typeof title == "string" ? toId(title.trim()) : "";
+  }
+  function uploadName(fileName) {
+    return toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload";
+  }
+  async function firstFree(nameWith, isTaken) {
+    for (let count2 = 1; ; count2++) {
+      let name = nameWith(count2 === 1 ? "" : `-${count2}`);
+      if (!await isTaken(name))
+        return name;
+    }
   }
 
-  // ../../packages/editor-ui/src/lib/list-view.ts
+  // packages/editor-ui/src/lib/german-messages.ts
+  var FIELD = "(.+?)", count = (one, many) => (parts) => parts[2] === "1" ? one : many, LABELS = [
+    ["^(.+): order$", "$1: Reihenfolge"],
+    ["^Media$", "Medien"],
+    ["^Images$", "Bilder"],
+    ["^PDF documents$", "PDF-Dokumente"],
+    ["^GPX tracks$", "GPX-Tracks"],
+    ["^KML files$", "KML-Dateien"],
+    ["^GeoJSON files$", "GeoJSON-Dateien"],
+    ["^ZIP archives$", "ZIP-Archive"],
+    ["^CSV tables$", "CSV-Tabellen"],
+    ["^Add to the dictionary$", "Ins Wörterbuch aufnehmen"]
+  ], MESSAGES = [
+    // The rules of the fields
+    [`^${FIELD} is required\\.$`, "«$1» fehlt noch."],
+    [`^${FIELD} needs alt text\\.$`, "«$1» braucht eine Beschreibung für Menschen, die das Bild nicht sehen."],
+    [`^${FIELD} needs at least one (?:tag|item|block|value)\\.$`, "«$1» braucht mindestens einen Eintrag."],
+    [`^${FIELD} needs at least (\\d+) characters?(?: \\(now (\\d+)\\))?\\.$`, (parts) => `«$1» braucht mindestens $2 Zeichen${parts[3] ? ", jetzt sind es $3" : ""}.`],
+    [`^${FIELD} can have at most (\\d+) characters?(?: \\(now (\\d+)\\))?\\.$`, (parts) => `«$1» darf höchstens $2 Zeichen haben${parts[3] ? ", jetzt sind es $3" : ""}.`],
+    [`^${FIELD} needs at least (\\d+) \\w+\\.$`, count("«$1» braucht mindestens $2 Eintrag.", "«$1» braucht mindestens $2 Einträge.")],
+    [`^${FIELD} allows at most (\\d+) \\w+\\.$`, count("«$1» darf höchstens $2 Eintrag haben.", "«$1» darf höchstens $2 Einträge haben.")],
+    [`^${FIELD} does not have the expected form\\.$`, "«$1» hat nicht die erwartete Form."],
+    [`^${FIELD} must be a number\\.$`, "«$1» muss eine Zahl sein."],
+    [`^${FIELD} must be a whole number\\.$`, "«$1» muss eine ganze Zahl sein."],
+    [`^${FIELD} must be at least (-?[\\d.]+)\\.$`, "«$1» muss mindestens $2 sein."],
+    [`^${FIELD} must be at most (-?[\\d.]+)\\.$`, "«$1» darf höchstens $2 sein."],
+    [`^${FIELD} (?:is not a valid date|must be a date \\(YYYY-MM-DD\\)|must be an ISO 8601 timestamp)\\.$`, "«$1» ist kein gültiges Datum."],
+    [`^${FIELD} must be on or after (.+)\\.$`, "«$1» darf nicht vor dem $2 sein."],
+    [`^${FIELD} must be on or before (.+)\\.$`, "«$1» darf nicht nach dem $2 sein."],
+    [`^${FIELD} must be a valid email address\\.$`, "«$1» ist keine gültige E-Mail-Adresse."],
+    [`^${FIELD} must be a valid URL\\.$`, "«$1» ist keine gültige Webadresse."],
+    [`^${FIELD} must start with http:// or https://\\.$`, "«$1» muss mit http:// oder https:// beginnen."],
+    [`^${FIELD} needs a web address that starts with http:// or https://\\.$`, "«$1» braucht eine Webadresse, die mit http:// oder https:// beginnt."],
+    [`^${FIELD}: the (?:latitude|longitude) must be (?:a number|between (\\S+) and (\\S+))\\.$`, "«$1» ist kein gültiger Ort."],
+    [`^${FIELD}: the zoom must be (?:a number|between (\\S+) and (\\S+))\\.$`, (parts) => parts[2] ? "«$1»: Der Zoom muss zwischen $2 und $3 liegen." : "«$1»: Der Zoom muss eine Zahl sein."],
+    [`^${FIELD} may only contain lowercase letters, numbers and hyphens\\.$`, "«$1» darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten."],
+    [`^${FIELD} must be one of: (.+)\\.$`, "«$1» muss einer dieser Werte sein: $2."],
+    [`^${FIELD} must be a hex colour such as #1a2b3c\\.$`, "«$1» muss eine Farbe wie #1a2b3c sein."],
+    [`^${FIELD} has the tag "(.+)" twice\\.$`, "«$1» hat das Stichwort «$2» zweimal."],
+    [`^${FIELD}: a tag cannot be empty\\.$`, "«$1»: Ein Stichwort darf nicht leer sein."],
+    [`^${FIELD}: the block "(.+)" is not permitted here\\. Permitted: (.*)\\.$`, "«$1»: Der Baustein «$2» ist hier nicht erlaubt. Erlaubt sind: $3."],
+    // Links between entries and files
+    ['^The (?:image|file) "(.+)" does not exist\\.$', "Die Datei «$1» gibt es nicht."],
+    ['^Links to "(.+)" in (.+), which does not exist\\.$', "Verweist auf «$1» in «$2», das es nicht mehr gibt."],
+    ['^"(.+)" is also the (\\S+) value of "(.+)"\\. Each page needs its own\\.$', "«$1» ist auch der Wert von «$3» ($2). Jede Seite braucht einen eigenen."],
+    ["^Still linked from (.+)\\. Remove those links first, or publish them together\\.$", "Wird noch verwendet in: $1. Ändere das zuerst, oder veröffentliche es zusammen."],
+    ['^The ID changes from "(.+)" to "(.+)", and (.+) still link to "(.+)"\\. Change those links first, or publish them together\\.$', "Die ID wechselt von «$1» zu «$2», aber noch immer verweist etwas auf «$1»: $3. Ändere das zuerst, oder veröffentliche es zusammen."],
+    ['^"(.+)" is still used by (.+)\\. Remove it there first\\.$', "«$1» wird noch verwendet in: $2. Entferne es zuerst dort."],
+    // Saving
+    ["^This entry no longer exists\\.$", "Diesen Eintrag gibt es nicht mehr."],
+    ["^An entry needs a title or an ID before it can be saved\\.$", "Ein Eintrag braucht einen Titel oder eine ID, bevor er sich speichern lässt."],
+    ['^"(.+)" cannot be turned into an ID\\. Use letters and numbers\\.$', "Aus «$1» lässt sich keine ID machen. Verwende Buchstaben und Zahlen."],
+    ["^This content changed after you opened it\\. Reload to see the current version\\.$", "Das hat sich geändert, seit du es geöffnet hast. Lade die Seite neu, um den jetzigen Stand zu sehen."],
+    ["^Someone changed this order after you opened it\\. Reload to see the current order\\.$", "Jemand hat die Reihenfolge geändert, seit du sie geöffnet hast. Lade die Seite neu, um die jetzige zu sehen."],
+    ["^An entry or page that links here changed while you saved\\. Save again\\.$", "Ein Eintrag oder eine Seite mit einem Link hierher hat sich beim Speichern geändert. Speichere nochmals."],
+    ["^The content model changed, and this Mica cannot read it\\. Restart or upgrade Mica\\.$", "Das Inhaltsmodell hat sich geändert, und dieses Mica kann es nicht lesen. Mica braucht einen Neustart oder ein Update."],
+    ["^Mica cannot save, because its disk is full\\. Ask the person who runs Mica to make space\\.$", "Mica kann nicht speichern, weil der Speicherplatz voll ist. Bitte die Person, die Mica betreibt, Platz zu machen."],
+    ["^Mica cannot write its files: the disk is read-only, or Mica has no right to write there\\. Ask the person who runs Mica to check its data folder\\.$", "Mica kann seine Dateien nicht schreiben. Bitte die Person, die Mica betreibt, den Datenordner zu prüfen."],
+    ["^The request is too large\\.$", "Das ist zu gross zum Speichern."],
+    ["^Too many requests\\. Please slow down\\.$", "Das waren zu viele Anfragen. Warte einen Moment."],
+    ["^Something went wrong\\. Please try again\\.$", "Etwas ist schiefgelaufen. Versuche es nochmals."],
+    ["^(?:Authentication required|Your session has expired\\. Please sign in again)\\.$", "Deine Sitzung ist abgelaufen. Melde dich wieder an."],
+    ["^You no longer have access to this site\\.$", "Du hast keinen Zugriff mehr auf diese Website."],
+    ["^You do not have access to this resource\\.$", "Darauf hast du keinen Zugriff."],
+    ["^Invalid or missing CSRF token\\. Reload the page and retry\\.$", "Diese Seite ist veraltet. Lade sie neu und versuche es nochmals."],
+    // Files
+    ["^The file is empty\\.$", "Die Datei ist leer."],
+    ["^The file is larger than the limit of (.+)\\.$", "Die Datei ist grösser als $1."],
+    ["^The file is (.+)\\. The limit is (.+)\\.$", "Die Datei hat $1. Erlaubt sind höchstens $2."],
+    ["^This file type is not supported\\.$", "Diese Art von Datei kann Mica nicht speichern."],
+    ["^This field takes (.+)\\. This file is .+\\.$", (parts) => `Dieses Feld nimmt nur: ${typesOf(parts[1])}.`],
+    ["^Mica does not keep videos: they make the website's files large\\. Put the video on a video service, and link to it\\.$", "Mica speichert keine Videos, weil sie die Website gross machen. Stell das Video auf einen Videodienst und verlinke es."],
+    ["^Mica does not accept SVG files, because they can contain scripts\\. Use PNG or WebP instead\\.$", "Mica nimmt keine SVG-Dateien, weil sie Skripte enthalten können. Nimm stattdessen PNG oder WebP."],
+    ["^Mica has only a placeholder for this file, because the file itself was not downloaded\\. Tell the person who runs Mica\\.$", "Mica hat für diese Datei nur einen Platzhalter, weil sie nicht heruntergeladen wurde. Sag es der Person, die Mica betreibt."],
+    ["^Mica cannot replace a file of this type\\.$", "Diese Art von Datei kann Mica nicht ersetzen."],
+    ['^(?:No such file|There is no file "(.+)")\\.$', (parts) => parts[1] ? "Die Datei «$1» gibt es nicht." : "Diese Datei gibt es nicht."],
+    ["^The file was moved or deleted at the same time\\. Load the page again, then replace it\\.$", "Die Datei wurde gleichzeitig verschoben oder gelöscht. Lade die Seite neu und ersetze sie dann."],
+    ["^An entry or page that uses this file changed at the same time\\. Try again\\.$", "Ein Eintrag oder eine Seite mit dieser Datei hat sich gleichzeitig geändert. Versuche es nochmals."],
+    ["^Mica cannot change the path of this file in each text that uses it\\. Change the text first\\.$", "Mica kann den Pfad dieser Datei nicht in jedem Text anpassen, der sie verwendet. Ändere zuerst den Text."],
+    ['^Mica cannot move files into "(.+)", because its name has one of the characters # \\? %\\.$', "Mica kann keine Dateien nach «$1» verschieben, weil im Namen eines der Zeichen # ? % steht."],
+    ['^"(.+)" cannot be the name of a new folder\\. Use letters without accents, digits and hyphens\\.$', "«$1» geht nicht als Name eines neuen Ordners. Verwende Buchstaben ohne Akzente, Ziffern und Bindestriche."],
+    ["^Mica changes at most (.+) files at once\\.$", "Mica ändert höchstens $1 Dateien auf einmal."],
+    ["^Mica cannot read (.+), so it cannot tell whether these files are used\\.$", "Mica kann $1 nicht lesen und weiss darum nicht, ob diese Dateien verwendet werden."],
+    // Publish
+    ["^Say what changed before you publish\\.$", "Sag, was sich geändert hat, bevor du veröffentlichst."],
+    ["^Choose at least one change to publish\\.$", "Wähle mindestens eine Änderung zum Veröffentlichen."],
+    ["^Some of these changes were edited after you reviewed them\\. Review them again, then publish\\.$", "Einige dieser Änderungen wurden bearbeitet, seit du sie geprüft hast. Prüfe sie nochmals und veröffentliche dann."],
+    ["^Some of these changes were edited after you reviewed them\\. Review them again, then discard\\.$", "Einige dieser Änderungen wurden bearbeitet, seit du sie geprüft hast. Prüfe sie nochmals und verwirf sie dann."],
+    ["^The content model changed just now\\. Review the changes again, then publish\\.$", "Das Inhaltsmodell hat sich gerade geändert. Prüfe die Änderungen nochmals und veröffentliche dann."],
+    ["^The pending changes cannot be published until they are valid: (.+)\\.$", "Die Änderungen lassen sich erst veröffentlichen, wenn alles stimmt: $1."],
+    ["^There is nothing to send to the website yet\\.$", "Es gibt noch nichts, was an die Website gehen könnte."],
+    ["^Some entries were changed on the website while you edited them\\.$", "Einige Einträge wurden auf der Website geändert, während du daran gearbeitet hast."],
+    ["^Publishing from local mode is disabled \\(MICA_LOCAL_PUBLISH=false\\)\\.$", "Veröffentlichen ist hier ausgeschaltet (MICA_LOCAL_PUBLISH=false)."],
+    ["^Mica could not compare this change\\.$", "Mica konnte diese Änderung nicht vergleichen."],
+    // The preview
+    ["^The preview waits for Mica's copy of the website\\.$", "Die Vorschau wartet auf die Kopie der Website."],
+    ["^The preview copies the website\\.$", "Die Vorschau kopiert die Website."],
+    ["^The preview installs the packages of the website\\. This can take some minutes\\.$", "Die Vorschau installiert die Pakete der Website. Das kann ein paar Minuten dauern."],
+    ["^The preview starts the website\\.$", "Die Vorschau startet die Website."],
+    ["^The preview is starting\\. It shows in a moment\\.$", "Die Vorschau startet. Sie ist gleich da."],
+    ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],
+    ["^The preview does not answer\\. Tell the person who runs Mica\\.$", "Die Vorschau antwortet nicht. Sag es der Person, die Mica betreibt."],
+    ["^This Mica has no preview\\. The person who runs Mica can add it\\.$", "Dieses Mica hat keine Vorschau. Die Person, die Mica betreibt, kann sie einrichten."],
+    // The spell check
+    ["^This word is not in the dictionary\\.$", "Dieses Wort steht nicht im Wörterbuch."]
+  ], german = [...LABELS, ...MESSAGES].map(([pattern, text3]) => [new RegExp(pattern), text3]), typesOf = (list4) => list4.split(/, | or /).map(messageInGerman).join(", ");
+  function messageInGerman(message) {
+    for (let [pattern, text3] of german) {
+      let parts = pattern.exec(message);
+      if (parts) return message.replace(pattern, typeof text3 == "string" ? text3 : text3([...parts]));
+    }
+    return message;
+  }
+
+  // apps/ios/Bridge/language.ts
+  var language = "en", speak = (appLanguage) => {
+    language = appLanguage;
+  }, formatLocale = { get value() {
+    return language;
+  } }, GERMAN = { copy: "Kopie", Image: "Bild", No: "Nein", Order: "Reihenfolge", "What the image shows": "Was das Bild zeigt", Yes: "Ja" }, t = (text3, values = {}) => (language === "de" && GERMAN[text3] || text3).replace(/\{(\w+)\}/g, (mark, name) => String(values[name] ?? mark)), inLanguage = (message) => language === "de" ? messageInGerman(message) : message, byName = (a, b) => a.localeCompare(b, language);
+
+  // packages/editor-ui/src/lib/links.ts
+  var ALLOWED = /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/\S*)$/i;
+  function linkProblem(href) {
+    return ALLOWED.test(href.trim()) ? null : t("Start the address with https://, http://, mailto:, tel: or /.");
+  }
+
+  // packages/editor-ui/src/lib/list-view.ts
   function valueField(field) {
     return field?.kind === "object" && isLocalizedObject(field) ? Object.values(field.fields)[0] : field;
   }
@@ -23241,11 +23426,11 @@ ${body}
   function filterChoices(entries2, key, field) {
     let kind = filterKind(field);
     if (!kind) return [];
-    if (kind === "boolean") return [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
+    if (kind === "boolean") return [{ value: "true", label: t("Yes") }, { value: "false", label: t("No") }];
     let present = new Set(entries2.flatMap((entry) => filterValues(entry, key, field))), inner = valueField(field);
     if (inner?.kind === "select")
       return inner.options.filter((option) => present.has(String(option.value))).map((option) => ({ value: String(option.value), label: option.label }));
-    let values = [...present].sort((a, b) => a.localeCompare(b));
+    let values = [...present].sort(byName);
     return kind === "date" && values.reverse(), values.map((value) => ({ value, label: value }));
   }
   function filterEntries(entries2, filters, fields) {
@@ -23253,53 +23438,18 @@ ${body}
     return active.length === 0 ? [...entries2] : entries2.filter((entry) => active.every(([key, wanted]) => filterValues(entry, key, fields[key]).includes(wanted)));
   }
 
-  // Bridge/messages.ts
-  var N = "(.+?)", count = (one, many) => (all) => all[2] === "1" ? one : many, german = [
-    [/^Order$/, "Reihenfolge"],
-    [/^Image$/, "Bild"],
-    [/^copy$/, "Kopie"],
-    [/^Yes$/, "Ja"],
-    [/^No$/, "Nein"],
-    [/^What the image shows$/, "Was das Bild zeigt"],
-    [/^Still linked from (.+)\. Remove those links first, or publish them together\.$/, "Wird noch verwendet in: $1. Ändere das zuerst."],
-    [`^${N} is required\\.$`, "«$1» fehlt noch."],
-    [`^${N} needs alt text\\.$`, "«$1» braucht eine Beschreibung für Menschen, die das Bild nicht sehen."],
-    [`^${N} needs at least one (?:tag|item|block|value)\\.$`, "«$1» braucht mindestens einen Eintrag."],
-    [`^${N} needs at least (\\d+) characters?(?: \\(now (\\d+)\\))?\\.$`, (all) => `«$1» braucht mindestens $2 Zeichen${all[3] ? ", jetzt sind es $3" : ""}.`],
-    [`^${N} can have at most (\\d+) characters?(?: \\(now (\\d+)\\))?\\.$`, (all) => `«$1» darf höchstens $2 Zeichen haben${all[3] ? ", jetzt sind es $3" : ""}.`],
-    [`^${N} needs at least (\\d+) \\w+\\.$`, count("«$1» braucht mindestens $2 Eintrag.", "«$1» braucht mindestens $2 Einträge.")],
-    [`^${N} allows at most (\\d+) \\w+\\.$`, count("«$1» darf höchstens $2 Eintrag haben.", "«$1» darf höchstens $2 Einträge haben.")],
-    [`^${N} does not have the expected form\\.$`, "«$1» hat nicht die erwartete Form."],
-    [`^${N} must be a number\\.$`, "«$1» muss eine Zahl sein."],
-    [`^${N} must be a whole number\\.$`, "«$1» muss eine ganze Zahl sein."],
-    [`^${N} must be at least (-?[\\d.]+)\\.$`, "«$1» muss mindestens $2 sein."],
-    [`^${N} must be at most (-?[\\d.]+)\\.$`, "«$1» darf höchstens $2 sein."],
-    [`^${N} (?:is not a valid date|must be a date \\(YYYY-MM-DD\\)|must be an ISO 8601 timestamp)\\.$`, "«$1» ist kein gültiges Datum."],
-    [`^${N} must be on or after (.+)\\.$`, "«$1» darf nicht vor dem $2 sein."],
-    [`^${N} must be on or before (.+)\\.$`, "«$1» darf nicht nach dem $2 sein."],
-    [`^${N} must be a valid email address\\.$`, "«$1» ist keine gültige E-Mail-Adresse."],
-    [`^${N} must be a valid URL\\.$`, "«$1» ist keine gültige Webadresse."],
-    [`^${N} must start with http:// or https://\\.$`, "«$1» muss mit http:// oder https:// beginnen."],
-    [`^${N} needs a web address that starts with http:// or https://\\.$`, "«$1» braucht eine Webadresse, die mit http:// oder https:// beginnt."],
-    [`^${N}: the (?:latitude|longitude) must be (?:a number|between (\\S+) and (\\S+))\\.$`, "«$1» ist kein gültiger Ort."],
-    [`^${N} may only contain lowercase letters, numbers and hyphens\\.$`, "«$1» darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten."],
-    [`^${N} must be one of: (.+)\\.$`, "«$1» muss einer dieser Werte sein: $2."],
-    [`^${N} must be a hex colour such as #1a2b3c\\.$`, "«$1» muss eine Farbe wie #1a2b3c sein."],
-    [`^${N} has the tag "(.+)" twice\\.$`, "«$1» hat das Stichwort «$2» zweimal."],
-    [/^The (?:image|file) "(.+)" does not exist\.$/, "Die Datei «$1» gibt es nicht."],
-    [/^Links to "(.+)" in (.+), which does not exist\.$/, "Verweist auf «$1» in «$2», das es nicht mehr gibt."],
-    [/^"(.+)" is also the (\S+) value of "(.+)"\. Each page needs its own\.$/, "«$1» ist auch der Wert von «$3» ($2). Jede Seite braucht einen eigenen."]
-  ].map(([pattern, text3]) => [typeof pattern == "string" ? new RegExp(pattern) : pattern, text3]);
-  function inLanguage(message, language2) {
-    if (language2 !== "de") return message;
-    for (let [pattern, text3] of german) {
-      let found = pattern.exec(message);
-      if (found) return message.replace(pattern, typeof text3 == "string" ? text3 : text3([...found]));
-    }
-    return message;
+  // packages/editor-ui/src/lib/location.ts
+  var numberOf = (value) => typeof value == "number" ? value : null, recordOf = (value) => isRecord(value) ? value : {};
+  function locationParts(value) {
+    let { geometry, properties } = recordOf(value), { coordinates } = recordOf(geometry), [longitude, latitude] = Array.isArray(coordinates) ? coordinates : [];
+    return { latitude: numberOf(latitude), longitude: numberOf(longitude), zoom: numberOf(recordOf(properties).zoom) };
+  }
+  function placeOf(value) {
+    let { latitude, longitude, zoom } = locationParts(value);
+    return latitude === null || longitude === null ? null : { latitude, longitude, zoom };
   }
 
-  // ../../packages/runtime/src/lib/file-type.ts
+  // packages/runtime/src/lib/file-type.ts
   var startsWith = (bytes, signature, offset = 0) => signature.every((byte, index) => bytes[offset + index] === byte), ascii = (bytes, offset, length) => Array.from(bytes.slice(offset, offset + length), (byte) => String.fromCharCode(byte)).join("");
   function detectFileType(bytes, name = "") {
     if (bytes.length < 12) return textType(bytes, name);
@@ -23349,7 +23499,7 @@ ${body}
   }
   var VIDEO_TYPE = "video/mp4", SVG_TYPE = "image/svg+xml";
 
-  // ../../packages/editor-ui/src/lib/markdoc.ts
+  // packages/editor-ui/src/lib/markdoc.ts
   var TEXT_BLOCK = "textBlock";
   function escapeText(text3, inCell = !1) {
     let inline6 = text3.replace(/([\\`*_[\]<]|\{(?=%))/g, "\\$1");
@@ -23606,7 +23756,7 @@ ${text3}
     "th",
     "td",
     "image"
-  ]), NAMES = { html: "HTML", comment: "a comment" };
+  ]), nodeName = (type) => type === "html" ? "HTML" : type === "comment" ? t("a comment") : t('a "{type}" node', { type });
   function widerRows(source2, table5) {
     let [first, last] = [table5.lines[0], table5.lines.at(-1)];
     if (first === void 0 || last === void 0) return !1;
@@ -23616,20 +23766,20 @@ ${text3}
   }
   function unsupportedIn(source2, ast, siteBlocks) {
     let found = /* @__PURE__ */ new Set(), names = new Set(siteBlocks.map((block6) => block6.name));
-    for (let { name, lossy } of siteBlocks) lossy && found.add(`a {% ${name} %} tag with something that its form has no field for`);
+    for (let { name, lossy } of siteBlocks) lossy && found.add(t("a {% {name} %} tag with something that its form has no field for", { name }));
     let visit2 = (node4, ancestors) => {
       let parent = ancestors.at(-1);
       if (!(node4.type === "tag" && ancestors.length === 1 && names.has(node4.tag ?? ""))) {
-        if (node4.type === "document" && node4.attributes.frontmatter && found.add("front matter"), node4.type === "text" && typeof node4.attributes.content != "string" && found.add("a variable such as {% $name %}"), node4.type === "tag") found.add(`a {% ${node4.tag ?? ""} %} tag`);
-        else if (!SUPPORTED.has(node4.type)) found.add(NAMES[node4.type] ?? `a "${node4.type}" node`);
-        else if (node4.type === "link" && node4.attributes.title) found.add("a link title");
-        else if ((node4.type === "th" || node4.type === "td") && node4.attributes.align) found.add("a table with aligned columns");
-        else if (node4.type === "table" && widerRows(source2, node4)) found.add("a table row with more cells than the header");
+        if (node4.type === "document" && node4.attributes.frontmatter && found.add(t("front matter")), node4.type === "text" && typeof node4.attributes.content != "string" && found.add(t("a variable such as {% $name %}")), node4.type === "tag") found.add(t("a {% {name} %} tag", { name: node4.tag ?? "" }));
+        else if (!SUPPORTED.has(node4.type)) found.add(nodeName(node4.type));
+        else if (node4.type === "link" && node4.attributes.title) found.add(t("a link title"));
+        else if ((node4.type === "th" || node4.type === "td") && node4.attributes.align) found.add(t("a table with aligned columns"));
+        else if (node4.type === "table" && widerRows(source2, node4)) found.add(t("a table row with more cells than the header"));
         else if (node4.type === "image") {
           let paragraph3 = ancestors.at(-2), alone = parent?.type === "inline" && paragraph3?.type === "paragraph" && loneImage(parent.children) === node4;
-          node4.attributes.title ? found.add("an image title") : !alone || ancestors.some((ancestor) => ancestor.type === "table") ? found.add("an image inside a line of text") : ancestors.some((ancestor) => ancestor.type === "item") && found.add("an image in a list");
-        } else (node4.type === "list" || node4.type === "fence" || node4.type === "table" || node4.type === "blockquote") && ancestors.some((ancestor) => ancestor.type === "table") && found.add("a block inside a table");
-        node4.annotations.length > 0 && found.add("an attribute such as {% .class %}"), node4.errors.length > 0 && found.add("Markdoc that does not parse");
+          node4.attributes.title ? found.add(t("an image title")) : !alone || ancestors.some((ancestor) => ancestor.type === "table") ? found.add(t("an image inside a line of text")) : ancestors.some((ancestor) => ancestor.type === "item") && found.add(t("an image in a list"));
+        } else (node4.type === "list" || node4.type === "fence" || node4.type === "table" || node4.type === "blockquote") && ancestors.some((ancestor) => ancestor.type === "table") && found.add(t("a block inside a table"));
+        node4.annotations.length > 0 && found.add(t("an attribute such as {% .class %}")), node4.errors.length > 0 && found.add(t("Markdoc that does not parse"));
         for (let child of node4.children) visit2(child, [...ancestors, node4]);
       }
     };
@@ -23645,7 +23795,7 @@ ${text3}
     return { unsupported: unsupportedIn(source2, ast, siteBlocks), doc: docFrom(ast, siteBlocks) };
   }
 
-  // Bridge/bridge.ts
+  // apps/ios/Bridge/bridge.ts
   var version2 = () => "0.17.0", memory = null;
   function look() {
     let names = [...Object.keys(site.collections), ...Object.keys(site.singletons)], next = { stamps: /* @__PURE__ */ new Map(), folders: new Map(names.map((name) => [name, []])), texts: memory?.texts ?? /* @__PURE__ */ new Map(), entries: memory?.entries ?? /* @__PURE__ */ new Map() }, found = native.look(names).split("\0");
@@ -23689,15 +23839,13 @@ ${text3}
       return entry ? [{ ...entry, position }] : [];
     }), unreadable: fresh.unreadable };
   }
-  var site, readOnly, language = "en", definition = (name) => {
+  var site, readOnly, definition = (name) => {
     let def = site.collections[name] ?? site.singletons[name];
     if (!def) throw new Error(`The model has no "${name}".`);
     return def;
-  }, lockOf = (name) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`), speak = (appLanguage) => {
-    language = appLanguage;
-  };
+  }, lockOf = (name) => readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
   function open2(manifest, appLanguage) {
-    language = appLanguage, { site, readOnly } = readManifest(JSON.parse(manifest));
+    speak(appLanguage), { site, readOnly } = readManifest(JSON.parse(manifest));
     let part = (def) => ({
       name: def.name,
       label: def.label,
@@ -23725,9 +23873,9 @@ ${text3}
       if (inside) return [key, ...inside];
     }
   }
-  function placeOf(value) {
-    let at = isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates : void 0;
-    return Array.isArray(at) && typeof at[0] == "number" && typeof at[1] == "number" ? [at[1], at[0]] : void 0;
+  function pointOf(value) {
+    let place2 = placeOf(value);
+    return place2 ? [place2.latitude, place2.longitude] : void 0;
   }
   async function entries(name) {
     let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = firstField(def.fields, (field) => field.kind === "location"), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
@@ -23737,14 +23885,13 @@ ${text3}
         title: entry.title,
         summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
         thumbnail: firstImage(entry.data),
-        at: place2 && placeOf(place2.reduce((value, key) => isRecord(value) ? value[key] : void 0, entry.data))
+        at: place2 && pointOf(place2.reduce((value, key) => isRecord(value) ? value[key] : void 0, entry.data))
       })),
       unreadable: unreadable.map((entry) => entry.id),
       filters: offered.flatMap(([key, field]) => {
-        let kind = filterKind(field);
-        if (!kind) return [];
+        if (!filterKind(field)) return [];
         let choices2 = filterChoices(all, key, field);
-        return kind === "boolean" && (choices2 = choices2.map((one) => ({ ...one, label: inLanguage(one.label, language) }))), field.kind === "relation" && (choices2 = choices2.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => a.label.localeCompare(b.label, language))), [{ key, label: field.label ?? humanise(key), choices: choices2 }];
+        return field.kind === "relation" && (choices2 = choices2.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => byName(a.label, b.label))), [{ key, label: field.label ?? humanise(key), choices: choices2 }];
       })
     };
   }
@@ -23794,7 +23941,7 @@ ${text3}
   async function copy(def, original) {
     let { fields, name } = def, stored = await readStored(name, original);
     if (!stored) throw new Error(`"${original}" does not exist.`);
-    let data = withEmptyValues(fields, stored), mark = (text3) => typeof text3 == "string" && text3 ? `${text3} (${inLanguage("copy", language)})` : text3, title = resolveTitleField(def), key = resolveIdField(def), old = title && data[title];
+    let data = withEmptyValues(fields, stored), mark = (text3) => typeof text3 == "string" && text3 ? `${text3} (${t("copy")})` : text3, title = resolveTitleField(def), key = resolveIdField(def), old = title && data[title];
     title && ["text", "object"].includes(fields[title].kind) && (data[title] = isRecord(old) ? Object.fromEntries(Object.entries(old).map(([locale, text3]) => [locale, mark(text3)])) : mark(old)), key && (data[key] = null);
     let draft = { name, id: null, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: !0 };
     return followTitle(draft), drafts.set(++lastDraft, draft), lastDraft;
@@ -23803,14 +23950,14 @@ ${text3}
     drafts.delete(draft);
   };
   function form(draft) {
-    let { name, id, fields, data, titles, piece: piece2, ...kept } = drafts.get(draft), issues = kept.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
+    let { name, id, fields, data, titles, piece: piece2, ...kept } = drafts.get(draft), issues = kept.issues.map((one) => ({ ...one, message: inLanguage(one.message) }));
     if (piece2) return { title: piece2.title, nodes: nodes(fields, data, "", titles, issues, !1) };
     let def = definition(name), title = def.type === "collection" ? entryTitle(def, data) : def.label, all = nodes(fields, data, "", titles, issues, !!lockOf(name)), own2 = def.type === "collection" && id !== null ? resolveIdField(def) : void 0;
     return { title, nodes: all.map((one) => one.id === own2 ? { ...one, locked: !0 } : one) };
   }
   function missing(number4) {
     let { name, fields, data } = drafts.get(number4), def = definition(name), found = /* @__PURE__ */ new Set(), title = def.type === "collection" ? resolveTitleField(def) : void 0;
-    def.type === "collection" && title && (!toId(entryTitle(def, data)) || entryTitle(def, data) === "Untitled") && found.add(title);
+    def.type === "collection" && title && !wantedId(def, { [title]: data[title] }) && found.add(title);
     let result = validateFields(fields, data, { enforceRequired: !0 });
     for (let issue2 of result.ok ? [] : result.issues) {
       let inside = fields, canAsk = !0, path = [];
@@ -23874,7 +24021,7 @@ ${text3}
         return { ...base2, features: richTextFeatures(field.toolbar), plain: plainText(field, base2.text) };
       case "location": {
         let at = placeOf(value);
-        return { ...base2, latitude: at?.[0], longitude: at?.[1] };
+        return { ...base2, latitude: at?.latitude, longitude: at?.longitude };
       }
       case "object":
         return { ...base2, localized: isLocalizedObject(field), folds: field.collapsible, folded: field.collapsed, nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
@@ -23898,7 +24045,7 @@ ${text3}
     let fields = rowFields(field, row), issue2 = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message;
     if (!fields) return { id, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: !0, issue: issue2 };
     let block6 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block6?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers[0] : void 0, summaryKeys = block6?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key].kind === "text" && !fields[key].hidden), summary = [title && block6 ? block6.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
-    return { id, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(row), nodes: inside, quick, issue: issue2 };
+    return { id, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(block6?.thumbnailField ? { image: row[block6.thumbnailField] } : row), nodes: inside, quick, issue: issue2 };
   }
   function issueAt(field, id, issues) {
     return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
@@ -23907,13 +24054,13 @@ ${text3}
   function dateText(value, withTime) {
     let isDay = /^\d{4}-\d{2}-\d{2}$/.test(value), date5 = new Date(value);
     if (Number.isNaN(date5.getTime())) return value;
-    let key = `${language} ${isDay} ${withTime}`;
-    return dateFormats.has(key) || dateFormats.set(key, new Intl.DateTimeFormat(language, { dateStyle: "medium", ...isDay ? { timeZone: "UTC" } : withTime ? { timeStyle: "short" } : {} })), dateFormats.get(key).format(date5);
+    let key = `${formatLocale.value} ${isDay} ${withTime}`;
+    return dateFormats.has(key) || dateFormats.set(key, new Intl.DateTimeFormat(formatLocale.value, { dateStyle: "medium", ...isDay ? { timeZone: "UTC" } : withTime ? { timeStyle: "short" } : {} })), dateFormats.get(key).format(date5);
   }
   function preview(field, stored, titles) {
     if (!field) return "";
     let value = singleValue(field, stored), kind = isLocalizedObject(field) && field.kind === "object" ? Object.values(field.fields)[0] : field;
-    return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ") : kind.kind === "date" ? typeof value == "string" ? dateText(value, kind.includeTime === !0) : "" : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? isRecord(value) && isRecord(value.geometry) ? value.geometry.coordinates.toReversed().join(", ") : "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
+    return kind.kind === "select" ? list3(value).map((one) => kind.options.find((option) => option.value === one)?.label ?? String(one)).join(", ") : kind.kind === "relation" ? list3(value).map((one) => titles.get(kind.collection)?.get(String(one)) ?? String(one)).join(", ") : kind.kind === "date" ? typeof value == "string" ? dateText(value, kind.includeTime === !0) : "" : kind.kind === "number" ? typeof value == "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "" : kind.kind === "boolean" ? value === !0 ? "✓" : "✗" : kind.kind === "media" ? list3(value).filter(isRecord).map((file2) => String(file2.path ?? file2.id ?? "").split("/").at(-1) + (file2.alt ? ` (${String(file2.alt)})` : "")).join(", ") : kind.kind === "location" ? pointOf(value)?.join(", ") ?? "" : Array.isArray(value) ? value.filter((one) => typeof one == "string").join(", ") : typeof value == "string" ? value.trim() : "";
   }
   var plainTexts = /* @__PURE__ */ new Map();
   function plainText(field, source2) {
@@ -23969,7 +24116,7 @@ ${lead}`);
     let { field, holder, key } = find(drafts.get(number4), id), { unsupported, doc } = readMarkdoc(holder[key], field), blocks2 = Object.entries(field.definitions ?? {}).map(([value, block6]) => ({ value, label: block6.label }));
     return { doc, locked: unsupported, blocks: blocks2 };
   }
-  var markdoc = (number4, id, doc) => toMarkdoc(doc, find(drafts.get(number4), id).field), setRichText = (number4, id, doc) => set2(number4, id, markdoc(number4, id, doc)), imageFields = (path) => path && !isMediaPath(path) ? { alt: { kind: "text", label: inLanguage("What the image shows", language), required: !0 } } : { image: { kind: "media", label: inLanguage("Image", language), accept: "image", alt: "required", required: !0 } }, oneLine = (text3) => String(text3 ?? "").replace(/\s+/g, " ").trim().replaceAll("[", "(").replaceAll("]", ")");
+  var markdoc = (number4, id, doc) => toMarkdoc(doc, find(drafts.get(number4), id).field), setRichText = (number4, id, doc) => set2(number4, id, markdoc(number4, id, doc)), imageFields = (path) => path && !isMediaPath(path) ? { alt: { kind: "text", label: t("What the image shows"), required: !0 } } : { image: { kind: "media", label: t("Image"), accept: "image", alt: "required", required: !0 } }, oneLine = (text3) => String(text3 ?? "").replace(/\s+/g, " ").trim().replaceAll("[", "(").replaceAll("]", ")");
   function pathOf(src) {
     try {
       let path = decodeURI(String(src ?? ""));
@@ -23986,10 +24133,10 @@ ${lead}`);
   function card(number4, id, { type, attrs = {} }) {
     if (type === "image") return { title: String(attrs.alt ?? ""), summary: "", thumbnail: pathOf(attrs.src) };
     let { block: block6, definitions } = blockOf(number4, id, attrs.name), result = validateFields(block6.fields, attrs.values, { enforceRequired: !0 }), row = { ...attrs.values, [BLOCK_KEY]: attrs.name }, { title, summary, thumbnail } = rowOf({ kind: "blocks", blocks: Object.keys(definitions), definitions }, row, 0, "", drafts.get(number4).titles, [], !0);
-    return { title, summary, thumbnail, issue: result.ok ? void 0 : inLanguage(result.issues[0].message, language) };
+    return { title, summary, thumbnail, issue: result.ok ? void 0 : inLanguage(result.issues[0].message) };
   }
   async function editPiece(number4, id, node4) {
-    let { name, id: entry } = drafts.get(number4), { type, attrs = {} } = node4, isImage2 = type === "image", path = pathOf(attrs.src), fields = isImage2 ? imageFields(path) : blockOf(number4, id, attrs.name).block.fields, data = isImage2 && "alt" in fields ? { alt: attrs.alt ?? "" } : isImage2 ? { image: path ? { path, alt: attrs.alt || null } : null } : attrs.values, title = isImage2 ? inLanguage("Image", language) : blockOf(number4, id, attrs.name).block.label;
+    let { name, id: entry } = drafts.get(number4), { type, attrs = {} } = node4, isImage2 = type === "image", path = pathOf(attrs.src), fields = isImage2 ? imageFields(path) : blockOf(number4, id, attrs.name).block.fields, data = isImage2 && "alt" in fields ? { alt: attrs.alt ?? "" } : isImage2 ? { image: path ? { path, alt: attrs.alt || null } : null } : attrs.values, title = isImage2 ? t("Image") : blockOf(number4, id, attrs.name).block.label;
     return drafts.set(++lastDraft, { name, id: entry, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: !1, piece: { node: node4, title } }), (!isImage2 || path) && piece(lastDraft), lastDraft;
   }
   function piece(number4) {
@@ -24037,18 +24184,18 @@ ${lead}`);
   }
   async function newPhotoPath(number4, removed) {
     let { name, data } = drafts.get(number4), def = definition(name);
-    return freePath(number4, toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo", "jpg", removed);
+    return freePath(number4, uploadName(def.type === "collection" ? entryTitle(def, data) : def.name), "jpg", removed);
   }
   async function newFile(number4, id, fileName, head, removed) {
     return fileFor(find(drafts.get(number4), id).field.accept, fileName, head, (stem, extension) => freePath(number4, stem, extension, removed));
   }
-  var newLibraryFile = (fileName, head, removed) => fileFor(void 0, fileName, head, (stem, extension) => freeIn(MEDIA_DIR, stem, extension, removed)), newLibraryPhoto = (name, removed) => freeIn(MEDIA_DIR, stemOf(name), "jpg", removed), stemOf = (fileName) => toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload";
+  var newLibraryFile = (fileName, head, removed) => fileFor(void 0, fileName, head, (stem, extension) => freeIn(MEDIA_DIR, stem, extension, removed)), newLibraryPhoto = (name, removed) => freeIn(MEDIA_DIR, uploadName(name), "jpg", removed);
   async function fileFor(accept, fileName, head, pathFor) {
     let type = detectFileType(new Uint8Array(head), fileName);
     if (type?.mimeType === VIDEO_TYPE) return { problem: "video" };
     if (!type || type.mimeType === SVG_TYPE) return { problem: "unknown" };
     let isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
-    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await pathFor(stemOf(fileName), type.extension) } : { problem: "accept" };
+    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await pathFor(uploadName(fileName), type.extension) } : { problem: "accept" };
   }
   async function freePath(number4, stem, extension, removed) {
     let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known2 = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
@@ -24056,10 +24203,7 @@ ${lead}`);
   }
   async function freeIn(folder, stem, extension, removed) {
     let taken = new Set([...(await source.list(folder)).map((file2) => `/${folder}/${file2.name}`), ...removed].map((path) => path.toLowerCase()));
-    for (let suffix = 1; ; suffix++) {
-      let path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
-      if (!taken.has(path.toLowerCase())) return path;
-    }
+    return firstFree((suffix) => `/${folder}/${stem}${suffix}.${extension}`, (path) => taken.has(path.toLowerCase()));
   }
   async function save(number4, published = {}) {
     let draft = drafts.get(number4), def = definition(draft.name);
@@ -24067,14 +24211,13 @@ ${lead}`);
     let result = validateFields(draft.fields, draft.data, { enforceRequired: !1 });
     if (draft.issues = result.ok ? [] : result.issues, !result.ok) return { ok: !1, id: draft.id, files: {}, remove: [] };
     if (def.type === "collection" && draft.id === null) {
-      let base2 = toId(entryTitle(def, result.data));
-      if (!base2 || entryTitle(def, result.data) === "Untitled") return { ok: !0, id: null, files: {}, remove: [] };
-      let taken = new Set(await collectionIds(source, draft.name)), key = resolveIdField(def), wanted = key && typeof result.data[key] == "string" ? result.data[key] : base2, id = wanted;
-      for (let suffix = 2; taken.has(id); suffix++) id = `${wanted}-${suffix}`;
+      let wanted = wantedId(def, result.data);
+      if (!wanted) return { ok: !0, id: null, files: {}, remove: [] };
+      let taken = new Set(await collectionIds(source, draft.name)), key = resolveIdField(def), id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
       draft.id = id, draft.followsTitle = !1, key && (result.data[key] = draft.data[key] = id);
     }
     let folder = entryFolder(draft.name, draft.id ?? void 0), now = native.read(entryDataPath(draft.name, draft.id ?? void 0)), written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
-    isSame(written, await asWritten(def, draft.id, publishedSource(published))) && (written = published);
+    isSame2(written, await asWritten(def, draft.id, publishedSource(published))) && (written = published);
     let files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), stored = JSON.parse(written[entryDataPath(draft.name, draft.id ?? void 0)]), remove = native.list(folder).filter(({ name }) => name.endsWith(".mdoc") && !(`${folder}/${name}` in written) && declaresDocument(draft.fields, documentPath(name), stored)).map(({ name }) => `${folder}/${name}`);
     return { ok: !0, id: draft.id, files, remove };
   }
@@ -24089,26 +24232,26 @@ ${lead}`);
     let data = def.type === "collection" ? await readCollectionEntry(from, def, def.name, id) : await readSingleton(from, def, def.name), result = data && validateFields(def.fields, withEmptyValues(def.fields, data), { enforceRequired: !1 });
     return result && result.ok ? entryFiles(folder, serializeEntry(def.fields, result.data, JSON.parse(text3))) : null;
   }
-  var isSame = (a, b) => a !== null && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([path, text3]) => b[path] === text3);
+  var isSame2 = (a, b) => a !== null && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([path, text3]) => b[path] === text3);
   async function review(name, id, before) {
     let def = definition(name), now = await readStored(name, id), old = publishedSource(before), then = id === null ? await readSingleton(old, def, name) : await readCollectionEntry(old, def, name, id);
     return now ? {
       title: def.type === "collection" ? entryTitle(def, now) : def.label,
       isNew: then === null,
       isRemoved: !1,
-      isSame: isSame(await asWritten(def, id, source), await asWritten(def, id, old)),
-      changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields))
+      isSame: isSame2(await asWritten(def, id, source), await asWritten(def, id, old)),
+      changes: then === null ? [] : compare(def.fields, then, now, await titlesFor(def.fields))
     } : { title: then && def.type === "collection" ? entryTitle(def, then) : id ?? def.label, isNew: !1, isRemoved: !0, changes: [] };
   }
   async function versions(name, id, theirs, mine) {
     let def = definition(name), read = (texts) => id === null ? readSingleton(publishedSource(texts), def, name) : readCollectionEntry(publishedSource(texts), def, name, id), [a, b] = [await read(theirs), await read(mine)], one = b ?? a;
-    return { title: one && def.type === "collection" ? entryTitle(def, one) : id ?? def.label, isNew: !1, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, [], await titlesFor(def.fields)) : [] };
+    return { title: one && def.type === "collection" ? entryTitle(def, one) : id ?? def.label, isNew: !1, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, await titlesFor(def.fields)) : [] };
   }
   async function check2(changes) {
     let found = {};
     for (let { path, issues } of (await analyseChanges(site, source, changes)).validation.problems) {
       let owner = ownerOfPath(site, path), key = owner.kind === "entry" ? `${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `${owner.name}/` : owner.kind === "order" ? `${owner.collection}/${ORDER_FILE}` : path;
-      (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message, language)));
+      (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message)));
     }
     return found;
   }
@@ -24131,7 +24274,7 @@ ${lead}`);
   var typeOf = (name) => MEDIA_FILE_TYPE_NAMES.find((type) => MEDIA_FILE_TYPES[type].extensions.includes(name.split(".").at(-1).toLowerCase())), isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i"), isListed = (name) => typeOf(name) !== void 0 || /\.(docx?|xlsx?|txt)$/i.test(name);
   function library() {
     let found = [], walk = (at, folder) => {
-      let items = native.list(at).filter((item2) => !item2.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, language, { numeric: !0 }));
+      let items = native.list(at).filter((item2) => !item2.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, formatLocale.value, { numeric: !0 }));
       for (let { name, type } of items) type === "file" && isListed(name) && found.push({ path: `/${at}/${name}`, name, folder, type: typeOf(name) });
       for (let { name, type } of items) {
         if (type !== "directory") continue;
@@ -24166,26 +24309,15 @@ ${lead}`);
   }
   async function reviewOrder(name, before, after) {
     let def = site.collections[name], { entries: entries2 } = await readable(def), titles = new Map(entries2.map((entry) => [entry.id, entryTitle(def, entry.data)])), names = (ids) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", "), as = (text3) => readOrder({ ...source, read: async () => text3 }, name).catch(() => null), [then, now] = [await as(before), after === void 0 ? await readOrder(source, name) : await as(after)];
-    return { title: def.label, isNew: !1, isRemoved: !1, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(now) }] };
+    return { title: def.label, isNew: !1, isRemoved: !1, changes: [{ label: t("Order"), before: names(then), after: names(now) }] };
   }
-  function compare(fields, a, b, at, titles) {
-    return Object.entries(fields).flatMap(([key, field]) => {
-      let [before, after] = [a[key], b[key]];
-      if (field.hidden || JSON.stringify(before) === JSON.stringify(after)) return [];
-      let label2 = [...at, field.label ?? humanise(key)];
-      if (field.kind === "object") return compare(field.fields, isRecord(before) ? before : {}, isRecord(after) ? after : {}, label2, titles);
-      if (field.kind === "repeater" || field.kind === "blocks") {
-        let [x, y] = [list3(before), list3(after)];
-        return x.length !== y.length ? [{ label: label2.join(" › "), before: `${x.length}`, after: `${y.length}` }] : y.flatMap((row, index) => {
-          let inner = rowFields(field, row), title = rowOf(field, row, index, "", titles, [], !0).title;
-          return inner ? compare(inner, x[index], row, [...at, title], titles) : [];
-        });
-      }
-      if (field.kind === "richText") {
-        let [x, y] = [before, after].map((text3) => plainText(field, typeof text3 == "string" ? text3 : void 0));
-        if (x !== y) return [{ label: label2.join(" › "), before: x, after: y }];
-      }
-      return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
+  function compare(fields, a, b, titles) {
+    let nameOf2 = (field, row, index) => rowOf(field, row, index, "", titles, [], !0).title;
+    return compareDocuments(fields, a, b, nameOf2).map(({ kind, label: label2, field, before, after }) => {
+      let words = (value) => kind === "value" ? value == null ? "" : preview(field, value, titles) : kind === "item" ? canonicalJson(value) : list3(value).map((row, index) => nameOf2(field, isRecord(row) ? row : {}, index)).join(", "), change = { label: (kind === "order" ? [...label2, t("Order")] : label2).join(" › "), before: words(before), after: words(after) };
+      if (field.kind !== "richText") return change;
+      let [x, y] = [before, after].map((text3) => plainText(field, typeof text3 == "string" ? text3 : void 0));
+      return x === y ? change : { ...change, before: x, after: y };
     });
   }
   var actions = { open: open2, speak, look, know, choices, entries, matching, often, page, edit, keep, resume, close, form, missing, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check: check2, removal, order, reviewOrder, version: version2 };

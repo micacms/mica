@@ -6,12 +6,12 @@ here=${0:A:h:h}; mica=${here:h:h}
 types=$(mktemp -d); trap 'rm -rf $types' EXIT
 cat > $types/tsconfig.json <<T
 { "compilerOptions": { "strict": true, "noEmit": true, "target": "ES2023", "lib": ["ES2023"], "module": "ESNext", "moduleResolution": "bundler", "skipLibCheck": true, "types": [],
-  "paths": { "@micacms/core/internal": ["$mica/packages/core/dist/internal.d.ts"], "@/*": ["$mica/packages/editor-ui/src/*"], "@runtime/*": ["$mica/packages/runtime/src/*"] } }, "files": ["$here/Bridge/bridge.ts", "$here/Bridge/messages.ts", "$here/Bridge/globals.d.ts"] }
+  "paths": { "@micacms/core/internal": ["$mica/packages/core/dist/internal.d.ts"], "@/lib/language": ["$here/Bridge/language.ts"], "@/*": ["$mica/packages/editor-ui/src/*"], "@runtime/*": ["$mica/packages/runtime/src/*"] } }, "files": ["$here/Bridge/bridge.ts", "$here/Bridge/language.ts", "$here/Bridge/globals.d.ts"] }
 T
 $mica/packages/core/node_modules/.bin/tsc -p $types/tsconfig.json
 $mica/packages/astro/node_modules/.bin/esbuild $here/Bridge/bridge.ts --bundle --minify-syntax --format=iife --target=safari17 --charset=utf8 --legal-comments=inline \
   --define:MICA_VERSION="\"$(node -p "require('$mica/packages/core/package.json').version")\"" \
-  --alias:@micacms/core/internal=$mica/packages/core/dist/internal.js --alias:@=$mica/packages/editor-ui/src --alias:@runtime=$mica/packages/runtime/src --outfile=$here/Sources/MicaContent/Resources/mica.js
+  --alias:@micacms/core/internal=$mica/packages/core/dist/internal.js --alias:@/lib/language=$here/Bridge/language.ts --alias:@=$mica/packages/editor-ui/src --alias:@runtime=$mica/packages/runtime/src --outfile=$here/Sources/MicaContent/Resources/mica.js
 # model <model.ts> <schema.json> [<language>]: writes the model as the app reads it. The demo has each kind of field.
 model() {
   mkdir -p ${2:h}

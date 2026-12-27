@@ -147,7 +147,7 @@ const withoutReport = (code: string): string => code.replace(/function report\(\
 const looksLikeText = (text: string): boolean => /^\p{Lu}\p{Ll}+( |$)/u.test(text) || (/\p{Ll}{2} \p{Ll}{2}/u.test(text) && !/[:[\]-]/.test(text));
 
 describe("the source of the editor", () => {
-  const files = sourceFiles().filter((file) => file.name !== "lib/messages.ts");
+  const files = sourceFiles().filter((file) => file.name !== "lib/german-messages.ts");
 
   it("has no text in a template outside t()", () => {
     assert.deepEqual(files.flatMap((file) => file.plain.filter((text) => !SAME.has(text)).map((text) => `${file.name}: ${text}`)), []);

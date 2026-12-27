@@ -3,18 +3,19 @@
  * Everything here follows from the model: no website is named, and no field is special.
  */
 import {
-  acceptedFileTypes, addressLocale, analyseChanges, BLOCK_KEY, collectionIds, compareEntries, declaresDocument, defaultValues, documentLinks, documentPath, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses,
+  acceptedFileTypes, addressLocale, analyseChanges, BLOCK_KEY, canonicalJson, collectionIds, compareDocuments, compareEntries, declaresDocument, defaultValues, documentLinks, documentPath, entryDataPath, entryFiles, entryFolder, entryTitle, fileUses, firstFree,
   folderForUpload, humanise, isLocalizedObject, isMediaPath, isRecord, labelEntry, MEDIA_DIR, MEDIA_FILE_TYPE_NAMES, MEDIA_FILE_TYPES, newRowKey, needsRowKey, ORDER_FILE, ownerOfPath, pagePlaceholders, pageUrl,
   readCollectionEntry, readManifest, readOrder, readReadableCollection, readReferenceIndex, readSingleton, resolveIdField, resolveTitleField, ROW_KEY,
-  rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, validateFields, withEmptyValues,
-  type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type Referrer,
+  rowFields, scanSite, serializeEntry, singleValue, toId, uploadFolder, uploadName, validateFields, wantedId, withEmptyValues,
+  type AnyField, type BlocksField, type Collection, type ContentChange, type ContentSource, type FieldIssue, type FieldMap, type MediaField, type NameOfRow, type Referrer,
   richTextFeatures, type RepeaterField, type RichTextField, type Singleton, type Site,
 } from "@micacms/core/internal";
 
 // The Mica editor's own reader and writer, so that both write the same file for the same text.
 import { linkProblem } from "@/lib/links";
 import { filterChoices, filterEntries, filterKind } from "@/lib/list-view";
-import { inLanguage } from "./messages";
+import { byName, formatLocale, inLanguage, speak, t } from "@/lib/language";
+import { placeOf } from "@/lib/location";
 // The Mica server's own check of an upload, so that both take the same files.
 import { detectFileType, isAccepted, SVG_TYPE, VIDEO_TYPE } from "@runtime/lib/file-type";
 import { readMarkdoc, TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "@/lib/markdoc";
@@ -112,9 +113,6 @@ async function readable(def: Collection): ReturnType<typeof readReadableCollecti
 
 let site: Site;
 let readOnly: Map<string, string>;
-/** The language of the app, for the messages of the validation. */
-let language = "en";
-
 const definition = (name: string): Collection | Singleton => {
   const def = site.collections[name] ?? site.singletons[name];
   if (!def) throw new Error(`The model has no "${name}".`);
@@ -124,11 +122,9 @@ const lockOf = (name: string) => readOnly.get(`${name in site.collections ? "col
 
 /* ---------------------------------------------------------------- Lists */
 
-/** Another language for the app. The open documents keep their problems in English: `form` translates them. */
-const speak = (appLanguage: string) => void (language = appLanguage);
 
 function open(manifest: string, appLanguage: string) {
-  language = appLanguage;
+  speak(appLanguage);
   ({ site, readOnly } = readManifest(JSON.parse(manifest)));
   const part = (def: Collection | Singleton) => ({
     name: def.name, label: def.label, help: def.description, collection: def.type === "collection",
@@ -160,9 +156,9 @@ function firstField(fields: FieldMap, fits: (field: AnyField) => boolean): strin
 }
 
 /** The latitude and the longitude of a stored place. */
-function placeOf(value: unknown): [number, number] | undefined {
-  const at = isRecord(value) && isRecord(value["geometry"]) ? value["geometry"]["coordinates"] : undefined;
-  return Array.isArray(at) && typeof at[0] === "number" && typeof at[1] === "number" ? [at[1], at[0]] : undefined;
+function pointOf(value: unknown): [number, number] | undefined {
+  const place = placeOf(value);
+  return place ? [place.latitude, place.longitude] : undefined;
 }
 
 /** The entries of a collection as the editor lists them: the title, and the values of the `listed` fields. `filters` has what the editor can filter by. */
@@ -181,15 +177,14 @@ async function entries(name: string) {
       title: entry.title,
       summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
       thumbnail: firstImage(entry.data),
-      at: place && placeOf(place.reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), entry.data)),
+      at: place && pointOf(place.reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), entry.data)),
     })),
     unreadable: unreadable.map((entry) => entry.id),
     filters: offered.flatMap(([key, field]) => {
       const kind = filterKind(field);
       if (!kind) return [];
       let choices = filterChoices(all, key, field);
-      if (kind === "boolean") choices = choices.map((one) => ({ ...one, label: inLanguage(one.label, language) }));
-      if (field.kind === "relation") choices = choices.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => a.label.localeCompare(b.label, language));
+      if (field.kind === "relation") choices = choices.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => byName(a.label, b.label));
       return [{ key, label: field.label ?? humanise(key), choices }];
     }),
   };
@@ -293,7 +288,7 @@ async function copy(def: Collection, original: string) {
   const stored = await readStored(name, original);
   if (!stored) throw new Error(`"${original}" does not exist.`);
   const data = withEmptyValues(fields, stored);
-  const mark = (text: unknown) => (typeof text === "string" && text ? `${text} (${inLanguage("copy", language)})` : text);
+  const mark = (text: unknown) => (typeof text === "string" && text ? `${text} (${t("copy")})` : text);
   const title = resolveTitleField(def), key = resolveIdField(def), old = title && data[title];
   if (title && ["text", "object"].includes(fields[title]!.kind)) data[title] = isRecord(old) ? Object.fromEntries(Object.entries(old).map(([locale, text]) => [locale, mark(text)])) : mark(old);
   if (key) data[key] = null;
@@ -310,7 +305,7 @@ const close = (draft: number) => void drafts.delete(draft);
 
 function form(draft: number) {
   const { name, id, fields, data, titles, piece, ...kept } = drafts.get(draft)!;
-  const issues = kept.issues.map((one) => ({ ...one, message: inLanguage(one.message, language) }));
+  const issues = kept.issues.map((one) => ({ ...one, message: inLanguage(one.message) }));
   if (piece) return { title: piece.title, nodes: nodes(fields, data, "", titles, issues, false) };
   const def = definition(name);
   const title = def.type === "collection" ? entryTitle(def, data) : def.label;
@@ -327,7 +322,7 @@ function form(draft: number) {
 function missing(number: number): string[] {
   const { name, fields, data } = drafts.get(number)!, def = definition(name), found = new Set<string>();
   const title = def.type === "collection" ? resolveTitleField(def) : undefined;
-  if (def.type === "collection" && title && (!toId(entryTitle(def, data)) || entryTitle(def, data) === "Untitled")) found.add(title);
+  if (def.type === "collection" && title && !wantedId(def, { [title]: data[title] })) found.add(title);
   const result = validateFields<Data>(fields, data, { enforceRequired: true });
   for (const issue of result.ok ? [] : result.issues) {
     let inside: FieldMap | undefined = fields, canAsk = true;
@@ -386,7 +381,7 @@ function node(field: AnyField, label: string, value: unknown, id: string, titles
       return { ...base, features: richTextFeatures(field.toolbar), plain: plainText(field, base.text) };
     case "location": {
       const at = placeOf(value);
-      return { ...base, latitude: at?.[0], longitude: at?.[1] };
+      return { ...base, latitude: at?.latitude, longitude: at?.longitude };
     }
     case "object":
       return { ...base, localized: isLocalizedObject(field), folds: field.collapsible, folded: field.collapsed, nodes: nodes(field.fields, isRecord(value) ? value : {}, id, titles, issues, locked) };
@@ -419,7 +414,7 @@ function rowOf(field: RepeaterField | BlocksField, row: Data, index: number, id:
   const quick = flat && numbers.length === 1 ? numbers[0] : undefined;
   const summaryKeys = block?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key]!.kind === "text" && !fields[key]!.hidden);
   const summary = [title && block ? block.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
-  return { id, title: title || block?.label || `${index + 1}`, summary, thumbnail: firstImage(row), nodes: inside, quick, issue };
+  return { id, title: title || block?.label || `${index + 1}`, summary, thumbnail: firstImage(block?.thumbnailField ? { image: row[block.thumbnailField] } : row), nodes: inside, quick, issue };
 }
 
 /** The message at the field itself. A list or a group with a problem inside shows it at the inner field. */
@@ -438,8 +433,8 @@ const dateFormats = new Map<string, Intl.DateTimeFormat>();
 function dateText(value: string, withTime: boolean): string {
   const isDay = /^\d{4}-\d{2}-\d{2}$/.test(value), date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  const key = `${language} ${isDay} ${withTime}`;
-  if (!dateFormats.has(key)) dateFormats.set(key, new Intl.DateTimeFormat(language, { dateStyle: "medium", ...(isDay ? { timeZone: "UTC" } : withTime ? { timeStyle: "short" } : {}) }));
+  const key = `${formatLocale.value} ${isDay} ${withTime}`;
+  if (!dateFormats.has(key)) dateFormats.set(key, new Intl.DateTimeFormat(formatLocale.value, { dateStyle: "medium", ...(isDay ? { timeZone: "UTC" } : withTime ? { timeStyle: "short" } : {}) }));
   return dateFormats.get(key)!.format(date);
 }
 
@@ -453,7 +448,7 @@ function preview(field: AnyField | undefined, stored: unknown, titles: Titles): 
   if (kind.kind === "number") return typeof value === "number" ? `${value}${kind.unit ? ` ${kind.unit}` : ""}` : "";
   if (kind.kind === "boolean") return value === true ? "✓" : "✗";
   if (kind.kind === "media") return list(value).filter(isRecord).map((file) => String(file["path"] ?? file["id"] ?? "").split("/").at(-1)! + (file["alt"] ? ` (${String(file["alt"])})` : "")).join(", ");
-  if (kind.kind === "location") return isRecord(value) && isRecord(value["geometry"]) ? (value["geometry"]["coordinates"] as number[]).toReversed().join(", ") : "";
+  if (kind.kind === "location") return pointOf(value)?.join(", ") ?? "";
   if (Array.isArray(value)) return value.filter((one) => typeof one === "string").join(", ");
   return typeof value === "string" ? value.trim() : "";
 }
@@ -549,8 +544,8 @@ const setRichText = (number: number, id: string, doc: ProseMirrorNode) => set(nu
 /** An image has the form of a media field, so that it has the same photos, library and description. */
 const imageFields = (path: string): FieldMap => path && !isMediaPath(path)
   // The app cannot replace an image of another website, but its description can change.
-  ? { alt: { kind: "text", label: inLanguage("What the image shows", language), required: true } }
-  : ({ image: { kind: "media", label: inLanguage("Image", language), accept: "image", alt: "required", required: true } });
+  ? { alt: { kind: "text", label: t("What the image shows"), required: true } }
+  : ({ image: { kind: "media", label: t("Image"), accept: "image", alt: "required", required: true } });
 /** The description as the text keeps it: one line, without the square brackets that would end it. */
 const oneLine = (text: unknown) => String(text ?? "").replace(/\s+/g, " ").trim().replaceAll("[", "(").replaceAll("]", ")");
 /** Markdown keeps a space or a letter outside ASCII percent-encoded. The converter encodes the path again. */
@@ -577,7 +572,7 @@ function card(number: number, id: string, { type, attrs = {} }: ProseMirrorNode)
   const result = validateFields<Data>(block.fields, attrs["values"] as Data, { enforceRequired: true });
   const row = { ...(attrs["values"] as Data), [BLOCK_KEY]: attrs["name"] };
   const { title, summary, thumbnail } = rowOf({ kind: "blocks", blocks: Object.keys(definitions), definitions }, row, 0, "", drafts.get(number)!.titles, [], true);
-  return { title, summary, thumbnail, issue: result.ok ? undefined : inLanguage(result.issues[0]!.message, language) };
+  return { title, summary, thumbnail, issue: result.ok ? undefined : inLanguage(result.issues[0]!.message) };
 }
 
 /** Opens an image or a block of a text as a document of its own. `piece` then gives its node after each change. */
@@ -588,7 +583,7 @@ async function editPiece(number: number, id: string, node: ProseMirrorNode) {
   const path = pathOf(attrs["src"]);
   const fields = isImage ? imageFields(path) : blockOf(number, id, attrs["name"]).block.fields;
   const data: Data = isImage && "alt" in fields ? { alt: attrs["alt"] ?? "" } : isImage ? { image: path ? { path, alt: attrs["alt"] || null } : null } : (attrs["values"] as Data);
-  const title = isImage ? inLanguage("Image", language) : blockOf(number, id, attrs["name"]).block.label;
+  const title = isImage ? t("Image") : blockOf(number, id, attrs["name"]).block.label;
   drafts.set(++lastDraft, { name, id: entry, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: false, piece: { node, title } });
   if (!isImage || path) piece(lastDraft);
   return lastDraft;
@@ -679,7 +674,7 @@ function setAlt(number: number, id: string, index: number, alt: string) {
  */
 async function newPhotoPath(number: number, removed: string[]) {
   const { name, data } = drafts.get(number)!, def = definition(name);
-  return freePath(number, toId(def.type === "collection" ? entryTitle(def, data) : def.name).slice(0, 80) || "photo", "jpg", removed);
+  return freePath(number, uploadName(def.type === "collection" ? entryTitle(def, data) : def.name), "jpg", removed);
 }
 
 /**
@@ -691,8 +686,7 @@ async function newFile(number: number, id: string, fileName: string, head: numbe
 }
 /** The same for a file that nothing uses yet: it goes to the top of the library. */
 const newLibraryFile = (fileName: string, head: number[], removed: string[]) => fileFor(undefined, fileName, head, (stem, extension) => freeIn(MEDIA_DIR, stem, extension, removed));
-const newLibraryPhoto = (name: string, removed: string[]) => freeIn(MEDIA_DIR, stemOf(name), "jpg", removed);
-const stemOf = (fileName: string) => toId(fileName.replace(/\.[^.]*$/, "")).slice(0, 80) || "upload";
+const newLibraryPhoto = (name: string, removed: string[]) => freeIn(MEDIA_DIR, uploadName(name), "jpg", removed);
 
 async function fileFor(accept: MediaField["accept"], fileName: string, head: number[], pathFor: (stem: string, extension: string) => Promise<string>) {
   const type = detectFileType(new Uint8Array(head), fileName);
@@ -702,7 +696,7 @@ async function fileFor(accept: MediaField["accept"], fileName: string, head: num
   const isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
   if (!isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept)) return { problem: "accept" };
   if (isPhoto) return { isPhoto };
-  return { type: typeOf(`.${type.extension}`), path: await pathFor(stemOf(fileName), type.extension) };
+  return { type: typeOf(`.${type.extension}`), path: await pathFor(uploadName(fileName), type.extension) };
 }
 
 async function freePath(number: number, stem: string, extension: string, removed: string[]) {
@@ -715,10 +709,7 @@ async function freePath(number: number, stem: string, extension: string, removed
 
 async function freeIn(folder: string, stem: string, extension: string, removed: string[]) {
   const taken = new Set([...(await source.list(folder)).map((file) => `/${folder}/${file.name}`), ...removed].map((path) => path.toLowerCase()));
-  for (let suffix = 1; ; suffix++) {
-    const path = `/${folder}/${stem}${suffix === 1 ? "" : `-${suffix}`}.${extension}`;
-    if (!taken.has(path.toLowerCase())) return path;
-  }
+  return firstFree((suffix) => `/${folder}/${stem}${suffix}.${extension}`, (path) => taken.has(path.toLowerCase()));
 }
 
 /* ---------------------------------------------------------------- Save and publish */
@@ -737,14 +728,11 @@ async function save(number: number, published: Record<string, string> = {}) {
   if (!result.ok) return { ok: false, id: draft.id, files: {}, remove: [] };
 
   if (def.type === "collection" && draft.id === null) {
-    const base = toId(entryTitle(def, result.data));
+    const wanted = wantedId(def, result.data);
     // Without a title there is nothing to save yet.
-    if (!base || entryTitle(def, result.data) === "Untitled") return { ok: true, id: null, files: {}, remove: [] };
-    const taken = new Set(await collectionIds(source, draft.name));
-    const key = resolveIdField(def);
-    const wanted = (key && typeof result.data[key] === "string" ? result.data[key] : base) as string;
-    let id = wanted;
-    for (let suffix = 2; taken.has(id); suffix++) id = `${wanted}-${suffix}`;
+    if (!wanted) return { ok: true, id: null, files: {}, remove: [] };
+    const taken = new Set(await collectionIds(source, draft.name)), key = resolveIdField(def);
+    const id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
     draft.id = id;
     draft.followsTitle = false;
     if (key) result.data[key] = draft.data[key] = id;
@@ -789,7 +777,7 @@ async function review(name: string, id: string | null, before: Record<string, st
     isNew: then === null,
     isRemoved: false,
     isSame: isSame(await asWritten(def, id, source), await asWritten(def, id, old)),
-    changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields)),
+    changes: then === null ? [] : compare(def.fields, then, now, await titlesFor(def.fields)),
   };
 }
 
@@ -799,7 +787,7 @@ async function versions(name: string, id: string | null, theirs: Record<string, 
   const read = (texts: Record<string, string>) => id === null ? readSingleton(publishedSource(texts), def as Singleton, name) : readCollectionEntry(publishedSource(texts), def as Collection, name, id);
   const [a, b] = [await read(theirs), await read(mine)];
   const one = b ?? a;
-  return { title: one && def.type === "collection" ? entryTitle(def, one) : (id ?? def.label), isNew: false, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, [], await titlesFor(def.fields)) : [] };
+  return { title: one && def.type === "collection" ? entryTitle(def, one) : (id ?? def.label), isNew: false, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, await titlesFor(def.fields)) : [] };
 }
 
 /**
@@ -811,7 +799,7 @@ async function check(changes: ContentChange[]) {
   for (const { path, issues } of (await analyseChanges(site, source, changes)).validation.problems) {
     const owner = ownerOfPath(site, path);
     const key = owner.kind === "entry" ? `${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `${owner.name}/` : owner.kind === "order" ? `${owner.collection}/${ORDER_FILE}` : path;
-    (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message, language)));
+    (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message)));
   }
   return found;
 }
@@ -851,7 +839,7 @@ const isListed = (name: string) => typeOf(name) !== undefined || /\.(docx?|xlsx?
 function library() {
   const found: Array<{ path: string; name: string; folder: string; type: string | undefined }> = [];
   const walk = (at: string, folder: string) => {
-    const items = native.list(at).filter((item) => !item.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, language, { numeric: true }));
+    const items = native.list(at).filter((item) => !item.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name, formatLocale.value, { numeric: true }));
     for (const { name, type } of items) if (type === "file" && isListed(name)) found.push({ path: `/${at}/${name}`, name, folder, type: typeOf(name) });
     for (const { name, type } of items) {
       if (type !== "directory") continue;
@@ -908,32 +896,23 @@ async function reviewOrder(name: string, before: string | null, after?: string |
   const names = (ids: unknown[] | null) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", ");
   const as = (text: string | null) => readOrder({ ...source, read: async () => text }, name).catch(() => null);
   const [then, now] = [await as(before), after === undefined ? await readOrder(source, name) : await as(after)];
-  return { title: def.label, isNew: false, isRemoved: false, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(now) }] };
+  return { title: def.label, isNew: false, isRemoved: false, changes: [{ label: t("Order"), before: names(then), after: names(now) }] };
 }
 
-interface Change { label: string; before: string; after: string }
-
-function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Titles): Change[] {
-  return Object.entries(fields).flatMap(([key, field]) => {
-    const [before, after] = [a[key], b[key]];
-    if (field.hidden || JSON.stringify(before) === JSON.stringify(after)) return [];
-    const label = [...at, field.label ?? humanise(key)];
-    if (field.kind === "object") return compare(field.fields, isRecord(before) ? before : {}, isRecord(after) ? after : {}, label, titles);
-    if (field.kind === "repeater" || field.kind === "blocks") {
-      const [x, y] = [list(before) as Data[], list(after) as Data[]];
-      if (x.length !== y.length) return [{ label: label.join(" › "), before: `${x.length}`, after: `${y.length}` }];
-      return y.flatMap((row, index) => {
-        const inner = rowFields(field, row);
-        const title = rowOf(field, row, index, "", titles, [], true).title;
-        return inner ? compare(inner, x[index]!, row, [...at, title], titles) : [];
-      });
-    }
-    if (field.kind === "richText") {
-      const [x, y] = [before, after].map((text) => plainText(field, typeof text === "string" ? text : undefined));
-      // Only the format changed: the source shows it.
-      if (x !== y) return [{ label: label.join(" › "), before: x!, after: y! }];
-    }
-    return [{ label: label.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
+/** The changes between two versions of a document, in words. */
+function compare(fields: FieldMap, a: Data, b: Data, titles: Titles) {
+  const nameOf: NameOfRow = (field, row, index) => rowOf(field, row, index, "", titles, [], true).title;
+  return compareDocuments(fields, a, b, nameOf).map(({ kind, label, field, before, after }) => {
+    const words = (value: unknown) => {
+      if (kind === "value") return value === null || value === undefined ? "" : preview(field, value, titles);
+      if (kind === "item") return canonicalJson(value);
+      return list(value).map((row, index) => nameOf(field as BlocksField, isRecord(row) ? row : {}, index)).join(", ");
+    };
+    const change = { label: (kind === "order" ? [...label, t("Order")] : label).join(" › "), before: words(before), after: words(after) };
+    if (field.kind !== "richText") return change;
+    const [x, y] = [before, after].map((text) => plainText(field, typeof text === "string" ? text : undefined));
+    // The same words: only the format changed, and the source shows it.
+    return x === y ? change : { ...change, before: x!, after: y! };
   });
 }
 

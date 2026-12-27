@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The comparison of two versions and the names of new entries and files are in the internal entry point, for the runtime, the editor and the iPhone app.",
+      "type": "none",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

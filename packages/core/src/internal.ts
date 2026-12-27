@@ -31,3 +31,5 @@ export * from "./site-links.js";
 export * from "./renames.js";
 export * from "./changes.js";
 export * from "./locale.js";
+export * from "./compare.js";
+export * from "./names.js";

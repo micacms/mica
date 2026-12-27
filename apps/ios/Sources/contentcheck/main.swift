@@ -132,7 +132,7 @@ func phonePhoto(_ green: Double = 0.5, red: Double = 0.1, blue: Double = 0.4) ->
     list.set(price(list), 45.0)
     list.save()
     await site.readDrafts()
-    expect("the draft says what changed", site.drafts.count == 1 && site.drafts[0].review.changes.map { "\($0.label): \($0.before) → \($0.after)" } == ["Hair › Cut, wash, dry › Price: 99 CHF → 45 CHF"], "\(site.drafts)")
+    expect("the draft says what changed", site.drafts.count == 1 && site.drafts[0].review.changes.map { "\($0.label): \($0.before) → \($0.after)" } == ["Groups › Hair › Services › Cut, wash, dry › Price: 99 CHF → 45 CHF"], "\(site.drafts)")
     expect("publish", await site.publish() == .published)
     expect("the commit changes one line", git(["diff", "--numstat", "main~1", "main"], in: bare) == "1\t1\tcontent/\(prices)", git(["diff", "--numstat", "main~1", "main"], in: bare))
     print("      " + git(["log", "-1", "--format=%an | %s | %b", "main"], in: bare).replacingOccurrences(of: "\n", with: " "))
@@ -454,7 +454,7 @@ func phonePhoto(_ green: Double = 0.5, red: Double = 0.1, blue: Double = 0.4) ->
     let ben = try await desk.removal(of: team, "ben")
     expect("a removal says who links to the entry", ben.referrers == ["Home page"] && ben.files == ["media/shop.jpg"], "\(ben)")
     try await desk.remove(team, "ben", ben, withFiles: false)
-    if case .failed = await desk.publish() { expect("an entry with a link to it stays on the website", desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example" && desk.drafts.first?.problems == ["Wird noch verwendet in: Home page. Ändere das zuerst."], "\(desk.drafts)") } else { expect("an entry with a link to it stays on the website", false) }
+    if case .failed = await desk.publish() { expect("an entry with a link to it stays on the website", desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example" && desk.drafts.first?.problems == ["Wird noch verwendet in: Home page. Ändere das zuerst, oder veröffentliche es zusammen."], "\(desk.drafts)") } else { expect("an entry with a link to it stays on the website", false) }
     await desk.discard(desk.drafts[0])
     expect("discard brings the entry back", await people().contains("ben") && desk.drafts.isEmpty)
 
@@ -517,7 +517,7 @@ func phonePhoto(_ green: Double = 0.5, red: Double = 0.1, blue: Double = 0.4) ->
     try await desk.remove(await image(old)!)
     try somebodyElse("team/ben/index.json", "/media/shop\\.jpg", old)
     expect("get the change of somebody else", await desk.update() == .published)
-    if case .failed = await desk.publish() { expect("a deleted image that is in use again stays on the website", desk.drafts.first?.problems == ["Wird noch verwendet in: Person: Ben Example. Ändere das zuerst."] && onHost("media/anna.jpg") != "", "\(desk.drafts)") } else { expect("a deleted image that is in use again stays on the website", false) }
+    if case .failed = await desk.publish() { expect("a deleted image that is in use again stays on the website", desk.drafts.first?.problems == ["Wird noch verwendet in: Person: Ben Example. Ändere das zuerst, oder veröffentliche es zusammen."] && onHost("media/anna.jpg") != "", "\(desk.drafts)") } else { expect("a deleted image that is in use again stays on the website", false) }
     await desk.discard(desk.drafts[0])
     try somebodyElse("team/ben/index.json", "/media/anna\\.jpg", shop)
     _ = await desk.update()
