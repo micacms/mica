@@ -108,6 +108,11 @@ try somebodyElse(price, anyPrice, #""price": 99"#)
 do { try await site.publish(); expect("the same price gives a conflict", false) } catch {
     expect("the same price gives a conflict", error as? SiteError == .conflict([price]), "\(error)")
 }
+let both = try site.versions(of: [price])
+expect("both versions of it are there, with who published the other one", both.all[price]?.mine.texts[price]?.contains(#""price": 43"#) == true && both.all[price]?.theirs.texts[price]?.contains(#""price": 99"#) == true && both.all[price]?.other?.author == "Somebody Else", "\(both)")
+do { try await site.publish(Decisions(seen: "another state", winners: [price: .mine])); expect("an answer for another state of the host does not count", false) } catch {
+    expect("an answer for another state of the host does not count", error as? SiteError == .conflict([price]), "\(error)")
+}
 expect("the host keeps the other price", onHost(price).contains(#""price": 99"#))
 expect("the phone keeps its price", try read(price).contains(#""price": 43"#) && site.waiting() == 1)
 
@@ -115,11 +120,11 @@ expect("the phone keeps its price", try read(price).contains(#""price": 43"#) &&
 let hook = URL(filePath: bare).appending(path: "hooks/pre-receive")
 try "#!/bin/sh\necho Only pull requests >&2\nexit 1\n".write(to: hook, atomically: true, encoding: .utf8)
 try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
-do { try await site.publish(winner: .mine); expect("a rule of the project refuses the change", false) } catch {
+do { try await site.publish(Decisions(seen: site.versions(of: [price]).seen, winners: [price: .mine])); expect("a rule of the project refuses the change", false) } catch {
     if case SiteError.rule = error { expect("a rule of the project refuses the change", try site.waiting() == 1) } else { expect("a rule of the project refuses the change", false, "\(error)") }
 }
 try FileManager.default.removeItem(at: hook)
-try await site.publish(winner: .mine)
+try await site.publish(Decisions(seen: site.versions(of: [price]).seen, winners: [price: .mine]))
 
 // Somebody takes the last commit back, or changes it, while a change waits here
 let mine = git(["rev-parse", "main"], in: URL(filePath: bare))

@@ -5,7 +5,9 @@ import SwiftUI
 struct PublishView: View {
     let workspace: Workspace
     @Environment(AppModel.self) private var app: AppModel?
-    @State private var asksWinner = false
+    /// Whose version wins, for each document in conflict.
+    @State private var answers: [Clash.ID: Winner] = [:]
+    @State private var canAsk = false
     @State private var discards: Draft?
     @Environment(Shell.self) private var shell: Shell?
 
@@ -15,18 +17,50 @@ struct PublishView: View {
         guard workspace.waiting > 0 else { return false }
         switch outcome { case .conflict, .refused, .broken, .failed: return false; default: return true }
     }
-    private var hasProblems: Bool { workspace.drafts.contains { !$0.problems.isEmpty } }
+    private var clashes: [Clash] { if case .conflict(let all) = outcome { all } else { [] } }
+
+    /// What stops Publish until somebody corrects it.
+    private struct Obstacle: Identifiable { let id: String, title: String; let part: Part?, entry: String?; var isList = false }
+    private var obstacles: [Obstacle] {
+        let open = workspace.incorrect.map { Obstacle(id: "\($0.part.name)/\($0.id ?? "")", title: $0.form.title, part: $0.part, entry: $0.id) }
+        return open + workspace.drafts.filter { draft in !draft.problems.isEmpty && !open.contains { $0.id == draft.id } }
+            .map { Obstacle(id: $0.id, title: $0.review.title, part: $0.review.isRemoved ? nil : $0.part, entry: $0.entry, isList: $0.kind == .order) }
+    }
 
     var body: some View {
-        Page(title: String(localized: "Publish"), isLarge: true) { Help("Saved changes that are not on the website yet") } content: {
+        page
+            .refreshable { await workspace.readDrafts() }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if canPublish { bottom } }
+            // An answer belongs to the two versions that the person saw.
+            .onChange(of: clashes) { old, new in answers = answers.filter { id, _ in new.first { $0.id == id } == old.first { $0.id == id } } }
+            .task(id: waits) { canAsk = waits ? await Messages.canAsk() : false }
+    }
+
+    private var page: some View {
+        // What is not saved yet is no draft.
+        let wrong = obstacles.filter { one in !workspace.drafts.contains { $0.id == one.id } }
+        return Page(title: String(localized: "Publish"), isLarge: true) { Help("Saved changes that are not on the website yet") } content: {
             if waits { waiting } else if let outcome { result(outcome) }
+            ForEach(clashes) { clash in ClashView(clash: clash, answer: $answers[clash.id]) }
+            ForEach(wrong) { unsaved($0) }
             ForEach(workspace.drafts) { card($0) }
-            if workspace.drafts.isEmpty, workspace.waiting == 0, outcome == nil {
+            if workspace.drafts.isEmpty, wrong.isEmpty, workspace.waiting == 0, outcome == nil {
                 Nothing(title: "Everything is published", message: "Change something under Content. It appears here before it goes on the website.")
             }
         }
-        .refreshable { await workspace.readDrafts() }
-        .safeAreaInset(edge: .bottom, spacing: 0) { button }
+    }
+
+    private func unsaved(_ one: Obstacle) -> some View {
+        Card {
+            open(one) {
+                HStack(spacing: 8) { Text(verbatim: one.title).text(.strong).foregroundStyle(Color.ink); Spacer(minLength: 0); StatusPill(kind: .error, text: "Not saved yet"); Chevron() }
+            }
+            .buttonStyle(RowButton())
+        }
+    }
+
+    private var bottom: some View {
+        VStack(spacing: 0) { reason; button }.background { if reasonShows { Color.ground.ignoresSafeArea() } }
     }
 
     private func card(_ draft: Draft) -> some View {
@@ -53,16 +87,7 @@ struct PublishView: View {
                     ForEach(draft.problems, id: \.self) { problem in
                         HStack(alignment: .top, spacing: 8) { Icon("circle-alert"); Text(verbatim: problem).text(.help) }.foregroundStyle(Color.danger)
                     }
-                    ForEach(draft.review.changes, id: \.self) { change in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(verbatim: change.label).text(.label).foregroundStyle(Color.ink)
-                            HStack(alignment: .top, spacing: 8) {
-                                if !draft.review.isNew { side("Before", change.before, .dangerSoft, .danger) }
-                                side("After", change.after, .malachiteSoft, .malachite)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                    ForEach(draft.review.changes, id: \.self) { BeforeAfter(change: $0, showsBefore: !draft.review.isNew) }
                 }
                 .padding(16)
             }
@@ -84,48 +109,55 @@ struct PublishView: View {
         .frame(minHeight: 44).contentShape(.rect)
     }
 
-    private func side(_ title: LocalizedStringKey, _ value: String, _ ground: Color, _ edge: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).text(.help).foregroundStyle(Color.inkMuted)
-            if value.isEmpty { Text("empty").text(.body).foregroundStyle(Color.inkMuted) } else { Text(verbatim: value).text(.body).foregroundStyle(Color.ink).lineLimit(8) }
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(ground.opacity(0.6), in: .rect(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(edge.opacity(0.15)) }
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var button: some View {
+    private var button: some View {
         let count = workspace.drafts.count
-        if count > 0 || workspace.waiting > 0 {
-                Button { publish(nil) } label: {
-                    HStack(spacing: 8) {
-                        if workspace.isPublishing { ProgressView().tint(Color.onMalachite); Text("Publishing…") } else if count > 0 { Text("Publish \(count) changes") } else { Text("Try again") }
-                    }
+        return Button { publish() } label: {
+            HStack(spacing: 8) {
+                if workspace.isPublishing { ProgressView().tint(Color.onMalachite); Text("Publishing…") }
+                else if !clashes.isEmpty { Text("Publish") } else if count > 0 { Text("Publish \(count) changes") } else { Text("Try again") }
+            }
+        }
+        .buttonStyle(MicaButton(kind: .primary, isWide: true))
+        .disabled(workspace.isBusy || reasonShows)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+    }
+
+    private var canPublish: Bool { !workspace.drafts.isEmpty || workspace.waiting > 0 }
+    private var needsAnswer: Bool { clashes.contains { answers[$0.id] == nil } }
+    private var reasonShows: Bool { !obstacles.isEmpty || needsAnswer }
+
+    /// Why the button does not work now, and the way to what is wrong.
+    @ViewBuilder private var reason: some View {
+        if let first = obstacles.first {
+            open(first) {
+                HStack(spacing: 8) {
+                    Icon("circle-alert").foregroundStyle(Color.danger)
+                    Text("\(obstacles.count) entries need a correction first").text(.label).foregroundStyle(Color.ink)
+                    if first.part != nil { Chevron() }
                 }
-                .buttonStyle(MicaButton(kind: .primary, isWide: true))
-                .disabled(workspace.isBusy || hasProblems)
-                .confirmationDialog("Somebody changed this on the website too", isPresented: $asksWinner, titleVisibility: .visible) {
-                    Button("Keep mine") { publish(.mine) }
-                    Button("Use theirs", role: .destructive) { publish(.theirs) }
-                    Button("Decide later", role: .cancel) {}
-                } message: { if case .conflict(let names) = outcome { Text(verbatim: names.joined(separator: "\n")) } }
-                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.plain).padding(.horizontal, 16)
+        } else if needsAnswer {
+            Text("Choose a version for each entry first").text(.label).foregroundStyle(Color.ink).frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 16)
         }
     }
 
-    private func publish(_ winner: Winner?) {
-        Task {
-            await workspace.publish(winner: winner)
-            if case .conflict = outcome { asksWinner = true }
-        }
+    /// Something in the library, or an entry that is gone, has no form.
+    @ViewBuilder private func open(_ one: Obstacle, @ViewBuilder label: () -> some View) -> some View {
+        if let part = one.part {
+            NavigationLink { if one.isList { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: one.entry) } } label: { label() }
+        } else { label() }
     }
+
+    private func publish() { Task { await workspace.publish(answers) } }
 
     private var waiting: some View {
         var detail: String?
         if case .waits(let text) = outcome { detail = text }
-        return Notice(kind: .warning, text: Text("No connection. Your change is safe on this phone. It goes to the website by itself when the network is back."), detail: detail)
+        return Notice(kind: .warning, text: Text("No connection. Your change is safe on this phone. It goes to the website by itself when the network is back."), detail: detail) {
+            if canAsk { Button("Tell me when it is there") { Task { await Messages.ask(); canAsk = false } }.buttonStyle(MicaButton()) }
+        }
     }
 
     @ViewBuilder private func result(_ outcome: Outcome) -> some View {
@@ -136,10 +168,7 @@ struct PublishView: View {
         case .refused(let detail, .readOnly): Notice(kind: .error, text: Text("The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access."), detail: detail)
         case .refused(let detail, .rule): Notice(kind: .error, text: Text("A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website."), detail: detail)
         case .refused(let detail, .other): Notice(kind: .error, text: Text("The website did not accept the change. It is safe on this phone. Ask the person who looks after the website."), detail: detail)
-        case .conflict(let names):
-            Notice(kind: .error, text: Text("Somebody changed this on the website too."), detail: names.joined(separator: "\n")) {
-                Button("Choose a version") { asksWinner = true }.buttonStyle(MicaButton())
-            }
+        case .conflict: Notice(kind: .warning, text: Text("Somebody else changed the same thing. Choose for each entry which version goes on the website. The other one goes away."))
         case .broken(let documents):
             Notice(kind: .error, text: Text("Somebody else published something, and this does not fit with it. Correct it under Content, then publish again. Your change is safe on this phone.")) {
                 ForEach(documents, id: \.self) { Text(verbatim: $0).text(.help).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }

@@ -37,6 +37,7 @@ import MicaGit
         talk.set(talk.node("venue")!, "A new venue"); talk.set(talk.node("tickets")!, "not an address")
         new.set(new.node("website")!, "https://a.example/")
         site.saveAll()
+        expect("the app knows which document stops Publish", site.incorrect.map(\.id) == ["posters-for-small-stages"])
         expect("a wrong address and an entry without a title are no files", talk.hasProblem && new.id == nil && kept() == 2, "\(kept())")
     }
     site = nil
@@ -47,7 +48,7 @@ import MicaGit
         await site.readDrafts()
         expect("it is no draft yet", site.drafts.isEmpty)
         talk.set(talk.node("tickets")!, "https://a.example/tickets"); talk.save()
-        expect("with a right address it is a file", !talk.hasProblem && kept() == 1, "\(kept())")
+        expect("with a right address it is a file", !talk.hasProblem && site.incorrect.isEmpty && kept() == 1, "\(kept())")
         expect("the new entry waits too", site.unfinished.count == 1 && site.unfinished[0].node("website")?.text == "https://a.example/")
         let new = site.unfinished[0]
         new.set(all(new.form.nodes).first { $0.id == "name" }!, "Zoe Example"); new.save()

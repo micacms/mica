@@ -6,10 +6,15 @@ import SwiftUI
 
 @main
 struct MicaPhoneApp: App {
-    @State private var app = AppModel()
+    @State private var app: AppModel
     @Environment(\.scenePhase) private var phase
 
-    init() { Look.apply() }
+    init() {
+        Look.apply()
+        let app = AppModel()
+        _app = State(initialValue: app)
+        Messages.start(app)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -55,6 +60,8 @@ final class AppModel {
     private(set) var problems: [Website.ID: String] = [:]
     private var connecting: Set<Website.ID> = []
     private(set) var author = ""
+    /// A tap on a message wants to see Publish.
+    var asksForPublish = false
     /// The language of the screens under the settings.
     private(set) var spoken = Speech.shared.language
 
@@ -159,6 +166,7 @@ final class AppModel {
 
     /// The app is on the screen: the phone is not locked, and everything can be read.
     func wake() async {
+        Messages.clear()
         if websites.isEmpty, connecting.isEmpty { load() }
         if author.isEmpty { author = Self.settings.string(forKey: "author") ?? "" }
         if addresses.isEmpty { readAddresses() }
@@ -185,6 +193,12 @@ final class AppModel {
         if let workspace { Task { await workspace.refresh() } } else { open(website) }
     }
 
+    func showPublish(of id: Website.ID) {
+        guard let website = websites.first(where: { $0.id == id }) else { return }
+        if current != id { show(website) }
+        asksForPublish = true
+    }
+
     func each(_ action: @escaping (Workspace) async -> Void) { for workspace in workspaces.values { Task { await action(workspace) } } }
     func saveAll() { for workspace in workspaces.values { workspace.saveAll() } }
 
@@ -194,8 +208,15 @@ final class AppModel {
     /// Sends what waits, on all websites at the same time.
     func send() async {
         for website in websites where workspaces[website.id] == nil && problems[website.id] == nil { open(website) }
+        // What a person waits for, and how it was before.
+        let before = workspaces.filter { $0.value.isPublishing || $0.value.canSend }.mapValues { $0.isPublishing ? nil : $0.outcome }
         let all = workspaces.values.map { workspace in Task { await workspace.finish() } }
         for one in all { await one.value }
+        if UIApplication.shared.applicationState == .background {
+            for website in websites where website.address != nil {
+                if let old = before[website.id], let new = workspaces[website.id]?.outcome, new != old { Messages.tell(website, new) }
+            }
+        }
         renew()
     }
 

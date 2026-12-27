@@ -37,7 +37,28 @@ public enum SiteError: Error, Equatable {
 }
 
 /// Whose version of a file wins when two people changed the same part of it.
-public enum Winner { case mine, theirs }
+public enum Winner: Sendable { case mine, theirs }
+
+/// What a person decided for each document in conflict, by its folder, or by the path of a single file.
+public struct Decisions: Sendable {
+    /// The state of the host that the person saw. For another one the answers do not count: the other version can be a new one.
+    let seen: String
+    let winners: [String: Winner]
+    public init(seen: String, winners: [String: Winner]) { (self.seen, self.winners) = (seen, winners) }
+    func winner(of path: String) -> Winner? { winners.first { path == $0.key || path.hasPrefix("\($0.key)/") }?.value }
+}
+
+/// A document in conflict, as each of the two answers would leave it.
+public struct Versions: Sendable {
+    public struct Side: Sendable {
+        /// The texts of the document by their paths.
+        public let texts: [String: String]
+        public let isThere: Bool
+    }
+    public let mine: Side, theirs: Side
+    /// The newest publication of somebody else that changed it.
+    public let other: Publication?
+}
 
 /// A file that is not published yet.
 public struct FileChange: Equatable, Sendable {
@@ -369,12 +390,12 @@ public final class Site {
     }
 
     /// Sends the waiting commits, on top of what others published since.
-    /// Without a winner, the same change by two people stops with `conflict`.
+    /// The same change by two people stops with `conflict`, until `decisions` has an answer for each document.
     /// The files for Git LFS go first: a commit on the host never points to a file that is not there.
     /// `check` gets the files that go out, and can stop them: what two people changed does not always fit together.
-    public func publish(winner: Winner? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil) async throws {
+    public func publish(_ decisions: Decisions? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil) async throws {
         try fetch()
-        try catchUp(winner: winner)
+        try catchUp(decisions)
         guard try waiting() > 0 else { return }
         try await check?(unsentChanges())
         try await largeFiles.send(newPointers())
@@ -470,27 +491,11 @@ public final class Site {
 
     /// Puts the local commits on top of the host's branch, in memory: a conflict changes nothing.
     /// A draft of a file that somebody else changed stops it too: publish the draft first.
-    public func catchUp(winner: Winner? = nil) throws {
+    public func catchUp(_ decisions: Decisions? = nil) throws {
         let start = try head(), upstream = try id(of: upstreamName())
-        var tip = upstream
-        for next in try ownCommits().reversed() {
-            let commit = try lookup(next), onto = try lookup(tip)
-            defer { git_commit_free(commit); git_commit_free(onto) }
-            if git_oid_equal(git_commit_parent_id(commit, 0), &tip) == 1 { tip = next; continue }
-            var index: OpaquePointer?
-            try check(git_cherrypick_commit(&index, repo, commit, onto, 0, nil))
-            defer { git_index_free(index) }
-            if git_index_has_conflicts(index) == 1 {
-                guard let winner else { throw SiteError.conflict(conflicts(in: index).map(\.path)) }
-                try settle(index, for: winner, won: winner == .mine ? commit : onto, lost: winner == .mine ? onto : commit)
-            }
-            var tree = git_oid()
-            try check(git_index_write_tree_to(&tree, index, repo))
-            // Their version won everywhere: nothing of this commit is left.
-            if git_oid_equal(&tree, git_commit_tree_id(onto)) == 1 { continue }
-            tip = try write(tree: tree, parent: tip, author: git_commit_author(commit),
-                            message: String(cString: git_commit_message(commit)), updating: nil)
-        }
+        let valid = decisions?.seen == Self.text(upstream) ? decisions : nil
+        var (tip, open) = try join { valid?.winner(of: $0) }
+        guard open.isEmpty else { throw SiteError.conflict(open) }
         if withUnsafePointer(to: start, { git_oid_equal($0, &tip) }) == 1 { return try mark(upstream) }
         // Safe checkout first: it stops when a file has a change that is not committed.
         let commit = try lookup(tip)
@@ -503,6 +508,56 @@ public final class Site {
         try check(git_reference_create(&ref, repo, branchName(), &tip, 1, "publish: on top of the host"))
         git_reference_free(ref)
         try mark(upstream)
+    }
+
+    /// The local commits on top of the host's branch, and the paths in conflict that have no answer yet. It changes no file and no branch.
+    private func join(_ winner: (String) -> Winner?) throws -> (tip: git_oid, open: [String]) {
+        var tip = try id(of: upstreamName()), open: [String] = []
+        for next in try ownCommits().reversed() {
+            let commit = try lookup(next), onto = try lookup(tip)
+            defer { git_commit_free(commit); git_commit_free(onto) }
+            if git_oid_equal(git_commit_parent_id(commit, 0), &tip) == 1 { tip = next; continue }
+            var index: OpaquePointer?
+            try check(git_cherrypick_commit(&index, repo, commit, onto, 0, nil))
+            defer { git_index_free(index) }
+            if git_index_has_conflicts(index) == 1 {
+                // It goes on without an answer, so that a person sees all conflicts at once.
+                for conflict in conflicts(in: index) where winner(conflict.path) == nil && !open.contains(conflict.path) { open.append(conflict.path) }
+                try settle(index, mine: commit, theirs: onto) { winner($0) ?? .mine }
+            }
+            var tree = git_oid()
+            try check(git_index_write_tree_to(&tree, index, repo))
+            // Their version won everywhere: nothing of this commit is left.
+            if git_oid_equal(&tree, git_commit_tree_id(onto)) == 1 { continue }
+            tip = try write(tree: tree, parent: tip, author: git_commit_author(commit),
+                            message: String(cString: git_commit_message(commit)), updating: nil)
+        }
+        return (tip, open)
+    }
+
+    /// Both versions of each document in conflict, by its folder or its path, and the state of the host that they come from.
+    public func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) {
+        let upstream = try id(of: upstreamName())
+        let mine = try lookup(join { _ in .mine }.tip), theirs = try lookup(join { _ in .theirs }.tip)
+        defer { git_commit_free(theirs); git_commit_free(mine) }
+        // The newest first. The oldest commit of a lean clone has no parent here.
+        let others = try commits(from: upstream, without: [head()] + [commonState()].compactMap { $0 }).prefix(50).compactMap { one -> (id: git_oid, paths: [String])? in
+            let commit = try lookup(one)
+            defer { git_commit_free(commit) }
+            guard git_commit_parentcount(commit) > 0, let changes = try? differences(from: git_commit_parent_id(commit, 0).pointee, to: one) else { return nil }
+            return (one, changes.map(\.path))
+        }
+        return (Self.text(upstream), try ids.reduce(into: [:]) { found, id in
+            let last = others.first { $0.paths.contains { $0 == id || $0.hasPrefix("\(id)/") } }
+            found[id] = try Versions(mine: side(id, in: mine), theirs: side(id, in: theirs), other: last.map { try publication($0.id) })
+        })
+    }
+
+    private func side(_ id: String, in commit: OpaquePointer) throws -> Versions.Side {
+        let isText = { (path: String) in path.hasSuffix(".json") || path.hasSuffix(".mdoc") }
+        if file(id, in: commit) != nil { return .init(texts: isText(id) ? [id: try blob(id, in: commit) ?? ""] : [:], isThere: true) }
+        let paths = names(in: id, of: commit).map { "\(id)/\($0)" }
+        return .init(texts: try paths.filter(isText).reduce(into: [:]) { $0[$1] = try blob($1, in: commit) }, isThere: paths.contains("\(id)/index.json"))
     }
 
     // MARK: Small reads
@@ -589,12 +644,13 @@ public final class Site {
 
     /// Takes each file in conflict from one side as a whole, so that it is always a file that somebody wrote.
     /// When one side removed a document, all its files come from the winner: a document is a folder with an `index.json`.
-    private func settle(_ index: OpaquePointer?, for winner: Winner, won: OpaquePointer, lost: OpaquePointer) throws {
-        var documents = Set<String>()
+    private func settle(_ index: OpaquePointer?, mine: OpaquePointer, theirs: OpaquePointer, _ winner: (String) -> Winner) throws {
+        var documents: [String: OpaquePointer] = [:]
         for conflict in conflicts(in: index) {
+            let winner = winner(conflict.path), (won, lost) = winner == .mine ? (mine, theirs) : (theirs, mine)
             let document = (conflict.path as NSString).deletingLastPathComponent
             if conflict.mine == nil || conflict.theirs == nil, file("\(document)/index.json", in: won) != nil || file("\(document)/index.json", in: lost) != nil {
-                documents.insert(document)
+                documents[document] = won
             }
             let entry = winner == .mine ? conflict.mine : conflict.theirs
             try conflict.path.withCString { path in
@@ -606,7 +662,7 @@ public final class Site {
             }
             try restoreMedia(of: conflict.path, from: won, to: index)
         }
-        for document in documents {
+        for (document, won) in documents {
             try check(git_index_remove_directory(index, document, 0))
             for name in names(in: document, of: won) { try restore("\(document)/\(name)", from: won, to: index) }
         }
@@ -627,17 +683,22 @@ public final class Site {
 
     /// Puts back the files of the media library that a document uses and the other side removed.
     private func restoreMedia(of path: String, from commit: OpaquePointer, to index: OpaquePointer?) throws {
-        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc"), var id = file(path, in: commit) else { return }
-        var blob: OpaquePointer?
-        try check(git_blob_lookup(&blob, repo, &id))
-        defer { git_blob_free(blob) }
-        let text = String(decoding: UnsafeRawBufferPointer(start: git_blob_rawcontent(blob), count: Int(git_blob_rawsize(blob))), as: UTF8.self)
+        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc"), let text = try blob(path, in: commit) else { return }
         for match in text.matches(of: #/\/(media\/[^"\s)]+)/#) {
             let name = String(match.1), folders = path.split(separator: "/").dropLast()
             for depth in 0..<folders.count {
                 try restore((folders.prefix(depth).map(String.init) + [name.removingPercentEncoding ?? name]).joined(separator: "/"), from: commit, to: index)
             }
         }
+    }
+
+    /// A text file as a commit has it.
+    private func blob(_ path: String, in commit: OpaquePointer) throws -> String? {
+        guard var id = file(path, in: commit) else { return nil }
+        var blob: OpaquePointer?
+        try check(git_blob_lookup(&blob, repo, &id))
+        defer { git_blob_free(blob) }
+        return String(decoding: UnsafeRawBufferPointer(start: git_blob_rawcontent(blob), count: Int(git_blob_rawsize(blob))), as: UTF8.self)
     }
 
     private func file(_ path: String, in commit: OpaquePointer) -> git_oid? {

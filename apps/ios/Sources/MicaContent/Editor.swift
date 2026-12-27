@@ -189,8 +189,14 @@ public final class Editor {
     }
 
     /// `to` counts as SwiftUI does: the place before the row is taken out.
-    public func moveRow(_ node: Node, from: Int, to: Int) {
-        change(moves: true) { try $0.run("moveRow", [draft, node.id, from, to > from ? to - 1 : to]) }
+    /// The answer takes the change back, as long as `shape` is the same.
+    @discardableResult public func moveRow(_ node: Node, from: Int, to: Int) -> () -> Void {
+        let end = to > from ? to - 1 : to
+        change(moves: true) { try $0.run("moveRow", [draft, node.id, from, end]) }
+        return { [weak self] in
+            guard let self else { return }
+            change(moves: true) { try $0.run("moveRow", [self.draft, node.id, end, from]) }
+        }
     }
 
     /// The name of a place for a file, in `loading` and `fileProblem`.
@@ -327,6 +333,7 @@ public final class Editor {
         do {
             let saved: Saved = try engine.call("save", [draft, workspace?.publishedTexts(part, id) ?? [:]])
             hasProblem = !saved.ok
+            workspace?.problemChanged(self)
             form = try engine.call("form", [draft])
             guard saved.ok else { return keep() }
             try workspace?.write(saved.files.mapValues { Data($0.utf8) }, remove: saved.remove)
@@ -352,6 +359,7 @@ public final class Editor {
         saving?.cancel()
         isDirty = false
         hasProblem = false
+        workspace?.problemChanged(self)
         dropKept()
     }
 

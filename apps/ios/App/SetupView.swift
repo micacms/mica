@@ -14,8 +14,16 @@ struct SetupView: View {
     @State private var isWrong = false
     @State private var isConnecting = false
     @State private var problem: String?
-    /// The host takes the key, but no change.
-    @State private var isReadOnly = false
+    /// The address whose key a person brings to the host, and who does it. Both stay too: somebody else can need some days.
+    @AppStorage("asked") private var asked = ""
+    @AppStorage("way") private var way = ""
+    @State private var obstacle = Obstacle.other
+    /// The app was not on the screen since the last try.
+    @State private var wasAway = false
+    @Environment(\.scenePhase) private var phase
+
+    /// Why the phone does not get in, as far as a person can do something about it.
+    private enum Obstacle { case newKey, readOnly, offline, other }
 
     var body: some View {
         ScrollView {
@@ -26,6 +34,17 @@ struct SetupView: View {
         .background(Color.ground)
         .navigationTitle("Connect a website").navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isConnecting).interactiveDismissDisabled(isConnecting)
+        .onAppear {
+            guard address == nil, !asked.isEmpty, let known = Address(typed), known.text == asked, let key = try? app.publicLine(of: known) else { return }
+            (line, address) = (key, known)
+            if !way.isEmpty { connect(known) }
+        }
+        .onChange(of: phase) { _, now in
+            if now == .background { wasAway = true }
+            guard now == .active, wasAway else { return }
+            wasAway = false
+            if let address, !way.isEmpty, !isConnecting { connect(address) }
+        }
     }
 
     @ViewBuilder private var asks: some View {
@@ -43,7 +62,11 @@ struct SetupView: View {
             hideKeyboard()
             problem = nil
             guard let found = Address(typed) else { return isWrong = true }
-            do { line = try app.publicLine(of: found); address = found } catch { problem = AppModel.words(error) }
+            do {
+                line = try app.publicLine(of: found)
+                if asked != found.text { (asked, way) = (found.text, "") }
+                address = found
+            } catch { problem = AppModel.words(error) }
         }
         .buttonStyle(MicaButton(kind: .primary, isWide: true))
         .disabled(typed.isEmpty || app.author.isEmpty)
@@ -52,12 +75,16 @@ struct SetupView: View {
     @ViewBuilder private func connects(_ address: Address) -> some View {
         Field(label: String(localized: "Project on \(address.host.name)")) {
             CodeBox(text: address.path)
-            Button("Change the address") { self.address = nil; problem = nil }.buttonStyle(MicaButton(kind: .ghost)).disabled(isConnecting)
+            Button("Change the address") { self.address = nil; problem = nil; asked = "" }.buttonStyle(MicaButton(kind: .ghost)).disabled(isConnecting)
         }
-        KeyView(line: line, address: address)
+        AccessView(address: address, line: line, way: $way)
         if let problem {
-            Notice(kind: .error, text: isReadOnly ? Text("The key can only read. Remove it on \(address.host.name), add it again and select “\(address.host.writeOption)”.")
-                : Text("The phone could not open the website. Check the address and the key, then try again."), detail: problem)
+            switch obstacle {
+            case .newKey: Notice(kind: .warning, text: Text("\(address.host.name) does not know the key of this phone yet."), detail: problem)
+            case .readOnly: Notice(kind: .error, text: Text("The key can only read. Remove it on \(address.host.name), add it again and select “\(address.host.writeOption)”."), detail: problem)
+            case .offline: Notice(kind: .warning, text: Text("No connection. Try again when the network is back."), detail: problem)
+            case .other: Notice(kind: .error, text: Text("The phone could not open the website. Check the address and the key, then try again."), detail: problem)
+            }
         }
         Button { connect(address) } label: {
             HStack(spacing: 8) {
@@ -66,38 +93,28 @@ struct SetupView: View {
             }
         }
         .buttonStyle(MicaButton(kind: .primary, isWide: true))
-        .disabled(isConnecting)
+        .disabled(isConnecting || way.isEmpty)
     }
 
     private func connect(_ address: Address) {
         isConnecting = true
         problem = nil
-        isReadOnly = false
         Task {
             do {
                 try await app.connect(address)
-                typed = ""
+                (typed, asked, way) = ("", "", "")
                 done()
             } catch {
-                if case SiteError.readOnly = error { isReadOnly = true }
+                obstacle = switch error {
+                case SiteError.readOnly: .readOnly
+                case SiteError.offline: .offline
+                // The host says no more than that. A project that it does not find is another thing.
+                case SiteError.refused(let text) where !text.contains("found"): .newKey
+                default: .other
+                }
                 problem = AppModel.words(error)
             }
             isConnecting = false
-        }
-    }
-}
-
-/// The key of this phone for one project, and the way to the page of the host that takes it.
-struct KeyView: View {
-    let line: String
-    let address: Address
-
-    var body: some View {
-        Field(label: String(localized: "Key of this phone"),
-              help: String(localized: "Add it there as a deploy key, and select “\(address.host.writeOption)”. To take the access away, remove the key there.")) {
-            CodeBox(text: line)
-            ShareLink(item: line) { Titled("share", "Share the key") }.buttonStyle(MicaButton(isWide: true))
-            Link(destination: address.keysPage) { Text("Open the deploy keys on \(address.host.name)") }.buttonStyle(MicaButton(isWide: true))
         }
     }
 }

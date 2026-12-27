@@ -4,6 +4,7 @@ import SwiftUI
 struct MainView: View {
     let workspace: Workspace
     @State private var shell = Shell()
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         TabView(selection: $shell.tab) {
@@ -16,6 +17,7 @@ struct MainView: View {
                 .badge(workspace.drafts.count)
         }
         .environment(shell)
+        .onChange(of: app.asksForPublish, initial: true) { _, asks in if asks { shell.tab = .publish; app.asksForPublish = false } }
         .sensoryFeedback(trigger: workspace.outcome) { _, now in switch now { case .published: .success; case nil: nil; default: .warning } }
     }
 }
@@ -225,8 +227,12 @@ struct EntriesView: View {
 
     private func move(_ ids: [String], _ from: Int, _ to: Int) {
         var ids = ids
-        ids.insert(ids.remove(at: from), at: to)
-        do { try workspace.arrange(part, ids) } catch { failure = error.localizedDescription }
+        let id = ids.remove(at: from), title = workspace.lists[part.name]?.entries.first { $0.id == id }?.title ?? id
+        ids.insert(id, at: to)
+        do {
+            let back = try workspace.arrange(part, ids), new = ids
+            shell?.offer(String(localized: "“\(title)” moved"), while: { workspace.lists[part.name]?.entries.map(\.id) == new }, back)
+        } catch { failure = error.localizedDescription }
     }
 }
 

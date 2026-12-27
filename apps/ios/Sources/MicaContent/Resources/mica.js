@@ -24073,6 +24073,10 @@ ${lead}`);
       changes: then === null ? [] : compare(def.fields, then, now, [], await titlesFor(def.fields))
     } : { title: then && def.type === "collection" ? entryTitle(def, then) : id ?? def.label, isNew: !1, isRemoved: !0, changes: [] };
   }
+  async function versions(name, id, theirs, mine) {
+    let def = definition(name), read = (texts) => id === null ? readSingleton(publishedSource(texts), def, name) : readCollectionEntry(publishedSource(texts), def, name, id), [a, b] = [await read(theirs), await read(mine)], one = b ?? a;
+    return { title: one && def.type === "collection" ? entryTitle(def, one) : id ?? def.label, isNew: !1, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, [], await titlesFor(def.fields)) : [] };
+  }
   async function check2(changes) {
     let found = {};
     for (let { path, issues } of (await analyseChanges(site, source, changes)).validation.problems) {
@@ -24133,9 +24137,9 @@ ${lead}`);
     return { path: `${name}/${ORDER_FILE}`, text: `${JSON.stringify([...ids, ...all.filter((id) => !ids.includes(id))], null, 2)}
 ` };
   }
-  async function reviewOrder(name, before) {
-    let def = site.collections[name], { entries: entries2 } = await readable(def), titles = new Map(entries2.map((entry) => [entry.id, entryTitle(def, entry.data)])), names = (ids) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", "), then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
-    return { title: def.label, isNew: !1, isRemoved: !1, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
+  async function reviewOrder(name, before, after) {
+    let def = site.collections[name], { entries: entries2 } = await readable(def), titles = new Map(entries2.map((entry) => [entry.id, entryTitle(def, entry.data)])), names = (ids) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", "), as = (text3) => readOrder({ ...source, read: async () => text3 }, name).catch(() => null), [then, now] = [await as(before), after === void 0 ? await readOrder(source, name) : await as(after)];
+    return { title: def.label, isNew: !1, isRemoved: !1, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(now) }] };
   }
   function compare(fields, a, b, at, titles) {
     return Object.entries(fields).flatMap(([key, field]) => {
@@ -24157,7 +24161,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

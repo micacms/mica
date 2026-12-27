@@ -6,6 +6,8 @@ public typealias Remote = MicaGit.Remote
 public typealias DeployKey = MicaGit.DeployKey
 public typealias SiteError = MicaGit.SiteError
 public typealias Winner = MicaGit.Winner
+typealias Decisions = MicaGit.Decisions
+typealias Versions = MicaGit.Versions
 public typealias Publication = MicaGit.Publication
 public typealias Pointer = MicaGit.Pointer
 
@@ -26,7 +28,8 @@ actor Repository {
     func commit(_ paths: [String], message: String, author: String) throws {
         try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
     }
-    func publish(winner: Winner?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws { try await site.publish(winner: winner, check: check) }
+    func publish(_ decisions: Decisions?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws { try await site.publish(decisions, check: check) }
+    func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) { try site.versions(of: ids) }
     func cleanLargeFiles() throws { try site.cleanLargeFiles() }
     func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
         let (branch, commit) = try site.position()
@@ -59,11 +62,25 @@ public enum Outcome: Equatable, Sendable {
     /// The change is safe on the device, and goes to the website later.
     case waits(String)
     case refused(String, Refusal)
-    /// Somebody else changed these documents too. Nothing is lost: ask whose version wins.
-    case conflict([String])
+    /// Somebody else changed these documents too. Nothing is lost: ask for each one whose version wins.
+    case conflict([Clash])
     /// With what others published since, these documents are not correct any more. The change waits until somebody corrects them.
     case broken([String])
     case failed(String)
+}
+
+/// A document that somebody else changed too.
+public struct Clash: Identifiable, Equatable, Sendable {
+    /// The folder of the document in the project, or the path of a file.
+    public let id: String
+    /// As people know it, and the part that it is in.
+    public let title: String, label: String
+    /// `before` is the other version, and `after` is the one of this device.
+    public let changes: [Review.Change]
+    /// The one who deleted it.
+    public let remover: Winner?
+    /// The publication with the other version; nil when it is not known.
+    public let other: Publication?
 }
 
 /// Something that went wrong with the project. The app keeps the last ones until it ends.
@@ -111,6 +128,15 @@ public final class Workspace {
     public func settle() async { while isBusy || isPublishing { try? await Task.sleep(for: .milliseconds(100)) } }
     /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
     public private(set) var outcome: Outcome?
+    /// The state of the host that the documents in conflict come from.
+    @ObservationIgnored private var seen: String?
+    /// The saved documents with a value that is not correct: Publish waits for them.
+    private var wrong: [Editor] = []
+    public var incorrect: [Editor] { wrong.filter { $0.hasProblem && !$0.isRemoved } }
+    func problemChanged(_ editor: Editor) {
+        wrong.removeAll { $0 === editor || $0.isRemoved }
+        if editor.hasProblem, editors.values.contains(where: { $0 === editor }) { wrong.append(editor) }
+    }
     /// Why the last contact with the Git host failed; nil after a contact that worked.
     public private(set) var connection: Problem?
     /// The newest first.
@@ -439,17 +465,30 @@ public final class Workspace {
     }
 
     /// Arranges the entries of a collection.
-    public func arrange(_ part: Part, _ ids: [String]) throws {
+    /// The answer takes the change back, as long as the list is the same.
+    @discardableResult
+    public func arrange(_ part: Part, _ ids: [String]) throws -> () -> Void {
         struct Order: Decodable { let path: String, text: String }
         let order: Order = try engine.call("order", [part.name, ids])
+        let before = try? Data(contentsOf: content.appending(path: order.path)), old = lists[part.name]?.entries.map(\.id) ?? []
         try write([order.path: Data(order.text.utf8)])
-        // The rows are in their new places at once.
-        if var list = lists[part.name] {
-            let places = Dictionary(ids.enumerated().map { ($1, $0) }) { first, _ in first }
-            list.entries = list.entries.enumerated().sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }.map(\.element)
-            lists[part.name] = list
-        }
+        show(part, in: ids)
         filesChanged()
+        return { [weak self] in
+            guard let self, !isLocked else { return }
+            // Without an order from before, the list has no file for it.
+            guard (try? before.map { try self.write([order.path: $0]) } ?? write([:], remove: [order.path])) != nil else { return }
+            show(part, in: old)
+            filesChanged()
+        }
+    }
+
+    /// The rows are in their new places at once.
+    private func show(_ part: Part, in ids: [String]) {
+        guard var list = lists[part.name] else { return }
+        let places = Dictionary(ids.enumerated().map { ($1, $0) }) { first, _ in first }
+        list.entries = list.entries.enumerated().sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }.map(\.element)
+        lists[part.name] = list
     }
 
     /// The path of the page of a document on the website, such as `/news/hello`; nil when the model has none for it.
@@ -795,18 +834,18 @@ public final class Workspace {
         }
     }
 
-    /// Sends all drafts to the website.
+    /// Sends all drafts to the website. `answers`: whose version wins, for each document in conflict.
     @discardableResult
-    public func publish(winner: Winner? = nil) async -> Outcome {
+    public func publish(_ answers: [Clash.ID: Winner] = [:]) async -> Outcome {
         guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
         isPublishing = true
         defer { isPublishing = false }
-        let end = await publishDrafts(winner)
+        let end = await publishDrafts(answers.isEmpty ? nil : seen.map { Decisions(seen: $0, winners: answers) })
         outcome = end
         return end
     }
 
-    private func publishDrafts(_ winner: Winner?) async -> Outcome {
+    private func publishDrafts(_ decisions: Decisions?) async -> Outcome {
         while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
         saveAll()
         if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.")) }
@@ -823,12 +862,12 @@ public final class Workspace {
                 try await repository.commit(Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
                 added.subtract(photos.map { "/" + inContent($0.path) })
             }
-            try await send(winner)
+            try await send(decisions)
         }
     }
 
-    private func send(_ winner: Winner?) async throws {
-        try await repository.publish(winner: winner) { [weak self] in try await self?.checkTogether($0) }
+    private func send(_ decisions: Decisions?) async throws {
+        try await repository.publish(decisions) { [weak self] in try await self?.checkTogether($0) }
     }
 
     private struct Broken: Error { let documents: [String] }
@@ -922,9 +961,7 @@ public final class Workspace {
         do { try await action() } catch let error as SiteError {
             switch error {
             case .conflict(let paths):
-                var names: Set<String> = []
-                for path in paths { names.insert(await name(of: path)) }
-                outcome = .conflict(names.sorted())
+                outcome = .conflict(await clashes(paths))
             case .offline(let detail): outcome = .waits(detail)
             case .refused(let detail): outcome = .refused(detail, .other)
             case .readOnly(let detail): outcome = .refused(detail, .readOnly)
@@ -934,6 +971,30 @@ public final class Workspace {
             }
         } catch let broken as Broken { outcome = .broken(broken.documents) } catch { outcome = .failed(error.localizedDescription) }
         return outcome
+    }
+
+    /// The documents of these paths, with what differs between the two versions.
+    private func clashes(_ paths: [String]) async -> [Clash] {
+        // The order of a list is one file, and each other document is a folder.
+        let keys = paths.map { path in document(of: path).flatMap { $0.hasSuffix("/\(Draft.order)") ? nil : $0 } }
+        let ids = zip(paths, keys).map { $1.map(inProject) ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let versions = try? await repository.versions(of: ids)
+        seen = versions?.seen
+        var found: [Clash] = []
+        for id in ids {
+            let one = versions?.all[id], path = inContent(id), pieces = path.split(separator: "/", maxSplits: 1).map(String.init)
+            let part = parts.first { $0.name == pieces.first }
+            let texts = { (side: Versions.Side?) in Dictionary(uniqueKeysWithValues: (side?.texts ?? [:]).map { (self.inContent($0.key), $0.value) }) }
+            var review: Review?
+            if let part, one != nil {
+                let theirs = texts(one?.theirs), mine = texts(one?.mine)
+                review = pieces.last == Draft.order ? try? await reader.ask("reviewOrder", [part.name, theirs[path], mine[path] as Any? ?? NSNull()], at: version)
+                    : try? await reader.ask("versions", [part.name, part.collection ? pieces.last : nil, theirs, mine], at: version)
+            }
+            found.append(Clash(id: id, title: review?.title ?? (path as NSString).lastPathComponent, label: part?.label ?? String(localized: "Media"), changes: review?.changes ?? [],
+                               remover: one.flatMap { !$0.mine.isThere ? .mine : !$0.theirs.isThere ? .theirs : nil }, other: one?.other))
+        }
+        return found
     }
 
     private func note(_ outcome: Outcome, online: Bool) {

@@ -52,6 +52,7 @@ private struct Album: View {
     let isShort: Bool
     @State private var opened: Int?
     @State private var opensAll = false
+    @Environment(Shell.self) private var shell: Shell?
 
     private struct One: Identifiable { let id: String, file: Node.File }
     /// A file can be in the list twice when somebody wrote it by hand.
@@ -65,7 +66,7 @@ private struct Album: View {
         let shown = isShort && all.count > most ? Array(all.prefix(most - 1)) : all
         let missing = node.alt == nil ? 0 : all.count { $0.file.alt.isEmpty }
         VStack(alignment: .leading, spacing: 8) {
-            Tiles(items: shown, name: { name($0) }, open: { opened = $0 }, move: node.locked ? nil : { from, to in editor.moveRow(node, from: from, to: to > from ? to + 1 : to) }) { one, index in
+            Tiles(items: shown, name: { name($0) }, open: { opened = $0 }, move: node.locked ? nil : { move($0, $1) }) { one, index in
                 FileTile(workspace: workspace, path: one.file.path, isImage: one.file.isImage, url: one.file.url)
                     .overlay(alignment: .bottomTrailing) {
                         if one.file.issue != nil || node.alt == "required" && one.file.alt.isEmpty {
@@ -93,6 +94,11 @@ private struct Album: View {
             FileScreen(workspace: workspace, editor: editor, id: node.id, label: label, index: opened ?? 0)
         }
         .navigationDestination(isPresented: $opensAll) { AlbumScreen(workspace: workspace, editor: editor, id: node.id, label: label) }
+    }
+
+    private func move(_ from: Int, _ to: Int) {
+        let title = name(from), back = editor.moveRow(node, from: from, to: to > from ? to + 1 : to), shape = editor.shape
+        shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, back)
     }
 
     private func name(_ index: Int) -> String {

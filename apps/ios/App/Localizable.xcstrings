@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%@ does not know the key of this phone yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kennt den Schlüssel dieses iPhones noch nicht."
+          }
+        }
+      }
+    },
     "%@ goes back to what is on the website.": {
       "localizations": {
         "de": {
@@ -28,6 +38,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld hinzugefügt. Die anderen hatte die Website schon."
+          }
+        }
+      }
+    },
+    "%lld entries need a correction first": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entry needs a correction first"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entries need a correction first"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Eintrag braucht zuerst eine Korrektur"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einträge brauchen zuerst eine Korrektur"
+                }
+              }
+            }
           }
         }
       }
@@ -238,16 +288,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spalte hinzufügen"
-          }
-        }
-      }
-    },
-    "Add it there as a deploy key, and select “%@”. To take the access away, remove the key there.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trage ihn dort als Deploy-Key ein und wähle «%@». Um den Zugriff zu beenden, entferne ihn dort."
           }
         }
       }
@@ -522,12 +562,12 @@
         }
       }
     },
-    "Choose a version": {
+    "Choose a version for each entry first": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Version wählen"
+            "value": "Wähle zuerst für jeden Eintrag eine Version"
           }
         }
       }
@@ -642,6 +682,16 @@
         }
       }
     },
+    "Come back here. The app then connects by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komm hierher zurück. Die App verbindet sich dann von selbst."
+          }
+        }
+      }
+    },
     "Connect": {
       "localizations": {
         "de": {
@@ -712,6 +762,16 @@
         }
       }
     },
+    "Copy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieren"
+          }
+        }
+      }
+    },
     "Copy report": {
       "localizations": {
         "de": {
@@ -722,22 +782,32 @@
         }
       }
     },
+    "Copy the key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel kopieren"
+          }
+        }
+      }
+    },
+    "Copy the key of this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiere den Schlüssel dieses iPhones."
+          }
+        }
+      }
+    },
     "Correct the marked field first.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Korrigiere zuerst das markierte Feld."
-          }
-        }
-      }
-    },
-    "Decide later": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später entscheiden"
           }
         }
       }
@@ -1057,7 +1127,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit Mit deiner Website selbst für ihr Icon, wenn du ihre Adresse angibst. Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
           }
         }
       }
@@ -1082,6 +1152,16 @@
         }
       }
     },
+    "Hello\n\nI would like to edit our website with the Mica app on my iPhone. For that, my iPhone needs a key in the project %@ on %@:\n\n1. Open %@\n2. Add a deploy key with the title “Mica iPhone”.\n3. Paste this key:\n%@\n4. Select “%@” and save.\n\nThe key opens only this project, and you can remove it at any time. Thank you!\n%@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hallo\n\nIch möchte unsere Website mit der Mica-App auf meinem iPhone bearbeiten. Dafür braucht mein iPhone einen Schlüssel im Projekt %1$@ auf %2$@:\n\n1. Öffne %3$@\n2. Füge einen Deploy-Key mit dem Titel «Mica iPhone» hinzu.\n3. Füge diesen Schlüssel ein:\n%4$@\n4. Wähle «%5$@» und speichere.\n\nDer Schlüssel öffnet nur dieses Projekt, und du kannst ihn jederzeit entfernen. Danke!\n%6$@"
+          }
+        }
+      }
+    },
     "Help": {
       "localizations": {
         "de": {
@@ -1097,7 +1177,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte eine Datei gedrückt und zieh sie an seinen Platz."
+            "value": "Halte eine Datei gedrückt und zieh sie an ihren Platz."
           }
         }
       }
@@ -1108,6 +1188,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Halte ein Bild gedrückt und zieh es an seinen Platz."
+          }
+        }
+      }
+    },
+    "I can": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich"
           }
         }
       }
@@ -1332,6 +1422,16 @@
         }
       }
     },
+    "Mica cannot show what differs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann den Unterschied nicht zeigen."
+          }
+        }
+      }
+    },
     "Mica collects nothing": {
       "localizations": {
         "de": {
@@ -1482,6 +1582,16 @@
         }
       }
     },
+    "My version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Version"
+          }
+        }
+      }
+    },
     "Nearby": {
       "localizations": {
         "de": {
@@ -1592,6 +1702,16 @@
         }
       }
     },
+    "No connection. Try again when the network is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung. Versuche es nochmals, sobald du wieder Netz hast."
+          }
+        }
+      }
+    },
     "No connection. Your change is safe on this phone. It goes to the website by itself when the network is back.": {
       "localizations": {
         "de": {
@@ -1628,6 +1748,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch nicht auf der Website"
+          }
+        }
+      }
+    },
+    "Not saved yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gespeichert"
           }
         }
       }
@@ -1762,6 +1892,16 @@
         }
       }
     },
+    "Open %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnen"
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "de": {
@@ -1792,12 +1932,12 @@
         }
       }
     },
-    "Open the deploy keys on %@": {
+    "Open the deploy keys of the project, and add a new one.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deploy-Keys auf %@ öffnen"
+            "value": "Öffne die Deploy-Keys des Projekts und füge einen neuen hinzu."
           }
         }
       }
@@ -1828,6 +1968,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffnet den Browser"
+          }
+        }
+      }
+    },
+    "Other version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Version"
+          }
+        }
+      }
+    },
+    "Other version: %@, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Version: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Paste the key, and select “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge den Schlüssel ein und wähle «%@»."
           }
         }
       }
@@ -2152,6 +2322,26 @@
         }
       }
     },
+    "Send the message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht senden"
+          }
+        }
+      }
+    },
+    "Send this message to the person who looks after the project.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schick diese Nachricht der Person, die das Projekt betreut."
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -2172,12 +2362,12 @@
         }
       }
     },
-    "Share the key": {
+    "Share": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schlüssel teilen"
+            "value": "Teilen"
           }
         }
       }
@@ -2208,6 +2398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Kacheln zeigen"
+          }
+        }
+      }
+    },
+    "Show everything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles zeigen"
           }
         }
       }
@@ -2262,22 +2462,12 @@
         }
       }
     },
-    "Somebody changed this on the website too": {
+    "Somebody else": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jemand hat das auf der Website auch geändert"
-          }
-        }
-      }
-    },
-    "Somebody changed this on the website too.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jemand hat das auf der Website auch geändert."
+            "value": "Jemand anderes"
           }
         }
       }
@@ -2288,6 +2478,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jemand anderes hat dasselbe geändert"
+          }
+        }
+      }
+    },
+    "Somebody else changed the same thing. Choose a version.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat dasselbe geändert. Wähle eine Version."
+          }
+        }
+      }
+    },
+    "Somebody else changed the same thing. Choose for each entry which version goes on the website. The other one goes away.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat dasselbe geändert. Wähle für jeden Eintrag, welche Version auf die Website kommt. Die andere geht verloren."
+          }
+        }
+      }
+    },
+    "Somebody else deleted it, and you changed it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat es gelöscht, und du hast es geändert."
           }
         }
       }
@@ -2472,6 +2692,16 @@
         }
       }
     },
+    "Tell me when it is there": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benachrichtigen, wenn es so weit ist"
+          }
+        }
+      }
+    },
     "Text": {
       "localizations": {
         "de": {
@@ -2512,16 +2742,6 @@
         }
       }
     },
-    "The app asks whose version to keep. Until you decide, nothing on the website changes.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die App fragt, welche Version gelten soll. Bis du entscheidest, ändert sich auf der Website nichts."
-          }
-        }
-      }
-    },
     "The app has no account, no server of its own and no statistics.": {
       "localizations": {
         "de": {
@@ -2558,6 +2778,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die App speichert jede Änderung als Entwurf. «Veröffentlichen» schickt alle Entwürfe an die Website. Danach baut sie sich neu auf, oft in wenigen Minuten."
+          }
+        }
+      }
+    },
+    "The app shows both versions, and you choose for each entry. Until then, nothing on the website changes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App zeigt beide Versionen, und du wählst für jeden Eintrag. Bis dahin ändert sich auf der Website nichts."
           }
         }
       }
@@ -2942,6 +3172,16 @@
         }
       }
     },
+    "To take the access away, remove the key on %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um den Zugriff zu beenden, entferne den Schlüssel auf %@."
+          }
+        }
+      }
+    },
     "Translate %lld empty texts": {
       "localizations": {
         "de": {
@@ -3212,12 +3452,32 @@
         }
       }
     },
+    "When it is done, open the app again. It then connects by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die App wieder, wenn das erledigt ist. Sie verbindet sich dann von selbst."
+          }
+        }
+      }
+    },
     "Where you are": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wo du bist"
+          }
+        }
+      }
+    },
+    "Who can open the settings of the project on %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer kommt in die Einstellungen des Projekts auf %@?"
           }
         }
       }
@@ -3288,6 +3548,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du entscheidest, wann es online geht"
+          }
+        }
+      }
+    },
+    "You deleted it, and somebody else changed it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast es gelöscht, und jemand anderes hat es geändert."
+          }
+        }
+      }
+    },
+    "Your change is not on the website yet, but it is safe. Open Mica to see why.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist noch nicht auf der Website, aber sie ist sicher. Öffne Mica, um den Grund zu sehen."
+          }
+        }
+      }
+    },
+    "Your change is published. The website shows it after its next build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist veröffentlicht. Die Website zeigt sie nach dem nächsten Aufbau."
           }
         }
       }
@@ -3408,6 +3698,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» gelöscht"
+          }
+        }
+      }
+    },
+    "“%@” moved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» verschoben"
           }
         }
       }

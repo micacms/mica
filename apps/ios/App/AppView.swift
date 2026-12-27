@@ -192,7 +192,7 @@ private struct HelpView: View {
         TextPage(title: String(localized: "Help"), parts: [
             ("When does the website show my change?", "The app saves each change as a draft. Publish sends all drafts to the website. It then builds itself again, often within a few minutes."),
             ("What can I do without a network?", "Everything, also Publish. The app sends your changes when the network is back. When the app is closed, iOS decides when it can do that. Open the app to send them at once."),
-            ("Somebody else changed the same thing", "The app asks whose version to keep. Until you decide, nothing on the website changes."),
+            ("Somebody else changed the same thing", "The app shows both versions, and you choose for each entry. Until then, nothing on the website changes."),
             ("I lost this phone", "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website."),
             ("Can the app write for me?", "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish."),
             ("Something does not work", "Open Status, copy the report, and send it to the person who looks after your website."),

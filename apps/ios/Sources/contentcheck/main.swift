@@ -354,6 +354,11 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     again.addRow(services())
     again.set(services().rows![4].nodes[0], "Shave")
     again.set(services().rows![4].number!, 20.5)
+    let rows = services().rows!.map(\.title)
+    let moveBack = again.moveRow(services(), from: 0, to: 3)
+    let moved = services().rows!.map(\.title)
+    moveBack()
+    expect("a moved row goes back", moved != rows && services().rows!.map(\.title) == rows, "\(moved)")
     again.moveRow(services(), from: 4, to: 0)
     expect("a new row moves to the top", services().rows![0].title == "Shave" && services().rows![0].number?.number == 20.5 && services().rows!.count == 5)
     again.removeRow(services(), 1)
@@ -401,12 +406,17 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         try somebodyElse("home/index.json", #""tagline": "[^"]*""#, #""tagline": "Else \#(theirs)""#)
         editor.set(price(editor), mine)
         let answer = await one.publish()
-        expect("the same price asks whose version wins", answer == .conflict(["Prices: Men"]), "\(answer)")
+        expect("the same price asks whose version wins", clashes(answer).map(\.id) == ["content/pricing/men"] && clashes(answer)[0].title == "Men" && clashes(answer)[0].label == "Prices" && clashes(answer)[0].other?.author == "Somebody Else", "\(answer)")
+        expect("the question has both versions, and only what differs", clashes(answer).first?.changes.map { "\($0.before) \($0.after)" } == ["\(Int(theirs)) CHF \(Int(mine)) CHF"], "\(clashes(answer).first?.changes ?? [])")
         expect("nothing is lost before the answer", onHost(prices).contains(#""price": \#(theirs)"#) && price(editor).number == mine && one.waiting > 0)
-        let end = await one.publish(winner: winner)
+        let end = await one.publish(all: winner)
         expect("\(winner) wins", end == .published && onHost(prices).contains(#""price": \#(result)"#) && price(editor).number == Double(result), "\(end)")
         expect("the other change is there too", onHost("home/index.json").contains("Else \(theirs)") && one.waiting == 0 && one.drafts.isEmpty)
     }
+
+    let both = try Workspace(folder: folder, remote: remote, author: "Test Person")
+    let prices2 = try both.editor(part("pricing"), "men")
+    try await twoClashes(both, price: { price(prices2) }, onHost: onHost, somebodyElse: somebodyElse)
 
     // A row that somebody drags
     let sizes: [CGFloat] = [50, 50, 100, 50]
@@ -429,6 +439,10 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("the order is a draft with the names", await people().prefix(2) == ["ben", "anna"] && desk.drafts.count == 1 && desk.drafts[0].kind == .order && desk.drafts[0].review.changes.first?.label == "Reihenfolge" && desk.drafts[0].review.changes.first?.before.hasPrefix("Anna Example, Ben Example") == true && desk.drafts[0].review.changes.first?.after.hasPrefix("Ben Example, Anna Example") == true, "\(desk.drafts)")
     await desk.discard(desk.drafts[0])
     expect("discard brings the order back", await people() == first && desk.drafts.isEmpty)
+    let takeBack = try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
+    takeBack()
+    await desk.readDrafts()
+    expect("the way back leaves no draft", await people() == first && desk.drafts.isEmpty && git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
     try desk.arrange(team, [first[1], first[0]] + first.dropFirst(2))
     await desk.readDrafts()
     expect("publish the order", await desk.publish() == .published && onHost("team/_order.json").hasPrefix("[\n  \"ben\",\n  \"anna\""), onHost("team/_order.json"))
@@ -456,14 +470,14 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     // Somebody else changes the entry at the same time
     try somebodyElse("team/anna/index.json", #""role": "[^"]*""#, #""role": "Founder""#)
     let clash = await desk.publish()
-    if case .conflict = clash { expect("a removal of a changed entry asks", true) } else { expect("a removal of a changed entry asks", false, "\(clash)") }
-    let now3 = await desk.publish(winner: .theirs)
+    if case .conflict(let all) = clash { expect("a removal of a changed entry asks", all.first { $0.id == "content/team/anna" }.map { $0.remover == .mine && $0.title == "Anna Example" } == true, "\(all)") } else { expect("a removal of a changed entry asks", false, "\(clash)") }
+    let now3 = await desk.publish(all: .theirs)
     let now4 = await people()
     expect("their version brings back the entry with its photo", now3 == .published && onHost("team/anna/index.json").contains("Founder") && now4.contains("anna") && FileManager.default.fileExists(atPath: desk.file(photoOfAnna).path) && desk.waiting == 0)
     try await desk.remove(team, "anna", await desk.removal(of: team, "anna"), withFiles: true)
     try somebodyElse("team/anna/index.json", #""role": "[^"]*""#, #""role": "Boss""#)
     _ = await desk.publish()
-    let gone = await desk.publish(winner: .mine)
+    let gone = await desk.publish(all: .mine)
     expect("my version takes the entry and its photo off the website", gone == .published && !git(["ls-tree", "-r", "--name-only", "main"], in: bare).contains("team/anna") && !git(["ls-tree", "-r", "--name-only", "main"], in: bare).contains(String(photoOfAnna)), "\(gone)")
     expect("nothing is left over", git(["status", "--short"], in: folder).isEmpty, git(["status", "--short"], in: folder))
 
@@ -512,7 +526,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
         let answer = await desk.publish()
         if case .conflict = answer { expect("a deleted image that somebody changed asks", true) } else { expect("a deleted image that somebody changed asks", false, "\(answer)") }
         let files = { git(["ls-tree", "-r", "--name-only", "main"], in: bare) }, before = files()
-        let end = await desk.publish(winner: winner)
+        let end = await desk.publish(all: winner)
         let now8 = await image(old)
         expect("\(winner) wins, and no other file goes", end == .published && files() == (isThere ? before : before.split(separator: "\n").filter { $0 != "content/media/anna.jpg" }.joined(separator: "\n")) && (now8 != nil) == isThere && desk.drafts.isEmpty, "\(end) \(files())")
     }
@@ -526,7 +540,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     try await desk.remove(await image(shop)!)
     try somebodyElse("team/ben/index.json", #""alt": "[^"]*""#, #""alt": "Ben at work""#)
     if case .conflict = await desk.publish() { expect("a new photo and a new description ask", true) } else { expect("a new photo and a new description ask", false, "\(String(describing: desk.outcome))") }
-    let now9 = await desk.publish(winner: .theirs)
+    let now9 = await desk.publish(all: .theirs)
     let now10 = await image(shop)
     expect("their version keeps its image", now9 == .published && onHost("team/ben/index.json").contains(shop) && git(["cat-file", "-t", "main:content\(shop)"], in: bare) == "blob" && now10 != nil, onHost("team/ben/index.json"))
 

@@ -83,7 +83,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
 
     private func handle(_ item: Item, _ index: Int) -> some View {
         // The handle of the lists of iOS.
-        Image(systemName: "line.3.horizontal").font(.body).foregroundStyle(Color(uiColor: .tertiaryLabel)).frame(width: 44, height: 44)
+        Image(systemName: "line.3.horizontal").font(.body).foregroundStyle(Color.inkSubtle).frame(width: 44, height: 44)
             .overlay { DragHandle { follow(index, $0) } }
             .accessibilityElement()
             .accessibilityLabel("Move \(name(item))")

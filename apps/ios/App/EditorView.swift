@@ -125,7 +125,11 @@ struct FormScreen: View {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: locked)) }
             if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
             if languages.count > 1, editor.part.locked == nil, let screen { TranslateButton(editor: editor, missing: MissingTexts(in: screen.nodes, to: language ?? languages[0].id)) }
-            if let screen { FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes, language: $language) }
+            if let screen {
+                // Nobody can change the ID of a saved entry, so it does not stand in the way.
+                let isFixed = { (node: Node) in node.kind == "id" && node.locked && place == nil && !isNew }
+                FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) } + screen.nodes.filter(isFixed), language: $language)
+            }
             if let ending {
                 Button { hideKeyboard(); ending.run() } label: { ending.title }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
             }
@@ -348,7 +352,8 @@ struct Rows: View {
                 let shape = editor.shape
                 shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, back)
             }, copy: node.canAdd == true && !node.locked ? { editor.copyRow(node, $1) } : nil) {
-                editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1)
+                let title = rows[$0].title, back = editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1), shape = editor.shape
+                shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, back)
             } content: { row, _ in open(row, hasHandle: !node.locked && rows.count > 1) }
             if node.canAdd == true, !node.locked {
                 Line()

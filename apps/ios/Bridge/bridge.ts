@@ -743,6 +743,15 @@ async function review(name: string, id: string | null, before: Record<string, st
   };
 }
 
+/** Two versions of a document that two people changed: `before` of each change is theirs, and `after` is mine. */
+async function versions(name: string, id: string | null, theirs: Record<string, string>, mine: Record<string, string>) {
+  const def = definition(name);
+  const read = (texts: Record<string, string>) => id === null ? readSingleton(publishedSource(texts), def as Singleton, name) : readCollectionEntry(publishedSource(texts), def as Collection, name, id);
+  const [a, b] = [await read(theirs), await read(mine)];
+  const one = b ?? a;
+  return { title: one && def.type === "collection" ? entryTitle(def, one) : (id ?? def.label), isNew: false, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, [], await titlesFor(def.fields)) : [] };
+}
+
 /**
  * What Publish refuses, by the rules of the Mica editor: the messages of each document, such as `team/anna`, `home/` or
  * `team/_order.json`, and of each other file by its path.
@@ -842,13 +851,14 @@ async function order(name: string, ids: string[]) {
 }
 
 /** The order of a collection as a change: its titles before and now. */
-async function reviewOrder(name: string, before: string | null) {
+async function reviewOrder(name: string, before: string | null, after?: string | null) {
   const def = site.collections[name]!;
   const { entries } = await readable(def);
   const titles = new Map(entries.map((entry) => [entry.id, entryTitle(def, entry.data)]));
   const names = (ids: unknown[] | null) => (ids ?? [...titles.keys()].sort()).map((id) => titles.get(String(id)) ?? String(id)).join(", ");
-  const then = await readOrder({ ...source, read: async () => before }, name).catch(() => null);
-  return { title: def.label, isNew: false, isRemoved: false, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(await readOrder(source, name)) }] };
+  const as = (text: string | null) => readOrder({ ...source, read: async () => text }, name).catch(() => null);
+  const [then, now] = [await as(before), after === undefined ? await readOrder(source, name) : await as(after)];
+  return { title: def.label, isNew: false, isRemoved: false, changes: [{ label: inLanguage("Order", language), before: names(then), after: names(now) }] };
 }
 
 interface Change { label: string; before: string; after: string }
@@ -879,7 +889,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, check, removal, order, reviewOrder, version };
+const actions = { open, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

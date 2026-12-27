@@ -72,18 +72,23 @@ struct TableScreen: View {
     /// Only while this screen shows: a row on a screen of its own has its place in the table.
     private func offer(_ name: String, _ back: @escaping () -> Void) { shell?.offer(String(localized: "“\(name)” deleted"), back) }
 
+    private func offerMove(_ name: String, _ old: RichText.Table) {
+        let new = table
+        shell?.offer(String(localized: "“\(name)” moved"), while: { table == new }) { table = old }
+    }
+
     private struct Column: Identifiable { let id: Int, name: String }
 
     var body: some View {
         let columns = (0..<table.width).map { Column(id: $0, name: name($0)) }, rows = Array(table.rows.dropFirst())
         Page(title: String(localized: "Table")) {
             list("Columns", isEmpty: false) {
-                DragRows(items: columns, name: \.name, canDelete: { _ in columns.count > 1 }, delete: { column, index in let cells = table.rows.map { $0.cells[index] }; table.removeColumn(index); offer(column.name) { table.putColumn(cells, at: index) } }) { table.moveColumn(from: $0, to: $1) } content: { column, _ in
+                DragRows(items: columns, name: \.name, canDelete: { _ in columns.count > 1 }, delete: { column, index in let cells = table.rows.map { $0.cells[index] }; table.removeColumn(index); offer(column.name) { table.putColumn(cells, at: index) } }) { let name = columns[$0].name, old = table; table.moveColumn(from: $0, to: $1); offerMove(name, old) } content: { column, _ in
                     link(0, Text(verbatim: column.name), hasHandle: columns.count > 1)
                 }
             } add: { Button { table.addColumn(after: table.width - 1) } label: { Titled("plus", "Add column") } }
             list("Rows", isEmpty: rows.isEmpty) {
-                DragRows(items: rows, name: \.words, canDelete: { _ in true }, delete: { row, index in table.removeRow(index + 1); offer(row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words) { table.rows.insert(row, at: min(index + 1, table.rows.count)) } }) { table.moveRow(from: $0 + 1, to: $1 + 1) } content: { row, index in
+                DragRows(items: rows, name: \.words, canDelete: { _ in true }, delete: { row, index in table.removeRow(index + 1); offer(row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words) { table.rows.insert(row, at: min(index + 1, table.rows.count)) } }) { let name = rows[$0].words.isEmpty ? String(localized: "Row \($0 + 1)") : rows[$0].words, old = table; table.moveRow(from: $0 + 1, to: $1 + 1); offerMove(name, old) } content: { row, index in
                     link(index + 1, row.words.isEmpty ? Text("empty") : Text(verbatim: row.words), hasHandle: rows.count > 1)
                 }
             } add: { Button { table.addRow(after: table.rows.count - 1) } label: { Titled("plus", "Add row") } }

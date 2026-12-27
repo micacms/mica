@@ -62,7 +62,8 @@ struct FieldView: View {
 
     /// Nobody needs to read that a price is not below zero.
     private var limits: LocalizedStringKey? {
-        let words = { (number: Double) in number.formatted(.number.precision(.fractionLength(0...10)).locale(Speech.shared.locale)) }
+        // A year has no sign for the thousands.
+        let words = { (number: Double) in number.formatted(.number.grouping(abs(number) < 10_000 ? .never : .automatic).precision(.fractionLength(0...10)).locale(Speech.shared.locale)) }
         switch (node.least, node.most) {
         case (let least?, let most?): return "From \(words(least)) to \(words(most))"
         case (nil, let most?): return "At most \(words(most))"
@@ -128,7 +129,7 @@ struct NumberInput: View {
     }
 
     private func show() {
-        text = node.number.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Locale(identifier: "en"))) } ?? ""
+        text = node.number.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Speech.shared.locale)) } ?? ""
     }
 }
 
@@ -274,6 +275,7 @@ struct ChoicesScreen: View {
     let label: String
     @State private var chosen: [String] = []
     @State private var search = EntrySearch()
+    @Environment(Shell.self) private var shell: Shell?
     @Environment(\.dismiss) private var dismiss
 
     /// The collection of the entries; nil for the options of the model and for data of the website.
@@ -290,8 +292,11 @@ struct ChoicesScreen: View {
                 let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
                 section("Chosen") {
                     DragRows(items: chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }, name: \.title, canMove: chosen.count > 1, canDelete: { _ in true }, delete: { entry, _ in choose(entry.id) }) { from, to in
+                        let old = chosen, title = titles[chosen[from]]?.title ?? chosen[from]
                         chosen.insert(chosen.remove(at: from), at: to)
                         editor.set(node, chosen)
+                        let new = chosen
+                        shell?.offer(String(localized: "“\(title)” moved"), while: { chosen == new }) { chosen = old; editor.set(node, old) }
                     } content: { entry, _ in label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
                 }
             }
