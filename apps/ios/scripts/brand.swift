@@ -1,24 +1,8 @@
-import AppKit
+import Foundation
 import CoreText
 
-// brand.swift <icon.svg> <icon.png>: the app icon. iOS rounds the corners itself.
 // brand.swift <font.woff2> <font.ttf>: CoreText unpacks the tables, and this writes them as a plain font file.
 let a = CommandLine.arguments
-if a[1].hasSuffix(".svg") {
-    let icon = NSImage(contentsOfFile: a[1])!, all = NSRect(x: 0, y: 0, width: 1024, height: 1024)
-    let picture = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
-    icon.draw(in: all)
-    // The colour of the icon's ground, also in the corners
-    let ground = picture.colorAt(x: 512, y: 40)!
-    ground.setFill()
-    all.fill()
-    icon.draw(in: all)
-    let flat = picture.cgImage!, sheet = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    sheet.draw(flat, in: all)
-    try! NSBitmapImageRep(cgImage: sheet.makeImage()!).representation(using: .png, properties: [:])!.write(to: URL(filePath: a[2]))
-    exit(0)
-}
 guard let ds = CTFontManagerCreateFontDescriptorsFromURL(URL(filePath: a[1]) as CFURL) as? [CTFontDescriptor], let d = ds.first else { print("cannot read", a[1]); exit(1) }
 let font = CTFontCreateWithFontDescriptor(d, 16, nil)
 let raw = CTFontCopyAvailableTables(font, [])!

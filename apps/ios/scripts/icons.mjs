@@ -1,4 +1,4 @@
-// icons.mjs <folder of the micacms repository>: Lucide's icons and Mica's logo as an asset catalog.
+// icons.mjs <folder of the micacms repository>: Lucide's icons and Mica's logo as an asset catalog, and the app icon for Icon Composer.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const editor = `${process.argv[2]}/packages/editor-ui`;
@@ -18,9 +18,8 @@ const info = { author: "xcode", version: 1 };
 const json = (path, value) => writeFileSync(catalog + path, `${JSON.stringify(value, null, 2)}\n`);
 
 rmSync(catalog, { recursive: true, force: true });
-mkdirSync(`${catalog}AppIcon.appiconset`, { recursive: true });
+mkdirSync(catalog, { recursive: true });
 json("Contents.json", { info });
-json("AppIcon.appiconset/Contents.json", { images: [{ filename: "icon.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info });
 
 for (const [name, word] of [...names.map((name) => [name, wordOf(name)]), ...model]) {
   const { __iconData: icon } = await import(`${lucide}/${fileOf(word)}`);
@@ -43,7 +42,28 @@ writeFileSync(`${catalog}launch.imageset/launch.svg`, readFileSync(`${editor}/pu
 json("launch.imageset/Contents.json", { images: [{ filename: "launch.svg", idiom: "universal" }], info });
 
 // The ground of the launch screen, as in Shared/Theme.swift.
-const { value } = JSON.parse(readFileSync(`${process.argv[2]}/docs/brand/tokens.json`, "utf8")).color.tokens.find((token) => token.name === "ground");
+const { tokens } = JSON.parse(readFileSync(`${process.argv[2]}/docs/brand/tokens.json`, "utf8")).color;
+const valueOf = (name) => tokens.find((token) => token.name === name).value;
+const value = valueOf("ground");
 const color = (hex) => ({ "color-space": "srgb", components: { alpha: "1", red: `0x${hex.slice(1, 3)}`, green: `0x${hex.slice(3, 5)}`, blue: `0x${hex.slice(5, 7)}` } });
 mkdirSync(`${catalog}ground.colorset`);
 json("ground.colorset/Contents.json", { colors: [{ color: color(value.light), idiom: "universal" }, { appearances: dark, color: color(value.dark), idiom: "universal" }], info });
+
+// The app icon: the m on its ground as two layers. iOS gives them depth and gloss. In the dark, the green is deeper.
+const appIcon = new URL("../App/AppIcon.icon/", import.meta.url).pathname;
+const [, m] = readFileSync(`${editor}/public/brand/mica-favicon.svg`, "utf8").match(/(<path .*\/>)/);
+const fill = (hex) => ({ solid: `srgb:${[1, 3, 5].map((at) => (parseInt(hex.slice(at, at + 2), 16) / 255).toFixed(5)).join(",")},1.00000` });
+const fills = (light, night) => [{ value: fill(light) }, { appearance: "dark", value: fill(night) }];
+rmSync(appIcon, { recursive: true, force: true });
+mkdirSync(`${appIcon}Assets`, { recursive: true });
+writeFileSync(`${appIcon}Assets/m.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1000 1000">${m}</svg>\n`);
+writeFileSync(`${appIcon}icon.json`, `${JSON.stringify({
+  "fill-specializations": fills(valueOf("primary").light, valueOf("primary-hover").light),
+  groups: [{
+    layers: [{ "fill-specializations": fills(value.light, value.light), glass: true, "image-name": "m.svg", name: "m" }],
+    shadow: { kind: "neutral", opacity: 0.5 },
+    specular: true,
+    translucency: { enabled: false, value: 0.5 },
+  }],
+  "supported-platforms": { squares: ["iOS"] },
+}, null, 2)}\n`);

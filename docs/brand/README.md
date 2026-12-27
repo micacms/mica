@@ -71,6 +71,7 @@ The editor has copies in `packages/editor-ui/public/brand/` (the icon is `mica-f
 
 - Keep clear space around the wordmark of at least half its height. Do not set the wordmark smaller than 16px high on screen, or the icon smaller than 16px.
 - Never redraw the logo, never set "mica" in Bricolage Grotesque as a logo, never add effects, outlines or a rocket to it, and never place it on a strata band.
+- The app icon on the iPhone is the one exception: iOS gives the **m** depth and gloss, and its ground is `primary-hover` (light theme) when the iPhone is in dark mode. The shape and the Stone **m** stay.
 
 ## Motif: strata and glint
 
