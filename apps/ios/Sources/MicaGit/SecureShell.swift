@@ -34,41 +34,44 @@ final class SecureShell: @unchecked Sendable {
         let guardian = Guardian(remote) { [weak self] in self?.fail(.unknownHost) }
         ClientBootstrap(group: Self.loops)
             .connectTimeout(.milliseconds(Int64(Site.patience.connect * 1000)))
-            .channelInitializer { [self] channel in
-                channel.eventLoop.makeCompletedFuture {
-                    let ssh = NIOSSHHandler(
-                        role: .client(.init(userAuthDelegate: guest, serverAuthDelegate: guardian)), allocator: channel.allocator,
-                        inboundChildChannelInitializer: nil)
-                    try channel.pipeline.syncOperations.addHandlers(ssh, Line(self))
-                    let made = channel.eventLoop.makePromise(of: Channel.self)
-                    ssh.createChannel(made) { child, _ in
-                        child.eventLoop.makeCompletedFuture {
-                            try child.syncOptions?.setOption(.allowRemoteHalfClosure, value: true)
-                            try child.syncOptions?.setOption(.autoRead, value: false)
-                            try child.pipeline.syncOperations.addHandler(Output(self, line))
-                        }
-                    }
-                    made.futureResult.whenComplete { [self] in
-                        switch $0 {
-                        case .success(let child): change { command = child }
-                        case .failure(let error): fail(.offline("\(error)"))
-                        }
-                    }
-                }
-            }
+            // The host speaks first, and nobody listens yet.
+            .channelOption(.autoRead, value: false)
             .connect(host: door.host, port: door.port)
-            .whenComplete { [self] in
-                switch $0 {
-                case .success(let channel):
-                    // Nobody waits any more after a problem, such as the end of the time.
-                    let isLate = change {
-                        connection = channel
-                        return problem != nil
-                    }
-                    if isLate { channel.close(promise: nil) }
-                case .failure(let error): fail(.offline("\(error)"))
+            // A host can have several addresses. NIO tries them at the same time and closes the slower ones, so SSH starts only on the one that won.
+            .flatMapThrowing { [self] channel in
+                // Nobody waits any more after a problem, such as the end of the time.
+                let isLate = change {
+                    connection = channel
+                    return problem != nil
                 }
+                if isLate { return channel.close(promise: nil) }
+                channel.closeFuture.whenComplete { [self] _ in
+                    change {
+                        if !isOver { problem = problem ?? Self.closed }
+                        (isOver, isClosed) = (true, true)
+                    }
+                }
+                let ssh = NIOSSHHandler(
+                    role: .client(.init(userAuthDelegate: guest, serverAuthDelegate: guardian)), allocator: channel.allocator,
+                    inboundChildChannelInitializer: nil)
+                try channel.pipeline.syncOperations.addHandlers(ssh, Line(self))
+                let made = channel.eventLoop.makePromise(of: Channel.self)
+                ssh.createChannel(made) { child, _ in
+                    child.eventLoop.makeCompletedFuture {
+                        try child.syncOptions?.setOption(.allowRemoteHalfClosure, value: true)
+                        try child.syncOptions?.setOption(.autoRead, value: false)
+                        try child.pipeline.syncOperations.addHandler(Output(self, line))
+                    }
+                }
+                made.futureResult.whenComplete { [self] in
+                    switch $0 {
+                    case .success(let child): change { command = child }
+                    case .failure(let error): lose(error)
+                    }
+                }
+                try channel.syncOptions?.setOption(.autoRead, value: true)
             }
+            .whenFailure { [self] in lose($0) }
         try wait { isRunning && command != nil && connection != nil }
     }
 
@@ -97,7 +100,7 @@ final class SecureShell: @unchecked Sendable {
             let part = ByteBuffer(bytes: bytes[start..<min(start + 1 << 16, bytes.count)])
             var isSent = false
             command.writeAndFlush(SSHChannelData(type: .channel, data: .byteBuffer(part))).whenComplete { [self] answer in
-                if case .failure(let error) = answer { fail(.offline("\(error)")) } else { change { isSent = true } }
+                if case .failure(let error) = answer { lose(error) } else { change { isSent = true } }
             }
             try wait { isSent }
         }
@@ -152,20 +155,16 @@ final class SecureShell: @unchecked Sendable {
         connection?.close(promise: nil)
     }
 
+    private static let closed = SiteError.offline("The host closed the connection.")
+    private func lose(_ error: Error) { fail(error as? ChannelError == .eof ? Self.closed : .offline("\(error)")) }
+
     /// The connection to the host.
     private final class Line: ChannelInboundHandler {
         typealias InboundIn = Any
         private let shell: SecureShell
         init(_ shell: SecureShell) { self.shell = shell }
 
-        func errorCaught(context: ChannelHandlerContext, error: Error) { shell.fail(.offline("\(error)")) }
-        func channelInactive(context: ChannelHandlerContext) {
-            shell.change {
-                if !shell.isOver { shell.problem = shell.problem ?? .offline("The host closed the connection.") }
-                (shell.isOver, shell.isClosed) = (true, true)
-            }
-            context.fireChannelInactive()
-        }
+        func errorCaught(context: ChannelHandlerContext, error: Error) { shell.lose(error) }
     }
 
     /// The command and what it prints.
@@ -211,7 +210,7 @@ final class SecureShell: @unchecked Sendable {
         }
 
         func channelInactive(context: ChannelHandlerContext) { shell.change { (shell.isOver, shell.isClosed) = (true, true) } }
-        func errorCaught(context: ChannelHandlerContext, error: Error) { shell.fail(.offline("\(error)")) }
+        func errorCaught(context: ChannelHandlerContext, error: Error) { shell.lose(error) }
     }
 
     /// Offers the key once. The host asks again when it does not accept it.

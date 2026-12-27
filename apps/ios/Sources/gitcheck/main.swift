@@ -247,6 +247,13 @@ try FileManager.default.removeItem(at: switches.appending(path: "silent"))
 Site.patience = (15, 60)
 _ = try Site.open(folder, remote: remote)
 
+// `localhost` has two addresses, as gitlab.com, and the server listens only at one of them. The other address must not end the connection.
+do {
+    let twice = Remote(url: url.replacingOccurrences(of: "127.0.0.1", with: "localhost"), hostFingerprints: [print256], key: key)
+    for _ in 0..<5 { try Site.checkWriting(twice) }
+    expect("a host with two addresses, of which one does not answer", true)
+} catch { expect("a host with two addresses, of which one does not answer", false, "\(error)") }
+
 // A network that closes the port of SSH: the same host has another door
 func throughOtherDoor(_ closed: String) -> (error: Error?, seconds: Double) {
     let start = Date.now

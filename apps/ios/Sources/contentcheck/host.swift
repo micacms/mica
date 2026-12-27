@@ -66,6 +66,12 @@ import MicaGit
     let details = work.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0)" } } + work.problems.map(\.text)
     expect("publish a text and a photo", answer == .published, "\(answer) \(details)")
 
+    // The first copy is older now, and has a commit of its own.
+    do {
+        try site.fetch()
+        expect("a phone gets what another one published", try site.hasNews())
+    } catch { expect("a phone gets what another one published", false, "\(error)") }
+
     let other = folder.appending(path: "other")
     try Workspace.clone(remote, to: other)
     let fresh = try Workspace(folder: other, remote: remote, author: "Somebody Else")
