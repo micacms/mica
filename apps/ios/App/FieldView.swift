@@ -9,6 +9,7 @@ struct FieldView: View {
     let node: Node
     let label: String
     let help: String?
+    @Environment(\.isQuestion) private var isQuestion
 
     var body: some View {
         Group {
@@ -18,6 +19,8 @@ struct FieldView: View {
                     if let issue = node.issue { Issue(text: issue) }
                     if let help { Help(verbatim: help) }
                 }
+            } else if isQuestion {
+                VStack(alignment: .leading, spacing: 6) { control; if let issue = node.issue { Issue(text: issue) } }
             } else { Field(label: label, required: node.required, help: help, issue: node.issue) { control } }
         }
         // A person can still open a file that they cannot change.
@@ -108,6 +111,7 @@ struct NumberInput: View {
     let node: Node
     @State private var text = ""
     @FocusState private var isActive: Bool
+    @Environment(\.goesOn) private var goesOn
 
     var body: some View {
         HStack(spacing: 6) {
@@ -120,6 +124,7 @@ struct NumberInput: View {
         }
         .inputFrame(isActive: isActive, isWrong: node.issue != nil)
         .onTapGesture { isActive = true }
+        .task { if goesOn != nil, node.number == nil { await focusSoon { isActive = true } } }
         .onAppear { show() }
         .onChange(of: node.number) { if !isActive { show() } }
         .onChange(of: isActive) { if !isActive, node.number != nil { show() } }
@@ -138,10 +143,20 @@ struct NumberInput: View {
 }
 
 struct DateInput: View {
-    let editor: Editor
+    let editor: Editor?
     let node: Node
     let label: String
+    /// The calendar is in the page itself, and not behind a button.
+    var isOpen = false
     @State private var opens = false
+
+    /// The value in words; nil without one.
+    static func words(_ node: Node) -> String? {
+        DateInput(editor: nil, node: node, label: "").date?.formatted(Date.FormatStyle(date: .long, time: node.withTime == true ? .shortened : .omitted, locale: Speech.shared.locale))
+    }
+
+    /// Writes the day that an empty calendar shows.
+    func takeStart() { write(start) }
 
     private var withTime: Bool { node.withTime == true }
     private var date: Date? { node.text.flatMap(read) }
@@ -163,10 +178,17 @@ struct DateInput: View {
     /// A calendar day has no time zone: the day here is the day that the website shows.
     private static var day: Date.ISO8601FormatStyle { Date.ISO8601FormatStyle(timeZone: .current).year().month().day() }
 
-    var body: some View {
+    var body: some View { if isOpen { calendar } else { button } }
+
+    private var calendar: some View {
+        DatePicker(selection: Binding(get: { date ?? start }, set: write), in: limits, displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
+            .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
+    }
+
+    private var button: some View {
         Button { hideKeyboard(); opens = true } label: {
             HStack(spacing: 8) {
-                if let date { Text(verbatim: date.formatted(Date.FormatStyle(date: .long, time: withTime ? .shortened : .omitted, locale: Speech.shared.locale))).text(.body) } else { Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle) }
+                if let words = Self.words(node) { Text(verbatim: words).text(.body) } else { Text("Choose a date").text(.body).foregroundStyle(Color.inkSubtle) }
                 Spacer(minLength: 0)
                 Icon("calendar").foregroundStyle(Color.inkSubtle)
             }
@@ -175,14 +197,11 @@ struct DateInput: View {
         .buttonStyle(.plain)
         .sheet(isPresented: $opens) {
             Sheet {
-                ScrollView {
-                    DatePicker(selection: Binding(get: { date ?? start }, set: write), in: limits, displayedComponents: withTime ? [.date, .hourAndMinute] : .date) { Text(verbatim: label) }
-                        .datePickerStyle(.graphical).labelsHidden().tint(Color.malachite).padding(16)
-                }
+                ScrollView { calendar }
                 .background(Color.surface)
                 .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if !node.required, date != nil { ToolbarItem(placement: .cancellationAction) { Button("Clear") { editor.set(node, nil); opens = false } } }
+                    if !node.required, date != nil { ToolbarItem(placement: .cancellationAction) { Button("Clear") { editor?.set(node, nil); opens = false } } }
                     // The day that shows is the choice. A look at an empty date, closed with a swipe, writes nothing.
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { if date.map({ inLimits($0) != $0 }) ?? true { write(inLimits(date ?? .now)) }; opens = false } }
                 }
@@ -192,7 +211,7 @@ struct DateInput: View {
     }
 
     private func write(_ date: Date) {
-        editor.set(node, withTime ? Moment.text(date) : date.formatted(Self.day))
+        editor?.set(node, withTime ? Moment.text(date) : date.formatted(Self.day))
     }
 }
 

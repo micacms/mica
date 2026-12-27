@@ -213,6 +213,9 @@ public final class Editor {
         await bring(node, index) { _ in try await self.photo(data) }
     }
 
+    /// The paths of the fields that still stop a publish, in the order to ask for them.
+    public func missing() -> [String] { _ = form; return (try? engine.call("missing", [draft])) ?? [] }
+
     /// A file is on its way to one of the fields.
     public var isLoading: Bool { !loading.isEmpty }
 

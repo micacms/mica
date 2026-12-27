@@ -40,6 +40,10 @@ func differences(_ a: JSON, _ b: JSON) -> String {
     let none = Remote(url: "", hostFingerprints: [], key: DeployKey())
     let site = try Workspace(folder: folder, remote: none, author: "Test")
     var kinds: [String: Int] = [:], documents = 0, texts = 0, sources = 0, opened: [String: Int] = [:]
+    for part in site.parts where part.collection && part.locked == nil {
+        let new = try site.editor(part, ""), missing = new.missing()
+        expect("\(part.name): a new entry asks for fields of the form, each once", !missing.isEmpty && missing.allSatisfy { new.node($0) != nil } && Set(missing).count == missing.count, "\(missing)")
+    }
     for part in site.parts {
         let list = part.collection ? try await site.entries(of: part) : nil
         if let list, !list.unreadable.isEmpty { expect("\(part.name): every entry can be read", false, "\(list.unreadable)") }
@@ -962,6 +966,7 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     expect("the nearest comes first, and none is lost", sorted.count == list.count && ways == ways.sorted(), "\(ways)")
 
     try await photoEntry(site, talks)
+    try await questions(site)
 
     // Another language
     let missing = MissingTexts(in: new.form.nodes, to: "de")

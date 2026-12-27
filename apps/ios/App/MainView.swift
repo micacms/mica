@@ -261,8 +261,7 @@ struct EntriesView: View {
         var id: ObjectIdentifier { ObjectIdentifier(editor) }
         /// The date in the entry, in words.
         @MainActor var day: String {
-            guard let node = editor.part.date.flatMap(editor.node), let text = node.text, let date = Moment.date(text) ?? Moment.date("\(text)T12:00:00Z") else { return "" }
-            return date.formatted(Date.FormatStyle(date: .long, time: node.withTime == true ? .shortened : .omitted, locale: Speech.shared.locale))
+            editor.part.date.flatMap(editor.node).flatMap(DateInput.words) ?? ""
         }
     }
 

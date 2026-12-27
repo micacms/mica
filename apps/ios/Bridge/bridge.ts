@@ -300,6 +300,31 @@ function form(draft: number) {
   return { title, nodes: all.map((one) => (one.id === own ? { ...one, locked: true } : one)) };
 }
 
+/**
+ * The fields that still stop a publish, by the same check: without a value, or with a wrong one. A list and a translated
+ * field are one each. The title comes first, because an entry without one cannot become a file.
+ */
+function missing(number: number): string[] {
+  const { name, fields, data } = drafts.get(number)!, def = definition(name), found = new Set<string>();
+  const title = def.type === "collection" ? resolveTitleField(def) : undefined;
+  if (def.type === "collection" && title && (!toId(entryTitle(def, data)) || entryTitle(def, data) === "Untitled")) found.add(title);
+  const result = validateFields<Data>(fields, data, { enforceRequired: true });
+  for (const issue of result.ok ? [] : result.issues) {
+    let inside: FieldMap | undefined = fields, canAsk = true;
+    const path: string[] = [];
+    for (const key of issue.path.split(".")) {
+      const field: AnyField | undefined = inside?.[key];
+      if (!field) break;
+      path.push(key);
+      canAsk &&= !field.hidden && !field.readonly;
+      inside = field.kind === "object" && !isLocalizedObject(field) ? field.fields : undefined;
+    }
+    // Mica makes the ID from the title.
+    if (path.length && canAsk && !(def.type === "collection" && issue.path === resolveIdField(def))) found.add(path.join("."));
+  }
+  return [...found];
+}
+
 function nodes(fields: FieldMap, data: Data, at: string, titles: Titles, issues: FieldIssue[], locked: boolean): unknown[] {
   return Object.entries(fields).filter(([, field]) => !field.hidden).map(([key, field]) =>
     node(field, field.label ?? humanise(key), data[key], at ? `${at}.${key}` : key, titles, issues, locked));
@@ -894,7 +919,7 @@ function compare(fields: FieldMap, a: Data, b: Data, at: string[], titles: Title
 
 /* ---------------------------------------------------------------- The door for Swift */
 
-const actions = { open, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check, removal, order, reviewOrder, version };
+const actions = { open, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, missing, set, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check, removal, order, reviewOrder, version };
 
 /** Every action goes through here. All reads are immediate, so the answer is there when the engine has run its queue. */
 (globalThis as unknown as { mica: unknown }).mica = (name: keyof typeof actions, args: string, done: (error: string | null, answer: string) => void) => {

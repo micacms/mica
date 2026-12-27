@@ -506,9 +506,9 @@
       let problem = pluginProblem(item2);
       if (problem)
         return `the plugin at position ${index + 1} ${problem}`;
-      let { name } = item2, missing = item2.collections?.find((collection) => !collections.includes(collection));
-      if (missing !== void 0)
-        return `the plugin "${name}" reads the collection "${missing}", which the site does not have`;
+      let { name } = item2, missing2 = item2.collections?.find((collection) => !collections.includes(collection));
+      if (missing2 !== void 0)
+        return `the plugin "${name}" reads the collection "${missing2}", which the site does not have`;
       if (names.has(name))
         return `two plugins have the name "${name}"`;
       names.add(name);
@@ -21605,15 +21605,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         if (ast_default.isFunction(value) && config22.validation?.validateFunctions)
           errors2.push(...validateFunction(value, config22));
         else if (ast_default.isVariable(value) && config22.variables) {
-          let missing = !1, variables = config22.variables;
+          let missing2 = !1, variables = config22.variables;
           for (let key2 of value.path) {
             if (!Object.prototype.hasOwnProperty.call(variables, key2)) {
-              missing = !0;
+              missing2 = !0;
               break;
             }
             variables = variables[key2];
           }
-          missing && errors2.push({
+          missing2 && errors2.push({
             id: "variable-undefined",
             level: "error",
             message: `Undefined variable: '${value.path.join(".")}'`
@@ -23800,6 +23800,21 @@ ${text3}
     let def = definition(name), title = def.type === "collection" ? entryTitle(def, data) : def.label, all = nodes(fields, data, "", titles, issues, !!lockOf(name)), own2 = def.type === "collection" && id !== null ? resolveIdField(def) : void 0;
     return { title, nodes: all.map((one) => one.id === own2 ? { ...one, locked: !0 } : one) };
   }
+  function missing(number4) {
+    let { name, fields, data } = drafts.get(number4), def = definition(name), found = /* @__PURE__ */ new Set(), title = def.type === "collection" ? resolveTitleField(def) : void 0;
+    def.type === "collection" && title && (!toId(entryTitle(def, data)) || entryTitle(def, data) === "Untitled") && found.add(title);
+    let result = validateFields(fields, data, { enforceRequired: !0 });
+    for (let issue2 of result.ok ? [] : result.issues) {
+      let inside = fields, canAsk = !0, path = [];
+      for (let key of issue2.path.split(".")) {
+        let field = inside?.[key];
+        if (!field) break;
+        path.push(key), canAsk &&= !field.hidden && !field.readonly, inside = field.kind === "object" && !isLocalizedObject(field) ? field.fields : void 0;
+      }
+      path.length && canAsk && !(def.type === "collection" && issue2.path === resolveIdField(def)) && found.add(path.join("."));
+    }
+    return [...found];
+  }
   function nodes(fields, data, at, titles, issues, locked) {
     return Object.entries(fields).filter(([, field]) => !field.hidden).map(([key, field]) => node3(field, field.label ?? humanise(key), data[key], at ? `${at}.${key}` : key, titles, issues, locked));
   }
@@ -24165,7 +24180,7 @@ ${lead}`);
       return [{ label: label2.join(" › "), before: preview(field, before, titles), after: preview(field, after, titles) }];
     });
   }
-  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check: check2, removal, order, reviewOrder, version: version2 };
+  var actions = { open: open2, speak, look, know, choices, entries, matching, page, edit, keep, resume, close, form, missing, set: set2, richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto, ownFolder, library, uses, usesOf, filesOf, save, review, versions, check: check2, removal, order, reviewOrder, version: version2 };
   globalThis.mica = (name, args, done) => {
     (async () => actions[name](...JSON.parse(args)))().then(
       (answer) => done(null, JSON.stringify(answer ?? null)),

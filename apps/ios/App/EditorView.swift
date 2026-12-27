@@ -32,7 +32,7 @@ extension EnvironmentValues {
     @Entry var isNewEntry = false
 }
 
-/// A new entry in a sheet, as a new contact: it saves by itself from its title on, and Cancel takes it away again.
+/// A new entry in a sheet: a few questions, or the whole form. It saves by itself from its title on, and Cancel takes it away again.
 struct NewEntryView: View {
     let workspace: Workspace
     let part: Part
@@ -44,6 +44,9 @@ struct NewEntryView: View {
     @State private var asks = false
     @State private var needsTitle = false
     @State private var photoHasNoPlace = false
+    @State private var showsForm = false
+    /// The first screen of the assistant. It stays while the answers change what is missing.
+    @State private var first: Assistant.Screen?
     @Environment(\.dismiss) private var dismiss
 
     /// What the new entry has at the start: nothing, the place where the person is, a photo, or the values of another entry.
@@ -55,7 +58,7 @@ struct NewEntryView: View {
     var body: some View {
         Sheet {
             Group {
-                if let editor { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } else {
+                if let editor { if let first, !showsForm { assistant(editor).view(first) } else { FormScreen(workspace: workspace, editor: editor, place: nil, language: $language) } } else {
                     Page(title: part.label) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() } }
                 }
             }
@@ -63,22 +66,15 @@ struct NewEntryView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { if isEmpty { dismiss() } else { hideKeyboard(); asks = true } }
                         .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
-                            Button("Discard", role: .destructive) { if let editor { Task { if await workspace.abandon(editor) { dismiss() } } } }
+                            Button("Discard", role: .destructive, action: discard)
                             if editor?.id == nil { Button("Finish it later") { postpone() } }
                         }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        hideKeyboard()
-                        Task {
-                            await workspace.settle()
-                            editor?.save()
-                            if isEmpty || editor?.id != nil && editor?.hasProblem == false { dismiss() } else if waits, editor?.hasProblem == false { postpone() } else { needsTitle = true }
-                        }
-                    }
-                }
+                if first == nil || showsForm { ToolbarItem(placement: .confirmationAction) { Button("Done", action: finish) } }
             }
         }
+        // The form starts without the way through the questions.
+        .id(showsForm)
         .environment(\.isNewEntry, true).environment(\.looksForPlace, looks).environment(\.photoHasNoPlace, photoHasNoPlace)
         .interactiveDismissDisabled()
         .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) {
@@ -94,6 +90,8 @@ struct NewEntryView: View {
                 case .unfinished(let open): editor = open
                 case .empty, .here, .photo: editor = try workspace.editor(part, "")
                 }
+                // A copy has its values already.
+                if case .copy = start {} else if let editor { first = assistant(editor).next(after: []) }
             } catch { problem = error.localizedDescription }
             guard let editor else { return }
             // People can write the title while the photo comes, and while the phone looks for its place.
@@ -125,6 +123,23 @@ struct NewEntryView: View {
         looks = true
         if let here = await Whereabouts.shared.find(exact: true), let node = editor.node(path), node.latitude == nil { editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
         looks = false
+    }
+
+    private func assistant(_ editor: Editor) -> Assistant {
+        Assistant(workspace: workspace, editor: editor, showForm: { hideKeyboard(); showsForm = true }, postpone: postpone, discard: discard, finish: finish)
+    }
+
+    private func finish() {
+        hideKeyboard()
+        Task {
+            await workspace.settle()
+            editor?.save()
+            if isEmpty || editor?.id != nil && editor?.hasProblem == false { dismiss() } else if waits, editor?.hasProblem == false { postpone() } else { needsTitle = true }
+        }
+    }
+
+    private func discard() {
+        if let editor { Task { if await workspace.abandon(editor) { dismiss() } } }
     }
 
     private func postpone() {
@@ -264,11 +279,11 @@ struct Language: Identifiable {
 extension Node {
     /// It fits into the form itself. A list and a group do not.
     var isSimple: Bool { nodes == nil && rows == nil }
-    var isEmpty: Bool { (text ?? "").isEmpty && number == nil && (files ?? []).isEmpty && (rows ?? []).isEmpty && (chosen ?? []).isEmpty && (nodes ?? []).allSatisfy(\.isEmpty) }
+    var isEmpty: Bool { (text ?? "").isEmpty && number == nil && latitude == nil && kind != "boolean" && (files ?? []).isEmpty && (rows ?? []).isEmpty && (chosen ?? []).isEmpty && (nodes ?? []).allSatisfy(\.isEmpty) }
 }
 
 /// A field as the form shows it: a translated field shows one language, under the name of the field.
-private struct Shown: Identifiable {
+struct Shown: Identifiable {
     let node: Node, label: String, help: String?
     var id: String { node.id }
 

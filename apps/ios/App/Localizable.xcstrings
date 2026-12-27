@@ -282,6 +282,16 @@
         }
       }
     },
+    "Add more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch etwas ergänzen"
+          }
+        }
+      }
+    },
     "Add row": {
       "localizations": {
         "de": {
@@ -378,6 +388,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle anderen"
+          }
+        }
+      }
+    },
+    "Already in it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist schon drin"
           }
         }
       }
@@ -1242,6 +1262,16 @@
         }
       }
     },
+    "It has all that it needs. Add more now, or at any time later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Nötige ist da. Ergänze mehr, jetzt oder später."
+          }
+        }
+      }
+    },
     "It is on this phone. You find and change things at once, also without a network.": {
       "localizations": {
         "de": {
@@ -1512,6 +1542,16 @@
         }
       }
     },
+    "More": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr"
+          }
+        }
+      }
+    },
     "More about Mica on mica.build": {
       "localizations": {
         "de": {
@@ -1698,6 +1738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nächstes Feld"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
           }
         }
       }
@@ -2412,6 +2462,16 @@
         }
       }
     },
+    "Show all fields": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Felder zeigen"
+          }
+        }
+      }
+    },
     "Show as a list": {
       "localizations": {
         "de": {
@@ -2478,6 +2538,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeigt das Foto und was du damit tun kannst"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
           }
         }
       }
@@ -2612,12 +2682,32 @@
         }
       }
     },
+    "Step %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt %1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "Still links to it, change this first:": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Verweist noch darauf, ändere das zuerst:"
+          }
+        }
+      }
+    },
+    "Still missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das fehlt noch"
           }
         }
       }
@@ -3572,12 +3662,32 @@
         }
       }
     },
+    "Yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
+          }
+        }
+      }
+    },
     "You": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du"
+          }
+        }
+      }
+    },
+    "You can publish it when nothing is missing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlichen kannst du, sobald nichts mehr fehlt."
           }
         }
       }

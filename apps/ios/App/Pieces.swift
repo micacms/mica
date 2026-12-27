@@ -193,6 +193,7 @@ struct TextInput: View {
     @State private var sent = Sent()
     private final class Sent { var texts: Set<String> = [] }
     @FocusState private var isActive: Bool
+    @Environment(\.goesOn) private var goesOn
 
     init(text: Binding<String>, label: String, prompt: String? = nil, style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isWrong: Bool = false, isLine: Bool = false) {
         _text = text
@@ -213,13 +214,15 @@ struct TextInput: View {
             .submitLabel(isLine ? .next : .return)
             .inputFrame(isActive: isActive, isWrong: isWrong)
             .onTapGesture { isActive = true }
+            .task { if goesOn != nil, text.isEmpty { await focusSoon { isActive = true } } }
             .onChange(of: typed) { _, now in
                 if isLine, now.contains(where: \.isNewline) {
                     let plain = now.filter { !$0.isNewline }
                     // Return alone, in any place; the keyboard can also correct the last word with it.
                     let isReturn = plain == text || now.count == plain.count + 1 && now.last?.isNewline == true
                     typed = isReturn ? plain : now.split(whereSeparator: \.isNewline).joined(separator: " ")
-                    if isReturn { moveFocus(1) }
+                    // The text without the new line goes to the form first.
+                    if isReturn { if let goesOn { Task { goesOn() } } else { moveFocus(1) } }
                 } else if now != text {
                     sent.texts.insert(now)
                     text = now
@@ -453,6 +456,12 @@ struct Waiting: View {
 }
 
 /// The buttons over the keyboard in a form.
+/// The keyboard comes when the new screen is in its place: iOS does not take it before.
+@MainActor func focusSoon(_ focus: () -> Void) async {
+    try? await Task.sleep(for: .milliseconds(500))
+    if !Task.isCancelled { focus() }
+}
+
 struct KeyboardBar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .keyboard) {
