@@ -9,11 +9,11 @@ const names = [
 ];
 const lucide = `${editor}/node_modules/@lucide/vue/dist/esm`;
 const index = readFileSync(`${lucide}/lucide-vue.mjs`, "utf8");
+const wordOf = (name) => name.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
 /** The file of an icon: Lucide keeps the old names of an icon as other names in its index. */
-const fileOf = (name) => {
-  const word = name.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
-  return index.match(new RegExp(`default as ${word}[ ,][^\\n]*from '\\./(icons/[^']+)'`))[1];
-};
+const fileOf = (word) => index.match(new RegExp(`default as ${word}[ ,][^\\n]*from '\\./(icons/[^']+)'`))[1];
+/** The icons that a model can name, with the drawings of the web editor. */
+const model = [...readFileSync(`${editor}/src/lib/icons.ts`, "utf8").matchAll(/^  (\w+): (\w+),$/gm)].map(([, name, word]) => [`model-${name}`, word]);
 const info = { author: "xcode", version: 1 };
 const json = (path, value) => writeFileSync(catalog + path, `${JSON.stringify(value, null, 2)}\n`);
 
@@ -22,8 +22,8 @@ mkdirSync(`${catalog}AppIcon.appiconset`, { recursive: true });
 json("Contents.json", { info });
 json("AppIcon.appiconset/Contents.json", { images: [{ filename: "icon.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info });
 
-for (const name of names) {
-  const { __iconData: icon } = await import(`${lucide}/${fileOf(name)}`);
+for (const [name, word] of [...names.map((name) => [name, wordOf(name)]), ...model]) {
+  const { __iconData: icon } = await import(`${lucide}/${fileOf(word)}`);
   const shapes = icon.node.map(([tag, { key, ...rest }]) => `<${tag} ${Object.entries(rest).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
   mkdirSync(`${catalog}${name}.imageset`);
   writeFileSync(`${catalog}${name}.imageset/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>\n`);

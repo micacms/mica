@@ -170,7 +170,7 @@ enum Look {
         for item in [tabs.stackedLayoutAppearance, tabs.inlineLayoutAppearance, tabs.compactInlineLayoutAppearance] {
             for (state, color) in [(item.normal, UIColor.inkMuted), (item.selected, .malachite)] {
                 state.iconColor = color
-                state.titleTextAttributes = [.font: TextStyle.label.font(11), .foregroundColor: color]
+                state.titleTextAttributes = [.font: TextStyle.label.font(10), .foregroundColor: color]
                 state.badgeBackgroundColor = .glint
                 state.badgeTextAttributes = [.font: TextStyle.label.font(11), .foregroundColor: UIColor.onGlint]
             }

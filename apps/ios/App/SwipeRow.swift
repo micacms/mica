@@ -1,11 +1,20 @@
 import SwiftUI
 
+/// How a list names the way out of it.
+struct RemovalWords {
+    var swipe: LocalizedStringKey = "Delete"
+    var menu: LocalizedStringKey = "Delete"
+    var symbol = "trash"
+    static let favourite = RemovalWords(swipe: "Remove", menu: "Remove from favourites", symbol: "star.slash")
+}
+
 /// A row that a swipe to the left deletes, as in every list of iOS: a short swipe shows the button, and a long one deletes.
 struct SwipeRow<ID: Hashable, Content: View>: View {
     let id: ID
     /// The row of the list that shows its button.
     @Binding var open: ID?
     var isOff = false
+    var words = RemovalWords()
     /// Asks the person before the row goes; it returns false when there is nothing to ask.
     var asks: () async -> Bool = { false }
     let delete: () async -> Void
@@ -29,7 +38,7 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
                     Button {
                         remove()
                     } label: {
-                        Text("Delete").text(.strong).foregroundStyle(Color.surface).fixedSize()
+                        Text(words.swipe).text(.strong).foregroundStyle(Color.surface).fixedSize()
                             .frame(width: button).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isFull ? .leading : .trailing)
                             .background(Color.danger).contentShape(.rect)
                     }
@@ -46,7 +55,7 @@ struct SwipeRow<ID: Hashable, Content: View>: View {
             .clipped()
             .sensoryFeedback(.impact, trigger: isFull) { _, now in now }
             .onChange(of: open) { if open != id, offset != 0, !isGone { withAnimation(.easeOut(duration: 0.2)) { offset = 0 } } }
-            .accessibilityActions { if !isOff { Button("Delete") { remove() } } }
+            .accessibilityActions { if !isOff { Button(words.menu) { remove() } } }
     }
 
     private func follow(_ step: SwipeView.Step) {

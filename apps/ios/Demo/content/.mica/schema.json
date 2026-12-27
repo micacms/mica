@@ -12,6 +12,7 @@
       "type": "collection",
       "name": "projects",
       "label": "Projects",
+      "icon": "gallery",
       "labelSingular": "Project",
       "sortable": true,
       "url": "/{locale}/projects/{id}",
@@ -174,6 +175,7 @@
       "type": "collection",
       "name": "posts",
       "label": "Journal",
+      "icon": "news",
       "labelSingular": "Post",
       "defaultSort": {
         "field": "date",
@@ -277,6 +279,7 @@
       "type": "collection",
       "name": "talks",
       "label": "Talks and workshops",
+      "icon": "ticket",
       "labelSingular": "Date",
       "defaultSort": {
         "field": "start",
@@ -363,6 +366,7 @@
       "type": "collection",
       "name": "people",
       "label": "People",
+      "icon": "people",
       "labelSingular": "Person",
       "fields": {
         "name": {
@@ -407,6 +411,7 @@
       "type": "collection",
       "name": "pages",
       "label": "Pages",
+      "icon": "file",
       "labelSingular": "Page",
       "sortable": true,
       "url": "/{locale}/{id}",
@@ -471,6 +476,7 @@
       "type": "singleton",
       "name": "home",
       "label": "Home page",
+      "icon": "home",
       "url": "/{locale}",
       "fields": {
         "sections": {
@@ -537,6 +543,7 @@
       "type": "singleton",
       "name": "settings",
       "label": "Contact and menu",
+      "icon": "mail",
       "fields": {
         "name": {
           "kind": "text",

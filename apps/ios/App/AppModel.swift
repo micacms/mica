@@ -60,7 +60,7 @@ final class AppModel {
         websites = found.filter { Self.isClone(Self.folder(of: $0.id)) }
             .sorted { (order.firstIndex(of: $0.id) ?? .max, $0.id) < (order.firstIndex(of: $1.id) ?? .max, $1.id) }
         author = Self.settings.string(forKey: "author") ?? ""
-        readAddresses()
+        readChoices()
         current = Self.settings.string(forKey: "current")
         if website == nil { current = websites.first?.id }
     }
@@ -143,7 +143,7 @@ final class AppModel {
         Messages.clear()
         if websites.isEmpty, connecting.isEmpty { load() }
         if author.isEmpty { author = Self.settings.string(forKey: "author") ?? "" }
-        if addresses.isEmpty { readAddresses() }
+        readChoices()
         renew()
         for workspace in workspaces.values { Task { await workspace.refresh() } }
         if let website, workspaces[website.id] == nil { await openAgain(website) }
@@ -202,7 +202,10 @@ final class AppModel {
 
     /// What a person typed as the address of each website.
     private var addresses: [String: String] = [:]
-    private func readAddresses() { addresses = Self.settings.dictionary(forKey: "addresses") as? [String: String] ?? [:] }
+    private func readChoices() {
+        addresses = Self.settings.dictionary(forKey: "addresses") as? [String: String] ?? [:]
+        starred = Self.settings.dictionary(forKey: "favourites") as? [String: [String]] ?? [:]
+    }
     func typedAddress(of website: Website) -> String { addresses[website.id] ?? "" }
     func setAddress(_ text: String, of website: Website) {
         guard typedAddress(of: website) != text else { return }
@@ -224,6 +227,24 @@ final class AppModel {
         guard let website, let base = Self.webAddress(typedAddress(of: website)) else { return nil }
         let text = base.absoluteString
         return URL(string: (text.hasSuffix("/") ? String(text.dropLast()) : text) + path)
+    }
+
+    // MARK: Favourites
+
+    /// The names of the parts that a person wants first, for each website.
+    private var starred: [Website.ID: [String]] = [:]
+    /// Of the website on the screen. The model can be without a part by now.
+    var favourites: [Part] {
+        guard let current, let parts = workspace?.parts else { return [] }
+        return (starred[current] ?? []).compactMap { name in parts.first { $0.name == name } }
+    }
+    /// The favourites with a place in the tab bar: iOS shows five tabs, and three are taken.
+    var tabs: [Part] { Array(favourites.prefix(2)) }
+
+    func setFavourites(_ parts: [Part]) { if let current { star(parts.map(\.name), of: current) } }
+    private func star(_ names: [String], of id: Website.ID) {
+        starred[id] = names.isEmpty ? nil : names
+        Self.settings.set(starred, forKey: "favourites")
     }
 
     // MARK: Connect
@@ -252,12 +273,12 @@ final class AppModel {
         "de": Bundle.main.url(forResource: "schema.de", withExtension: "json")!,
     ]
 
-    /// Gives the demo the names of its fields in the language of the app. A demo with another model stays as it is.
+    /// Gives the demo the model of this version of the app, with the names in its language. A demo with other parts stays as it is.
     func translateDemo() async {
         guard let demo = workspaces[Website.demo], let model = Self.demoModels[Speech.shared.language],
-            Self.demoModels.values.contains(where: { $0 != model && (try? String(contentsOf: $0, encoding: .utf8)) == demo.schema })
+            let new = try? String(contentsOf: model, encoding: .utf8), new != demo.schema, Workspace.parts(in: new) == Set(demo.parts.map(\.name))
         else { return }
-        await demo.take(model: model, message: String(localized: "Language"))
+        await demo.take(model: model, message: String(localized: "New version of the demo"))
     }
 
     /// The settings are closed: the screens under them can start again in a new language.
@@ -400,6 +421,7 @@ final class AppModel {
         try? Self.files.removeItem(at: Self.folder(of: website.id))
         SiteIcons.shared.forget(website)
         setAddress("", of: website)
+        star([], of: website.id)
         websites.removeAll { $0.id == website.id }
         if current == website.id { current = websites.first?.id }
         store()

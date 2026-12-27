@@ -4,6 +4,8 @@ import Foundation
 public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public let name: String, label: String
     public let help: String?
+    /// As the model names it; nil without one.
+    public let icon: String?
     public let collection: Bool
     /// The word for one entry, such as "Person".
     public let single: String?

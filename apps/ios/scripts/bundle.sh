@@ -26,6 +26,12 @@ model $here/Fixture/model.ts $here/Fixture/content/.mica/schema.json
 model $here/Demo/model.ts $here/Demo/content/.mica/schema.json en
 model $here/Demo/model.ts $here/Demo/schema.de.json de
 
+# Each icon that a model can name needs its drawing: scripts/brand.sh takes them from the web editor.
+node -e "import('$mica/packages/core/dist/internal.js').then(({ ICONS }) => {
+  const missing = ICONS.filter((name) => !require('node:fs').existsSync('$here/App/Assets.xcassets/model-' + name + '.imageset'));
+  if (missing.length) throw new Error('No drawing for the icons ' + missing.join(', ') + '. Run scripts/brand.sh.');
+})"
+
 # The app shows them. Its fonts and icons have theirs in Shared/Fonts.
 licences=$here/App/Licenses; rm -rf $licences; mkdir $licences
 for one in libgit2 libssh2; do cp $here/Vendor/libgit2/Licenses/$one-LICENSE.txt $licences/; done

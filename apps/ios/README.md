@@ -28,6 +28,7 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `Sources/MicaContent/Speech.swift`: the language of the app. A person chooses it on the page of the app, or in the settings of iOS: both write the same value. The texts change at once; what comes from iOS itself changes at the next start. `String(localized:)` is the one of this file, and a date, a number or a size needs `Speech.shared.locale`.
 - `App/EntrySearch.swift`: the search and the filters above a list of entries, and above the choice of a linked entry. The filters come from the model, with the rules of the Mica editor (`packages/editor-ui/src/lib/list-view.ts`).
 - `App/FormScreen.swift`, `App/FieldView.swift`: the form and the control for each kind of field. A larger control has a file of its own.
+- `App/MainView.swift`: the tabs and the parts of the website, with the icons of the model. A person can hold a part to make it a favourite: favourites come first, a drag arranges them, and the first two get a tab. The phone keeps them for each website, not the project.
 - `App/PhotosInput.swift`, `App/Tiles.swift`: the files of a field. One image is a small picture beside its description, and several are tiles: hold one and drag it to its place. A tap opens the file, where people can choose another one, take a photo or remove it. A large album shows its start in the form, and all of it on a screen of its own.
 - `App/LibraryView.swift`, `App/ImageView.swift`, `App/FilePicker.swift`: the images and the other files of the media library, as tiles or as a list: where each one is used, the choice of one for a field, and the delete of one that nothing uses.
 - `App/RichTextScreen.swift`, `App/LinesView.swift`, `App/TextPieces.swift`, `Sources/MicaContent/RichText.swift`: the editor for formatted text, with its images, tables and blocks. An image or a block opens as a document of its own (`editPiece` in the bridge), so it has the same form as a field. The bridge reads and writes the Markdoc with the converter of the Mica editor (`packages/editor-ui/src/lib/markdoc.ts`), so both write the same file.
@@ -77,7 +78,7 @@ Draw the pictures and the slides of the demo again. No other person has rights i
 
     swift scripts/demo-art.swift Demo/content/media
 
-Take the fonts, the icons, the logo and the launch screen's colour from the Mica editor and the brand book again. Run `rush install` first:
+Take the fonts, the icons (also those that a model can name), the logo and the launch screen's colour from the Mica editor and the brand book again. Run `rush install` first:
 
     scripts/brand.sh
 

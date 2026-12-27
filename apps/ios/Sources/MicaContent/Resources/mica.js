@@ -50,6 +50,57 @@
     return typeof value == "string" && FIELD_KINDS.includes(value);
   }
 
+  // ../../packages/core/dist/icons.js
+  var NAMES = {
+    audio: !0,
+    award: !0,
+    bed: !0,
+    book: !0,
+    building: !0,
+    button: !0,
+    calendar: !0,
+    camera: !0,
+    car: !0,
+    chart: !0,
+    clock: !0,
+    code: !0,
+    columns: !0,
+    file: !0,
+    food: !0,
+    form: !0,
+    gallery: !0,
+    globe: !0,
+    heart: !0,
+    home: !0,
+    image: !0,
+    info: !0,
+    link: !0,
+    list: !0,
+    mail: !0,
+    map: !0,
+    message: !0,
+    mountain: !0,
+    music: !0,
+    news: !0,
+    people: !0,
+    person: !0,
+    phone: !0,
+    product: !0,
+    question: !0,
+    quote: !0,
+    route: !0,
+    settings: !0,
+    shop: !0,
+    star: !0,
+    table: !0,
+    tag: !0,
+    text: !0,
+    ticket: !0,
+    tool: !0,
+    video: !0,
+    work: !0
+  }, ICONS = Object.keys(NAMES), iconProblem = (icon) => icon === void 0 || ICONS.includes(icon) ? null : `has the unknown icon ${JSON.stringify(icon)}. Use one of: ${ICONS.join(", ")}`;
+
   // ../../packages/core/dist/walk.js
   var BLOCK_KEY = "_block";
   var hasRows = (field) => field.kind === "repeater" || field.kind === "blocks";
@@ -224,36 +275,13 @@
     let nested = (map3) => Object.values(map3).some((field) => (field.kind === "object" || field.kind === "repeater") && (Object.values(field.fields).some((one) => one.kind === "richText") || nested(field.fields)));
     return nested(fields) ? "has rich text in an object or in a repeater" : null;
   }
-  var MARKDOC_TAGS = ["else", "if", "partial", "slot", "table"], ICONS = {
-    audio: !0,
-    button: !0,
-    calendar: !0,
-    chart: !0,
-    code: !0,
-    columns: !0,
-    file: !0,
-    form: !0,
-    gallery: !0,
-    image: !0,
-    info: !0,
-    link: !0,
-    list: !0,
-    map: !0,
-    people: !0,
-    person: !0,
-    question: !0,
-    quote: !0,
-    star: !0,
-    table: !0,
-    text: !0,
-    video: !0
-  }, BLOCK_ICONS = Object.keys(ICONS), LINE_KINDS = ["text", "textarea", "number", "date", "email", "url", "id", "select", "relation", "tags"];
+  var MARKDOC_TAGS = ["else", "if", "partial", "slot", "table"], LINE_KINDS = ["text", "textarea", "number", "date", "email", "url", "id", "select", "relation", "tags"];
   function cardProblems(def) {
     let found = [], field = (key) => typeof key == "string" && Object.hasOwn(def.fields, key) ? storedField(def.fields[key]) : void 0, lineProblem = (option, key) => {
       let kind = field(key)?.kind;
       return kind === void 0 ? `has the ${option} ${JSON.stringify(key)}, which is not one of its fields` : LINE_KINDS.includes(kind) ? null : `has the ${option} ${JSON.stringify(key)}, which a card cannot show as text. Use a field of the kind ${LINE_KINDS.join(", ")}`;
-    };
-    def.icon !== void 0 && !BLOCK_ICONS.includes(def.icon) && found.push({ option: "icon", problem: `has the unknown icon ${JSON.stringify(def.icon)}. Use one of: ${BLOCK_ICONS.join(", ")}` });
+    }, icon = iconProblem(def.icon);
+    icon && found.push({ option: "icon", problem: icon });
     let title = def.titleField === void 0 ? null : lineProblem("titleField", def.titleField);
     if (title && found.push({ option: "titleField", problem: title }), def.summaryFields !== void 0)
       if (!Array.isArray(def.summaryFields))
@@ -22248,6 +22276,9 @@ ${body}
         throw new ModelError(`Collection "${name}" declares idField "${def.idField}", which is not an id() field.`);
       if (def.titleField && !def.fields[def.titleField])
         throw new ModelError(`Collection "${name}" declares titleField "${def.titleField}" which is not a field.`);
+      let icon = iconProblem(def.icon);
+      if (icon)
+        throw new ModelError(`Collection "${name}" ${icon}.`);
       let urlProblem = def.url === void 0 ? null : pageUrlProblem(def.url, "collection", def.fields, !!site2.locales);
       if (urlProblem)
         throw new ModelError(`Collection "${name}" has the url "${def.url}": ${urlProblem}.`);
@@ -22263,6 +22294,9 @@ ${body}
       if (collectionNames.has(name))
         throw new ModelError(`"${name}" is both a collection and a singleton. Names must be unique across both.`);
       checkFields(def.fields, `singletons.${name}`, relationTargets, blockNames);
+      let icon = iconProblem(def.icon);
+      if (icon)
+        throw new ModelError(`Singleton "${name}" ${icon}.`);
       let pageProblem = def.url === void 0 ? null : pageUrlProblem(def.url, "singleton", {}, !!site2.locales);
       if (pageProblem)
         throw new ModelError(`Singleton "${name}" has the url "${def.url}": ${pageProblem}.`);
@@ -22762,6 +22796,10 @@ ${body}
     for (let [kind, defs] of [["collection", collections], ["singleton", singletons]])
       for (let [name, def] of Object.entries(defs))
         def.url === void 0 || !pageUrlProblem(def.url, kind, def.fields, raw.locales !== void 0) || (warnings.push(`"${name}" has the url "${String(def.url)}", which this version of Mica cannot read. The editor shows no link to its page.`), delete def.url);
+    for (let [name, def] of [...Object.entries(collections), ...Object.entries(singletons)]) {
+      let problem = iconProblem(def.icon);
+      problem && (warnings.push(`"${name}" ${problem}. Mica leaves it out.`), delete def.icon);
+    }
     for (let [name, def] of [...Object.entries(collections), ...Object.entries(singletons)])
       for (let path of knownToolbars(def.fields, []))
         warnings.push(`"${name}.${path}" has toolbar features that this version of Mica does not know.`);
@@ -23461,6 +23499,7 @@ ${body}
       name: def.name,
       label: def.label,
       help: def.description,
+      icon: def.icon,
       collection: def.type === "collection",
       single: "labelSingular" in def ? def.labelSingular : void 0,
       locked: lockOf(def.name),

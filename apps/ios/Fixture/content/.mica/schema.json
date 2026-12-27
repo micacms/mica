@@ -7,6 +7,7 @@
       "type": "collection",
       "name": "team",
       "label": "Team",
+      "icon": "people",
       "labelSingular": "Person",
       "sortable": true,
       "fields": {

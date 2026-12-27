@@ -58,7 +58,7 @@ export default defineSite({
   },
   collections: {
     projects: collection({
-      label: t("Projects", "Projekte"), labelSingular: t("Project", "Projekt"), sortable: true, url: "/{locale}/projects/{id}",
+      label: t("Projects", "Projekte"), icon: "gallery", labelSingular: t("Project", "Projekt"), sortable: true, url: "/{locale}/projects/{id}",
       fields: {
         title: text({ label: t("Title", "Titel"), required: true, localized: true }),
         id: id({ label: "ID", from: "title" }),
@@ -78,7 +78,7 @@ export default defineSite({
       },
     }),
     posts: collection({
-      label: t("Journal", "Journal"), labelSingular: t("Post", "Beitrag"), defaultSort: { field: "date", direction: "desc" }, url: "/{locale}/journal/{id}",
+      label: t("Journal", "Journal"), icon: "news", labelSingular: t("Post", "Beitrag"), defaultSort: { field: "date", direction: "desc" }, url: "/{locale}/journal/{id}",
       fields: {
         title: text({ label: t("Title", "Titel"), required: true, localized: true }),
         id: id({ label: "ID", from: "title" }),
@@ -91,7 +91,7 @@ export default defineSite({
       },
     }),
     talks: collection({
-      label: t("Talks and workshops", "Vorträge und Workshops"), labelSingular: t("Date", "Termin"), defaultSort: { field: "start", direction: "desc" }, url: "/{locale}/talks/{id}",
+      label: t("Talks and workshops", "Vorträge und Workshops"), icon: "ticket", labelSingular: t("Date", "Termin"), defaultSort: { field: "start", direction: "desc" }, url: "/{locale}/talks/{id}",
       fields: {
         title: text({ label: t("Title", "Titel"), required: true, localized: true }),
         id: id({ label: "ID", from: "title" }),
@@ -106,7 +106,7 @@ export default defineSite({
       },
     }),
     people: collection({
-      label: t("People", "Menschen"), labelSingular: "Person",
+      label: t("People", "Menschen"), icon: "people", labelSingular: "Person",
       fields: {
         name: text({ label: "Name", required: true }),
         id: id({ label: "ID", from: "name" }),
@@ -116,7 +116,7 @@ export default defineSite({
       },
     }),
     pages: collection({
-      label: t("Pages", "Seiten"), labelSingular: t("Page", "Seite"), sortable: true, url: "/{locale}/{id}",
+      label: t("Pages", "Seiten"), icon: "file", labelSingular: t("Page", "Seite"), sortable: true, url: "/{locale}/{id}",
       fields: {
         title: text({ label: t("Title", "Titel"), required: true, localized: true }),
         id: id({ label: "ID", from: "title" }),
@@ -127,7 +127,7 @@ export default defineSite({
   },
   singletons: {
     home: singleton({
-      label: t("Home page", "Startseite"), url: "/{locale}",
+      label: t("Home page", "Startseite"), icon: "home", url: "/{locale}",
       fields: {
         sections,
         search: object({
@@ -137,7 +137,7 @@ export default defineSite({
       },
     }),
     settings: singleton({
-      label: t("Contact and menu", "Kontakt und Menü"),
+      label: t("Contact and menu", "Kontakt und Menü"), icon: "mail",
       fields: {
         name: text({ label: "Name", required: true, group: t("About you", "Über dich") }),
         job: text({ label: t("What you do", "Was du tust"), localized: true, group: t("About you", "Über dich") }),

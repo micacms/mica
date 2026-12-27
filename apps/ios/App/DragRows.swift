@@ -7,6 +7,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     let name: (Item) -> String
     var canMove = true
     var canDelete: (Item) -> Bool = { _ in false }
+    var words = RemovalWords()
     /// Asks the person before a row goes; it returns false when there is nothing to ask.
     var asks: (Item) async -> Bool = { _ in false }
     var delete: (Item, Int) async -> Void = { _, _ in }
@@ -74,7 +75,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
 
     private func row(_ index: Int, _ item: Item) -> some View {
         let isDragged = drag?.from == index
-        return SwipeRow(id: item.id, open: $swiped, isOff: !canDelete(item), asks: { await asks(item) }, delete: { await delete(item, index) }) {
+        return SwipeRow(id: item.id, open: $swiped, isOff: !canDelete(item), words: words, asks: { await asks(item) }, delete: { await delete(item, index) }) {
             HStack(spacing: 0) {
                 content(item, index).contextMenu { menu(item, index) }
                 if canMove, items.count > 1 { handle(item, index).padding(.trailing, 4) }
@@ -107,7 +108,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
                 hideKeyboard()
                 Task { if await !asks(item) { await delete(item, index) } }
             } label: {
-                Label("Delete", systemImage: "trash")
+                Label(words.menu, systemImage: words.symbol)
             }
         }
     }

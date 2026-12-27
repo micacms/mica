@@ -4,7 +4,11 @@ import SwiftUI
 /// What belongs to the whole app: the tab that shows, and the last thing that somebody deleted.
 @MainActor @Observable
 final class Shell {
-    enum Tab { case content, images, publish }
+    enum Tab: Hashable {
+        case content, images, publish
+        /// A favourite, by its name in the model.
+        case part(String)
+    }
     struct Step: Identifiable {
         let id = UUID()
         let text: String

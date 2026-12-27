@@ -23,7 +23,7 @@ export function open(manifest: string, appLanguage: string) {
   speak(appLanguage);
   ({ site, readOnly } = readManifest(JSON.parse(manifest)));
   const part = (def: Collection | Singleton) => ({
-    name: def.name, label: def.label, help: def.description, collection: def.type === "collection",
+    name: def.name, label: def.label, help: def.description, icon: def.icon, collection: def.type === "collection",
     single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
     // As in the editor: people arrange a list only while it shows that order.
     sortable: def.type === "collection" && def.sortable === true && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),

@@ -18,6 +18,7 @@ export default defineSite({
   collections: {
     team: collection({
       label: "Team",
+      icon: "people",
       labelSingular: "Person",
       sortable: true,
       fields: {

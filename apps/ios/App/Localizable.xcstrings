@@ -312,6 +312,16 @@
         }
       }
     },
+    "Add to favourites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu den Favoriten"
+          }
+        }
+      }
+    },
     "Add to the text": {
       "localizations": {
         "de": {
@@ -1052,6 +1062,16 @@
         }
       }
     },
+    "Favourites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoriten"
+          }
+        }
+      }
+    },
     "File from this iPhone": {
       "localizations": {
         "de": {
@@ -1208,6 +1228,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Halte eine Datei gedrückt und zieh sie an ihren Platz."
+          }
+        }
+      }
+    },
+    "Hold a part to add it to your favourites.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte einen Bereich gedrückt, um ihn zu deinen Favoriten zu legen."
           }
         }
       }
@@ -1708,6 +1738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neues Stichwort"
+          }
+        }
+      }
+    },
+    "New version of the demo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Version der Demo"
           }
         }
       }
@@ -2288,6 +2328,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove from favourites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus den Favoriten entfernen"
           }
         }
       }
@@ -2998,6 +3048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Datei ist noch nicht auf diesem iPhone. Versuche es wieder, wenn du Netz hast."
+          }
+        }
+      }
+    },
+    "The first two are also in the menu at the bottom.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ersten zwei sind auch im Menü unten."
           }
         }
       }
