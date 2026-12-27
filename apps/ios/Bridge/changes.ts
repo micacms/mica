@@ -1,7 +1,7 @@
 /** Changes to the open document. */
 import {
-  BLOCK_KEY, type BlocksField, defaultValues, type FieldMap, isRecord, type MediaField, needsRowKey, newRowKey, type RepeaterField, ROW_KEY, rowFields,
-  singleValue, toId,
+  BLOCK_KEY, type BlocksField, canonicalJson, defaultValues, type FieldMap, isRecord, type MediaField, needsRowKey, newRowKey, type RepeaterField, ROW_KEY, rowFields,
+  singleValue, toId, validateFields,
 } from "@micacms/core/internal";
 
 import { type Draft, drafts } from "./form";
@@ -66,6 +66,21 @@ export function addRow(number: number, id: string, block: string | null) {
   const fields = rowFields(field, row)!;
   const taken = new Set(rows.map((one) => String(one[ROW_KEY])));
   rows.push({ ...(field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}), ...row, ...defaultValues(fields) });
+}
+
+/** Takes a new row away again when nobody wrote anything into it. A block that is complete with its default values stays. */
+export function dropUntouched(number: number, id: string, index: number) {
+  const { field, rows } = rowsOf(number, id), row = rows[index], fields = row && rowFields(field, row);
+  if (!fields) return false;
+  const filled = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.length ? value.map(filled) : undefined;
+    if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, filled(one)] as const).filter(([key, one]) => one !== undefined && key !== ROW_KEY && key !== BLOCK_KEY));
+    return value === null || value === "" ? undefined : value;
+  };
+  if (canonicalJson(filled(row)) !== canonicalJson(filled(defaultValues(fields)))) return false;
+  if (field.kind === "blocks" && validateFields(fields, row, { enforceRequired: true }).ok) return false;
+  rows.splice(index, 1);
+  return true;
 }
 
 /** Puts a copy of a row after it. */

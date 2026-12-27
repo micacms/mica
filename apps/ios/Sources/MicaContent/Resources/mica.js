@@ -23446,7 +23446,7 @@ ${body}
     language = appLanguage;
   }, formatLocale = { get value() {
     return language;
-  } }, GERMAN = { copy: "Kopie", Image: "Bild", No: "Nein", Order: "Reihenfolge", "What the image shows": "Was das Bild zeigt", Yes: "Ja" }, t = (text3, values = {}) => (language === "de" && GERMAN[text3] || text3).replace(/\{(\w+)\}/g, (mark, name) => String(values[name] ?? mark)), inLanguage = (message) => language === "de" ? messageInGerman(message) : message, byName = (a, b) => a.localeCompare(b, language);
+  } }, GERMAN = { copy: "Kopie", empty: "leer", Image: "Bild", No: "Nein", Order: "Reihenfolge", "What the image shows": "Was das Bild zeigt", Yes: "Ja" }, t = (text3, values = {}) => (language === "de" && GERMAN[text3] || text3).replace(/\{(\w+)\}/g, (mark, name) => String(values[name] ?? mark)), inLanguage = (message) => language === "de" ? messageInGerman(message) : message, byName = (a, b) => a.localeCompare(b, language);
 
   // ../../packages/editor-ui/src/lib/links.ts
   var ALLOWED = /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/\S*)$/i;
@@ -24114,12 +24114,18 @@ ${lead}`);
           canRemove: rows.length > (field.min ?? 0),
           addLabel: field.addLabel,
           blocks: field.kind === "blocks" ? Object.entries(field.definitions ?? {}).map(([value2, block6]) => ({ value: value2, label: block6.label })) : void 0,
+          asks: choiceOf(field, `${id}.${rows.length}`, titles, locked),
           rows: rows.map((row, index) => rowOf(field, isRecord(row) ? row : {}, index, `${id}.${index}`, titles, issues, locked))
         };
       }
       default:
         return base2;
     }
+  }
+  function choiceOf(field, id, titles, locked) {
+    let key = field.kind === "repeater" ? field.itemLabel : void 0, one = key !== void 0 && field.kind === "repeater" ? field.fields[key] : void 0;
+    if (!(!key || !one || one.kind !== "relation" && one.kind !== "select" || one.multiple || one.hidden || one.readonly))
+      return [node3(one, one.label ?? humanise(key), void 0, `${id}.${key}`, titles, [], locked)];
   }
   function rowOf(field, row, index, id, titles, issues, locked) {
     let fields = rowFields(field, row), issue2 = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message;
@@ -24163,6 +24169,12 @@ ${lead}`);
   function addRow(number4, id, block6) {
     let { field, rows } = rowsOf(number4, id), row = block6 === null ? {} : { [BLOCK_KEY]: block6 }, fields = rowFields(field, row), taken = new Set(rows.map((one) => String(one[ROW_KEY])));
     rows.push({ ...field.kind === "blocks" || needsRowKey(fields) ? { [ROW_KEY]: newRowKey(taken) } : {}, ...row, ...defaultValues(fields) });
+  }
+  function dropUntouched(number4, id, index) {
+    let { field, rows } = rowsOf(number4, id), row = rows[index], fields = row && rowFields(field, row);
+    if (!fields) return !1;
+    let filled = (value) => Array.isArray(value) ? value.length ? value.map(filled) : void 0 : isRecord(value) ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, filled(one)]).filter(([key, one]) => one !== void 0 && key !== ROW_KEY && key !== BLOCK_KEY)) : value === null || value === "" ? void 0 : value;
+    return canonicalJson(filled(row)) !== canonicalJson(filled(defaultValues(fields))) || field.kind === "blocks" && validateFields(fields, row, { enforceRequired: !0 }).ok ? !1 : (rows.splice(index, 1), !0);
   }
   function copyRow(number4, id, index) {
     let { rows } = rowsOf(number4, id), row = JSON.parse(JSON.stringify(rows[index]));
@@ -24343,8 +24355,11 @@ ${lead}`);
   async function check2(changes) {
     let found = {};
     for (let { path, issues } of (await analyseChanges(site, source, changes)).validation.problems) {
-      let owner = ownerOfPath(site, path), key = owner.kind === "entry" ? `${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `${owner.name}/` : owner.kind === "order" ? `${owner.collection}/${ORDER_FILE}` : path;
-      (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message)));
+      let owner = ownerOfPath(site, path), key = owner.kind === "entry" ? `${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `${owner.name}/` : owner.kind === "order" ? `${owner.collection}/${ORDER_FILE}` : path, name = owner.kind === "entry" ? owner.collection : owner.kind === "singleton" ? owner.name : void 0, data = name && issues.some((one) => /\.\d+(\.|$)/.test(one.path)) ? await readStored(name, owner.kind === "entry" ? owner.id : null).catch(() => null) : null, fields = name && data ? definition(name).fields : {}, titles = await titlesFor(fields);
+      for (let one of issues) {
+        let { names, place: place2 } = around(fields, data ?? {}, one.path, titles), text3 = inLanguage(one.message);
+        (found[key] ??= []).push({ text: names ? `${names}: ${text3}` : text3, place: place2 });
+      }
     }
     return found;
   }
@@ -24362,13 +24377,47 @@ ${lead}`);
     return { title: def.label, isNew: !1, isRemoved: !1, changes: [{ label: t("Order"), before: names(then), after: names(now) }] };
   }
   function compare(fields, a, b, titles) {
-    let nameOf2 = (field, row, index) => rowOf(field, row, index, "", titles, [], !0).title;
-    return compareDocuments(fields, a, b, nameOf2).map(({ kind, label: label2, field, before, after }) => {
+    let nameOf2 = (field, row, index) => rowOf(field, row, index, "", titles, [], !0).title, wordsOf2 = ({ kind, label: label2, field, before, after }) => {
       let words = (value) => kind === "value" ? value == null ? "" : preview(field, value, titles) : kind === "item" ? canonicalJson(value) : list3(value).map((row, index) => nameOf2(field, isRecord(row) ? row : {}, index)).join(", "), change = { label: (kind === "order" ? [...label2, t("Order")] : label2).join(" › "), before: words(before), after: words(after) };
       if (field.kind !== "richText") return change;
       let [x, y] = [before, after].map((text3) => plainText(field, typeof text3 == "string" ? text3 : void 0));
       return x === y ? change : { ...change, before: x, after: y };
-    });
+    }, all = compareDocuments(fields, a, b, nameOf2), found = [];
+    for (let index = 0; index < all.length; ) {
+      let row = rowAt(fields, all[index].path), group = row ? all.slice(index).filter((one) => one.path.startsWith(`${row.path}.`)) : [all[index]];
+      index += group.length;
+      let side = group.every((one) => one.before === void 0) ? "after" : group.every((one) => one.after === void 0) ? "before" : void 0, told = side ? group.filter((one) => !isNothing(one[side]) && !(row && one[side] === !1)) : group, whole = row && side && valueAt(side === "after" ? b : a, row.path);
+      if (!isRecord(whole) || told.length > 1 || compareDocuments(row.field.fields, {}, whole, nameOf2).length !== group.length) {
+        found.push(...told.map(wordsOf2));
+        continue;
+      }
+      let at = row.path.split("."), label2 = group[0].label.slice(0, at.length - 1), last = found.at(-1), change = { label: label2.join(" › "), before: "", after: "", only: side, list: `${side} ${at.slice(0, -1).join(".")}` };
+      change[side] = told[0] ? wordsOf2(told[0])[side] : `${Number(at.at(-1)) + 1} (${t("empty")})`, last?.list === change.list ? last[side] += `, ${change[side]}` : found.push(change);
+    }
+    return found.map(({ label: label2, before, after, only }) => ({ label: label2, before, after, only }));
+  }
+  var isNothing = (value) => value == null || value === "" || Array.isArray(value) && value.length === 0, valueAt = (data, path) => path.split(".").reduce((value, key) => Array.isArray(value) ? value[Number(key)] : isRecord(value) ? value[key] : void 0, data);
+  function rowAt(fields, path) {
+    let keys = path.split("."), inside = fields;
+    for (let [index, key] of keys.entries()) {
+      let field = inside[key];
+      if (field?.kind === "repeater" && keys.length > index + 2) return { field, path: keys.slice(0, index + 2).join(".") };
+      if (field?.kind !== "object") return;
+      inside = field.fields;
+    }
+  }
+  function around(fields, data, path, titles) {
+    let keys = path.split("."), names = [], inside = fields, value = data, place2;
+    for (let index = 0; index < keys.length - 1; index++) {
+      let field = inside?.[keys[index]];
+      if (value = isRecord(value) ? value[keys[index]] : void 0, field?.kind === "object") inside = field.fields;
+      else if (field?.kind === "repeater" || field?.kind === "blocks") {
+        let at = Number(keys[++index]), row = list3(value)[at];
+        if (!isRecord(row)) break;
+        names.push(field.label ?? humanise(keys[index - 1]), rowOf(field, row, at, "", titles, [], !0).title), place2 = keys.slice(0, index + 1).join("."), inside = rowFields(field, row), value = row;
+      } else break;
+    }
+    return { names: names.join(" › "), place: place2 };
   }
 
   // Bridge/search.ts
@@ -24485,6 +24534,7 @@ ${lead}`);
     set: set2,
     setLocation,
     addRow,
+    dropUntouched,
     copyRow,
     removeRow,
     putRow,

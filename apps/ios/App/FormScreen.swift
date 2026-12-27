@@ -301,8 +301,15 @@ struct Rows: View {
     let help: String?
     @Binding var language: String?
 
+    @State private var new: NewRow?
     @Environment(Shell.self) private var shell: Shell?
     @ScaledMetric(relativeTo: .body) private var numberWidth: CGFloat = 116
+
+    /// A row that somebody adds. `place` is its path, once it is there.
+    private struct NewRow: Hashable { var place: String? }
+
+    /// The path of a new row that nobody wrote into yet, as far as this screen knows.
+    @State private var added: String?
 
     private var rows: [Row] { node.rows ?? [] }
 
@@ -340,6 +347,43 @@ struct Rows: View {
                 add
             }
         }
+        .navigationDestination(item: $new) { screen($0).onDisappear { leave() } }
+    }
+
+    /// The row on a screen of its own. A row that gets its name from a choice begins with that choice, and is not there before.
+    @ViewBuilder private func screen(_ row: NewRow) -> some View {
+        if let place = row.place {
+            FormScreen(workspace: workspace, editor: editor, place: place, language: $language)
+        } else if let choice = node.firstChoice {
+            Page(title: node.addLabel ?? choice.label) {
+                ChoicesList(workspace: workspace, editor: editor, node: choice) { value in
+                    let place = editor.addRow(node, start: value)
+                    // The other fields can wait when none of them must have a value.
+                    let isDone = editor.form.screen(place)?.nodes.contains { $0.required && $0.isEmpty && !$0.locked } != true
+                    new = isDone ? nil : NewRow(place: place)
+                } chose: {
+                }
+            }
+        }
+    }
+
+    /// Nobody wrote anything into the new row: it goes, and does not stop Publish.
+    private func leave() {
+        guard new == nil, let added else { return }
+        editor.dropUntouched(added)
+        self.added = nil
+    }
+
+    private func add(block: String? = nil) {
+        hideKeyboard()
+        if block == nil, node.firstChoice != nil {
+            new = NewRow()
+            return
+        }
+        let place = editor.addRow(node, block: block)
+        guard editor.form.screen(place)?.nodes.isEmpty == false else { return }
+        added = place
+        new = NewRow(place: place)
     }
 
     private func open(_ row: Row, hasHandle: Bool) -> some View {
@@ -381,13 +425,13 @@ struct Rows: View {
         let label = (node.addLabel.map { Titled("plus", verbatim: $0) } ?? Titled("plus", "Add")).text(.strong).foregroundStyle(Color.ink)
         if let blocks = node.blocks {
             Menu {
-                ForEach(blocks, id: \.value) { block in Button(block.label) { editor.addRow(node, block: block.value) } }
+                ForEach(blocks, id: \.value) { block in Button(block.label) { add(block: block.value) } }
             } label: {
                 label.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 4).contentShape(.rect)
             }
         } else {
             Button {
-                editor.addRow(node)
+                add()
             } label: {
                 label
             }.buttonStyle(RowButton())

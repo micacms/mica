@@ -71,8 +71,14 @@ struct BeforeAfter: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: change.label).text(.label).foregroundStyle(Color.ink)
             layout {
-                if showsBefore { side(titles.0, change.before, .dangerSoft, .danger, 0) }
-                side(titles.1, change.after, .malachiteSoft, .malachite, 1)
+                if !isChoice, change.isAdded {
+                    side("New", change.after, .malachiteSoft, .malachite, 1)
+                } else if !isChoice, change.isRemoved {
+                    side("Removed", change.before, .dangerSoft, .danger, 0)
+                } else {
+                    if showsBefore { side(titles.0, change.before, .dangerSoft, .danger, 0) }
+                    side(titles.1, change.after, .malachiteSoft, .malachite, 1)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
         }

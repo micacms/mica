@@ -181,7 +181,45 @@ public final class Editor {
             }
         )
     }
-    public func addRow(_ node: Node, block: String? = nil) { change(moves: true) { try $0.run("addRow", [draft, node.id, block]) } }
+    /// Adds a row at the end, and gives its path. `start` is the answer to the first choice of the list.
+    @discardableResult public func addRow(_ node: Node, block: String? = nil, start: String? = nil) -> String {
+        let place = "\(node.id).\(self.node(node.id)?.rows?.count ?? 0)"
+        let choice = self.node(node.id)?.firstChoice
+        change(moves: true) {
+            try $0.run("addRow", [draft, node.id, block])
+            if let start, let choice { try $0.run("set", [draft, choice.id, start]) }
+        }
+        return place
+    }
+    /// Takes a new row away again when nobody wrote anything into it.
+    public func dropUntouched(_ place: String) {
+        guard let (list, index, _) = Self.row(of: place + "."), node(list)?.rows.map({ $0.indices.contains(index) }) == true,
+            (try? engine.call("dropUntouched", [draft, list, index])) == true
+        else { return }
+        change(moves: true) { _ in }
+    }
+    /// The innermost row that a path goes through: `route.3.waypoint` is in row 3 of `route`.
+    private static func row(of path: String) -> (list: String, index: Int, field: String)? {
+        let keys = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard let at = keys.dropLast().lastIndex(where: { Int($0) != nil }), at > 0 else { return nil }
+        return (keys[..<at].joined(separator: "."), Int(keys[at])!, keys[(at + 1)...].joined(separator: "."))
+    }
+
+    /// Where the entries that a field links to are probably: at the entry before it in the same list, or where this entry is itself. Nil when the entries have no place.
+    public func center(for node: Node) -> (place: Place, name: String?)? {
+        guard let name = node.collection, let entries = workspace?.lists[name]?.entries, entries.contains(where: { $0.place != nil }) else { return nil }
+        var others: [String] = node.multiple == true ? (node.chosen ?? []).reversed() : []
+        if let (list, index, field) = Self.row(of: node.id), let rows = self.node(list)?.rows {
+            let before = rows.indices.filter { $0 < index }.reversed()
+            let after = rows.indices.filter { $0 > index }
+            others += (before + after).flatMap { self.node("\(list).\($0).\(field)")?.chosen ?? [] }
+        }
+        let chosen = Set(others)
+        let places = Dictionary(entries.filter { chosen.contains($0.id) }.map { ($0.id, $0) }) { first, _ in first }
+        if let near = others.lazy.compactMap({ places[$0] }).first(where: { $0.place != nil }) { return (near.place!, near.title) }
+        guard !isPiece, let own = part.place.flatMap(self.node), let latitude = own.latitude, let longitude = own.longitude else { return nil }
+        return (Place(latitude: latitude, longitude: longitude), nil)
+    }
     public func copyRow(_ node: Node, _ index: Int) { change(moves: true) { try $0.run("copyRow", [draft, node.id, index]) } }
     /// Gives the way back: it puts the row where it was.
     @discardableResult public func removeRow(_ node: Node, _ index: Int) -> () -> Void {

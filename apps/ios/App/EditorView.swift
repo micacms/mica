@@ -6,6 +6,8 @@ struct EditorView: View {
     let workspace: Workspace
     let part: Part
     let id: String?
+    /// The row or the block to open, when it is still there; nil for the whole form.
+    var place: String?
     @State private var editor: Editor?
     @State private var problem: String?
     @State private var language: String?
@@ -13,7 +15,7 @@ struct EditorView: View {
     var body: some View {
         Group {
             if let editor {
-                FormScreen(workspace: workspace, editor: editor, place: nil, language: $language)
+                FormScreen(workspace: workspace, editor: editor, place: place.flatMap { editor.form.screen($0) == nil ? nil : $0 }, language: $language)
             } else {
                 Page(title: part.label) {
                     if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() }

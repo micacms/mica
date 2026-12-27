@@ -65,6 +65,7 @@ case "demo":
     try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
     try await files(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "files"))
     try await lists(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "lists"))
+    try await stops(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "stops"))
     try await ages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "ages"))
 case "showcase":
     try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))

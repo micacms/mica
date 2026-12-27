@@ -25,6 +25,13 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
 
     var isAllowed: Bool { [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) }
 
+    /// Where the phone was a few minutes ago at most, for a suggestion. It never asks for permission, and it does not let people wait.
+    func recent() async -> Place? {
+        guard isAllowed else { return nil }
+        if let known = last ?? manager.location, known.timestamp.timeIntervalSinceNow > -600, known.horizontalAccuracy >= 0 { return Place(known.coordinate) }
+        return await find(exact: false).map { Place($0.coordinate) }
+    }
+
     /// `exact` waits longer for a place that is good enough for a pin; else a kilometre is enough. Without a better one, it gives what it has.
     func find(exact: Bool) async -> CLLocation? {
         let goal = exact ? 15.0 : 1000

@@ -7,7 +7,7 @@ import { addressLocale, pagePlaceholders, pageUrl } from "@micacms/core/internal
 import { speak } from "@/lib/language";
 import { linkProblem } from "@/lib/links";
 
-import { addRow, copyRow, moveRow, putFile, putRow, removeRow, set, setAlt, setFile, setLocation, takeFile } from "./changes";
+import { addRow, copyRow, dropUntouched, moveRow, putFile, putRow, removeRow, set, setAlt, setFile, setLocation, takeFile } from "./changes";
 import { look } from "./files";
 import { close, edit, form, keep, missing, readStored, resume } from "./form";
 import { filesOf, library, newFile, newLibraryFile, newLibraryPhoto, newPhotoPath, ownFolder, uses, usesOf } from "./library";
@@ -32,7 +32,7 @@ const actions = {
   version, open, speak, look,
   choices, entries, matching, often, know, order, texts,
   edit, keep, resume, close, form, missing, page,
-  set, setLocation, addRow, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt,
+  set, setLocation, addRow, dropUntouched, copyRow, removeRow, putRow, moveRow, setFile, takeFile, putFile, setAlt,
   richText, markdoc, setRichText, newBlock, card, editPiece, piece, linkProblem,
   library, ownFolder, uses, usesOf, filesOf, newPhotoPath, newFile, newLibraryFile, newLibraryPhoto,
   save, check, review, reviewOrder, versions, removal,

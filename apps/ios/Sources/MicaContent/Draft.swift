@@ -12,10 +12,13 @@ public struct Draft: Identifiable, Sendable {
     public let entry: String?
     public let review: Review
     /// What Publish refuses.
-    public internal(set) var problems: [String] = []
+    public internal(set) var problems: [Flaw] = []
     let files: [FileChange]
     public var label: String { part?.label ?? String(localized: "Media") }
     static let order = "_order.json"
+
+    /// Something that somebody must correct. `place` is the path of the row or the block that it is in; nil for the form itself.
+    public struct Flaw: Decodable, Hashable, Sendable { public let text: String, place: String? }
 }
 
 /// Why the host does not take a change, as far as a person can do something about it.

@@ -30,12 +30,17 @@ struct PublishView: View {
         let id: String, title: String
         let part: Part?, entry: String?
         var isList = false
+        var place: String?
     }
     private var obstacles: [Obstacle] {
         let open = workspace.incorrect.map { Obstacle(id: "\($0.part.name)/\($0.id ?? "")", title: $0.form.title, part: $0.part, entry: $0.id) }
         return open
             + workspace.drafts.filter { draft in !draft.problems.isEmpty && !open.contains { $0.id == draft.id } }
-            .map { Obstacle(id: $0.id, title: $0.review.title, part: $0.review.isRemoved ? nil : $0.part, entry: $0.entry, isList: $0.kind == .order) }
+            .map {
+                Obstacle(
+                    id: $0.id, title: $0.review.title, part: $0.review.isRemoved ? nil : $0.part, entry: $0.entry, isList: $0.kind == .order,
+                    place: $0.problems.first?.place)
+            }
     }
 
     var body: some View {
@@ -190,16 +195,30 @@ struct PublishView: View {
                             .frame(width: 96, height: 96).clipShape(.rect(cornerRadius: 6))
                     }
                     if draft.review.isRemoved { Text("It leaves the website when you publish.").text(.help).foregroundStyle(Color.inkMuted) }
-                    ForEach(draft.problems, id: \.self) { problem in
-                        HStack(alignment: .top, spacing: 8) {
-                            Icon("circle-alert")
-                            Text(verbatim: problem).text(.help)
-                        }.foregroundStyle(Color.danger)
-                    }
+                    ForEach(draft.problems, id: \.self) { flaw($0, in: draft) }
                     ForEach(draft.review.changes, id: \.self) { BeforeAfter(change: $0, showsBefore: !draft.review.isNew) }
                 }
                 .padding(16)
             }
+        }
+    }
+
+    /// What is wrong, and the way to the row that it is in. The name of the entry opens its form.
+    @ViewBuilder private func flaw(_ flaw: Draft.Flaw, in draft: Draft) -> some View {
+        let text = HStack(alignment: .top, spacing: 8) {
+            Icon("circle-alert")
+            Text(verbatim: flaw.text).text(.help).multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if flaw.place != nil { Icon("chevron-right") }
+        }.foregroundStyle(Color.danger)
+        if let part = draft.part, let place = flaw.place, !draft.review.isRemoved {
+            NavigationLink {
+                EditorView(workspace: workspace, part: part, id: draft.entry, place: place)
+            } label: {
+                text.frame(minHeight: 44).contentShape(.rect)
+            }.buttonStyle(.plain)
+        } else {
+            text
         }
     }
 
@@ -268,7 +287,11 @@ struct PublishView: View {
     @ViewBuilder private func open(_ one: Obstacle, @ViewBuilder label: () -> some View) -> some View {
         if let part = one.part {
             NavigationLink {
-                if one.isList { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: one.entry) }
+                if one.isList {
+                    EntriesView(workspace: workspace, part: part)
+                } else {
+                    EditorView(workspace: workspace, part: part, id: one.entry, place: one.place)
+                }
             } label: {
                 label()
             }

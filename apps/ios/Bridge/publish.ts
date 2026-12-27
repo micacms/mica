@@ -1,8 +1,8 @@
 /** From the open document to its files, and what Publish shows and refuses. */
 import {
-  analyseChanges, type BlocksField, canonicalJson, type Collection, collectionIds, compareDocuments, type ContentChange, type ContentSource,
-  declaresDocument, documentLinks, documentPath, entryDataPath, entryFiles, entryFolder, entryTitle, type FieldMap, firstFree, isRecord, type NameOfRow,
-  ORDER_FILE, ownerOfPath, readCollectionEntry, readOrder, readSingleton, type Referrer, resolveIdField, scanSite, serializeEntry, type Singleton,
+  analyseChanges, type AnyField, type BlocksField, canonicalJson, type Collection, collectionIds, compareDocuments, type ContentChange, type ContentSource,
+  declaresDocument, type DocumentChange, documentLinks, documentPath, entryDataPath, entryFiles, entryFolder, entryTitle, type FieldMap, firstFree, humanise, isRecord, type NameOfRow,
+  ORDER_FILE, ownerOfPath, readCollectionEntry, readOrder, readSingleton, type Referrer, type RepeaterField, resolveIdField, rowFields, scanSite, serializeEntry, type Singleton,
   validateFields, wantedId, withEmptyValues,
 } from "@micacms/core/internal";
 
@@ -92,15 +92,22 @@ export async function versions(name: string, id: string | null, theirs: Record<s
 }
 
 /**
- * What Publish refuses, by the rules of the Mica editor: the messages of each document, such as `team/anna`, `home/` or
+ * What Publish refuses, by the rules of the Mica editor: the messages of each document with the path of the row that they are in, such as `team/anna`, `home/` or
  * `team/_order.json`, and of each other file by its path.
  */
 export async function check(changes: ContentChange[]) {
-  const found: Record<string, string[]> = {};
+  const found: Record<string, Array<{ text: string; place?: string | undefined }>> = {};
   for (const { path, issues } of (await analyseChanges(site, source, changes)).validation.problems) {
     const owner = ownerOfPath(site, path);
     const key = owner.kind === "entry" ? `${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `${owner.name}/` : owner.kind === "order" ? `${owner.collection}/${ORDER_FILE}` : path;
-    (found[key] ??= []).push(...issues.map((one) => inLanguage(one.message)));
+    const name = owner.kind === "entry" ? owner.collection : owner.kind === "singleton" ? owner.name : undefined;
+    // A file that nobody can read has no rows.
+    const data = name && issues.some((one) => /\.\d+(\.|$)/.test(one.path)) ? await readStored(name, owner.kind === "entry" ? owner.id : null).catch(() => null) : null;
+    const fields = name && data ? definition(name).fields : {}, titles = await titlesFor(fields);
+    for (const one of issues) {
+      const { names, place } = around(fields, data ?? {}, one.path, titles), text = inLanguage(one.message);
+      (found[key] ??= []).push({ text: names ? `${names}: ${text}` : text, place });
+    }
   }
   return found;
 }
@@ -130,7 +137,7 @@ export async function reviewOrder(name: string, before: string | null, after?: s
 /** The changes between two versions of a document, in words. */
 function compare(fields: FieldMap, a: Data, b: Data, titles: Titles) {
   const nameOf: NameOfRow = (field, row, index) => rowOf(field, row, index, "", titles, [], true).title;
-  return compareDocuments(fields, a, b, nameOf).map(({ kind, label, field, before, after }) => {
+  const wordsOf = ({ kind, label, field, before, after }: DocumentChange) => {
     const words = (value: unknown) => {
       if (kind === "value") return value === null || value === undefined ? "" : preview(field, value, titles);
       if (kind === "item") return canonicalJson(value);
@@ -141,5 +148,65 @@ function compare(fields: FieldMap, a: Data, b: Data, titles: Titles) {
     const [x, y] = [before, after].map((text) => plainText(field, typeof text === "string" ? text : undefined));
     // The same words: only the format changed, and the source shows it.
     return x === y ? change : { ...change, before: x!, after: y! };
-  });
+  };
+
+  const all = compareDocuments(fields, a, b, nameOf), found: Array<{ label: string; before: string; after: string; only?: string; list?: string }> = [];
+  for (let index = 0; index < all.length;) {
+    const row = rowAt(fields, all[index]!.path);
+    const group = row ? all.slice(index).filter((one) => one.path.startsWith(`${row.path}.`)) : [all[index]!];
+    index += group.length;
+    const side = group.every((one) => one.before === undefined) ? "after" : group.every((one) => one.after === undefined) ? "before" : undefined;
+    // A switch that is off in a new row is no news.
+    const told = side ? group.filter((one) => !isNothing(one[side]) && !(row && one[side] === false)) : group;
+    const whole = row && side && valueAt(side === "after" ? b : a, row.path);
+    if (!isRecord(whole) || told.length > 1 || compareDocuments(row!.field.fields, {}, whole, nameOf).length !== group.length) {
+      found.push(...told.map(wordsOf));
+      continue;
+    }
+    // A new or a removed row with one value: that value says it all, and rows after each other are one change.
+    const at = row!.path.split("."), label = group[0]!.label.slice(0, at.length - 1), last = found.at(-1);
+    const change = { label: label.join(" › "), before: "", after: "", only: side!, list: `${side} ${at.slice(0, -1).join(".")}` };
+    change[side!] = told[0] ? wordsOf(told[0])[side!] : `${Number(at.at(-1)) + 1} (${t("empty")})`;
+    if (last?.list === change.list) last[side!] += `, ${change[side!]}`;
+    else found.push(change);
+  }
+  return found.map(({ label, before, after, only }) => ({ label, before, after, only }));
+}
+
+const isNothing = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+
+const valueAt = (data: unknown, path: string) =>
+  path.split(".").reduce<unknown>((value, key) => (Array.isArray(value) ? value[Number(key)] : isRecord(value) ? value[key] : undefined), data);
+
+/** The outermost row of a list that a path goes through. */
+function rowAt(fields: FieldMap, path: string): { field: RepeaterField; path: string } | undefined {
+  const keys = path.split(".");
+  let inside = fields;
+  for (const [index, key] of keys.entries()) {
+    const field = inside[key];
+    if (field?.kind === "repeater" && keys.length > index + 2) return { field, path: keys.slice(0, index + 2).join(".") };
+    if (field?.kind !== "object") return undefined;
+    inside = field.fields;
+  }
+  return undefined;
+}
+
+/** The rows and the blocks around a field, such as "Services › 4", and the path of the innermost one, whose screen has the field. */
+function around(fields: FieldMap, data: Data, path: string, titles: Titles) {
+  const keys = path.split("."), names: string[] = [];
+  let inside: FieldMap | null = fields, value: unknown = data, place: string | undefined;
+  for (let index = 0; index < keys.length - 1; index++) {
+    const field: AnyField | undefined = inside?.[keys[index]!];
+    value = isRecord(value) ? value[keys[index]!] : undefined;
+    if (field?.kind === "object") inside = field.fields;
+    else if (field?.kind === "repeater" || field?.kind === "blocks") {
+      const at = Number(keys[++index]), row: unknown = list(value)[at];
+      if (!isRecord(row)) break;
+      names.push(field.label ?? humanise(keys[index - 1]!), rowOf(field, row, at, "", titles, [], true).title);
+      place = keys.slice(0, index + 1).join(".");
+      inside = rowFields(field, row);
+      value = row;
+    } else break;
+  }
+  return { names: names.join(" › "), place };
 }

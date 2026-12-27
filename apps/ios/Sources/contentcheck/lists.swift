@@ -182,3 +182,95 @@ import MicaGit
     let after = try await ids("bird atlas")
     expect("nor has an entry that is gone", !after.contains("projects/bird-atlas"), "\(after)")
 }
+
+/// A list of links to entries with a place, such as the stops of a trip: how a row comes, what is near it, and what Publish says about it.
+@MainActor func stops(_ content: URL, in folder: URL) async throws {
+    let copy = folder.appending(path: "content")
+    let schema = copy.appending(path: ".mica/schema.json")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try FileManager.default.copyItem(at: content, to: copy)
+    var model = try JSONSerialization.jsonObject(with: Data(contentsOf: schema)) as! [String: Any]
+    var collections = model["collections"] as! [String: [String: Any]]
+    collections["places"] = [
+        "name": "places", "label": "Places", "type": "collection",
+        "fields": ["id": ["kind": "id", "from": "title"], "title": ["kind": "text"], "at": ["kind": "location"]],
+    ]
+    collections["trips"] = [
+        "name": "trips", "label": "Trips", "type": "collection",
+        "fields": [
+            "id": ["kind": "id", "from": "title"], "title": ["kind": "text", "required": true], "start": ["kind": "location"],
+            "stops": [
+                "kind": "repeater", "label": "Stops", "itemLabel": "place",
+                "fields": [
+                    "place": ["kind": "relation", "label": "Place", "collection": "places", "required": true],
+                    "special": ["kind": "boolean", "label": "Special"],
+                ],
+            ],
+            "notes": [
+                "kind": "repeater", "label": "Notes", "itemLabel": "text",
+                "fields": ["text": ["kind": "text", "label": "Text", "required": true], "open": ["kind": "boolean"]],
+            ],
+        ],
+    ]
+    model["collections"] = collections
+    try JSONSerialization.data(withJSONObject: model).write(to: schema)
+    func write(_ path: String, _ values: [String: Any]) throws {
+        let folder = copy.appending(path: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: values).write(to: folder.appending(path: "index.json"))
+    }
+    func point(_ longitude: Double) -> [String: Any] {
+        ["type": "Feature", "geometry": ["type": "Point", "coordinates": [longitude, 46.8]], "properties": [:]]
+    }
+    for i in 0..<12 { try write("places/place-\(i)", ["title": "Place \(i)", "at": point(9 + Double(i) / 100)]) }
+    try write("trips/one", ["title": "One", "start": point(9.05), "stops": [["place": "place-1", "special": true]]])
+    try Workspace.create(from: copy, to: folder.appending(path: "site"))
+    let site = try Workspace(folder: folder.appending(path: "site"), remote: .device, author: "You")
+    func part(_ name: String) -> Part { site.parts.first { $0.name == name }! }
+    try await site.entries(of: part("places"))
+    await site.prepare()
+    let trip = try site.editor(part("trips"), "one")
+    func stops() -> Node { trip.node("stops")! }
+
+    expect("a list with a link as its name starts a row with that choice", stops().firstChoice?.id == "stops.1.place" && stops().firstChoice?.required == true)
+    expect("a list with a text as its name does not", trip.node("notes")!.firstChoice == nil)
+    let center = trip.center(for: stops().firstChoice!)
+    expect("a new row looks near the one before it", center?.name == "Place 1", "\(String(describing: center))")
+    let added = trip.addRow(stops(), start: "place-2")
+    expect("the choice makes the row", added == "stops.1" && stops().rows?.map(\.title) == ["Place 1", "Place 2"], "\(added)")
+    expect("the next one looks near the new one", trip.center(for: stops().firstChoice!)?.name == "Place 2")
+    trip.addRow(stops(), start: "place-1")
+    trip.dropUntouched("stops.2")
+    expect("a row with a choice stays", stops().rows?.count == 3)
+    trip.save()
+    await site.readDrafts()
+    let changes = site.drafts.first?.review.changes ?? []
+    expect(
+        "Publish names the new rows, and not their empty fields",
+        changes.map { [$0.label, $0.before, $0.after] } == [["Stops", "", "Place 2, Place 1"]] && changes[0].isAdded,
+        "\(changes)")
+
+    let note = trip.addRow(trip.node("notes")!)
+    trip.dropUntouched(note)
+    expect("a new row without a value goes", trip.node("notes")!.rows?.isEmpty == true)
+    trip.addRow(trip.node("notes")!)
+    trip.set(trip.node("notes.0.text")!, "Bring water")
+    trip.dropUntouched("notes.0")
+    expect("one with a value stays", trip.node("notes")!.rows?.count == 1)
+    trip.set(trip.node("stops.1.place")!, nil)
+    trip.save()
+    await site.readDrafts()
+    let flaw = site.drafts.first?.problems.first
+    expect(
+        "Publish says in which row something is missing",
+        flaw?.text.hasPrefix("Stops › 2: ") == true && flaw?.place == "stops.1" && site.drafts.first?.problems.count == 1,
+        "\(site.drafts.first?.problems ?? [])")
+
+    for index in [2, 1, 0] { trip.removeRow(stops(), index) }
+    let start = trip.center(for: stops().firstChoice!)
+    expect("without another row it looks near the entry itself", start?.name == nil && start?.place.longitude == 9.05, "\(String(describing: start))")
+    trip.save()
+    await site.readDrafts()
+    let gone = site.drafts.first?.review.changes.first { $0.label.hasPrefix("Stops") }
+    expect("a removed row keeps all that it had", gone?.after.isEmpty == true, "\(site.drafts.first?.review.changes ?? [])")
+}

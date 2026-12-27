@@ -63,7 +63,7 @@ import MicaGit
     let photo = person.form.nodes.first { $0.kind == "media" }!.files![0].path!
     let bytes = try Data(contentsOf: work.file(photo))
     let answer = await work.publish()
-    let details = work.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0)" } } + work.problems.map(\.text)
+    let details = work.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0.text)" } } + work.problems.map(\.text)
     expect("publish a text and a photo", answer == .published, "\(answer) \(details)")
 
     // The first copy is older now, and has a commit of its own.

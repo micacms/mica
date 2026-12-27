@@ -642,6 +642,16 @@
         }
       }
     },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
     "Choose a date": {
       "localizations": {
         "de": {
@@ -1812,6 +1822,26 @@
         }
       }
     },
+    "Near you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deiner Nähe"
+          }
+        }
+      }
+    },
+    "Near “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Nähe von «%@»"
+          }
+        }
+      }
+    },
     "Nearby": {
       "localizations": {
         "de": {
@@ -2578,6 +2608,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tabelle entfernen"
+          }
+        }
+      }
+    },
+    "Removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt"
           }
         }
       }

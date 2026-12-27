@@ -110,6 +110,9 @@ public struct Node: Decodable, Identifiable, Sendable {
     /// The fields of a group.
     public let nodes: [Node]?
     public let rows: [Row]?, blocks: [Choice]?, addLabel: String?
+    private let asks: [Node]?
+    /// The choice that gives a new row of this list its name, with the path that it gets there.
+    public var firstChoice: Node? { asks?.first }
     public let canAdd: Bool?, canRemove: Bool?
 
     /// Something in it is wrong.
@@ -181,7 +184,13 @@ struct Saved: Decodable {
 
 /// What changed in a document since it was published.
 public struct Review: Decodable, Sendable {
-    public struct Change: Decodable, Hashable, Sendable { public let label: String, before: String, after: String }
+    public struct Change: Decodable, Hashable, Sendable {
+        public let label: String, before: String, after: String
+        /// `after` for rows that are new in a list, and `before` for rows that are gone: the other rows are still there.
+        private let only: String?
+        public var isAdded: Bool { only == "after" }
+        public var isRemoved: Bool { only == "before" }
+    }
     public let title: String
     public let isNew: Bool, isRemoved: Bool
     public let changes: [Change]

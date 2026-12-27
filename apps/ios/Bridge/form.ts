@@ -160,12 +160,20 @@ export function node(field: AnyField, label: string, value: unknown, id: string,
         ...base,
         canAdd: rows.length < (field.max ?? Infinity), canRemove: rows.length > (field.min ?? 0), addLabel: field.addLabel,
         blocks: field.kind === "blocks" ? Object.entries(field.definitions ?? {}).map(([value, block]) => ({ value, label: block.label })) : undefined,
+        asks: choiceOf(field, `${id}.${rows.length}`, titles, locked),
         rows: rows.map((row, index) => rowOf(field, isRecord(row) ? row : {}, index, `${id}.${index}`, titles, issues, locked)),
       };
     }
     default:
       return base;
   }
+}
+
+/** The field that a new row starts with: its name is one choice, so people choose first and the row comes with it. `id` is the path of the new row. */
+function choiceOf(field: RepeaterField | BlocksField, id: string, titles: Titles, locked: boolean): unknown[] | undefined {
+  const key = field.kind === "repeater" ? field.itemLabel : undefined, one = key !== undefined && field.kind === "repeater" ? field.fields[key] : undefined;
+  if (!key || !one || (one.kind !== "relation" && one.kind !== "select") || one.multiple || one.hidden || one.readonly) return undefined;
+  return [node(one, one.label ?? humanise(key), undefined, `${id}.${key}`, titles, [], locked)];
 }
 
 /** A row as a line in the list: its title, what tells it apart from the others, and its only number, to change in place. */

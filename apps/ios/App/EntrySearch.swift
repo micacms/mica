@@ -8,9 +8,14 @@ struct EntrySearch: Equatable {
     /// The entries that the filters leave; nil without a filter.
     var ids: Set<String>?
     var near: Nearby?
+    /// Where the entries are probably that somebody looks for: of several hits, the nearest comes first.
+    var center: Place?
     var isOn: Bool { !text.isEmpty || !filters.isEmpty || near != nil }
 
-    /// Those with a title that starts with the words come first, when `ranks` says so.
+    /// How far "near" goes for a suggestion, in metres.
+    static let around = 50_000.0
+
+    /// The near ones come first, and then those with a title that starts with the words, when `ranks` says so.
     func shown(_ entries: [Entry], ranks: Bool = false) -> [Entry] {
         guard isOn else { return entries }
         let chosen = ids.map { ids in entries.filter { ids.contains($0.id) } } ?? entries
@@ -19,12 +24,16 @@ struct EntrySearch: Equatable {
         guard !words.isEmpty else { return left }
         let found = left.filter { "\($0.title) \($0.summary) \($0.id)".localizedStandardContains(words) }
         guard ranks, near == nil else { return found }
+        let sorted = center.map { Nearby(center: $0, metres: nil, isHere: false).sorted(found) } ?? found
         let isFirst = { (one: Entry) in one.title.range(of: words, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil }
-        return found.filter(isFirst) + found.filter { !isFirst($0) }
+        let isNear = { (one: Entry) in center.flatMap { center in one.place.map { center.distance(to: $0) <= Self.around } } ?? (center == nil) }
+        let near = sorted.filter(isNear)
+        let far = sorted.filter { !isNear($0) }
+        return [near, far].flatMap { $0.filter(isFirst) + $0.filter { !isFirst($0) } }
     }
 
     /// How far an entry is away, such as "2.3 km".
-    func way(to entry: Entry) -> String? { near.flatMap { near in entry.place.map { Self.words(near.center.distance(to: $0)) } } }
+    func way(to entry: Entry) -> String? { (near?.center ?? center).flatMap { center in entry.place.map { Self.words(center.distance(to: $0)) } } }
 
     static func words(_ metres: Double) -> String {
         Measurement(value: metres, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road).locale(Speech.shared.locale))

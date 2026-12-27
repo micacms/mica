@@ -103,14 +103,14 @@ extension Workspace {
         let all = changes.filter { root.isEmpty || $0.path.hasPrefix("\(root)/") }.map {
             ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"]
         }
-        let problems: [String: [String]] = try await reader.ask("check", [all], at: version)
+        let problems: [String: [Draft.Flaw]] = try await reader.ask("check", [all], at: version)
         // A draft that nobody published can be unfinished. It does not go out.
         let drafts = Set(try await repository.changes(among: nil).compactMap { document(of: $0.path) })
         var found: [String] = []
-        for (key, texts) in problems.sorted(by: { $0.key < $1.key }) where !drafts.contains(key.hasSuffix("/") ? String(key.dropLast()) : key) {
+        for (key, flaws) in problems.sorted(by: { $0.key < $1.key }) where !drafts.contains(key.hasSuffix("/") ? String(key.dropLast()) : key) {
             let name = await name(
                 of: inProject(key.hasSuffix("/") ? "\(key)index.json" : key.hasSuffix(".json") || key.hasPrefix("media/") ? key : "\(key)/index.json"))
-            found += Set(texts).sorted().map { "\(name): \($0)" }
+            found += Set(flaws.map(\.text)).sorted().map { "\(name): \($0)" }
         }
         if !found.isEmpty { throw Broken(documents: found) }
     }

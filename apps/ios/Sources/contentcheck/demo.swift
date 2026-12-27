@@ -105,7 +105,7 @@ import MicaContent
             }
         }
         await site.readDrafts()
-        let problems = site.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0)" } }
+        let problems = site.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0.text)" } }
         expect("each document of it can be published", site.drafts.count == 25 && problems.isEmpty, "\(site.drafts.count) \(problems)")
         expect("its own language comes first", !firsts.isEmpty && firsts.allSatisfy { $0?.hasSuffix(".\(language)") == true }, "\(firsts)")
         let end = await site.publish()

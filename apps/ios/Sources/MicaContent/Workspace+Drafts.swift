@@ -126,11 +126,11 @@ extension Workspace {
                     review: Review(title: (path as NSString).lastPathComponent, isNew: true, isRemoved: false, changes: []), files: [change]))
         }
         let all = found.flatMap(\.files).map { ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"] }
-        let problems: [String: [String]]? = all.isEmpty ? [:] : try? await reader.ask("check", [all], at: version)
+        let problems: [String: [Draft.Flaw]]? = all.isEmpty ? [:] : try? await reader.ask("check", [all], at: version)
         drafts = found.map { draft in
             var draft = draft
             guard let problems else {
-                draft.problems = [String(localized: "Mica could not check this change.")]
+                draft.problems = [Draft.Flaw(text: String(localized: "Mica could not check this change."), place: nil)]
                 return draft
             }
             draft.problems = Set([draft.id] + draft.files.map { inContent($0.path) }).sorted().flatMap { problems[$0] ?? [] }

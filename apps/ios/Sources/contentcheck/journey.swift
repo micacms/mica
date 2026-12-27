@@ -520,7 +520,8 @@ import MicaGit
         expect(
             "an entry with a link to it stays on the website",
             desk.drafts.first?.review.isRemoved == true && desk.drafts.first?.review.title == "Ben Example"
-                && desk.drafts.first?.problems == ["Wird noch verwendet in: Home page. Ändere das zuerst, oder veröffentliche es zusammen."], "\(desk.drafts)")
+                && desk.drafts.first?.problems.map(\.text) == ["Wird noch verwendet in: Home page. Ändere das zuerst, oder veröffentliche es zusammen."],
+            "\(desk.drafts)")
     } else {
         expect("an entry with a link to it stays on the website", false)
     }
@@ -620,7 +621,7 @@ import MicaGit
     if case .failed = await desk.publish() {
         expect(
             "a deleted image that is in use again stays on the website",
-            desk.drafts.first?.problems == ["Wird noch verwendet in: Person: Ben Example. Ändere das zuerst, oder veröffentliche es zusammen."]
+            desk.drafts.first?.problems.map(\.text) == ["Wird noch verwendet in: Person: Ben Example. Ändere das zuerst, oder veröffentliche es zusammen."]
                 && onHost("media/anna.jpg") != "", "\(desk.drafts)")
     } else {
         expect("a deleted image that is in use again stays on the website", false)
@@ -877,7 +878,7 @@ import MicaGit
     editor.set(title, "")
     editor.save()
     await site.readDrafts()
-    let problem = site.drafts.first { $0.entry == id }?.problems.first
+    let problem = site.drafts.first { $0.entry == id }?.problems.first?.text
     expect("a draft gives its problem in the other language", isRight(problem), "\(problem ?? "-")")
     await site.take(model: model, message: "Language")
     let again = try Workspace(folder: place, remote: .device, author: "You", language: language)
