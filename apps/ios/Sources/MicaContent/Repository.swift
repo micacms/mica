@@ -22,6 +22,10 @@ actor Repository {
         try await site.publish(decisions, check: check)
     }
     func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) { try site.versions(of: ids) }
+    func takeBack() throws { try site.takeBack() }
+    func kept() -> [Kept] { site.kept() }
+    func files(of kept: Kept) throws -> [String: Data] { try site.files(of: kept) }
+    func forget(_ kept: Kept) { site.forget(kept.id) }
     func cleanLargeFiles() throws { try site.cleanLargeFiles() }
     func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
         let (branch, commit) = try site.position()

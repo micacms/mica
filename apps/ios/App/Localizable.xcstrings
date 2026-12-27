@@ -402,6 +402,16 @@
         }
       }
     },
+    "Almost done…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast fertig …"
+          }
+        }
+      }
+    },
     "Already in it": {
       "localizations": {
         "de": {
@@ -428,6 +438,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wie auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "Asking %@…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird gefragt …"
           }
         }
       }
@@ -498,6 +518,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Branch"
+          }
+        }
+      }
+    },
+    "Bring back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückholen"
           }
         }
       }
@@ -912,6 +942,16 @@
         }
       }
     },
+    "Delete your version of “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Version von «%@» löschen?"
+          }
+        }
+      }
+    },
     "Delete “%@”?": {
       "localizations": {
         "de": {
@@ -1172,6 +1212,16 @@
         }
       }
     },
+    "Getting the website: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website wird geholt: %@"
+          }
+        }
+      }
+    },
     "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon, when you give its address. Apple Maps, when you search for a place or see a map.": {
       "localizations": {
         "de": {
@@ -1428,6 +1478,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Standort wird gesucht …"
+          }
+        }
+      }
+    },
+    "Make it a draft again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder zum Entwurf machen"
           }
         }
       }
@@ -2252,6 +2312,16 @@
         }
       }
     },
+    "Publish or discard the open change first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentliche oder verwirf zuerst die offene Änderung."
+          }
+        }
+      }
+    },
     "Published": {
       "localizations": {
         "de": {
@@ -2652,12 +2722,12 @@
         }
       }
     },
-    "Somebody else changed the same thing. Choose for each entry which version goes on the website. The other one goes away.": {
+    "Somebody else changed the same thing. Choose for each entry which version goes on the website. If you use theirs, yours stays on this phone for %lld days.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jemand anderes hat dasselbe geändert. Wähle für jeden Eintrag, welche Version auf die Website kommt. Die andere geht verloren."
+            "value": "Jemand anderes hat dasselbe geändert. Wähle für jeden Eintrag, welche Version auf die Website kommt. Nimmst du die andere, bleibt deine %lld Tage auf diesem iPhone."
           }
         }
       }
@@ -3238,6 +3308,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Projekt der Website schliesst solche Dateien aus, sie würde also nicht veröffentlicht. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "They stay on this phone for %lld days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie bleiben %lld Tage auf diesem iPhone."
           }
         }
       }
@@ -3858,6 +3938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Name und deine Änderungen stehen im Verlauf der Website. Alle, die das Projekt öffnen können, können ihn lesen."
+          }
+        }
+      }
+    },
+    "Your versions from conflicts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Versionen aus Konflikten"
           }
         }
       }

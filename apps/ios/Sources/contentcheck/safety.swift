@@ -107,21 +107,26 @@ import MicaGit
     git(["config", "user.name", "Somebody Else"], in: other)
     git(["config", "user.email", "else@example.invalid"], in: other)
     func head() -> String { git(["rev-parse", "main"], in: host) }
+    /// Somebody else deletes a project, and all links to it.
+    func remove(_ project: String) throws {
+        git(["rm", "-qr", "content/projects/\(project)"], in: other)
+        git(["rm", "-q", "--ignore-unmatch", "content/projects/_order.json"], in: other)
+        for file in try FileManager.default.subpathsOfDirectory(atPath: other.appending(path: "content").path)
+        where file.hasSuffix(".json") && !file.hasPrefix(".mica") {
+            let path = other.appending(path: "content/\(file)")
+            let text = try String(contentsOf: path, encoding: .utf8)
+            // Nothing else links to it there.
+            let clean = text.replacing(try Regex(#""\#(project)",?\s*"#), with: "").replacing(#/,(\s*\])/#) { $0.1 }
+            if clean != text { try clean.write(to: path, atomically: true, encoding: .utf8) }
+        }
+        git(["add", "-A"], in: other)
+        git(["commit", "-qm", "Without \(project)"], in: other)
+        git(["push", "-q"], in: other)
+    }
     let first = await site.publish()
     expect("then it works again", first == .published, "\(first)")
     git(["pull", "-q"], in: other)
-    git(["rm", "-qr", "content/projects/corner-coffee", "content/projects/_order.json"], in: other)
-    for file in try FileManager.default.subpathsOfDirectory(atPath: other.appending(path: "content").path)
-    where file.hasSuffix(".json") && !file.hasPrefix(".mica") {
-        let path = other.appending(path: "content/\(file)")
-        let text = try String(contentsOf: path, encoding: .utf8)
-        // Nothing else links to it there.
-        let clean = text.replacing(#/"corner-coffee",?\s*/#, with: "").replacing(#/,(\s*\])/#) { $0.1 }
-        if clean != text { try clean.write(to: path, atomically: true, encoding: .utf8) }
-    }
-    git(["add", "-A"], in: other)
-    git(["commit", "-qm", "Without the café"], in: other)
-    git(["push", "-q"], in: other)
+    try remove("corner-coffee")
     let before = head()
     let post = try site.editor(part("posts"), try await site.entries(of: part("posts")).entries[0].id)
     post.set(post.node("related")!, ["corner-coffee"])
@@ -151,4 +156,77 @@ import MicaGit
         "the phone does not send again what somebody took back", head() == taken && site.waiting == 0 && site.drafts.isEmpty,
         "\(site.waiting) \(site.drafts.map(\.id))")
     expect("and shows the state of the website", !post.form.nodes.isEmpty && git(["rev-parse", "HEAD"], in: folder) == taken)
+
+    // My version loses in a conflict, and comes back
+    git(["fetch", "-q"], in: other)
+    git(["reset", "-q", "--hard", "origin/main"], in: other)
+    let file = "content/projects/herbs/index.json"
+    func onHost() -> String { git(["show", "main:\(file)"], in: host) }
+    let year = #/"year": *[0-9]+/#
+    let theirs = try String(contentsOf: other.appending(path: file), encoding: .utf8).replacing(year, with: #""year": 1901"#)
+    try theirs.write(to: other.appending(path: file), atomically: true, encoding: .utf8)
+    git(["commit", "-qam", "Another year"], in: other)
+    git(["push", "-q"], in: other)
+    let project = try site.editor(part("projects"), "herbs")
+    project.set(project.node("year")!, 2001.0)
+    let cover = project.node("cover")!
+    await project.setPhoto(cover, 0, phonePhoto(0.7))
+    let photo = project.node("cover")!.files![0].path!
+    project.save()
+    let clash = clashes(await site.publish())
+    let lost = await site.publish(["content/projects/herbs": .theirs])
+    expect(
+        "the version that loses stays on the phone",
+        clash.count == 1 && lost == .published && onHost().contains("1901") && site.kept.map(\.name.title) == [clash[0].title] && site.drafts.isEmpty
+            && project.node("year")?.number == 1901, "\(lost) \(site.kept)")
+    try? FileManager.default.removeItem(at: folder.appending(path: "content\(photo)"))
+    site = nil
+    site = try await open()
+    for _ in 0..<50 where site.kept.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+    expect("also after another start", site.kept.count == 1)
+    guard let mine = site.kept.first else { return }
+    let form = try site.editor(part("projects"), "herbs")
+    form.set(form.node("year")!, 1955.0)
+    form.save()
+    await site.readDrafts()
+    let blocked = await site.bringBack(mine)
+    expect(
+        "it does not replace another open change", blocked != .published && site.isBlocked(mine) && form.node("year")?.number == 1955 && site.kept.count == 1)
+    await site.discard(site.drafts[0])
+    let back = await site.bringBack(mine)
+    expect(
+        "it comes back as a draft, with its photo",
+        back == .published && site.drafts.map(\.id) == ["projects/herbs"] && form.node("year")?.number == 2001 && site.kept.isEmpty
+            && form.node("cover")?.files?.first?.path == photo && FileManager.default.fileExists(atPath: folder.appending(path: "content\(photo)").path),
+        "\(back) \(site.drafts.map(\.id))")
+    let out = await site.publish()
+    expect("and can go to the website", out == .published && onHost().contains("2001"), "\(out)")
+
+    // A publication that the website does not take is a draft again
+    func texts(_ path: String) -> String {
+        let place = folder.appending(path: path)
+        return ((try? FileManager.default.subpathsOfDirectory(atPath: place.path)) ?? [])
+            .compactMap { try? String(contentsOf: place.appending(path: $0), encoding: .utf8) }.joined()
+    }
+    git(["pull", "-q"], in: other)
+    try remove("herbs")
+    let story = try site.editor(part("posts"), try await site.entries(of: part("posts")).entries[0].id)
+    story.set(story.node("related")!, ["herbs"])
+    story.save()
+    let lone = try await site.addToLibrary(photo: phonePhoto(0.9), name: "lone")
+    let stuck = await site.publish()
+    let start = head()
+    let isStuck = if case .broken = stuck { site.waiting == 1 } else { false }
+    await site.takeBack()
+    expect(
+        "what the website does not take can be a draft again, with a photo from the library",
+        isStuck && site.waiting == 0 && site.outcome == nil && Set(site.drafts.map(\.kind)) == [.document, .image]
+            && FileManager.default.fileExists(atPath: folder.appending(path: "content\(lone.path)").path), "\(stuck) \(site.waiting) \(site.drafts.map(\.id))")
+    for draft in site.drafts { await site.discard(draft) }
+    expect(
+        "and then somebody can discard it",
+        site.drafts.isEmpty && head() == start && !texts("content/posts").contains("\"herbs\"")
+            && !FileManager.default.fileExists(atPath: folder.appending(path: "content\(lone.path)").path),
+        "\(site.drafts.map(\.id))"
+    )
 }

@@ -38,8 +38,11 @@ extension Workspace {
         guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
         isPublishing = true
         defer { isPublishing = false }
-        let end = await publishDrafts(answers.isEmpty ? nil : seen.map { Decisions(seen: $0, winners: answers) })
+        var names: [Clash.ID: Decisions.Name] = [:]
+        if case .conflict(let clashes) = outcome { for one in clashes { names[one.id] = .init(title: one.title, label: one.label) } }
+        let end = await publishDrafts(answers.isEmpty ? nil : seen.map { Decisions(seen: $0, winners: answers, names: names) })
         outcome = end
+        if !answers.isEmpty { await readKept() }
         return end
     }
 

@@ -38,13 +38,16 @@ public final class Site {
         git_remote_disconnect(host)
     }
 
-    public static func clone(_ remote: Remote, to folder: URL) throws -> Site {
+    /// `report` hears how far it is, and ends it with false.
+    public static func clone(_ remote: Remote, to folder: URL, report: ((CloneStep) -> Bool)? = nil) throws -> Site {
         start()
         var options = git_clone_options()
         git_clone_options_init(&options, UInt32(GIT_CLONE_OPTIONS_VERSION))
         options.fetch_opts.depth = 1
         var repo: OpaquePointer?
-        try Connection(remote).run { callbacks in
+        let connection = Connection(remote, report: report)
+        connection.watch(&options.checkout_opts)
+        try connection.run { callbacks in
             options.fetch_opts.callbacks = callbacks
             return git_clone(&repo, remote.url, folder.path, &options)
         }

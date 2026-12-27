@@ -197,7 +197,11 @@ extension Site {
         _ decisions: Decisions? = nil, isolation: isolated (any Actor)? = #isolation, check: (@Sendable ([FileChange]) async throws -> Void)? = nil
     ) async throws {
         try fetch()
-        try catchUp(decisions)
+        let copies = try decisions.map(keep) ?? []
+        do { try catchUp(decisions) } catch {
+            copies.forEach(forget)
+            throw error
+        }
         guard try waiting() > 0 else { return }
         try await check?(unsentChanges())
         try await largeFiles.send(newPointers())

@@ -69,8 +69,23 @@ do {
 }
 
 // Clone
+do {
+    _ = try Site.clone(remote, to: folder.appendingPathExtension("c")) { _ in false }
+    expect("a person can end a clone", false)
+} catch {
+    expect(
+        "a person can end a clone, and nothing stays",
+        error is CancellationError && !FileManager.default.fileExists(atPath: folder.appendingPathExtension("c").path), "\(error)")
+}
 let start = Date()
-var site = try Site.clone(remote, to: folder)
+var steps: [CloneStep] = []
+var site = try Site.clone(remote, to: folder) {
+    steps.append($0)
+    return true
+}
+expect(
+    "a clone tells how far it is",
+    steps.contains { if case .receiving(1, let bytes) = $0 { bytes > 0 } else { false } } && steps.last == .writing(1), "\(steps.suffix(3))")
 expect("clone", FileManager.default.fileExists(atPath: folder.appending(path: price).path))
 expect("the clone has only the newest state", site.isShallow)
 print("      \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
@@ -156,6 +171,12 @@ do {
         expect("a rule of the project refuses the change", false, "\(error)")
     }
 }
+let refused = try String(contentsOf: folder.appending(path: price), encoding: .utf8)
+try site.takeBack()
+expect(
+    "the refused change can be a draft again",
+    try site.waiting() == 0 && site.changes().map(\.path) == [price] && String(contentsOf: folder.appending(path: price), encoding: .utf8) == refused)
+try site.commit([price], message: "Again", author: me)
 try FileManager.default.removeItem(at: hook)
 try await site.publish(Decisions(seen: site.versions(of: [price]).seen, winners: [price: .mine]))
 

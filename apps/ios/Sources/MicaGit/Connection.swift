@@ -7,8 +7,28 @@ final class Connection {
     private var refusedHost = false
     private var refusedPush: String?
     private var askedForKey = false
+    /// Hears how far a clone is, and ends it with false.
+    private let report: ((CloneStep) -> Bool)?
+    private var last = -1
 
-    init(_ remote: Remote) { self.remote = remote }
+    init(_ remote: Remote, report: ((CloneStep) -> Bool)? = nil) { (self.remote, self.report) = (remote, report) }
+
+    /// Tells each percent once: Git counts each object. False: a person does not want it any more.
+    private func tell(_ done: Int, of all: Int, _ step: (Double) -> CloneStep) -> Bool {
+        guard let report, all > 0 else { return true }
+        let percent = done * 100 / all
+        if percent == last { return true }
+        last = percent
+        return report(step(Double(done) / Double(all)))
+    }
+
+    /// For the files of a clone, which Git writes after the network is done.
+    func watch(_ options: inout git_checkout_options) {
+        options.progress_payload = Unmanaged.passUnretained(self).toOpaque()
+        options.progress_cb = { _, done, all, payload in
+            _ = Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue().tell(done, of: all) { .writing($0) }
+        }
+    }
 
     func run(_ action: (git_remote_callbacks) -> Int32) throws {
         var callbacks = git_remote_callbacks()
@@ -34,7 +54,16 @@ final class Connection {
             }
             return 0
         }
+        if report != nil {
+            callbacks.transfer_progress = { state, payload in
+                guard let state = state?.pointee else { return 0 }
+                let me = Unmanaged<Connection>.fromOpaque(payload!).takeUnretainedValue()
+                let goesOn = me.tell(Int(state.received_objects), of: Int(state.total_objects)) { .receiving($0, bytes: state.received_bytes) }
+                return goesOn ? 0 : GIT_EUSER.rawValue
+            }
+        }
         let code = withExtendedLifetime(self) { action(callbacks) }
+        if code == GIT_EUSER.rawValue { throw CancellationError() }
         if refusedHost { throw SiteError.unknownHost }
         try check(code, isOnline: true)
         if let refusedPush {

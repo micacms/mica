@@ -53,10 +53,10 @@ extension Site {
 
     struct Difference { let path: String, id: git_oid, status: git_delta_t }
 
-    /// Deletes the files of Git LFS that neither the project folder nor a waiting commit needs. The host has them, or nobody wants them.
+    /// Deletes the files of Git LFS that neither the project folder, a waiting commit nor a kept version needs. The host has them, or nobody wants them.
     public func cleanLargeFiles() throws {
         guard FileManager.default.fileExists(atPath: folder.appending(path: ".git/lfs").path) else { return }
-        var needed = Set(try newPointers().map(\.id))
+        var needed = Set((try newPointers() + keptPointers()).map(\.id))
         for case let file as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) ?? .init() {
             if let pointer = Pointer(at: file) { needed.insert(pointer.id) }
         }

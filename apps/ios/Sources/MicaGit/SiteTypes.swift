@@ -37,6 +37,13 @@ public enum SiteError: Error, Equatable {
     }
 }
 
+/// How far the first copy of a website is.
+public enum CloneStep: Equatable, Sendable {
+    /// A part of 1, and the bytes so far.
+    case receiving(Double, bytes: Int)
+    case writing(Double)
+}
+
 /// Whose version of a file wins when two people changed the same part of it.
 public enum Winner: Sendable { case mine, theirs }
 
@@ -45,7 +52,13 @@ public struct Decisions: Sendable {
     /// The state of the host that the person saw. For another one the answers do not count: the other version can be a new one.
     let seen: String
     let winners: [String: Winner]
-    public init(seen: String, winners: [String: Winner]) { (self.seen, self.winners) = (seen, winners) }
+    /// How people know each document, for the version that loses.
+    let names: [String: Name]
+    public struct Name: Codable, Sendable {
+        public let title: String, label: String
+        public init(title: String, label: String) { (self.title, self.label) = (title, label) }
+    }
+    public init(seen: String, winners: [String: Winner], names: [String: Name] = [:]) { (self.seen, self.winners, self.names) = (seen, winners, names) }
     func winner(of path: String) -> Winner? { winners.first { path == $0.key || path.hasPrefix("\($0.key)/") }?.value }
 }
 

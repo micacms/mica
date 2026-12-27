@@ -45,7 +45,16 @@ final class AppModel {
 
     init() {
         load()
+        removeRests()
         if let website { open(website) }
+    }
+
+    /// What a first connection left behind when iOS ended the app.
+    private func removeRests() {
+        let rests = ((try? Self.files.contentsOfDirectory(atPath: Self.folders.path)) ?? []).filter { $0.hasPrefix(".new-") }.map {
+            Self.folders.appending(path: $0)
+        }
+        if !rests.isEmpty { Task.detached { for rest in rests { try? FileManager.default.removeItem(at: rest) } } }
     }
 
     /// Reads which websites there are. It writes no setting: what it reads can be empty when the phone is locked.
@@ -389,7 +398,8 @@ final class AppModel {
     }
 
     /// Clones the website next to the others, and shows it. A website that is on the phone already stays as it is, with its drafts.
-    func connect(_ address: Address) async throws {
+    /// `report` hears how far it is. A task that somebody cancels leaves nothing behind.
+    func connect(_ address: Address, report: @escaping @MainActor (CloneStep) -> Void = { _ in }) async throws {
         if let known = websites.first(where: { $0.id.lowercased() == address.text.lowercased() }) { return show(known) }
         guard connecting.insert(address.text).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
         defer { connecting.remove(address.text) }
@@ -399,10 +409,22 @@ final class AppModel {
             let remote = try remote(of: address)
             let new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
             defer { try? Self.files.removeItem(at: new) }
-            try await Task.detached {
+            // The phone stays on: iOS would end the connection with the screen.
+            UIApplication.shared.isIdleTimerDisabled = true
+            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            let copy = Task.detached {
                 try FileManager.default.createDirectory(at: new.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try Workspace.clone(remote, to: new)
-            }.value
+                try Workspace.clone(remote, to: new) { step in
+                    Task { @MainActor in report(step) }
+                    return !Task.isCancelled
+                }
+            }
+            try await withTaskCancellationHandler {
+                try await copy.value
+            } onCancel: {
+                copy.cancel()
+            }
+            try Task.checkCancellation()
             // The rest of a website that went off the phone while something still ran.
             if !Self.isClone(folder) { try? Self.files.removeItem(at: folder) }
             try Self.files.moveItem(at: new, to: folder)

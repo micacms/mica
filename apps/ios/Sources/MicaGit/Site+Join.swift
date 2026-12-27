@@ -40,7 +40,7 @@ extension Site {
     }
 
     /// The local commits on top of the host's branch, and the paths in conflict that have no answer yet. It changes no file and no branch.
-    private func join(_ winner: (String) -> Winner?) throws -> (tip: git_oid, open: [String]) {
+    func join(_ winner: (String) -> Winner?) throws -> (tip: git_oid, open: [String]) {
         var tip = try id(of: upstreamName())
         var open: [String] = []
         for next in try ownCommits().reversed() {

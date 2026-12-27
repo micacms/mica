@@ -9,6 +9,8 @@ struct PublishView: View {
     @State private var answers: [Clash.ID: Winner] = [:]
     @State private var canAsk = false
     @State private var discards: Draft?
+    /// My version that somebody wants to delete for good.
+    @State private var forgets: Kept.ID?
     @Environment(Shell.self) private var shell: Shell?
 
     private var outcome: Outcome? { workspace.outcome }
@@ -57,6 +59,56 @@ struct PublishView: View {
             if workspace.drafts.isEmpty, wrong.isEmpty, workspace.waiting == 0, outcome == nil {
                 Nothing(title: "Everything is published", message: "Change something under Content. It appears here before it goes on the website.")
             }
+            if !workspace.kept.isEmpty { kept }
+        }
+    }
+
+    /// What lost in a conflict, until somebody wants it back.
+    private var kept: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your versions from conflicts").text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader)
+            Card {
+                DragRows(
+                    items: workspace.kept, name: \.name.title, canMove: false, canDelete: { _ in true },
+                    asks: {
+                        forgets = $0.id
+                        return true
+                    }
+                ) { _, _ in
+                } content: { one, _ in
+                    row(one)
+                }
+            }
+            Help("They stay on this phone for \(Kept.days) days.")
+        }
+    }
+
+    private func row(_ one: Kept) -> some View {
+        let isBlocked = workspace.isBlocked(one)
+        let when = one.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale))
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: one.name.title).text(.strong).foregroundStyle(Color.ink)
+                Text(verbatim: (one.name.label == one.name.title ? "" : "\(one.name.label) · ") + when)
+                    .text(.help).foregroundStyle(Color.inkSubtle)
+                if isBlocked { Help("Publish or discard the open change first.") }
+            }
+            Spacer(minLength: 0)
+            Button("Bring back") { Task { await workspace.bringBack(one) } }.buttonStyle(MicaButton()).disabled(isBlocked || workspace.isLocked)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .confirmationDialog(
+            "Delete your version of “\(one.name.title)”?", isPresented: Binding(get: { forgets == one.id }, set: { if !$0 { forgets = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) { Task { await workspace.forget(one) } }
+        }
+    }
+
+    /// The way out when the website does not take a change.
+    @ViewBuilder private var takesBack: some View {
+        if workspace.waiting > 0 {
+            Button("Make it a draft again") { Task { await workspace.takeBack() } }.buttonStyle(MicaButton()).disabled(workspace.isLocked)
         }
     }
 
@@ -240,21 +292,26 @@ struct PublishView: View {
                 kind: .error,
                 text: Text(
                     "The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access."
-                ), detail: detail)
+                ), detail: detail
+            ) { takesBack }
         case .refused(let detail, .rule):
             Notice(
                 kind: .error,
                 text: Text(
                     "A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website."),
-                detail: detail)
+                detail: detail
+            ) { takesBack }
         case .refused(let detail, .other):
             Notice(
                 kind: .error, text: Text("The website did not accept the change. It is safe on this phone. Ask the person who looks after the website."),
-                detail: detail)
+                detail: detail
+            ) { takesBack }
         case .conflict:
             Notice(
                 kind: .warning,
-                text: Text("Somebody else changed the same thing. Choose for each entry which version goes on the website. The other one goes away."))
+                text: Text(
+                    "Somebody else changed the same thing. Choose for each entry which version goes on the website. If you use theirs, yours stays on this phone for \(Kept.days) days."
+                ))
         case .broken(let documents):
             Notice(
                 kind: .error,
@@ -263,8 +320,9 @@ struct PublishView: View {
                 )
             ) {
                 ForEach(documents, id: \.self) { Text(verbatim: $0).text(.help).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }
+                takesBack
             }
-        case .failed(let detail): Notice(kind: .error, text: Text("The change is not published. It is safe on this phone."), detail: detail)
+        case .failed(let detail): Notice(kind: .error, text: Text("The change is not published. It is safe on this phone."), detail: detail) { takesBack }
         }
     }
 }

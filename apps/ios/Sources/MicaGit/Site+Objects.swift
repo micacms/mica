@@ -136,23 +136,29 @@ extension Site {
 
     /// Puts back the files of the media library that a document uses and the other side removed.
     func restoreMedia(of path: String, from commit: OpaquePointer, to index: OpaquePointer?) throws {
-        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc"), let text = try blob(path, in: commit) else { return }
-        for match in text.matches(of: #/\/(media\/[^"\s)]+)/#) {
+        guard let text = try blob(path, in: commit) else { return }
+        for media in mediaPaths(in: path, text) { try restore(media, from: commit, to: index) }
+    }
+
+    /// Where the files of the media library that a document names can be. The library is in one of the folders above the document.
+    func mediaPaths(in path: String, _ text: String) -> [String] {
+        guard path.hasSuffix(".json") || path.hasSuffix(".mdoc") else { return [] }
+        let folders = path.split(separator: "/").dropLast().map(String.init)
+        return text.matches(of: #/\/(media\/[^"\s)]+)/#).flatMap { match in
             let name = String(match.1)
-            let folders = path.split(separator: "/").dropLast()
-            for depth in 0..<folders.count {
-                try restore((folders.prefix(depth).map(String.init) + [name.removingPercentEncoding ?? name]).joined(separator: "/"), from: commit, to: index)
-            }
+            return folders.indices.map { (folders.prefix($0) + [name.removingPercentEncoding ?? name]).joined(separator: "/") }
         }
     }
 
     /// A text file as a commit has it.
-    func blob(_ path: String, in commit: OpaquePointer) throws -> String? {
+    func blob(_ path: String, in commit: OpaquePointer) throws -> String? { try bytes(path, in: commit).map { String(decoding: $0, as: UTF8.self) } }
+
+    func bytes(_ path: String, in commit: OpaquePointer) throws -> Data? {
         guard var id = file(path, in: commit) else { return nil }
         var blob: OpaquePointer?
         try check(git_blob_lookup(&blob, repo, &id))
         defer { git_blob_free(blob) }
-        return String(decoding: UnsafeRawBufferPointer(start: git_blob_rawcontent(blob), count: Int(git_blob_rawsize(blob))), as: UTF8.self)
+        return Data(UnsafeRawBufferPointer(start: git_blob_rawcontent(blob), count: Int(git_blob_rawsize(blob))))
     }
 
     func file(_ path: String, in commit: OpaquePointer) -> git_oid? {

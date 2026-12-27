@@ -7,6 +7,8 @@ public typealias DeployKey = MicaGit.DeployKey
 public typealias SiteError = MicaGit.SiteError
 public typealias Winner = MicaGit.Winner
 typealias Decisions = MicaGit.Decisions
+public typealias CloneStep = MicaGit.CloneStep
+public typealias Kept = MicaGit.Kept
 typealias Versions = MicaGit.Versions
 public typealias Publication = MicaGit.Publication
 public typealias Pointer = MicaGit.Pointer
@@ -53,6 +55,8 @@ public final class Workspace {
     public func settle() async { while isBusy || isPublishing { try? await Task.sleep(for: .milliseconds(100)) } }
     /// How the last publication ended, also when the app sent it later by itself. A newer change makes it old.
     public internal(set) var outcome: Outcome?
+    /// My versions that lost in a conflict, the newest first.
+    public internal(set) var kept: [Kept] = []
     /// The state of the host that the documents in conflict come from.
     @ObservationIgnored var seen: String?
     /// The saved documents with a value that is not correct: Publish waits for them.
@@ -109,9 +113,10 @@ public final class Workspace {
     @ObservationIgnored private var pages: [String: String?] = [:]
 
     /// A key that can only read is no start: nobody would notice it before the first Publish.
-    public nonisolated static func clone(_ remote: Remote, to folder: URL) throws {
+    /// `report` hears how far it is, and ends it with false.
+    public nonisolated static func clone(_ remote: Remote, to folder: URL, report: ((CloneStep) -> Bool)? = nil) throws {
         try Site.checkWriting(remote)
-        _ = try Site.clone(remote, to: folder)
+        _ = try Site.clone(remote, to: folder, report: report)
     }
 
     /// Makes a website that stays on this device. `model` takes the place of the one in `content`, such as one in another language.
@@ -161,6 +166,7 @@ public final class Workspace {
             for part in parts where part.collection { _ = try? await self?.entries(of: part) }
         }
         Task { [network] in try? await network.cleanLargeFiles() }
+        Task { await readKept() }
     }
 
     /// Opens what a person did not finish before iOS ended the app. A document whose part or entry is gone stays on the shelf.

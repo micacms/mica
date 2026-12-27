@@ -12,7 +12,10 @@ struct SetupView: View {
     @State private var address: Address?
     @State private var line = ""
     @State private var isWrong = false
-    @State private var isConnecting = false
+    /// The try that runs, and how far it is.
+    @State private var attempt: Task<Void, Never>?
+    @State private var step: CloneStep?
+    private var isConnecting: Bool { attempt != nil }
     @State private var problem: String?
     /// The address whose key a person brings to the host, and who does it. Both stay too: somebody else can need some days.
     @AppStorage("asked") private var asked = ""
@@ -111,16 +114,33 @@ struct SetupView: View {
         }
         .buttonStyle(MicaButton(kind: .primary, isWide: true))
         .disabled(isConnecting || way.isEmpty)
+        if let attempt {
+            VStack(alignment: .leading, spacing: 8) {
+                switch step {
+                case .receiving(let part, let bytes):
+                    ProgressView(value: part)
+                    Help("Getting the website: \(bytes.formatted(.byteCount(style: .file).locale(Speech.shared.locale)))")
+                case .writing(let part):
+                    ProgressView(value: part)
+                    Help("Almost done…")
+                case nil: Help("Asking \(address.host.name)…")
+                }
+                Button("Cancel") { attempt.cancel() }.buttonStyle(MicaButton(kind: .ghost)).disabled(attempt.isCancelled)
+            }
+            .tint(Color.malachite)
+        }
     }
 
     private func connect(_ address: Address) {
-        isConnecting = true
         problem = nil
-        Task {
+        step = nil
+        attempt = Task {
+            defer { attempt = nil }
             do {
-                try await app.connect(address)
+                try await app.connect(address) { step = $0 }
                 (typed, asked, way) = ("", "", "")
                 done()
+            } catch is CancellationError {
             } catch {
                 obstacle =
                     switch error {
@@ -132,7 +152,6 @@ struct SetupView: View {
                     }
                 problem = AppModel.words(error)
             }
-            isConnecting = false
         }
     }
 }
