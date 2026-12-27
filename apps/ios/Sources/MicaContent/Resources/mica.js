@@ -24376,7 +24376,10 @@ ${lead}`);
   async function texts() {
     let all = [], fresh = [], add = (def, id, title, data) => {
       let key = `${def.name}/${id ?? ""}`;
-      all.push(key), sent.get(key) !== data && (sent.set(key, data), fresh.push({ key, part: def.name, entry: id, title, image: firstImage(data), pieces: pieces(def.fields, data) }));
+      if (all.push(key), sent.get(key) === data) return;
+      sent.set(key, data);
+      let { pieces, links } = wordsIn(def.fields, data);
+      fresh.push({ key, part: def.name, entry: id, title, image: firstImage(data), pieces, links: [...links].map(([label2, to]) => ({ label: label2, to })) });
     };
     for (let def of Object.values(site.collections))
       for (let { id, data } of (await readable(def)).entries.sort(compareEntries(def))) add(def, id, entryTitle(def, data), data);
@@ -24386,22 +24389,32 @@ ${lead}`);
     }
     let now = new Set(all);
     for (let key of sent.keys()) now.has(key) || sent.delete(key);
-    return { all, fresh };
+    let others = {}, targets = /* @__PURE__ */ new Set();
+    for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
+    for (let name of targets) if (!site.collections[name]) for (let { value, label: label2 } of await choices(name)) others[`${name}/${value}`] = label2;
+    return { all, fresh, others };
   }
-  function pieces(fields, data, translated, found = []) {
+  function wordsIn(fields, data, translated, found = { pieces: [], links: /* @__PURE__ */ new Map() }) {
     for (let [key, field] of Object.entries(fields)) {
       if (field.hidden) continue;
       let value = data[key], label2 = translated ? `${translated} (${key.toUpperCase()})` : field.label ?? humanise(key), add = (text3) => {
-        text3.trim() && found.push([label2, text3]);
+        text3.trim() && found.pieces.push([label2, text3]);
       };
       if (field.kind === "object")
-        isRecord(value) && pieces(field.fields, value, isLocalizedObject(field) ? label2 : void 0, found);
+        isRecord(value) && wordsIn(field.fields, value, isLocalizedObject(field) ? label2 : void 0, found);
       else if (hasRows(field))
         for (let row of list3(value)) {
           let inside = rowFields(field, row);
-          inside && isRecord(row) && pieces(inside, row, void 0, found);
+          inside && isRecord(row) && wordsIn(inside, row, void 0, found);
         }
-      else field.kind === "richText" ? typeof value == "string" && add(wordsOf(value)) : field.kind === "select" ? add(list3(value).map((one) => field.options.find((option) => option.value === one)?.label ?? String(one)).join(", ")) : field.kind === "tags" ? add(list3(value).join(", ")) : field.kind === "media" ? add(list3(value).map((file2) => isRecord(file2) && file2.alt ? String(file2.alt) : "").filter(Boolean).join(", ")) : ["text", "textarea", "email", "url", "id"].includes(field.kind) && typeof value == "string" && add(value);
+      else if (field.kind === "richText")
+        typeof value == "string" && add(wordsOf(value));
+      else if (field.kind === "select")
+        add(list3(value).map((one) => field.options.find((option) => option.value === one)?.label ?? String(one)).join(", "));
+      else if (field.kind === "relation") {
+        let to = list3(value).filter((one) => typeof one == "string" && one).map((one) => `${field.collection}/${String(one)}`);
+        to.length && found.links.set(label2, [...found.links.get(label2) ?? [], ...to]);
+      } else field.kind === "tags" ? add(list3(value).join(", ")) : field.kind === "media" ? add(list3(value).map((file2) => isRecord(file2) && file2.alt ? String(file2.alt) : "").filter(Boolean).join(", ")) : ["text", "textarea", "email", "url", "id"].includes(field.kind) && typeof value == "string" && add(value);
     }
     return found;
   }

@@ -22,12 +22,17 @@ struct SearchIndex {
     /// The answer of the bridge.
     struct Texts: Decodable, Sendable {
         let all: [String], fresh: [Document]
+        /// The titles of linked entries that are no documents of the website, by their key.
+        let others: [String: String]
     }
     struct Document: Decodable, Sendable {
         let key: String, part: String, entry: String?, title: String, image: String?
         /// The label of a field, and its text.
         let pieces: [[String]]
+        let links: [Link]
     }
+    /// The entries that a field links to, by their keys.
+    struct Link: Decodable, Sendable { let label: String, to: [String] }
     private struct Known {
         let document: Document, title: [UInt8], pieces: [[UInt8]]
         init(_ document: Document) {
@@ -38,11 +43,13 @@ struct SearchIndex {
     }
     private var known: [String: Known] = [:]
     private var order: [String] = []
+    private var others: [String: (text: String, plain: [UInt8])] = [:]
     private var names: [String: [UInt8]] = [:]
 
     mutating func take(_ texts: Texts) {
         for document in texts.fresh { known[document.key] = Known(document) }
         order = texts.all
+        others = texts.others.mapValues { ($0, Self.plain($0)) }
         let left = Set(order)
         known = known.filter { left.contains($0.key) }
     }
@@ -52,11 +59,21 @@ struct SearchIndex {
         guard !words.isEmpty else { return Found(groups: [], files: []) }
         var parts: [String] = []
         var found: [String: [(rank: Int, Known)]] = [:]
+        // The entries with the word in the title: what links to them is a hit too.
+        let named = words.map { word in
+            Set(known.filter { Self.has($0.value.title, word) }.keys).union(others.filter { Self.has($0.value.plain, word) }.keys)
+        }
         for one in order.compactMap({ known[$0] }) {
-            guard words.allSatisfy({ word in Self.has(one.title, word) || one.pieces.contains { Self.has($0, word) } }) else { continue }
+            var needsLink = false
+            let fits = words.indices.allSatisfy { at in
+                if Self.has(one.title, words[at]) || one.pieces.contains(where: { Self.has($0, words[at]) }) { return true }
+                needsLink = true
+                return !named[at].isEmpty && one.document.links.contains { $0.to.contains { named[at].contains($0) } }
+            }
+            guard fits else { continue }
             let part = one.document.part
             if found[part] == nil { parts.append(part) }
-            found[part, default: []].append((Self.rank(one.title, words), one))
+            found[part, default: []].append((needsLink ? 4 : Self.rank(one.title, words), one))
         }
         // A part with a title that fits is before one that has the words in its texts only.
         let best = { (part: String) in found[part]!.map(\.rank).min()! }
@@ -76,16 +93,24 @@ struct SearchIndex {
     private func hit(_ one: Known, _ words: [[UInt8]]) -> Found.Hit {
         let document = one.document
         let missing = words.filter { !Self.has(one.title, $0) }
+        func hit(_ field: String?, _ text: String?) -> Found.Hit {
+            Found.Hit(part: document.part, entry: document.entry, title: document.title, image: document.image, field: field, text: text)
+        }
+        // A word that only a linked entry has: its title says why this is a hit.
+        if let word = missing.first(where: { word in !one.pieces.contains { Self.has($0, word) } }) {
+            for link in document.links {
+                let titles = link.to.compactMap { known[$0].map { ($0.document.title, $0.title) } ?? others[$0] }.filter { Self.has($0.1, word) }.map(\.0)
+                if !titles.isEmpty { return hit(link.label, titles.joined(separator: ", ")) }
+            }
+        }
         // The field with the most of the words that the title does not have
         let best =
             missing.isEmpty
             ? nil : one.pieces.indices.map { at in (at, missing.count { Self.has(one.pieces[at], $0) }) }.max { ($0.1, -$0.0) < ($1.1, -$1.0) }?.0
-        return Found.Hit(
-            part: document.part, entry: document.entry, title: document.title, image: document.image, field: best.map { document.pieces[$0][0] },
-            text: best.map { Self.around(missing, document.pieces[$0][1]) })
+        return hit(best.map { document.pieces[$0][0] }, best.map { Self.around(missing, document.pieces[$0][1]) })
     }
 
-    /// The first word starts the title, a word starts in the title, the title has all words, or only the texts have them.
+    /// The first word starts the title, a word starts in the title, the title has all words, or only the texts have them. A hit through a link comes after these.
     private static func rank(_ title: [UInt8], _ words: [[UInt8]]) -> Int {
         guard words.allSatisfy({ has(title, $0) }) else { return 3 }
         if title.starts(with: words[0]) { return 0 }
@@ -116,7 +141,7 @@ struct SearchIndex {
 }
 
 extension Workspace {
-    /// Where the words are on the whole website: in the documents, and in the names of the files of the library.
+    /// Where the words are on the whole website: in the documents, in the titles of the entries that they link to, and in the names of the files of the library.
     public func search(_ words: String) async throws -> Found {
         if !knowsFiles { await library() }
         return try await reader.search(words, files: files, at: version)

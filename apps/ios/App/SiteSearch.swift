@@ -16,7 +16,9 @@ struct FoundView: View {
     private static let few = 5
 
     var body: some View {
-        if found.isEmpty { Nothing(title: "Nothing found", message: "The search looks at the titles, the texts and the names of the files.") }
+        if found.isEmpty {
+            Nothing(title: "Nothing found", message: "The search looks at the titles, the texts, the linked entries and the names of the files.")
+        }
         ForEach(found.groups, id: \.[0].part) { hits in
             if let part = workspace.parts.first(where: { $0.name == hits[0].part }) {
                 section(part.name, Text(verbatim: part.label), hits) { hit in

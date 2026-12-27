@@ -164,6 +164,19 @@ import MicaGit
     let gone = try await ids("night zurich")
     expect("a text that is gone has no hit", gone.isEmpty, "\(gone)")
 
+    let town = try await site.search("river town")
+    let linked = town.groups.flatMap { $0 }.first { $0.id == "posts/a-wall-in-four-days" }
+    expect(
+        "an entry that links to a hit is there too", linked != nil && town.groups.first?.first?.id == "projects/river-town",
+        "\(town.groups.map { $0.map(\.id) })")
+    // Another title of a linked entry counts at once, although the entry with the link stays as it is.
+    let renamed = try site.editor(part("projects"), "river-town")
+    let title = all(renamed.form.nodes).first { $0.kind == "text" && $0.text != nil && !$0.locked }!
+    renamed.set(title, "Quokka harbour")
+    renamed.save()
+    let quokka = try await site.search("quokka")
+    let post = quokka.groups.flatMap { $0 }.first { $0.id == "posts/a-wall-in-four-days" }
+    expect("with the new title of the linked entry", post?.text == "Quokka harbour" && post?.field != nil, "\(quokka)")
     let removal = try await site.removal(of: part("projects"), "bird-atlas")
     try await site.remove(part("projects"), "bird-atlas", removal, withFiles: false)
     let after = try await ids("bird atlas")

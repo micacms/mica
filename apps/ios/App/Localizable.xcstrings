@@ -3422,12 +3422,12 @@
         }
       }
     },
-    "The search looks at the titles, the texts and the names of the files.": {
+    "The search looks at the titles, the texts, the linked entries and the names of the files.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Suche schaut in die Titel, die Texte und die Namen der Dateien."
+            "value": "Die Suche schaut in die Titel, die Texte, die verlinkten Einträge und die Namen der Dateien."
           }
         }
       }
