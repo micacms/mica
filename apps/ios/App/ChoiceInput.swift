@@ -22,9 +22,12 @@ struct ChoiceInput: View {
     let editor: Editor
     let node: Node
     let label: String
+    @State private var link: NewLink?
+    @Environment(\.isNewEntry) private var isNewEntry
 
     var body: some View {
         let options = editor.choices(node)
+        let part = workspace.collection(of: node)
         let chosen = node.chosen ?? []
         let name = { (one: String) in options.first { $0.value == one }?.label ?? one }
         if node.multiple == true {
@@ -51,10 +54,22 @@ struct ChoiceInput: View {
                     Text(verbatim: label)
                 }
                 .pickerStyle(.inline)
+                if let part, part.locked == nil, !isNewEntry {
+                    Button {
+                        link = NewLink(title: "")
+                    } label: {
+                        Label {
+                            Text(verbatim: part.newLabel())
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                }
             } label: {
                 value(chosen.first.map(name), "chevron-down")
             }
             .buttonStyle(.plain)
+            .makesEntry($link, of: part, in: workspace) { editor.set(node, $0) }
         }
     }
 
@@ -91,9 +106,10 @@ struct ChoicesList: View {
     @State private var often: [String]?
     @Environment(Shell.self) private var shell: Shell?
     @Environment(\.isQuestion) private var isQuestion
+    @Environment(\.isNewEntry) private var isNewEntry
+    @State private var link: NewLink?
 
-    /// The collection of the entries; nil for the options of the model and for data of the website.
-    private var part: Part? { node.collection.flatMap { name in workspace.parts.first { $0.name == name && $0.collection } } }
+    private var part: Part? { workspace.collection(of: node) }
 
     var body: some View {
         let choices = editor.choices(node)
@@ -103,6 +119,22 @@ struct ChoicesList: View {
         let hasNone = node.multiple != true && !search.isOn && (chosen.isEmpty ? !isQuestion : !node.required)
         VStack(alignment: .leading, spacing: 20) {
             if let part { EntrySearchBar(workspace: workspace, part: part, search: $search) } else if all.count > 7 { SearchInput(text: $search.text) }
+            // Above the list, so that nobody has to look for it. Not in the sheet for a new entry: sheets do not stack.
+            if let part, part.locked == nil, !isNewEntry {
+                let title = search.text.trimmingCharacters(in: .whitespaces)
+                Card {
+                    Button {
+                        hideKeyboard()
+                        link = NewLink(title: title)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Icon("plus", 20).foregroundStyle(Color.malachite)
+                            Text(verbatim: part.newLabel(title)).text(.body).foregroundStyle(Color.ink)
+                            Spacer(minLength: 0)
+                        }.multilineTextAlignment(.leading)
+                    }.buttonStyle(RowButton())
+                }
+            }
             // The chosen ones of a long list, in their order: nobody has to look for them.
             if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn {
                 let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
@@ -170,6 +202,10 @@ struct ChoicesList: View {
         }
         .task(id: workspace.version) { if let part { _ = try? await workspace.entries(of: part) } }
         .onAppear { chosen = node.chosen ?? [] }
+        .makesEntry($link, of: part, in: workspace) { id in
+            search = EntrySearch()
+            choose(id)
+        }
         .task {
             let found = await editor.often(node)
             if often == nil { often = found }

@@ -243,6 +243,15 @@ public final class Editor {
     /// A file is on its way to one of the fields.
     public var isLoading: Bool { !loading.isEmpty }
 
+    /// Starts a new entry with a title, in the first language of the website. The answer is the field; nil when a title is no text here.
+    public func start(named title: String) -> String? {
+        guard id == nil, let path = missing().first, let field = node(path), let text = field.localized == true ? field.nodes?.first : field,
+            text.kind == "text"
+        else { return nil }
+        set(text, title)
+        return path
+    }
+
     /// Starts a new entry with a photo, and with what the photo says. `load` can need a long time, such as for a photo in iCloud.
     public func start(with load: @escaping () async throws -> (data: Data, facts: Photo.Facts)) async {
         guard let node = part.photo.flatMap(node) else { return }

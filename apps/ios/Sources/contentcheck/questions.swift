@@ -50,6 +50,17 @@ import MicaContent
     let none = await menu.often(menu.form.nodes[0])
     expect("a page of its own has no other entries", none.isEmpty)
 
+    // A new entry for a field that links to it: the words of the search become its title
+    let named = try site.editor(part("projects"), "")
+    expect("typed words become the title, in the first language", named.start(named: "Hut on the hill") == "title")
+    expect("and the title is no question any more", named.missing() == ["cover", "kind"], "\(named.missing())")
+    expect(
+        "the other languages stay empty",
+        named.node("title")!.nodes!.map { $0.text ?? "" } == ["Hut on the hill"] + named.node("title")!.nodes!.dropFirst().map { _ in "" })
+    named.save()
+    expect("only a new entry can start with a title", named.id == "hut-on-the-hill" && named.start(named: "Another one") == nil, named.id ?? "-")
+    _ = await site.abandon(named)
+
     let person = try site.editor(part("people"), "")
     expect("a small model has one question", person.missing() == ["name"], "\(person.missing())")
     let settings = try site.editor(part("settings"), nil)

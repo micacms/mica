@@ -6,6 +6,8 @@ struct NewEntryView: View {
     let workspace: Workspace
     let part: Part
     var start = Start.empty
+    /// Gets the ID when the entry is done.
+    var made: (String) -> Void = { _ in }
     @State private var editor: Editor?
     @State private var problem: String?
     @State private var language: String?
@@ -18,9 +20,10 @@ struct NewEntryView: View {
     @State private var first: Assistant.Screen?
     @Environment(\.dismiss) private var dismiss
 
-    /// What the new entry has at the start: nothing, the place where the person is, a photo, or the values of another entry.
+    /// What the new entry has at the start: nothing, a title, the place where the person is, a photo, or the values of another entry.
     enum Start: Identifiable {
         case empty, here
+        case named(String)
         case photo(NewPhoto)
         case copy(String)
         case unfinished(Editor)
@@ -28,6 +31,7 @@ struct NewEntryView: View {
             switch self {
             case .empty: "empty"
             case .here: "here"
+            case .named(let title): "named \(title)"
             case .photo(let photo): "photo \(photo.id)"
             case .copy(let id): "copy \(id)"
             case .unfinished(let editor): "\(ObjectIdentifier(editor))"
@@ -81,10 +85,18 @@ struct NewEntryView: View {
                 switch start {
                 case .copy(let id): editor = try workspace.copy(of: id, in: part)
                 case .unfinished(let open): editor = open
-                case .empty, .here, .photo: editor = try workspace.editor(part, "")
+                case .empty, .here, .named, .photo: editor = try workspace.editor(part, "")
                 }
                 // A copy has its values already.
-                if case .copy = start {} else if let editor { first = assistant(editor).next(after: []) }
+                if case .copy = start {
+                } else if let editor {
+                    // The title stays the first question, so that people can correct what they typed in a hurry.
+                    if case .named(let title) = start, !title.isEmpty, let field = editor.start(named: title) {
+                        first = .question(asked: [field])
+                    } else {
+                        first = assistant(editor).next(after: [])
+                    }
+                }
             } catch { problem = error.localizedDescription }
             guard let editor else { return }
             // People can write the title while the photo comes, and while the phone looks for its place.
@@ -141,6 +153,7 @@ struct NewEntryView: View {
             await workspace.settle()
             editor?.save()
             if isEmpty || editor?.id != nil && editor?.hasProblem == false {
+                if let id = editor?.id { made(id) }
                 dismiss()
             } else if waits, editor?.hasProblem == false {
                 postpone()
@@ -158,5 +171,47 @@ struct NewEntryView: View {
         hideKeyboard()
         if let editor { workspace.postpone(editor) }
         dismiss()
+    }
+}
+
+/// The title of an entry that a field needs, as somebody typed it in the search; empty without one.
+struct NewLink: Identifiable {
+    let title: String
+    var id: String { title }
+}
+
+extension View {
+    /// Makes an entry of a collection in a sheet over the form, for a field that links to it. `made` gets the ID when the sheet is gone.
+    func makesEntry(_ link: Binding<NewLink?>, of part: Part?, in workspace: Workspace, made: @escaping (String) -> Void) -> some View {
+        modifier(MakesEntry(link: link, part: part, workspace: workspace, made: made))
+    }
+}
+
+private struct MakesEntry: ViewModifier {
+    @Binding var link: NewLink?
+    let part: Part?, workspace: Workspace
+    let made: (String) -> Void
+    @State private var id: String?
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $link) {
+            if let id { made(id) }
+            id = nil
+        } content: { link in
+            if let part { NewEntryView(workspace: workspace, part: part, start: .named(link.title)) { id = $0 } }
+        }
+    }
+}
+
+extension Workspace {
+    /// The collection that a field links to; nil for the options of the model and for data of the website.
+    func collection(of node: Node) -> Part? { node.collection.flatMap { name in parts.first { $0.name == name && $0.collection } } }
+}
+
+extension Part {
+    /// What a button for a new entry says.
+    func newLabel(_ title: String = "") -> String {
+        let name = single ?? label
+        return title.isEmpty ? String(localized: "New: \(name)") : String(localized: "New: \(name) “\(title)”")
     }
 }

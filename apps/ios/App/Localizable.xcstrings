@@ -1912,6 +1912,16 @@
         }
       }
     },
+    "New: %@ “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu: %1$@ «%2$@»"
+          }
+        }
+      }
+    },
     "Next field": {
       "localizations": {
         "de": {
