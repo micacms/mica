@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`micaPreview()` writes `mica.json` into each build, with the commit of its content. It says which published state the website shows.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

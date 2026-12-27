@@ -131,7 +131,7 @@ import { micaPreview } from "@micacms/astro/preview";
 export default defineConfig({ integrations: [micaPreview()] });
 ```
 
-Start the dev server with `MICA_PREVIEW=1 astro dev`. Only then does the integration mark the page. A build and a plain `astro dev` do not change. `mica start --preview` starts the dev server like this beside the local editor, on every system:
+Start the dev server with `MICA_PREVIEW=1 astro dev`. Only then does the integration mark the page. The pages of a build and of a plain `astro dev` do not change. `mica start --preview` starts the dev server like this beside the local editor, on every system:
 
 ```json
 {
@@ -154,6 +154,16 @@ In each `astro dev`, also without `MICA_PREVIEW`, the integration tells the loca
 - Each page gets a small script. It answers only an editor on the same computer. To allow another editor, set `MICA_PREVIEW_EDITOR` to its origins, separated by commas.
 
 See [Preview changes](/docs/previews/).
+
+### mica.json
+
+With `micaPreview()`, each build has the file `/mica.json`. It holds the commit of the content that the build has:
+
+```json
+{ "commit": "9fceb02d0ae598e95dc970b74767f19372d61af8" }
+```
+
+With it, an app can see when a published change is on the website. The file holds no content. The build needs Git and the `.git` folder of the content: without them, it writes no file and says so.
 
 ## Types
 

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { block, collection, createManifest, defineSite, location, ManifestError, readManifest, id, text } from "../src/index.js";
+import { block, collection, CONTENT_VERSION, createManifest, defineSite, location, ManifestError, readManifest, id, text } from "../src/index.js";
 
 /** The smallest manifest that satisfies `defineSite`: every collection needs an ID. */
 const validSite = () => ({
@@ -182,6 +182,29 @@ describe("readManifest", () => {
     const read = readManifest(raw);
     assert.equal(read.site.collections["pages"]?.url, undefined);
     assert.match(read.warnings.join("\n"), /cannot read\. The editor shows no link/);
+  });
+
+  it("makes the whole website read-only when it stores its content in another version of the format", () => {
+    const written = JSON.parse(JSON.stringify(createManifest(defineSite({ collections: {} }), "test")));
+    assert.equal(written.contentVersion, CONTENT_VERSION);
+    const raw = validSite() as Record<string, unknown>;
+    assert.equal(readManifest({ ...raw }).readOnly.size, 0);
+    for (const contentVersion of [CONTENT_VERSION - 1, CONTENT_VERSION + 1, "1"]) {
+      const { site, readOnly } = readManifest({ ...raw, contentVersion });
+      assert.equal(readOnly.size, Object.keys(site.collections).length + Object.keys(site.singletons).length);
+      assert.match([...readOnly.values()][0]!, /Use the same version of Mica for both/);
+    }
+  });
+
+  it("leaves out an icon that this version does not know, and keeps the others", () => {
+    const raw = validSite();
+    (raw.collections.pages as Record<string, unknown>)["icon"] = "rocket";
+    const read = readManifest(raw);
+    assert.equal(read.site.collections["pages"]?.icon, undefined);
+    assert.match(read.warnings.join("\n"), /^"pages" has the unknown icon "rocket"\. .*Mica leaves it out\.$/);
+    assert.equal(read.readOnly.size, 0);
+    (raw.collections.pages as Record<string, unknown>)["icon"] = "news";
+    assert.equal(readManifest(raw).site.collections["pages"]?.icon, "news");
   });
 
   it("keeps a page address that names a select field beside {id}", () => {

@@ -4,7 +4,7 @@
  * types, so the two cannot drift apart.
  */
 
-import type { AnyField } from "@micacms/core/internal";
+import type { AnyField, Icon } from "@micacms/core/internal";
 
 import type { OperationalFact } from "../context.js";
 import type { ProblemLine } from "../lib/logger.js";
@@ -17,6 +17,8 @@ export interface SchemaCollection {
   label: string;
   labelSingular: string;
   description: string | null;
+  /** Its icon in the menu; null without one in the model. */
+  icon: Icon | null;
   sortable: boolean;
   defaultSort: { field: string; direction: "asc" | "desc" } | null;
   /** Null when no field of the collection can be its title or its ID. */
@@ -39,6 +41,8 @@ export interface SchemaSingleton {
   name: string;
   label: string;
   description: string | null;
+  /** Its icon in the menu; null without one in the model. */
+  icon: Icon | null;
   fields: Record<string, AnyField>;
   /** The model's `url`, such as `/about`, or null. */
   url: string | null;

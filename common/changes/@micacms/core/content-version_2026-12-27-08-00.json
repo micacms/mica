@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`.mica/schema.json` has `contentVersion`, the version of the content format. A Mica with another version opens the website read-only. The next build changes the committed file one time.",
+      "type": "minor",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

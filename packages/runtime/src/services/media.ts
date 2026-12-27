@@ -9,7 +9,7 @@
 
 import path from "node:path";
 
-import { acceptLabel, contentPath, ContentPathError, folderForUpload, MEDIA_DIR, MEDIA_FILE_TYPES, mediaFileTypeOf, toId, type MediaAccept } from "@micacms/core/internal";
+import { acceptLabel, contentPath, ContentPathError, firstFree, folderForUpload, MEDIA_DIR, MEDIA_FILE_TYPES, mediaFileTypeOf, uploadName, type MediaAccept } from "@micacms/core/internal";
 import { HEAD_BYTES, TooLargeError, type ContentFiles, type FileChange } from "../workspace/files.js";
 import { createMutex } from "../workspace/locks.js";
 import { imageSize } from "image-size";
@@ -78,9 +78,7 @@ export function createMediaService(deps: MediaServiceDeps) {
     const extension = path.extname(filename);
     const stem = filename.slice(0, filename.length - extension.length);
 
-    let candidate = filename;
-    for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${stem}-${n}${extension}`;
-    return candidate;
+    return firstFree((suffix) => `${stem}${suffix}${extension}`, (name) => taken.has(name.toLowerCase()));
   };
 
   /**
@@ -331,8 +329,7 @@ function uploadDirectory(folder: string): string {
 
 /** A file name of lower-case letters, digits and hyphens: safe as a path segment and as part of a URL. */
 function safeName(original: string, extension: string): string {
-  const stem = toId(path.basename(original).replace(/\.[^.]*$/, "")).slice(0, 80);
-  return `${stem || "upload"}.${extension}`;
+  return `${uploadName(path.basename(original))}.${extension}`;
 }
 
 /** Extension to media type, only for formats that byte-sniffing does not identify. */

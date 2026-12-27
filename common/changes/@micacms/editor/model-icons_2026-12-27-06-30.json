@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The menu shows the icon that the model gives to a collection or a singleton.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

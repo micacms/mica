@@ -3,11 +3,10 @@
  * something uses one of the files.
  */
 
-import { contentPath, isMediaPath } from "@micacms/core/internal";
+import { contentPath, isMediaPath, type Referrer } from "@micacms/core/internal";
 
 import type { RuntimeContext } from "../context.js";
 import { ApiError, badRequest, notFound } from "../lib/errors.js";
-import type { Referrer } from "./links.js";
 
 /** Deletes the files at `paths`, each as a media field holds it, or none of them. */
 export async function deleteMedia(ctx: RuntimeContext, paths: string[]): Promise<void> {

@@ -1,7 +1,8 @@
 /** Blocks: the builder, and the checks of a block's name and of its card in the editor (docs/adr/0049-blocks.md). */
 
+import { iconProblem } from "./icons.js";
 import { isLocalizedObject, withoutLocales } from "./locale.js";
-import type { AnyField, Block, BlockIcon, BlockOptions, BlocksField, FieldKind, FieldMap, RichTextField } from "./types.js";
+import type { AnyField, Block, BlockOptions, BlocksField, FieldKind, FieldMap, RichTextField } from "./types.js";
 
 /** A named set of fields, defined one time in `blocks` of `defineSite`. See `object` for why `fields` is omitted from the left side. */
 export function block<O extends BlockOptions>(options: O): Omit<Block, "fields"> & O {
@@ -58,35 +59,6 @@ export function textBlockProblem({ fields }: Block): string | null {
 /** The tags that Markdoc has itself: in rich text, a block is a tag with the block's name. */
 export const MARKDOC_TAGS: readonly string[] = ["else", "if", "partial", "slot", "table"];
 
-// A record, so that the compiler finds a name that is missing here.
-const ICONS: Record<BlockIcon, true> = {
-  audio: true,
-  button: true,
-  calendar: true,
-  chart: true,
-  code: true,
-  columns: true,
-  file: true,
-  form: true,
-  gallery: true,
-  image: true,
-  info: true,
-  link: true,
-  list: true,
-  map: true,
-  people: true,
-  person: true,
-  question: true,
-  quote: true,
-  star: true,
-  table: true,
-  text: true,
-  video: true,
-};
-
-/** Every icon name, in alphabetical order. */
-export const BLOCK_ICONS = Object.keys(ICONS) as BlockIcon[];
-
 /** The kinds whose value a card can show as one line of text. */
 const LINE_KINDS: readonly FieldKind[] = ["text", "textarea", "number", "date", "email", "url", "id", "select", "relation", "tags"];
 
@@ -112,9 +84,8 @@ export function cardProblems(def: BlockOptions): CardProblem[] {
     return null;
   };
 
-  if (def.icon !== undefined && !BLOCK_ICONS.includes(def.icon)) {
-    found.push({ option: "icon", problem: `has the unknown icon ${JSON.stringify(def.icon)}. Use one of: ${BLOCK_ICONS.join(", ")}` });
-  }
+  const icon = iconProblem(def.icon);
+  if (icon) found.push({ option: "icon", problem: icon });
   const title = def.titleField === undefined ? null : lineProblem("titleField", def.titleField);
   if (title) found.push({ option: "titleField", problem: title });
   if (def.summaryFields !== undefined) {

@@ -8,10 +8,11 @@
 import { cardProblems, usedBlocks } from "./block.js";
 import { defineSite, labelProblem } from "./define.js";
 import { COMMON_OPTIONS, FIELD_OPTIONS, isFieldKind } from "./fields.js";
+import { iconProblem } from "./icons.js";
 import { isMediaFileType } from "./media-types.js";
 import { pageUrlProblem } from "./page-url.js";
 import { pluginProblem } from "./plugin.js";
-import { checkCompatibility, isProtocolManifest, PROTOCOL_VERSION } from "./protocol.js";
+import { checkCompatibility, CONTENT_VERSION, isProtocolManifest, PROTOCOL_VERSION } from "./protocol.js";
 import { RICH_TEXT_TOOLBARS } from "./rich-text.js";
 import type { Block, Collection, FieldMap, Plugin, Singleton, Site } from "./types.js";
 
@@ -30,8 +31,9 @@ export interface ReadManifest {
 /**
  * Checks a manifest and returns its model. A newer `protocolVersion` is
  * refused. A field kind or an option that this build does not know is not: it
- * makes its collection or singleton read-only (`readOnlyParts`). A plugin item
- * that it cannot read is left out, with a warning.
+ * makes its collection or singleton read-only (`readOnlyParts`). Another
+ * `contentVersion` makes all of them read-only. A plugin item that it cannot
+ * read is left out, with a warning.
  */
 export function readManifest(raw: unknown, origin = "the manifest"): ReadManifest {
   if (!isProtocolManifest(raw)) {
@@ -69,6 +71,13 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
       warnings.push(`"${name}" has the url "${String(def.url)}", which this version of Mica cannot read. The editor shows no link to its page.`);
       delete def.url;
     }
+  }
+  // Left out, not refused: only the look of the editor's menu depends on it.
+  for (const [name, def] of [...Object.entries(collections), ...Object.entries(singletons)]) {
+    const problem = iconProblem(def.icon);
+    if (!problem) continue;
+    warnings.push(`"${name}" ${problem}. Mica leaves it out.`);
+    delete def.icon;
   }
   // Left out, not refused: only the editor's buttons depend on it.
   for (const [name, def] of [...Object.entries(collections), ...Object.entries(singletons)]) {
@@ -150,6 +159,11 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
     }
   }
   for (const [key, reason] of unknownTypes) if (!readOnly.has(key)) readOnly.set(key, reason);
+  // Read-only as a whole: this build would write the values in the form of its own version.
+  if (raw.contentVersion !== undefined && raw.contentVersion !== CONTENT_VERSION) {
+    const reason = `The website stores its content in version ${JSON.stringify(raw.contentVersion)} of the content format, and this version of Mica writes version ${CONTENT_VERSION}. Use the same version of Mica for both.`;
+    for (const kind of ["collections", "singletons", "blocks"] as const) for (const name of Object.keys(site[kind] ?? {})) readOnly.set(`${kind}.${name}`, reason);
+  }
   return { site, readOnly, warnings };
 }
 

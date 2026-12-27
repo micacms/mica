@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The comparison before Publish shows only the row that is new or gone, and not each row after it.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

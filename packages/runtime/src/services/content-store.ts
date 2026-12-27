@@ -21,9 +21,12 @@ import {
   entryFiles,
   entryFolder,
   entryTitle,
+  fileUses,
+  type FileUses,
   createReferenceCheck,
   type FieldIssue,
   type FieldMap,
+  firstFree,
   INDEX_FILE,
   isValidId,
   ORDER_FILE,
@@ -32,11 +35,10 @@ import {
   readReadableCollection,
   readCollectionEntry,
   readSingleton,
+  type Referrer,
   relinkMedia,
   relinkReferences,
   resolveIdField,
-  resolveTitleField,
-  singleValue,
   type SerializedEntry,
   serializeEntry,
   type Singleton,
@@ -45,10 +47,10 @@ import {
   toId,
   validateFields,
   walkFields,
+  wantedId,
 } from "@micacms/core/internal";
 
 import { ConflictError, FilesError, type ContentFiles, type FileChange } from "../workspace/files.js";
-import { fileUses, type FileUses, type Referrer } from "./links.js";
 import { linkingDocuments, moveFiles, referringDocuments, relinkedFiles, renameInOrder, storedData } from "./id-change.js";
 
 class ContentError extends FilesError {
@@ -87,8 +89,6 @@ export interface SaveEntryInput {
   /** On an ID change: point the relations in other entries and settings at the new ID, in the same write. */
   updateLinks?: boolean;
 }
-
-export type { Referrer } from "./links.js";
 
 export interface SavedEntry {
   id: string;
@@ -238,12 +238,8 @@ export function createContentStore(site: Site, workspace: ContentFiles, readOnly
     (await workspace.stat(entryDataPath(name, id))) !== null;
 
   /** The first free ID from `base` (`base`, `base-2`, …), checking candidates rather than reading the collection. */
-  const freeId = async (name: string, base: string, except?: string): Promise<string> => {
-    for (let suffix = 1; ; suffix++) {
-      const candidate = suffix === 1 ? base : `${base}-${suffix}`;
-      if (candidate === except || !(await entryExists(name, candidate))) return candidate;
-    }
-  };
+  const freeId = (name: string, base: string, except?: string): Promise<string> =>
+    firstFree((suffix) => `${base}${suffix}`, async (id) => id !== except && (await entryExists(name, id)));
 
   return {
     async list(collectionName: string): Promise<ContentEntry[]> {
@@ -511,14 +507,7 @@ function pickId(
   data: Record<string, unknown>,
   current: string | undefined,
 ): string {
-  const idKey = resolveIdField(def)!;
-  const fromData = data[idKey];
-
-  // Not `entryTitle`, whose "Untitled" would give every entry without a title the same ID.
-  const titleKey = resolveTitleField(def);
-  const title = titleKey ? singleValue(def.fields[titleKey], data[titleKey]) : undefined;
-  const candidate =
-    (typeof fromData === "string" && fromData.trim()) || (typeof title === "string" ? toId(title.trim()) : "");
+  const candidate = wantedId(def, data);
 
   if (!candidate) {
     throw new ContentError("An entry needs a title or an ID before it can be saved.");

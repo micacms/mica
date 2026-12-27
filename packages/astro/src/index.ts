@@ -49,6 +49,7 @@ import { fileSystemSource } from "@micacms/core/node";
 import type { ImageMetadata } from "astro";
 import { z } from "zod";
 
+import { contentIsBuiltFrom } from "./built-commit.js";
 import { announceDevServer, type DevServerConfig } from "./dev-server.js";
 import { imagePathsFromEntry, richTextBlocks, richTextImageSources, textBlockDefinitions } from "./images.js";
 import { manifestFor } from "./manifest.js";
@@ -217,8 +218,13 @@ export function micaCollections<S extends Site>(
   let root: string | undefined;
   let source: ContentSource | undefined;
 
-  const rootFor = (context: LoaderContext): string =>
-    (root ??= resolveContentRoot(site.root, context.config?.root));
+  const rootFor = (context: LoaderContext): string => {
+    if (root === undefined) {
+      root = resolveContentRoot(site.root, context.config?.root);
+      contentIsBuiltFrom(root);
+    }
+    return root;
+  };
 
   const sourceFor = (context: LoaderContext): ContentSource =>
     (source ??= options.source ?? fileSystemSource(rootFor(context)));

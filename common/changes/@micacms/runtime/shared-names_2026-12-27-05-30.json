@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The names of new entries and files come from the core.",
+      "type": "none",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

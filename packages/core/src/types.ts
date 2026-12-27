@@ -372,6 +372,8 @@ export interface CollectionOptions {
   /** Singular label used for buttons like "New project". */
   labelSingular?: string;
   description?: string;
+  /** Its icon in the editor's menu. */
+  icon?: Icon;
   /** Field key rendered as the entry title in lists. Defaults to `title`. */
   titleField?: string;
   /** The key of the field that holds the entry's ID. Defaults to the first `id()` field. */
@@ -408,6 +410,8 @@ export interface Collection extends CollectionOptions {
 export interface SingletonOptions {
   label: string;
   description?: string;
+  /** Its icon in the editor's menu. */
+  icon?: Icon;
   fields: FieldMap;
   /** Its page on the website, such as `/about`, or `/{locale}/about` on a site with locales. With `MICA_SITE_URL`, the editor links to it. */
   url?: string;
@@ -440,30 +444,59 @@ export interface ReferenceSet extends ReferenceSetOptions {
   name: string;
 }
 
-/** The icon of a block's card in the editor. */
-export type BlockIcon =
+/** The icon of a block, a collection or a singleton in the editor. */
+export type Icon =
   | "audio"
+  | "award"
+  | "bed"
+  | "book"
+  | "building"
   | "button"
   | "calendar"
+  | "camera"
+  | "car"
   | "chart"
+  | "clock"
   | "code"
   | "columns"
   | "file"
+  | "food"
   | "form"
   | "gallery"
+  | "globe"
+  | "heart"
+  | "home"
   | "image"
   | "info"
   | "link"
   | "list"
+  | "mail"
   | "map"
+  | "message"
+  | "mountain"
+  | "music"
+  | "news"
   | "people"
   | "person"
+  | "phone"
+  | "product"
   | "question"
   | "quote"
+  | "route"
+  | "search"
+  | "settings"
+  | "shop"
   | "star"
   | "table"
+  | "tag"
   | "text"
-  | "video";
+  | "ticket"
+  | "tool"
+  | "video"
+  | "work";
+
+/** The icon of a block's card in the editor. */
+export type BlockIcon = Icon;
 
 /** A named set of fields, and its card in the editor as data. The look on the website is the website's. */
 export interface BlockOptions {

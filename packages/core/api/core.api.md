@@ -42,7 +42,7 @@ export function block<O extends BlockOptions>(options: O): Omit<Block, "fields">
 export const BLOCK_KEY = "_block";
 
 // @public
-export type BlockIcon = "audio" | "button" | "calendar" | "chart" | "code" | "columns" | "file" | "form" | "gallery" | "image" | "info" | "link" | "list" | "map" | "people" | "person" | "question" | "quote" | "star" | "table" | "text" | "video";
+export type BlockIcon = Icon;
 
 // @public
 export interface BlockOptions {
@@ -136,6 +136,7 @@ export interface CollectionOptions {
     description?: string;
     // (undocumented)
     fields: FieldMap;
+    icon?: Icon;
     idField?: string;
     // (undocumented)
     label: string;
@@ -161,6 +162,9 @@ export type ColorOptions = Omit<ColorField, "kind">;
 
 // @public
 export type CommonOptions = BaseFieldOptions;
+
+// @public
+export const CONTENT_VERSION = 1;
 
 // @public (undocumented)
 export interface ContentEntry {
@@ -331,6 +335,9 @@ export class FormatError extends Error {
     // (undocumented)
     name: string;
 }
+
+// @public
+export type Icon = "audio" | "award" | "bed" | "book" | "building" | "button" | "calendar" | "camera" | "car" | "chart" | "clock" | "code" | "columns" | "file" | "food" | "form" | "gallery" | "globe" | "heart" | "home" | "image" | "info" | "link" | "list" | "mail" | "map" | "message" | "mountain" | "music" | "news" | "people" | "person" | "phone" | "product" | "question" | "quote" | "route" | "search" | "settings" | "shop" | "star" | "table" | "tag" | "text" | "ticket" | "tool" | "video" | "work";
 
 // @public
 export function id<O extends IdOptions>(options?: O): IdField & O;
@@ -615,6 +622,7 @@ export interface ProtocolManifest {
     blocks?: Record<string, Block>;
     // (undocumented)
     collections: Record<string, Collection>;
+    contentVersion?: number;
     defaultLocale?: string;
     fallback?: Record<string, string>;
     generatedBy: string;
@@ -788,6 +796,7 @@ export interface SingletonOptions {
     description?: string;
     // (undocumented)
     fields: FieldMap;
+    icon?: Icon;
     // (undocumented)
     label: string;
     url?: string;
