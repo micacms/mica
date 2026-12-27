@@ -135,7 +135,10 @@ function open(manifest: string, appLanguage: string) {
     single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
     // As in the editor: people arrange a list only while it shows that order.
     sortable: def.type === "collection" && def.sortable === true && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),
-    place: placeField(def.fields)?.join("."),
+    place: firstField(def.fields, (field) => field.kind === "location")?.join("."),
+    // For a new entry from a photo. One picture tells more about an entry than a gallery.
+    photo: (firstField(def.fields, (field) => takesImage(field) && !(field as MediaField).multiple) ?? firstField(def.fields, takesImage))?.join("."),
+    date: firstField(def.fields, (field) => field.kind === "date" && !field.readonly)?.join("."),
   });
   const targets = targetsOf({});
   for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
@@ -143,12 +146,14 @@ function open(manifest: string, appLanguage: string) {
   return { label: site.label, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
 }
 
-/** The path of the first field for a place on a map, also in a group; not in a list, which can have many places. */
-function placeField(fields: FieldMap): string[] | undefined {
+const takesImage = (field: AnyField) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
+
+/** The path of the first field that `fits`, also in a group; not in a list, which can have many. */
+function firstField(fields: FieldMap, fits: (field: AnyField) => boolean): string[] | undefined {
   for (const [key, field] of Object.entries(fields)) {
     if (field.hidden) continue;
-    if (field.kind === "location") return [key];
-    const inside = field.kind === "object" && !isLocalizedObject(field) ? placeField(field.fields) : undefined;
+    if (fits(field)) return [key];
+    const inside = field.kind === "object" && !isLocalizedObject(field) ? firstField(field.fields, fits) : undefined;
     if (inside) return [key, ...inside];
   }
   return undefined;
@@ -168,7 +173,7 @@ async function entries(name: string) {
   const title = resolveTitleField(def);
   const offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden);
   const shown = offered.filter(([, field]) => field.listed === true);
-  const place = placeField(def.fields);
+  const place = firstField(def.fields, (field) => field.kind === "location");
   const all = entries.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
   return {
     entries: all.map((entry) => ({

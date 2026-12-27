@@ -10,6 +10,17 @@
     "path": "/media/posts/a-wall-in-four-days/wall.jpg",
     "alt": "The finished wall with houses by a river"
   },
+  "place": {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        7.4474,
+        46.948
+      ]
+    },
+    "properties": {}
+  },
   "text": {},
   "related": [
     "river-town"

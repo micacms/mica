@@ -961,6 +961,8 @@ func phonePhoto(_ green: Double = 0.5) -> Data {
     let ways = sorted.map { $0.place.map(zurich.distance) ?? .infinity }
     expect("the nearest comes first, and none is lost", sorted.count == list.count && ways == ways.sorted(), "\(ways)")
 
+    try await photoEntry(site, talks)
+
     // Another language
     let missing = MissingTexts(in: new.form.nodes, to: "de")
     expect("the empty title can come from English", missing?.from == "en" && missing?.texts.map { [$0.field, $0.text] } == [["title.de", "Here"]] && MissingTexts(in: new.form.nodes, to: "en") == nil, "\(String(describing: missing))")

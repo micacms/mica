@@ -182,16 +182,6 @@
         }
       }
     },
-    "A new entry is not finished yet.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein neuer Eintrag ist noch nicht fertig."
-          }
-        }
-      }
-    },
     "A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website.": {
       "localizations": {
         "de": {
@@ -1072,6 +1062,16 @@
         }
       }
     },
+    "Finish it later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später fertig machen"
+          }
+        }
+      }
+    },
     "For people who cannot see it": {
       "localizations": {
         "de": {
@@ -1118,6 +1118,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Von der Kamera auf die Seite"
+          }
+        }
+      }
+    },
+    "From the photo. Check it before you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus dem Foto. Prüfe es, bevor du veröffentlichst."
           }
         }
       }
@@ -1642,6 +1652,16 @@
         }
       }
     },
+    "New from a photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu aus Foto"
+          }
+        }
+      }
+    },
     "New tag": {
       "localizations": {
         "de": {
@@ -1652,12 +1672,12 @@
         }
       }
     },
-    "New without a location": {
+    "New with the camera": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neu ohne Standort"
+            "value": "Neu mit Kamera"
           }
         }
       }
@@ -1738,6 +1758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Auswahl"
+          }
+        }
+      }
+    },
+    "Not finished yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht fertig"
           }
         }
       }
@@ -2552,6 +2582,16 @@
         }
       }
     },
+    "Start empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer beginnen"
+          }
+        }
+      }
+    },
     "Start the address with https://, mailto:, tel: or /.": {
       "localizations": {
         "de": {
@@ -2732,12 +2772,12 @@
         }
       }
     },
-    "The app asks for your location only when you look for entries nearby or use it as a place. It stays on this phone until you put it into an entry.": {
+    "The app asks for your location only when you look for entries nearby, use it as a place, or start an entry with the camera. From a photo that you choose for a new entry, it takes the date and the place. Both stay on this phone until you publish the entry.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die App fragt nur nach deinem Standort, wenn du Einträge in der Nähe suchst oder ihn als Ort verwendest. Er bleibt auf diesem iPhone, bis du ihn in einen Eintrag setzt."
+            "value": "Die App fragt nur nach deinem Standort, wenn du Einträge in der Nähe suchst, ihn als Ort verwendest oder einen Eintrag mit der Kamera beginnst. Aus einem Foto, das du für einen neuen Eintrag wählst, übernimmt sie Datum und Ort. Beides bleibt auf diesem iPhone, bis du den Eintrag veröffentlichst."
           }
         }
       }
@@ -2968,6 +3008,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Foto konnte nicht gesichert werden."
+          }
+        }
+      }
+    },
+    "The photo does not say where it was taken.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto enthält keinen Aufnahmeort."
           }
         }
       }
@@ -3498,6 +3548,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Beschreibung: %lld"
+          }
+        }
+      }
+    },
+    "Without a title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Titel"
           }
         }
       }

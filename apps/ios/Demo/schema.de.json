@@ -233,6 +233,10 @@
           "accept": "image",
           "alt": "required"
         },
+        "place": {
+          "kind": "location",
+          "label": "Ort auf der Karte"
+        },
         "text": {
           "kind": "object",
           "label": "Text",

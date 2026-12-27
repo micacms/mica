@@ -43,12 +43,13 @@ struct NewEntryView: View {
     @State private var looks: Bool?
     @State private var asks = false
     @State private var needsTitle = false
+    @State private var photoHasNoPlace = false
     @Environment(\.dismiss) private var dismiss
 
-    /// What the new entry has at the start: nothing, the place where the person is, or the values of another entry.
+    /// What the new entry has at the start: nothing, the place where the person is, a photo, or the values of another entry.
     enum Start: Identifiable {
-        case empty, here, copy(String), unfinished(Editor)
-        var id: String { switch self { case .empty: "empty"; case .here: "here"; case .copy(let id): "copy \(id)"; case .unfinished(let editor): "\(ObjectIdentifier(editor))" } }
+        case empty, here, photo(NewPhoto), copy(String), unfinished(Editor)
+        var id: String { switch self { case .empty: "empty"; case .here: "here"; case .photo(let photo): "photo \(photo.id)"; case .copy(let id): "copy \(id)"; case .unfinished(let editor): "\(ObjectIdentifier(editor))" } }
     }
 
     var body: some View {
@@ -60,9 +61,10 @@ struct NewEntryView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { if editor?.isUntouched != false { dismiss() } else { hideKeyboard(); asks = true } }
+                    Button("Cancel") { if isEmpty { dismiss() } else { hideKeyboard(); asks = true } }
                         .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
                             Button("Discard", role: .destructive) { if let editor { Task { if await workspace.abandon(editor) { dismiss() } } } }
+                            if editor?.id == nil { Button("Finish it later") { postpone() } }
                         }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -71,15 +73,18 @@ struct NewEntryView: View {
                         Task {
                             await workspace.settle()
                             editor?.save()
-                            if editor?.isUntouched == true || editor?.id != nil && editor?.hasProblem == false { dismiss() } else { needsTitle = true }
+                            if isEmpty || editor?.id != nil && editor?.hasProblem == false { dismiss() } else if waits, editor?.hasProblem == false { postpone() } else { needsTitle = true }
                         }
                     }
                 }
             }
         }
-        .environment(\.isNewEntry, true).environment(\.looksForPlace, looks)
+        .environment(\.isNewEntry, true).environment(\.looksForPlace, looks).environment(\.photoHasNoPlace, photoHasNoPlace)
         .interactiveDismissDisabled()
-        .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) { Button("OK") {} }
+        .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) {
+            Button("OK") {}
+            if editor?.hasProblem != true { Button("Finish it later") { postpone() } }
+        }
         .task {
             guard editor == nil else { return }
             await workspace.prepare()
@@ -87,15 +92,45 @@ struct NewEntryView: View {
                 switch start {
                 case .copy(let id): editor = try workspace.copy(of: id, in: part)
                 case .unfinished(let open): editor = open
-                case .empty, .here: editor = try workspace.editor(part, "")
+                case .empty, .here, .photo: editor = try workspace.editor(part, "")
                 }
             } catch { problem = error.localizedDescription }
-            guard case .here = start, let editor, let path = part.place else { return }
-            looks = true
-            // People can write the title while the phone looks for its place.
-            if let here = await Whereabouts.shared.find(exact: true), let node = editor.node(path), node.latitude == nil { editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
-            looks = false
+            guard let editor else { return }
+            // People can write the title while the photo comes, and while the phone looks for its place.
+            switch start {
+            case .here: await findPlace(editor)
+            case .photo(let photo):
+                // The photo comes also when the person closes this sheet to finish the entry later.
+                Task {
+                    await editor.start {
+                        let data = try await photo.load(), facts = photo.isNew ? .now : await Task.detached { Photo.facts(of: data) }.value
+                        photoHasNoPlace = !photo.isNew && facts.place == nil
+                        return (data, facts)
+                    }
+                }
+                if photo.isNew { await findPlace(editor) }
+            default: break
+            }
         }
+    }
+
+    /// Nothing is in the entry, and nothing is on its way to it.
+    private var isEmpty: Bool { editor.map { $0.isUntouched && !$0.isLoading } ?? true }
+
+    /// People take the photo now and write the text later, so Done does not ask for a title.
+    private var waits: Bool { switch start { case .photo, .unfinished: true; default: false } }
+
+    private func findPlace(_ editor: Editor) async {
+        guard let path = part.place else { return }
+        looks = true
+        if let here = await Whereabouts.shared.find(exact: true), let node = editor.node(path), node.latitude == nil { editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
+        looks = false
+    }
+
+    private func postpone() {
+        hideKeyboard()
+        if let editor { workspace.postpone(editor) }
+        dismiss()
     }
 }
 

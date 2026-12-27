@@ -13,6 +13,8 @@ public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public let sortable: Bool
     /// The path of its field for a place on a map; nil without one.
     public let place: String?
+    /// The paths of its first fields for a picture and for a date; nil without one.
+    public let photo: String?, date: String?
     public var id: String { name }
 }
 

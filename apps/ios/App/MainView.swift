@@ -1,5 +1,14 @@
 import MicaContent
+import PhotosUI
 import SwiftUI
+
+/// A photo that starts a new entry.
+struct NewPhoto {
+    let id = UUID()
+    /// The camera took it a moment ago.
+    let isNew: Bool
+    let load: () async throws -> Data
+}
 
 struct MainView: View {
     let workspace: Workspace
@@ -97,6 +106,10 @@ struct EntriesView: View {
     @State private var search = EntrySearch()
     @State private var adds: NewEntryView.Start?
     @State private var showsMap = false
+    @State private var picks = false
+    @State private var picked: PhotosPickerItem?
+    @State private var shoots = false
+    @State private var discards: Editor?
     /// On the map: what a tap chose, and where somebody moved to.
     @State private var chosen: [Entry] = []
     @State private var area: Nearby?
@@ -126,10 +139,16 @@ struct EntriesView: View {
             if part.locked == nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     let name = part.single ?? part.label
-                    if part.place == nil { Button { adds = .empty } label: { Image("plus") }.accessibilityLabel("Add \(name)") } else {
+                    // A photo saves work only when it knows more than how something looks.
+                    let takesPhoto = part.photo != nil && (part.place != nil || part.date != nil)
+                    if part.place == nil, !takesPhoto { Button { adds = .empty } label: { Image("plus") }.accessibilityLabel("Add \(name)") } else {
                         Menu {
-                            Button { adds = .here } label: { Label("New at my location", systemImage: "location") }
-                            Button { adds = .empty } label: { Label("New without a location", systemImage: "plus") }
+                            if takesPhoto {
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { shoots = true } label: { Label("New with the camera", systemImage: "camera") } }
+                                Button { picks = true } label: { Label("New from a photo", systemImage: "photo") }
+                            }
+                            if part.place != nil { Button { adds = .here } label: { Label("New at my location", systemImage: "location") } }
+                            Button { adds = .empty } label: { Label("Start empty", systemImage: "plus") }
                         } label: { Image("plus") }
                         .accessibilityLabel("Add \(name)")
                     }
@@ -137,7 +156,29 @@ struct EntriesView: View {
             }
         }
         .sheet(item: $adds) { NewEntryView(workspace: workspace, part: part, start: $0) }
+        // As it is in the library: another format could lose the place and the date.
+        .photosPicker(isPresented: $picks, selection: $picked, matching: .images, preferredItemEncoding: .current)
+        .onChange(of: picked) { _, photo in
+            guard let photo else { return }
+            picked = nil
+            open(NewPhoto(isNew: false) {
+                guard let data = try await photo.loadTransferable(type: Data.self) else { throw EngineError(message: String(localized: "Mica cannot read this photo.")) }
+                return data
+            })
+        }
+        .fullScreenCover(isPresented: $shoots) {
+            Camera { image in if let data = image.jpegData(compressionQuality: 0.95) { open(NewPhoto(isNew: true) { data }) } }.ignoresSafeArea()
+        }
         .sheet(item: $original) { NewEntryView(workspace: workspace, part: part, start: .copy($0.id)) }
+    }
+
+    /// Shows the form as soon as the photo picker or the camera is away: iOS shows one of them at a time.
+    private func open(_ photo: NewPhoto) {
+        Task {
+            let window = (UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene)?.keyWindow
+            for _ in 0..<40 where window?.rootViewController?.presentedViewController != nil { try? await Task.sleep(for: .milliseconds(50)) }
+            adds = .photo(photo)
+        }
     }
 
     private func map(_ shown: [Entry]) -> some View {
@@ -171,9 +212,7 @@ struct EntriesView: View {
         } content: {
             if let broken = list?.unreadable, !broken.isEmpty { Notice(kind: .error, text: Text("Mica cannot read: \(broken.joined(separator: ", "))")) }
             if let text = problem ?? failure { Notice(kind: .error, text: Text(verbatim: text)) }
-            ForEach(Array(workspace.unfinished.filter { $0.part == part }.enumerated()), id: \.offset) { _, open in
-                Notice(kind: .warning, text: Text("A new entry is not finished yet.")) { Button("Continue") { adds = .unfinished(open) }.buttonStyle(MicaButton()) }
-            }
+            unfinished
             EntrySearchBar(workspace: workspace, part: part, search: $search)
             if list == nil { if problem == nil { Waiting() } } else if shown.isEmpty { if !search.isOn { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") } } else {
                 Card {
@@ -190,6 +229,41 @@ struct EntriesView: View {
             }
         }
         .refreshable { _ = await workspace.update() }
+    }
+
+    /// New entries without a title, which are not in the list yet.
+    @ViewBuilder private var unfinished: some View {
+        let all = workspace.unfinished.filter { $0.part == part }.map(Unfinished.init)
+        if !all.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Not finished yet").text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader)
+                Card {
+                    DragRows(items: all, name: { _ in String(localized: "Without a title") }, canMove: false, canDelete: { _ in true }, asks: { discards = $0.editor; return true }) { _, _ in } content: { one, _ in
+                        Button { adds = .unfinished(one.editor) } label: {
+                            HStack(spacing: 12) {
+                                RowLabel(workspace: workspace, title: String(localized: "Without a title"), summary: one.day, thumbnail: one.editor.picture)
+                                Spacer(minLength: 0)
+                                Chevron()
+                            }
+                        }
+                        .buttonStyle(RowButton())
+                        .confirmationDialog("Discard the new entry?", isPresented: Binding(get: { discards === one.editor }, set: { if !$0 { discards = nil } }), titleVisibility: .visible) {
+                            Button("Discard", role: .destructive) { Task { _ = await workspace.abandon(one.editor) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private struct Unfinished: Identifiable {
+        let editor: Editor
+        var id: ObjectIdentifier { ObjectIdentifier(editor) }
+        /// The date in the entry, in words.
+        @MainActor var day: String {
+            guard let node = editor.part.date.flatMap(editor.node), let text = node.text, let date = Moment.date(text) ?? Moment.date("\(text)T12:00:00Z") else { return "" }
+            return date.formatted(Date.FormatStyle(date: .long, time: node.withTime == true ? .shortened : .omitted, locale: Speech.shared.locale))
+        }
     }
 
     private func canMove(_ shown: [Entry]) -> Bool { part.sortable && !search.isOn && shown.count > 1 }

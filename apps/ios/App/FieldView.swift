@@ -49,12 +49,16 @@ struct FieldView: View {
         case "number":
             NumberInput(editor: editor, node: node)
             if node.issue == nil, let limits { Help(limits) }
-        case "date": DateInput(editor: editor, node: node, label: label)
+        case "date":
+            DateInput(editor: editor, node: node, label: label)
+            if editor.fromPhoto.contains(node.id) { PhotoHint() }
         case "color": ColorInput(editor: editor, node: node, label: label)
         case "select", "relation": ChoiceInput(workspace: workspace, editor: editor, node: node, label: label)
         case "tags":
             NavigationLink { TagsScreen(editor: editor, node: node, label: label) } label: { ChipsFrame(texts: node.chosen ?? [], empty: "New tag", isWrong: node.issue != nil) }.buttonStyle(.plain)
-        case "location": PlaceInput(editor: editor, node: node, label: label)
+        case "location":
+            PlaceInput(editor: editor, node: node, label: label)
+            if editor.fromPhoto.contains(node.id) { PhotoHint() }
         case "media": PhotosInput(workspace: workspace, editor: editor, node: node, label: label)
         default: Text("This app cannot change this field yet.").text(.body).inputFrame().disabled(true)
         }
@@ -394,6 +398,7 @@ struct PlaceInput: View {
     let label: String
     @State private var opens = false
     @Environment(\.looksForPlace) private var looks
+    @Environment(\.photoHasNoPlace) private var photoHasNoPlace
 
     private var place: CLLocationCoordinate2D? { node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } } }
 
@@ -414,6 +419,7 @@ struct PlaceInput: View {
         .accessibilityLabel(Text(verbatim: label))
         .sheet(isPresented: $opens) { PlaceSheet(editor: editor, node: node, label: label, place: place) }
         if place == nil, !node.locked {
+            if photoHasNoPlace { Help("The photo does not say where it was taken.") }
             if looks == true { HStack(spacing: 8) { ProgressView().controlSize(.small); Help("Looking for your location…") } } else {
                 HereButton(title: "Use my location") { here in
                     editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)
@@ -427,6 +433,8 @@ struct PlaceInput: View {
 extension EnvironmentValues {
     /// The phone looks for the place of a new entry; false when it has finished, and nil when nobody asked.
     @Entry var looksForPlace: Bool?
+    /// The new entry started with a photo that has no place.
+    @Entry var photoHasNoPlace = false
 }
 
 private struct Pin: MapContent {

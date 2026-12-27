@@ -17,6 +17,8 @@ public final class Editor {
     public private(set) var loading: Set<String> = []
     /// The fields and the files (see `place`) with a text that this device suggested, until somebody changes it.
     public private(set) var suggested: Set<String> = []
+    /// The fields with a value from the photo that the entry started with, until somebody changes them.
+    public internal(set) var fromPhoto: Set<String> = []
     /// Why the last file did not come to its place.
     public private(set) var fileProblem: (place: String, text: String)?
     public let part: Part
@@ -112,6 +114,7 @@ public final class Editor {
 
     public func set(_ node: Node, _ value: Any?) {
         suggested.remove(node.id)
+        fromPhoto.remove(node.id)
         change { try $0.run("set", [draft, node.id, value]) }
     }
     /// A formatted text as lines; nil when the app cannot give it back as it is, so that only its source can change.
@@ -135,7 +138,10 @@ public final class Editor {
     public func card(_ node: Node, _ piece: JSON) -> PieceCard? { try? engine.call("card", [draft, node.id, piece.any]) }
     /// Why a text cannot be the address of a link; nil when it can.
     public func linkProblem(_ address: String) -> String? { (try? engine.call("linkProblem", [address]) as String?) ?? nil }
-    public func setPlace(_ node: Node, latitude: Double, longitude: Double) { change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) } }
+    public func setPlace(_ node: Node, latitude: Double, longitude: Double) {
+        fromPhoto.remove(node.id)
+        change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) }
+    }
     public func setAlt(_ node: Node, _ index: Int, _ text: String) {
         suggested.remove(Self.place(node, index))
         change { try $0.run("setAlt", [draft, node.id, index, text]) }
@@ -205,6 +211,20 @@ public final class Editor {
     /// Puts a photo into the media library, and uses it at this place. The old file stays in the library.
     public func setPhoto(_ node: Node, _ index: Int, _ data: Data) async {
         await bring(node, index) { _ in try await self.photo(data) }
+    }
+
+    /// A file is on its way to one of the fields.
+    public var isLoading: Bool { !loading.isEmpty }
+
+    /// Starts a new entry with a photo, and with what the photo says. `load` can need a long time, such as for a photo in iCloud.
+    public func start(with load: @escaping () async throws -> (data: Data, facts: Photo.Facts)) async {
+        guard let node = part.photo.flatMap(node) else { return }
+        await bring(node, 0) { stay in
+            let (data, facts) = try await load()
+            try stay()
+            self.fill(from: facts)
+            return try await self.photo(data)
+        }
     }
 
     /// The most bytes of a file, as in the Mica editor.
@@ -378,6 +398,7 @@ public final class Editor {
         known = files
         form = newForm
         suggested = []
+        fromPhoto = []
         shape += 1
         reloads += 1
     }

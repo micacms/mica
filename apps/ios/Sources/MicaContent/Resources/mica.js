@@ -23707,17 +23707,21 @@ ${text3}
       locked: lockOf(def.name),
       // As in the editor: people arrange a list only while it shows that order.
       sortable: def.type === "collection" && def.sortable === !0 && (def.defaultSort?.field ?? "position") === "position" && def.defaultSort?.direction !== "desc" && !lockOf(def.name),
-      place: placeField(def.fields)?.join(".")
+      place: firstField(def.fields, (field) => field.kind === "location")?.join("."),
+      // For a new entry from a photo. One picture tells more about an entry than a gallery.
+      photo: (firstField(def.fields, (field) => takesImage(field) && !field.multiple) ?? firstField(def.fields, takesImage))?.join("."),
+      date: firstField(def.fields, (field) => field.kind === "date" && !field.readonly)?.join(".")
     }), targets = targetsOf({});
     for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
     let locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
     return { label: site.label, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
   }
-  function placeField(fields) {
+  var takesImage = (field) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
+  function firstField(fields, fits) {
     for (let [key, field] of Object.entries(fields)) {
       if (field.hidden) continue;
-      if (field.kind === "location") return [key];
-      let inside = field.kind === "object" && !isLocalizedObject(field) ? placeField(field.fields) : void 0;
+      if (fits(field)) return [key];
+      let inside = field.kind === "object" && !isLocalizedObject(field) ? firstField(field.fields, fits) : void 0;
       if (inside) return [key, ...inside];
     }
   }
@@ -23726,7 +23730,7 @@ ${text3}
     return Array.isArray(at) && typeof at[0] == "number" && typeof at[1] == "number" ? [at[1], at[0]] : void 0;
   }
   async function entries(name) {
-    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = placeField(def.fields), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
+    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = firstField(def.fields, (field) => field.kind === "location"), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
     return {
       entries: all.map((entry) => ({
         id: entry.id,

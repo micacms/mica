@@ -380,6 +380,13 @@ public final class Workspace {
         filesChanged()
     }
 
+    /// Keeps a new entry without a title for later: the list shows it until somebody finishes it.
+    public func postpone(_ editor: Editor) {
+        editor.save()
+        guard editor.id == nil, !editor.isRemoved, !unfinished.contains(where: { $0 === editor }) else { return }
+        unfinished.append(editor)
+    }
+
     /// What a removal of this entry touches.
     public func removal(of part: Part, _ id: String) async throws -> Removal { try await reader.ask("removal", [part.name, id], at: version) }
 

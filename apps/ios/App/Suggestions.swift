@@ -5,6 +5,7 @@ import Translation
 
 // What the models on this iPhone suggest. No text and no photo leaves the phone, and a person reads each suggestion before it goes to the website.
 
+struct PhotoHint: View { var body: some View { Help("From the photo. Check it before you publish.").frame(maxWidth: .infinity, alignment: .leading) } }
 struct SuggestionHint: View { var body: some View { Help("A suggestion of this iPhone. Read it before you publish.").frame(maxWidth: .infinity, alignment: .leading) } }
 
 /// The name of a language in the language of the app.

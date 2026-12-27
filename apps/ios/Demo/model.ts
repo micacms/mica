@@ -85,6 +85,7 @@ export default defineSite({
         date: date({ label: t("Date", "Datum"), required: true, listed: true }),
         topic: select({ label: t("Topic", "Thema"), listed: true, options: [{ value: "studio", label: "Atelier" }, { value: "technique", label: t("Technique", "Technik") }, { value: "travel", label: t("On the road", "Unterwegs") }] }),
         cover: image(t("Cover", "Titelbild")),
+        place: location({ label: t("Place on the map", "Ort auf der Karte") }),
         text: richText({ label: "Text", toolbar: "full", blocks: ["quote", "gallery", "projects"], localized: true }),
         related: relation({ label: t("Projects in it", "Projekte darin"), collection: "projects", multiple: true, listed: "optional" }),
       },
