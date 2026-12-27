@@ -47,7 +47,7 @@ public actor LargeFiles {
     }
     private struct Action: Decodable { let href: URL, header: [String: String]? }
 
-    private let remote: Remote
+    let remote: Remote
     private let store: URL
     private var access: [Way: Task<Access, Error>] = [:]
     private var loads: [String: Task<Void, Error>] = [:]
@@ -205,14 +205,18 @@ public actor LargeFiles {
     private static func askForAccess(_ remote: Remote, _ way: Way) throws -> Access {
         struct Answer: Decodable {
             let href: URL, header: [String: String]?
-            let expires_in: Double?
+            let seconds: Double?
+            enum CodingKeys: String, CodingKey {
+                case href, header
+                case seconds = "expires_in"
+            }
         }
         let text = try SecureShell.run(on: remote) { "git-lfs-authenticate \($0) \(way.rawValue)" }
         guard let answer = try? JSONDecoder().decode(Answer.self, from: text) else {
             throw SiteError.refused("The host does not offer Git LFS for this project.")
         }
         // Without a time, one access is for the next minutes only. A very short time must not lead to an endless question.
-        return Access(address: answer.href, header: answer.header ?? [:], end: .now + max(answer.expires_in ?? 300, 120))
+        return Access(address: answer.href, header: answer.header ?? [:], end: .now + max(answer.seconds ?? 300, 120))
     }
 
     // MARK: Requests
@@ -242,7 +246,7 @@ public actor LargeFiles {
         do { return try await action() } catch let error as URLError { throw SiteError.offline(error.localizedDescription) }
     }
 
-    private func check(_ answer: URLResponse, _ text: Data?) throws {
+    func check(_ answer: URLResponse, _ text: Data?) throws {
         guard let code = (answer as? HTTPURLResponse)?.statusCode, !(200..<300).contains(code) else { return }
         let said = text.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["message"] as? String
         let message = "Git LFS: \(said ?? HTTPURLResponse.localizedString(forStatusCode: code)) (\(code))"

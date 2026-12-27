@@ -1,4 +1,3 @@
-import CoreLocation
 import MicaContent
 import SwiftUI
 

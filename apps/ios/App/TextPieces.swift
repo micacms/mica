@@ -86,7 +86,7 @@ struct TableScreen: View {
 
     private func offerMove(_ name: String, _ old: RichText.Table) {
         let new = table
-        shell?.offer(String(localized: "“\(name)” moved"), while: { table == new }) { table = old }
+        shell?.offer(String(localized: "“\(name)” moved"), while: { table == new }, { table = old })
     }
 
     private struct Column: Identifiable { let id: Int, name: String }

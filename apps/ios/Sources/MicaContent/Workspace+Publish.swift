@@ -1,0 +1,235 @@
+import Foundation
+import MicaGit
+
+/// The way between this device and the website.
+extension Workspace {
+    /// The app is on the screen again.
+    public func refresh() async {
+        forgetChanges()
+        await readDrafts()
+        if waiting > 0 { await networkReturned() } else { _ = await update() }
+    }
+
+    /// Gets what others published.
+    public func update() async -> Outcome {
+        guard !isBusy, !isUpdating, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
+        isUpdating = true
+        defer { isUpdating = false }
+        let answer = await outcome(of: { try await network.fetch() })
+        note(answer, online: true)
+        if answer == .published { tries += 1 }
+        // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
+        guard answer == .published, !isLocked, (try? await repository.hasNews()) != false, !isLocked else {
+            await readDrafts()
+            return answer
+        }
+        saveAll()
+        // A new model closes all forms. What is not a file yet would be lost, such as an entry without a title: the model waits for the next time.
+        if !unsaved.isEmpty, (try? await repository.onHost(inProject(".mica/schema.json"))) != schema { return answer }
+        return await exclusively {
+            // A draft of a document that somebody else changed: Publish asks whose version wins.
+            do { try await repository.catchUp() } catch SiteError.conflict {} catch SiteError.git(code: -13, _) {}
+        }
+    }
+
+    /// Sends all drafts to the website. `answers`: whose version wins, for each document in conflict.
+    @discardableResult
+    public func publish(_ answers: [Clash.ID: Winner] = [:]) async -> Outcome {
+        guard !isPublishing, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
+        isPublishing = true
+        defer { isPublishing = false }
+        let end = await publishDrafts(answers.isEmpty ? nil : seen.map { Decisions(seen: $0, winners: answers) })
+        outcome = end
+        return end
+    }
+
+    private func publishDrafts(_ decisions: Decisions?) async -> Outcome {
+        while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
+        saveAll()
+        if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.")) }
+        await readDrafts()
+        let ready = drafts
+        guard ready.allSatisfy(\.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.")) }
+        return await exclusively(online: true) {
+            if !ready.isEmpty {
+                try await dropUnusedPhotos()
+                let changes = try await changes()
+                let unused = unusedPhotos(changes)
+                let photos = changes.filter { $0.path.hasPrefix(inProject("media/")) && !unused.contains($0) }
+                let removed = String(localized: "removed")
+                let title = ready.map {
+                    $0.review.isRemoved
+                        ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)"
+                }.joined(separator: ", ")
+                try await repository.commit(
+                    Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+                added.subtract(photos.map { "/" + inContent($0.path) })
+            }
+            try await send(decisions)
+        }
+    }
+
+    private func send(_ decisions: Decisions?) async throws {
+        try await repository.publish(decisions) { [weak self] in try await self?.checkTogether($0) }
+    }
+
+    private struct Broken: Error { let documents: [String] }
+
+    /// Two changes that are correct each can be wrong together, such as a link to an entry that somebody deleted. Here the files have both.
+    private func checkTogether(_ changes: [FileChange]) async throws {
+        version += 1
+        let now = try String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)
+        // The others can have brought another model, and that is the one of the website now.
+        let reader = now == schema ? reader : Reader(content: content, schema: now, language: language)
+        let all = changes.filter { root.isEmpty || $0.path.hasPrefix("\(root)/") }.map {
+            ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"]
+        }
+        let problems: [String: [String]] = try await reader.ask("check", [all], at: version)
+        // A draft that nobody published can be unfinished. It does not go out.
+        let drafts = Set(try await repository.changes(among: nil).compactMap { document(of: $0.path) })
+        var found: [String] = []
+        for (key, texts) in problems.sorted(by: { $0.key < $1.key }) where !drafts.contains(key.hasSuffix("/") ? String(key.dropLast()) : key) {
+            let name = await name(
+                of: inProject(key.hasSuffix("/") ? "\(key)index.json" : key.hasSuffix(".json") || key.hasPrefix("media/") ? key : "\(key)/index.json"))
+            found += Set(texts).sorted().map { "\(name): \($0)" }
+        }
+        if !found.isEmpty { throw Broken(documents: found) }
+    }
+
+    /// Sends what waits for a network. Drafts stay drafts.
+    public func send() async {
+        guard waiting > 0, !isLocked, !isUpdating else { return }
+        isPublishing = true
+        defer { isPublishing = false }
+        saveAll()
+        if !unsaved.isEmpty {
+            // The way to the host can bring a new model, which closes the open forms: see `update`.
+            let answer = await self.outcome(of: { try await network.fetch() })
+            note(answer, online: true)
+            guard answer == .published else {
+                outcome = answer
+                return
+            }
+            guard (try? await repository.onHost(inProject(".mica/schema.json"))) == schema else { return }
+        }
+        outcome = await exclusively(online: true) { try await send(nil) }
+    }
+
+    /// The network is back. The first try can come too early, so there are a few.
+    public func networkReturned() async {
+        tries += 1
+        if waiting == 0, connection != nil { _ = await update() }
+        for pause in [0, 2, 5, 10] {
+            guard waiting > 0 else { return }
+            try? await Task.sleep(for: .seconds(pause))
+            await send()
+            if case .waits = outcome { continue }
+            if !isLocked, !isUpdating { return }
+        }
+    }
+
+    /// Something waits, and the app can send it without a person.
+    public var canSend: Bool {
+        switch outcome {
+        case .conflict, .refused, .broken: false
+        default: waiting > 0 && !isOutdated
+        }
+    }
+
+    /// Finishes what a person published, before the app stops.
+    public func finish() async {
+        await settle()
+        await readDrafts()
+        if waiting > 0 { await networkReturned() }
+        // Another try can still run.
+        await settle()
+    }
+
+    public func saveAll() { for editor in open.allObjects where !editor.isPiece { editor.save() } }
+
+    /// One action on the project at a time. After it, the screens show the files as they are now.
+    @discardableResult
+    func exclusively(online: Bool = false, _ action: () async throws -> Void) async -> Outcome {
+        guard !isBusy else { return .failed(String(localized: "The app is still busy.")) }
+        isBusy = true
+        defer { isBusy = false }
+        let outcome = await outcome(of: action)
+        note(outcome, online: online)
+        // Git changed the files.
+        forgetChanges()
+        guard (try? String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)) == schema else {
+            isOutdated = true
+            return outcome
+        }
+        version += 1
+        for editor in editors.values { editor.reload() }
+        Task { await readTitles() }
+        await readDrafts()
+        return outcome
+    }
+
+    func outcome(of action: () async throws -> Void) async -> Outcome {
+        var outcome = Outcome.published
+        do { try await action() } catch let error as SiteError {
+            switch error {
+            case .conflict(let paths):
+                outcome = .conflict(await clashes(paths))
+            case .offline(let detail): outcome = .waits(detail)
+            case .refused(let detail): outcome = .refused(detail, .other)
+            case .readOnly(let detail): outcome = .refused(detail, .readOnly)
+            case .rule(let detail): outcome = .refused(detail, .rule)
+            case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key."), .other)
+            case .git(let code, let message): outcome = .failed("\(message) (\(code))")
+            }
+        } catch let broken as Broken { outcome = .broken(broken.documents) } catch { outcome = .failed(error.localizedDescription) }
+        return outcome
+    }
+
+    /// The documents of these paths, with what differs between the two versions.
+    private func clashes(_ paths: [String]) async -> [Clash] {
+        // The order of a list is one file, and each other document is a folder.
+        let keys = paths.map { path in document(of: path).flatMap { $0.hasSuffix("/\(Draft.order)") ? nil : $0 } }
+        let ids = zip(paths, keys).map { $1.map(inProject) ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let versions = try? await repository.versions(of: ids)
+        seen = versions?.seen
+        var found: [Clash] = []
+        for id in ids {
+            let one = versions?.all[id]
+            let path = inContent(id)
+            let pieces = path.split(separator: "/", maxSplits: 1).map(String.init)
+            let part = parts.first { $0.name == pieces.first }
+            let texts = { (side: Versions.Side?) in Dictionary(uniqueKeysWithValues: (side?.texts ?? [:]).map { (self.inContent($0.key), $0.value) }) }
+            var review: Review?
+            if let part, one != nil {
+                let theirs = texts(one?.theirs)
+                let mine = texts(one?.mine)
+                review =
+                    pieces.last == Draft.order
+                    ? try? await reader.ask("reviewOrder", [part.name, theirs[path], mine[path] as Any? ?? NSNull()], at: version)
+                    : try? await reader.ask("versions", [part.name, part.collection ? pieces.last : nil, theirs, mine], at: version)
+            }
+            found.append(
+                Clash(
+                    id: id, title: review?.title ?? (path as NSString).lastPathComponent, label: part?.label ?? String(localized: "Media"),
+                    changes: review?.changes ?? [],
+                    remover: one.flatMap { !$0.mine.isThere ? .mine : !$0.theirs.isThere ? .theirs : nil }, other: one?.other))
+        }
+        return found
+    }
+
+    func note(_ outcome: Outcome, online: Bool) {
+        let isAnswer: Bool
+        let text: String
+        switch outcome {
+        case .published, .conflict, .broken:
+            if online { connection = nil }
+            return
+        case .waits(let detail), .refused(let detail, _): (isAnswer, text) = (true, detail)
+        case .failed(let detail): (isAnswer, text) = (false, detail)
+        }
+        if online, isAnswer { connection = Problem(date: connection?.date ?? .now, text: text) }
+        // The same problem again, as on each try without a network, is one line.
+        if problems.first?.text == text { problems.removeFirst() }
+        problems = Array(([Problem(date: .now, text: text)] + problems).prefix(20))
+    }
+}

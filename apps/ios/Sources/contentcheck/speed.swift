@@ -1,6 +1,5 @@
 import Foundation
 import MicaContent
-import MicaGit
 
 /// How long each step needs with the content of any website: `speed <clone>`. It changes a copy only.
 /// A step with `limit` keeps the screen waiting, so more than that many milliseconds is a failure.

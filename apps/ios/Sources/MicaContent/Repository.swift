@@ -1,0 +1,30 @@
+import Foundation
+import MicaGit
+
+/// Git, away from the screen. One action at a time.
+actor Repository {
+    private let site: Site
+    init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
+    func fetch() throws { try site.fetch() }
+    func hasNews() throws -> Bool { try site.hasNews() }
+    func onHost(_ path: String) throws -> String? { try site.onHost(path) }
+    func catchUp() throws { try site.catchUp() }
+    func waiting() throws -> Int { try site.waiting() }
+    func changes(among paths: [String]?) throws -> [FileChange] { try site.changes(among: paths) }
+    func committed(_ paths: [String]) throws -> [String: String] {
+        try paths.reduce(into: [:]) { $0[$1] = try site.committed($1) }
+    }
+    func discard(_ changes: [FileChange]) throws { try site.discard(changes) }
+    func commit(_ paths: [String], message: String, author: String) throws {
+        try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
+    }
+    func publish(_ decisions: Decisions?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws {
+        try await site.publish(decisions, check: check)
+    }
+    func versions(of ids: [String]) throws -> (seen: String, all: [String: Versions]) { try site.versions(of: ids) }
+    func cleanLargeFiles() throws { try site.cleanLargeFiles() }
+    func history() throws -> (branch: String, commit: String, lastSync: Date?, published: [Publication], unsent: [Publication]) {
+        let (branch, commit) = try site.position()
+        return (branch, commit, site.lastFetch, try site.published(10), try site.unsent(50))
+    }
+}

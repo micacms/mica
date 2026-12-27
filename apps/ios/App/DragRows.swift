@@ -21,7 +21,7 @@ struct DragRows<Item: Identifiable, Content: View>: View {
     /// How far the page is scrolled past the start of the list, in steps.
     @State private var scrolled = 0
 
-    private struct Drag {
+    struct Drag {
         let from: Int
         var target: Int
         var offset: CGFloat = 0

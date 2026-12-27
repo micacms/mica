@@ -47,7 +47,7 @@ public final class Editor {
     @ObservationIgnored private let onChange: (JSON?) -> Void
     public var isPiece: Bool { parent != nil }
     /// The document that is a file.
-    private var root: Editor { parent?.root ?? self }
+    var root: Editor { parent?.root ?? self }
 
     /// `id` nil for a singleton, and "" for a new entry. `original`: the entry that the new one is a copy of.
     init(part: Part, id: String?, original: String? = nil, workspace: Workspace) throws {

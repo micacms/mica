@@ -44,7 +44,7 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     /// How far the page is scrolled past the first tile, in steps.
     @State private var scrolled = 0
 
-    private struct Drag {
+    struct Drag {
         let from: Int
         var target: Int
         var offset = CGSize.zero

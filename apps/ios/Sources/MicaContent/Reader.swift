@@ -3,11 +3,11 @@ import Foundation
 /// Reads the whole content, away from the main thread. It has an engine of its own, which keeps the content in memory and
 /// reads again only the files that changed.
 actor Reader {
-    private let content: URL, schema: String
+    let content: URL, schema: String
     private var language: String
     private var engine: Engine?
     /// The version of the files that the engine has in its memory.
-    private var seen = -1
+    var seen = -1
     private var answers: [String: any Sendable] = [:]
 
     init(content: URL, schema: String, language: String) {

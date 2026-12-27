@@ -28,7 +28,7 @@ final class Engine: @unchecked Sendable {
     }
 
     private let context = JSContext()!
-    private let content: URL
+    let content: URL
 
     init(content: URL) throws {
         self.content = content
@@ -98,7 +98,7 @@ final class Engine: @unchecked Sendable {
         var isFirst = true
         let start = content.path.utf8.count + 1
         var roots = parts.map { strdup(content.path + "/" + $0) } + [nil]
-        defer { roots.forEach { free($0) } }
+        defer { for root in roots { free(root) } }
         guard let walk = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return "" }
         defer { fts_close(walk) }
         while let item = fts_read(walk) {
