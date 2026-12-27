@@ -43,6 +43,8 @@ The app holds a lean clone of the website's repository. It reads the content mod
 
 ## Commands
 
+GitHub runs the checks, `format.sh --check` and a build for each push (`.github/workflows/ios.yml`). It also makes the bundle again and compares it with the one in Git. It does not run `check-host.sh` and `check-speed.sh`.
+
 Check the way from a form to the Git host, against a temporary SSH server. The checks use the small invented website in `Fixture`:
 
     scripts/check.sh
