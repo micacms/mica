@@ -8,6 +8,7 @@ export * from "./index.js";
 export * from "./fields.js";
 export * from "./define.js";
 export * from "./block.js";
+export * from "./icons.js";
 export * from "./validation.js";
 export * from "./defaults.js";
 export * from "./layout.js";

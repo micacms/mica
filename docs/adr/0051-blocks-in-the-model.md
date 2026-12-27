@@ -11,7 +11,7 @@ The blocks field and rich text use the same block definitions ([49](0049-blocks.
 - `defineSite({ blocks: { quote: block({ … }) } })` holds the definitions. A field names a block by its key, as a relation names a collection or a reference set. The manifest holds each definition one time.
 - A block name is lowerCamelCase, and it is not one of Markdoc's own tags, because in rich text the name is the tag. Blocks have a namespace of their own.
 - The card is data in the definition: `icon`, `titleField`, `summaryFields` and `thumbnailField`. The title and the summary come from fields with a value of one line of text. The thumbnail comes from a media field that accepts images.
-- An icon is a name from a set in `@micacms/core`, not the name of an icon in a library. The editor chooses the drawing.
+- An icon is a name from a set in `@micacms/core`, not the name of an icon in a library. The editor chooses the drawing. Collections and singletons use the same set for the editor's menu.
 - A block does not hold a blocks field.
 - An unknown field kind or option makes the values of its block read-only ([17](0017-an-unknown-field-makes-its-collection-read-only.md)). A reader leaves out a part of the card that it cannot use, with a warning, because no stored value depends on the card.
 

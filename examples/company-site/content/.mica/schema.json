@@ -16,6 +16,7 @@
       "type": "collection",
       "name": "pages",
       "label": "Pages",
+      "icon": "file",
       "labelSingular": "Page",
       "description": "Standalone pages such as About us, Services or Contact.",
       "url": "/{locale}/{id}/",
@@ -267,6 +268,7 @@
       "type": "collection",
       "name": "projects",
       "label": "Projects",
+      "icon": "work",
       "labelSingular": "Project",
       "description": "Client projects shown in the portfolio.",
       "url": "/{locale}/projects/{category}/{id}/",
@@ -529,6 +531,7 @@
       "type": "collection",
       "name": "news",
       "label": "News",
+      "icon": "news",
       "labelSingular": "Article",
       "url": "/{locale}/news/{id}/",
       "defaultSort": {
@@ -661,6 +664,7 @@
       "type": "collection",
       "name": "events",
       "label": "Events",
+      "icon": "calendar",
       "labelSingular": "Event",
       "description": "Workshops and talks, in person or online.",
       "url": "/{locale}/events/{id}/",
@@ -834,6 +838,7 @@
       "type": "collection",
       "name": "team",
       "label": "Team",
+      "icon": "people",
       "labelSingular": "Team member",
       "url": "/{locale}/team/{id}/",
       "defaultSort": {
@@ -931,6 +936,7 @@
       "type": "singleton",
       "name": "general",
       "label": "General",
+      "icon": "building",
       "description": "Company details, contact information and default SEO.",
       "fields": {
         "companyName": {
@@ -1130,6 +1136,7 @@
       "type": "singleton",
       "name": "homePage",
       "label": "Home page",
+      "icon": "home",
       "description": "The texts of the home page. Its title and introduction are the tagline and the description in General.",
       "url": "/{locale}/",
       "fields": {
@@ -1424,6 +1431,7 @@
       "type": "singleton",
       "name": "labels",
       "label": "Labels",
+      "icon": "text",
       "description": "The short texts of the templates, such as headings and the text of links. The pages themselves are in Pages.",
       "fields": {
         "general": {
@@ -2695,6 +2703,7 @@
       "type": "singleton",
       "name": "navigation",
       "label": "Navigation",
+      "icon": "list",
       "description": "Main menu and footer links.",
       "fields": {
         "main": {

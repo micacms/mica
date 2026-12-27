@@ -8,6 +8,7 @@
 import { cardProblems, usedBlocks } from "./block.js";
 import { defineSite, labelProblem } from "./define.js";
 import { COMMON_OPTIONS, FIELD_OPTIONS, isFieldKind } from "./fields.js";
+import { iconProblem } from "./icons.js";
 import { isMediaFileType } from "./media-types.js";
 import { pageUrlProblem } from "./page-url.js";
 import { pluginProblem } from "./plugin.js";
@@ -69,6 +70,13 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
       warnings.push(`"${name}" has the url "${String(def.url)}", which this version of Mica cannot read. The editor shows no link to its page.`);
       delete def.url;
     }
+  }
+  // Left out, not refused: only the look of the editor's menu depends on it.
+  for (const [name, def] of [...Object.entries(collections), ...Object.entries(singletons)]) {
+    const problem = iconProblem(def.icon);
+    if (!problem) continue;
+    warnings.push(`"${name}" ${problem}. Mica leaves it out.`);
+    delete def.icon;
   }
   // Left out, not refused: only the editor's buttons depend on it.
   for (const [name, def] of [...Object.entries(collections), ...Object.entries(singletons)]) {

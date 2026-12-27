@@ -49,17 +49,25 @@ Rules that `defineSite` enforces:
 - A `relation()` names a collection of the same model.
 - A `select()` has at least one option.
 
-Collection options: `label` (required), `labelSingular`, `description`,
-`titleField` (the field the editor shows as the entry's title; default
-`title`, else the first `text()` field), `idField`, `sortable` (editors can
-order the entries by hand), `defaultSort: { field, direction }` (a field
-name or `"position"`) and `url` (the page of an entry on the website, such as
-`/news/{id}`, or `/{activity}/{id}` with the value of a select, relation
-or date field of the entry as a whole part of the path; with `MICA_SITE_URL`,
-the editor links to it). Without `defaultSort`, the editor lists the entries by
-position: the manual order, or the IDs in alphabetical order before anybody
-ordered them. Singleton options: `label`, `description`, `fields`, `url`
-(such as `/about`).
+Collection options: `label` (required), `labelSingular`, `description`, `icon`
+(in the editor's menu; the list is below), `titleField` (the field the editor
+shows as the entry's title; default `title`, else the first `text()` field),
+`idField`, `sortable` (editors can order the entries by hand), `defaultSort: {
+field, direction }` (a field name or `"position"`) and `url` (the page of an
+entry on the website, such as `/news/{id}`, or `/{activity}/{id}` with the
+value of a select, relation or date field of the entry as a whole part of the
+path; with `MICA_SITE_URL`, the editor links to it). Without `defaultSort`, the
+editor lists the entries by position: the manual order, or the IDs in
+alphabetical order before anybody ordered them. Singleton options: `label`,
+`description`, `icon`, `fields`, `url` (such as `/about`).
+
+Icons, for a collection, a singleton and a block: `audio`, `award`, `bed`,
+`book`, `building`, `button`, `calendar`, `camera`, `car`, `chart`, `clock`,
+`code`, `columns`, `file`, `food`, `form`, `gallery`, `globe`, `heart`, `home`,
+`image`, `info`, `link`, `list`, `mail`, `map`, `message`, `mountain`, `music`,
+`news`, `people`, `person`, `phone`, `product`, `question`, `quote`, `route`,
+`settings`, `shop`, `star`, `table`, `tag`, `text`, `ticket`, `tool`, `video`,
+`work`. Leave `icon` out when none fits.
 
 Reference sets: data from a file of the website that Mica never edits, such as
 thousands of place names. `defineSite({ references: { places: referenceSet({

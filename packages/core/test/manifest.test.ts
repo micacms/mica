@@ -184,6 +184,17 @@ describe("readManifest", () => {
     assert.match(read.warnings.join("\n"), /cannot read\. The editor shows no link/);
   });
 
+  it("leaves out an icon that this version does not know, and keeps the others", () => {
+    const raw = validSite();
+    (raw.collections.pages as Record<string, unknown>)["icon"] = "rocket";
+    const read = readManifest(raw);
+    assert.equal(read.site.collections["pages"]?.icon, undefined);
+    assert.match(read.warnings.join("\n"), /^"pages" has the unknown icon "rocket"\. .*Mica leaves it out\.$/);
+    assert.equal(read.readOnly.size, 0);
+    (raw.collections.pages as Record<string, unknown>)["icon"] = "news";
+    assert.equal(readManifest(raw).site.collections["pages"]?.icon, "news");
+  });
+
   it("keeps a page address that names a select field beside {id}", () => {
     const raw = validSite();
     raw.collections.pages.fields["section"] = { kind: "select", options: [{ label: "About", value: "about" }] };

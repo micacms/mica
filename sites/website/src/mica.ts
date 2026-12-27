@@ -31,6 +31,7 @@ export const site = defineSite({
   collections: {
     docs: collection({
       label: "Documentation",
+      icon: "book",
       labelSingular: "Document",
       url: "/docs/{id}/",
       description: "Public guides for setup, modelling, and deployment.",
@@ -61,6 +62,7 @@ export const site = defineSite({
     }),
     comparisons: collection({
       label: "Comparisons",
+      icon: "table",
       labelSingular: "Comparison",
       url: "/compare/{id}/",
       description: "Mica next to one other Git-backed editor. One page for each product, and one column in the overview table.",
@@ -106,6 +108,7 @@ export const site = defineSite({
     }),
     releases: collection({
       label: "Releases",
+      icon: "tag",
       labelSingular: "Release",
       description: "Product changes shown on the public changelog.",
       defaultSort: { field: "publishDate", direction: "desc" },
@@ -123,6 +126,7 @@ export const site = defineSite({
   singletons: {
     site: singleton({
       label: "Website",
+      icon: "globe",
       description: "Product identity, links, and default metadata.",
       fields: {
         productName: text({ label: "Product name", required: true }),
@@ -154,6 +158,7 @@ export const site = defineSite({
     }),
     pages: singleton({
       label: "Page headers",
+      icon: "file",
       description: "The headings and the lead texts of the docs index, the changelog and the 404 page.",
       fields: {
         docs: object({
@@ -192,6 +197,7 @@ export const site = defineSite({
     }),
     compare: singleton({
       label: "Comparison overview",
+      icon: "table",
       url: "/compare/",
       description: "The overview page, its table rows, and the words that every comparison page shares.",
       fields: {
@@ -243,6 +249,7 @@ export const site = defineSite({
     }),
     navigation: singleton({
       label: "Navigation",
+      icon: "list",
       description: "Header and footer navigation.",
       fields: {
         main: repeater({ label: "Main navigation", itemLabel: "label", fields: linkFields }),
@@ -265,6 +272,7 @@ export const site = defineSite({
     }),
     home: singleton({
       label: "Home page",
+      icon: "home",
       url: "/",
       description: "All copy on the home page, from top to bottom.",
       fields: {
@@ -525,6 +533,7 @@ export const site = defineSite({
     }),
     imprint: singleton({
       label: "Imprint",
+      icon: "info",
       url: "/imprint/",
       description: "The legal notice: who is responsible for the website, and how to reach them.",
       fields: {

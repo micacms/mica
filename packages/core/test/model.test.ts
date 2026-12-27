@@ -5,7 +5,6 @@ import {
   acceptedFileTypes,
   acceptLabel,
   block,
-  BLOCK_ICONS,
   boolean,
   byCodeUnits,
   collection,
@@ -19,6 +18,7 @@ import {
   defineSite,
   email,
   entryTitle,
+  ICONS,
   media,
   mapHosts,
   mediaFileTypeOf,
@@ -521,6 +521,23 @@ describe("model queries", () => {
   });
 });
 
+describe("the icon of a collection and a singleton", () => {
+  const fields = { title: text(), id: id() };
+
+  it("is one of the set, and stays in the model", () => {
+    for (const icon of ICONS) {
+      const model = defineSite({ collections: { news: collection({ label: "News", icon, fields }) }, singletons: { home: singleton({ label: "Home", icon, fields: {} }) } });
+      assert.deepEqual([model.collections["news"]?.icon, model.singletons["home"]?.icon], [icon, icon]);
+    }
+  });
+
+  it("is refused when it is unknown", () => {
+    const icon = "rocket" as "star";
+    assert.throws(() => defineSite({ collections: { news: collection({ label: "News", icon, fields }) } }), /Collection "news" has the unknown icon "rocket"\. Use one of: audio, /);
+    assert.throws(() => defineSite({ collections: {}, singletons: { home: singleton({ label: "Home", icon, fields: {} }) } }), /Singleton "home" has the unknown icon "rocket"/);
+  });
+});
+
 describe("page addresses", () => {
   const withUrl = (url: unknown, kind: "collection" | "singleton") => () =>
     kind === "collection"
@@ -836,7 +853,7 @@ describe("blocks in defineSite", () => {
   });
 
   it("take each icon of the set", () => {
-    for (const icon of BLOCK_ICONS) assert.ok(site("teaser", { label: "Teaser", icon, fields }));
+    for (const icon of ICONS) assert.ok(site("teaser", { label: "Teaser", icon, fields }));
   });
 
   for (const [label, name, options, message] of [

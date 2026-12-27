@@ -25,6 +25,7 @@ import { MEDIA_DIR } from "./layout.js";
 import { expandLocalized, isLocalizedObject, localesProblem, singleValue, siteLocales } from "./locale.js";
 import { mapProblem } from "./map.js";
 import { isMediaFileType, MEDIA_FILE_TYPE_NAMES } from "./media-types.js";
+import { iconProblem } from "./icons.js";
 import { pageUrlProblem } from "./page-url.js";
 import { pluginsProblem } from "./plugin.js";
 import { nestedRepeat, textPattern } from "./pattern.js";
@@ -211,6 +212,8 @@ function assertValidSite(site: Site): void {
       );
     }
 
+    const icon = iconProblem(def.icon);
+    if (icon) throw new ModelError(`Collection "${name}" ${icon}.`);
     const urlProblem = def.url === undefined ? null : pageUrlProblem(def.url, "collection", def.fields, !!site.locales);
     if (urlProblem) throw new ModelError(`Collection "${name}" has the url "${def.url}": ${urlProblem}.`);
 
@@ -243,6 +246,8 @@ function assertValidSite(site: Site): void {
       );
     }
     checkFields(def.fields, `singletons.${name}`, relationTargets, blockNames);
+    const icon = iconProblem(def.icon);
+    if (icon) throw new ModelError(`Singleton "${name}" ${icon}.`);
     const pageProblem = def.url === undefined ? null : pageUrlProblem(def.url, "singleton", {}, !!site.locales);
     if (pageProblem) throw new ModelError(`Singleton "${name}" has the url "${def.url}": ${pageProblem}.`);
   }
