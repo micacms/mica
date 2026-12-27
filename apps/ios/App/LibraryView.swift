@@ -79,14 +79,14 @@ struct LibraryView: View {
             }
         }
         .fullScreenCover(isPresented: isOpen(.camera)) {
-            Camera { image in if let data = image.jpegData(compressionQuality: 0.95) { add([{ try await workspace.addToLibrary(photo: data, name: Self.photoName) }]) } }.ignoresSafeArea()
+            Camera { image in if let data = image.jpegData(compressionQuality: 0.95) { add([{ try await workspace.addToLibrary(photo: data, name: Self.photoName()) }]) } }.ignoresSafeArea()
         }
         .onChange(of: picks) { _, chosen in
             guard !chosen.isEmpty else { return }
             picks = []
             add(chosen.map { photo in {
                 guard let data = try? await photo.loadTransferable(type: Data.self) else { throw EngineError(message: String(localized: "Mica cannot read this photo.")) }
-                return try await workspace.addToLibrary(photo: data, name: Self.photoName)
+                return try await workspace.addToLibrary(photo: data, name: Self.photoName())
             } })
         }
         .navigationDestination(item: $opened) { ImageView(workspace: workspace, image: $0) }
@@ -95,7 +95,7 @@ struct LibraryView: View {
     }
 
     /// iOS does not tell the name of a photo, and the day says more than a number.
-    private static var photoName: String { "photo-" + Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()) }
+    static func photoName(_ day: String? = nil) -> String { "photo-" + (day ?? Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())) }
 
     /// One after the other. One file opens at once; of more files, people see what nothing uses yet.
     private func add(_ files: [() async throws -> (path: String, isNew: Bool)]) {

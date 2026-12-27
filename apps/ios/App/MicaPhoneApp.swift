@@ -104,6 +104,7 @@ final class AppModel {
         Self.settings.set(websites.map(\.id), forKey: "order")
         Self.settings.set(Dictionary(websites.map { ($0.id, $0.name) }) { $1 }, forKey: "names")
         Self.settings.set(current, forKey: "current")
+        offerPlaces()
     }
 
     func setAuthor(_ name: String) {
@@ -148,6 +149,7 @@ final class AppModel {
                 websites[index].name = name
                 store()
             }
+            offerPlaces()
             Task { await workspace.refresh() }
         } catch {
             workspaces[website.id] = nil
@@ -173,6 +175,7 @@ final class AppModel {
         renew()
         for workspace in workspaces.values { Task { await workspace.refresh() } }
         if let website, workspaces[website.id] == nil { await openAgain(website) }
+        await receive()
         await openOthers()
         await translateDemo()
     }
@@ -292,6 +295,74 @@ final class AppModel {
     func speak(_ language: String?) async {
         Speech.shared.choose(language)
         for workspace in workspaces.values { await workspace.speak(Speech.shared.language) }
+        offerPlaces()
+    }
+
+    // MARK: The share menu
+
+    /// What came from the share menu, for the screen to show.
+    enum Arrival { case entry(Editor), entries(Part), library, problem(String) }
+    var arrival: Arrival?
+    private var isReceiving = false
+
+    /// Tells the share menu where a photo can go. The website on the screen comes first.
+    private func offerPlaces() {
+        let old = Inbox.offer?.sites ?? []
+        let sites = websites.compactMap { website -> Inbox.Site? in
+            // One that is not open yet keeps what it offered before.
+            guard let workspace = workspaces[website.id] else { return old.first { $0.id == website.id } }
+            let fits = workspace.parts.filter { $0.collection && $0.photo != nil && $0.locked == nil }
+            return Inbox.Site(id: website.id, name: website.name, collections: fits.map { .init(id: $0.name, single: $0.single ?? $0.label) })
+        }
+        Inbox.offer = .init(language: Speech.shared.language, sites: sites.filter { $0.id == current } + sites.filter { $0.id != current })
+    }
+
+    /// Takes the photos from the share menu. Each one goes away there when it is here.
+    private func receive() async {
+        guard !isReceiving else { return }
+        isReceiving = true
+        defer { isReceiving = false }
+        Inbox.clean()
+        var last: (website: Website, arrival: Arrival)?, count = 0
+        parcels: for parcel in Inbox.parcels {
+            // The website is not on this phone any more. The photo is still in the library of the phone.
+            guard let website = websites.first(where: { $0.id == parcel.choice.site }) else { if !websites.isEmpty { Inbox.remove(parcel.folder) }; continue }
+            if workspaces[website.id] == nil { await openAgain(website) }
+            guard let workspace = workspaces[website.id], !workspace.isOutdated else { continue }
+            await workspace.prepare()
+            for photo in parcel.photos {
+                do { last = (website, try await take(photo, for: parcel.choice.collection, in: workspace)); count += 1 } catch {
+                    // The website opens again with another model, and the photo waits for that.
+                    if workspace.isOutdated { continue parcels }
+                    last = (website, .problem(error.localizedDescription))
+                }
+                Inbox.remove(photo)
+            }
+            Inbox.remove(parcel.folder)
+        }
+        guard let last else { return }
+        // Somebody who is in the middle of something finds it in the lists.
+        let window = UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        guard window?.rootViewController?.presentedViewController == nil else { return }
+        if last.website.id != current { show(last.website) }
+        if case .entry(let editor) = last.arrival, count > 1 { arrival = .entries(editor.part) } else { arrival = last.arrival }
+    }
+
+    private func take(_ photo: URL, for collection: String?, in workspace: Workspace) async throws -> Arrival {
+        let data = try Data(contentsOf: photo), facts = await Task.detached { Photo.facts(of: data) }.value
+        // A new model can be without the collection.
+        guard let part = workspace.parts.first(where: { $0.name == collection && $0.photo != nil && $0.locked == nil }) else {
+            _ = try await workspace.addToLibrary(photo: data, name: LibraryView.photoName(facts.day))
+            return .library
+        }
+        let editor = try workspace.editor(part, "")
+        await editor.start { (data, facts) }
+        if let problem = editor.fileProblem {
+            _ = await workspace.abandon(editor)
+            throw EngineError(message: problem.text)
+        }
+        workspace.postpone(editor)
+        return .entry(editor)
     }
 
     /// Opens a website that came to the phone, and shows it.

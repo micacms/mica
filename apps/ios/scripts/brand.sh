@@ -1,7 +1,7 @@
 #!/bin/zsh
 # brand.sh: takes the fonts, the icons and the logo from the Mica editor.
 set -e
-cd ${0:a:h}/..; mica=${PWD:h:h}; editor=$mica/packages/editor-ui; fonts=App/Fonts
+cd ${0:a:h}/..; mica=${PWD:h:h}; editor=$mica/packages/editor-ui; fonts=Shared/Fonts
 mkdir -p $fonts .build
 node scripts/icons.mjs $mica
 swiftc -o .build/brand scripts/brand.swift

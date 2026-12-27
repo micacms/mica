@@ -13,7 +13,12 @@ struct NewPhoto {
 struct MainView: View {
     let workspace: Workspace
     @State private var shell = Shell()
+    /// An entry that a photo from the share menu started.
+    @State private var started: Started?
+    @State private var problem: String?
     @Environment(AppModel.self) private var app
+
+    private struct Started: Identifiable { let editor: Editor; var id: ObjectIdentifier { ObjectIdentifier(editor) } }
 
     var body: some View {
         TabView(selection: $shell.tab) {
@@ -27,7 +32,22 @@ struct MainView: View {
         }
         .environment(shell)
         .onChange(of: app.asksForPublish, initial: true) { _, asks in if asks { shell.tab = .publish; app.asksForPublish = false } }
+        .onChange(of: app.arrival != nil, initial: true) { _, has in if has { show(app.arrival); app.arrival = nil } }
+        .sheet(item: $started) { NewEntryView(workspace: workspace, part: $0.editor.part, start: .unfinished($0.editor)) }
+        .alert("The photo did not come into Mica.", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("OK") {} } message: { Text(verbatim: problem ?? "") }
         .sensoryFeedback(trigger: workspace.outcome) { _, now in switch now { case .published: .success; case nil: nil; default: .warning } }
+    }
+}
+
+private extension MainView {
+    func show(_ arrival: AppModel.Arrival?) {
+        switch arrival {
+        case .entry(let editor): shell.tab = .content; started = Started(editor: editor)
+        case .entries(let part): shell.tab = .content; shell.part = part
+        case .library: shell.tab = .images
+        case .problem(let text): problem = text
+        case nil: break
+        }
     }
 }
 
@@ -61,6 +81,7 @@ struct WebsiteView: View {
         .navigationDestination(for: Part.self) { part in
             if part.collection { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: nil) }
         }
+        .navigationDestination(item: Binding(get: { shell?.part }, set: { shell?.part = $0 })) { EntriesView(workspace: workspace, part: $0) }
         .refreshable { _ = await workspace.update() }
         .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
     }

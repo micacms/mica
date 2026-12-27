@@ -26,7 +26,7 @@ model $here/Fixture/model.ts $here/Fixture/content/.mica/schema.json
 model $here/Demo/model.ts $here/Demo/content/.mica/schema.json en
 model $here/Demo/model.ts $here/Demo/schema.de.json de
 
-# The app shows them. Its fonts and icons have theirs in App/Fonts.
+# The app shows them. Its fonts and icons have theirs in Shared/Fonts.
 licences=$here/App/Licenses; rm -rf $licences; mkdir $licences
 for one in libgit2 libssh2; do cp $here/Vendor/libgit2/Licenses/$one-LICENSE.txt $licences/; done
 cp $here/Vendor/libgit2/Licenses/openssl-LICENSE.txt $licences/OpenSSL-LICENSE.txt

@@ -1,3 +1,4 @@
+import MicaContent
 import SwiftUI
 
 // The pieces of the Mica editor, as packages/editor-ui/src/style.css describes them.
@@ -53,6 +54,8 @@ final class Shell {
     }
 
     var tab = Tab.content
+    /// The collection that opens by itself, for entries that came from the share menu.
+    var part: Part?
     private(set) var step: Step?
 
     /// Offers the way back for a few seconds.
@@ -96,27 +99,6 @@ private struct StepBack: View {
 struct Sheet<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View { NavigationStack { content }.tint(Color.malachite) }
-}
-
-struct Line: View { var body: some View { Rectangle().fill(Color.line).frame(height: 1) } }
-
-/// A panel with a border and no shadow.
-struct Card<Content: View>: View {
-    @ViewBuilder let content: Content
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.surface)
-            .clipShape(.rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }
-    }
-}
-
-struct Help: View {
-    let text: Text
-    init(_ key: LocalizedStringKey) { text = Text(key) }
-    init(verbatim: String) { text = Text(verbatim: verbatim) }
-    var body: some View { text.text(.help).foregroundStyle(Color.inkSubtle).fixedSize(horizontal: false, vertical: true) }
 }
 
 struct Issue: View {
@@ -250,25 +232,6 @@ struct SearchInput: View {
     }
 }
 
-struct MicaButton: ButtonStyle {
-    enum Kind { case primary, secondary, ghost, danger }
-    var kind = Kind.secondary
-    var isWide = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .text(.strong)
-            .foregroundStyle(kind == .primary ? Color.onMalachite : kind == .danger ? .danger : .ink)
-            .padding(.horizontal, kind == .ghost ? 10 : 16)
-            .frame(maxWidth: isWide ? .infinity : nil, minHeight: 44)
-            .background(kind == .primary ? Color.malachite : kind == .ghost ? .clear : .surface, in: .rect(cornerRadius: 10))
-            .overlay { if kind == .secondary || kind == .danger { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.lineStrong) } }
-            .contentShape(.rect)
-            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
-    }
-}
-
 /// An icon with its word, as a button shows them.
 struct Titled: View {
     let icon: String
@@ -276,17 +239,6 @@ struct Titled: View {
     init(_ icon: String, _ key: LocalizedStringKey) { self.icon = icon; text = Text(key) }
     init(_ icon: String, verbatim: String) { self.icon = icon; text = Text(verbatim: verbatim) }
     var body: some View { HStack(spacing: 8) { Icon(icon); text } }
-}
-
-/// A row that opens something.
-struct RowButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .background(configuration.isPressed ? Color.ground : .clear)
-            .contentShape(.rect)
-    }
 }
 
 struct Chevron: View { var body: some View { Icon("chevron-right").foregroundStyle(Color.inkSubtle) } }

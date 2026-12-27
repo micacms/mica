@@ -42,7 +42,7 @@ mkdirSync(`${catalog}launch.imageset`);
 writeFileSync(`${catalog}launch.imageset/launch.svg`, readFileSync(`${editor}/public/brand/mica-favicon.svg`, "utf8").replace("<svg ", '<svg width="96" height="96" '));
 json("launch.imageset/Contents.json", { images: [{ filename: "launch.svg", idiom: "universal" }], info });
 
-// The ground of the launch screen, as in App/Theme.swift.
+// The ground of the launch screen, as in Shared/Theme.swift.
 const { value } = JSON.parse(readFileSync(`${process.argv[2]}/docs/brand/tokens.json`, "utf8")).color.tokens.find((token) => token.name === "ground");
 const color = (hex) => ({ "color-space": "srgb", components: { alpha: "1", red: `0x${hex.slice(1, 3)}`, green: `0x${hex.slice(3, 5)}`, blue: `0x${hex.slice(5, 7)}` } });
 mkdirSync(`${catalog}ground.colorset`);

@@ -1,0 +1,136 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Connect a website in the app, or try the demo. Then share the photo again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde in der App eine Website, oder probiere die Demo aus. Teile das Foto danach nochmals."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "In a collection, each photo becomes an entry of its own.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In einer Sammlung wird aus jedem Foto ein eigener Eintrag."
+          }
+        }
+      }
+    },
+    "It is in Mica": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Mica bereit"
+          }
+        }
+      }
+    },
+    "Mica cannot read this photo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann dieses Foto nicht lesen."
+          }
+        }
+      }
+    },
+    "New: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu: %@"
+          }
+        }
+      }
+    },
+    "Open Mica first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne zuerst Mica"
+          }
+        }
+      }
+    },
+    "Open the app to give the entry a title, now or later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die App, um dem Eintrag einen Titel zu geben, jetzt oder später."
+          }
+        }
+      }
+    },
+    "Put into the media library": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In die Mediathek legen"
+          }
+        }
+      }
+    },
+    "What do you want to do with the photo?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit dem Foto passieren?"
+          }
+        }
+      }
+    },
+    "What do you want to do with the photos?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll mit den Fotos passieren?"
+          }
+        }
+      }
+    },
+    "You find it in the media library when you open the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du findest es in der Mediathek, wenn du die App öffnest."
+          }
+        }
+      }
+    }
+  }
+}

@@ -3112,6 +3112,16 @@
         }
       }
     },
+    "The photo did not come into Mica.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto ist nicht in Mica angekommen."
+          }
+        }
+      }
+    },
     "The photo does not say where it was taken.": {
       "localizations": {
         "de": {
