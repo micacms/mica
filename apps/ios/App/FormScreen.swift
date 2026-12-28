@@ -1,7 +1,7 @@
 import MicaContent
 import SwiftUI
 
-/// The form itself, or one row or group of it on a screen of its own.
+/// The fields of a document, of a row, or of a group.
 struct FormScreen: View {
     let workspace: Workspace
     let editor: Editor
@@ -13,51 +13,110 @@ struct FormScreen: View {
     var ending: Ending?
     @Environment(\.isNewEntry) private var isNew
     @State private var removal: Removal?
+    @State private var discards = false
+    @State private var copies = false
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(Shell.self) private var shell: Shell?
     @Environment(AppModel.self) private var app: AppModel?
 
     struct Ending {
-        let title: Text, kind: MicaButton.Kind
+        let title: Text
+        /// It adds what the form makes, and does not take it away.
+        var isMain = false
         var isReady = true
         let run: () -> Void
     }
 
+    /// The form of a saved entry or a singleton, and not a part of one.
+    private var isDocument: Bool { place == nil && !editor.isPiece && !isNew }
+    private var draft: Draft? { isDocument ? workspace.drafts.first { $0.kind == .document && $0.part == editor.part && $0.entry == editor.id } : nil }
+
     var body: some View {
         let screen = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
         let languages = Language.all(in: screen?.nodes ?? [])
-        Page(title: isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? "") {
-            status
-        } content: {
-            if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: workspace.age?.words ?? locked)) }
-            if let problem = editor.problem { Notice(kind: .error, text: Text(verbatim: problem)) }
-            if languages.count > 1, editor.part.locked == nil, let screen {
-                TranslateButton(editor: editor, missing: MissingTexts(in: screen.nodes, to: language ?? languages[0].id))
-            }
+        let title = isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? ""
+        ListPage(title: title) {
+            if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: workspace.age?.words ?? locked)).bare() }
+            if let problem = failure ?? editor.problem { Notice(kind: .error, text: Text(verbatim: problem)).bare() }
             if let screen {
                 // Nobody can change the ID of a saved entry, so it does not stand in the way.
                 let isFixed = { (node: Node) in node.kind == "id" && node.locked && place == nil && !isNew }
-                FieldSections(
-                    workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) } + screen.nodes.filter(isFixed), language: $language)
+                FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) }, title: title, language: $language)
+                ForEach(screen.nodes.filter(isFixed)) { node in
+                    LabeledContent(node.label) { Text(verbatim: node.text ?? "").textSelection(.enabled) }
+                }
             }
-            if let ending {
+            if let ending, !ending.isMain { Section { last(ending.title) { ending.run() } } }
+            if isDocument, editor.part.collection, editor.part.locked == nil, let id = editor.id {
+                Section { last(Text("Delete \(editor.part.single ?? editor.form.title)")) { delete(id) }.disabled(workspace.isBusy) }
+            }
+        }
+        .contentMargins(.top, languages.count > 1 ? 12 : nil, for: .scrollContent)
+        .navigationSubtitle(state)
+        .safeAreaBar(edge: .top) {
+            if languages.count > 1, let screen { LanguageBar(editor: editor, languages: languages, nodes: screen.nodes, language: $language) }
+        }
+        .safeAreaBar(edge: .bottom) {
+            if let ending, ending.isMain {
                 Button {
                     hideKeyboard()
                     ending.run()
                 } label: {
                     ending.title
-                }.buttonStyle(MicaButton(kind: ending.kind, isWide: ending.kind == .primary)).disabled(!ending.isReady)
-            }
-            if place == nil, !editor.isPiece, !isNew, let link = link(language ?? languages.first?.id) { PageLink(url: link) }
-            if place == nil, !editor.isPiece, !isNew, editor.part.collection, editor.part.locked == nil, let id = editor.id {
-                delete(id).disabled(workspace.isBusy)
+                }.mainButton().disabled(!ending.isReady).padding(.horizontal, 20).padding(.bottom, 8)
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { if languages.count > 1 { switcher(languages).background(Color.ground) } }
+        .opens(workspace, editor, $language)
         .disabled(workspace.isLocked)
         .toolbar(editor.isPiece ? .hidden : .automatic, for: .tabBar)
-        .toolbar { KeyboardBar() }
+        .toolbar {
+            KeyboardBar()
+            if isDocument { ToolbarItem(placement: .topBarTrailing) { more(languages.first?.id) } }
+        }
+        .asksRemoval($removal, of: editor.form.title) { remove($0, withFiles: $1) }
+        .sheet(isPresented: $copies) { if let id = editor.id { NewEntryView(workspace: workspace, part: editor.part, start: .copy(id)) } }
+    }
+
+    /// Only what is not as usual.
+    private var state: Text {
+        if editor.isPiece || isNew { return Text(verbatim: "") }
+        if editor.hasProblem { return Text("Not saved yet") }
+        if workspace.isDraft(editor.part, editor.id) { return Text("Draft") }
+        return workspace.waiting > 0 ? Text("Waits for the network") : Text(verbatim: "")
+    }
+
+    /// The last row takes something away.
+    private func last(_ title: Text, _ run: @escaping () -> Void) -> some View {
+        Button(role: .destructive) {
+            hideKeyboard()
+            run()
+        } label: {
+            title.foregroundStyle(Color.danger).frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: The menu
+
+    @ViewBuilder private func more(_ first: String?) -> some View {
+        let link = link(language ?? first)
+        let canCopy = editor.part.collection && editor.part.locked == nil && editor.id != nil
+        if link != nil || canCopy || draft != nil {
+            Menu("More", systemImage: "ellipsis") {
+                if let link { PageLink(url: link) }
+                if draft != nil { Button("Show the change", systemImage: "arrow.left.arrow.right") { shell?.tab = .changes } }
+                if canCopy { Button("Duplicate", systemImage: "plus.square.on.square") { copies = true }.disabled(workspace.isBusy) }
+                if draft != nil {
+                    Divider()
+                    Button("Discard the change", systemImage: "arrow.uturn.backward", role: .destructive) { discards = true }.disabled(workspace.isBusy)
+                }
+            }
+            .confirmationDialog("Discard this change?", isPresented: $discards, titleVisibility: .visible) {
+                Button("Discard", role: .destructive, action: discard)
+            } message: {
+                draft?.review.isNew == true ? Text("It is new, so nothing of it stays.") : Text("\(editor.form.title) goes back to what is on the website.")
+            }
+        }
     }
 
     private func link(_ language: String?) -> URL? {
@@ -65,43 +124,21 @@ struct FormScreen: View {
         return app?.link(to: path)
     }
 
-    @ViewBuilder private var status: some View {
-        if editor.isPiece || isNew {
-            EmptyView()
-        } else if editor.hasProblem {
-            StatusPill(kind: .error, text: "Not saved yet: correct the marked field")
-        } else if workspace.isDraft(editor.part, editor.id) {
-            let pill = StatusPill(kind: .draft, text: "Saved · not published")
-            if let shell {
-                Button {
-                    shell.tab = .changes
-                } label: {
-                    HStack(spacing: 6) {
-                        pill
-                        Chevron()
-                    }.contentShape(.rect)
-                }.buttonStyle(.plain)
-            } else {
-                pill
-            }
-        } else if workspace.waiting > 0 {
-            StatusPill(kind: .busy, text: "Waits for the network")
-        } else {
-            StatusPill(kind: .success, text: "Published")
+    private func discard() {
+        hideKeyboard()
+        Task {
+            guard let draft else { return }
+            await workspace.discard(draft)
+            if draft.review.isNew { dismiss() }
         }
     }
 
-    @ViewBuilder private func delete(_ id: String) -> some View {
-        if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-        Button("Delete \(editor.part.single ?? editor.form.title)") {
-            hideKeyboard()
-            Task { do { removal = try await workspace.removal(of: editor.part, id) } catch { failure = error.localizedDescription } }
-        }
-        .buttonStyle(MicaButton(kind: .danger))
-        .asksRemoval($removal, of: editor.form.title) { delete(id, $0, withFiles: $1) }
+    private func delete(_ id: String) {
+        Task { do { removal = try await workspace.removal(of: editor.part, id) } catch { failure = error.localizedDescription } }
     }
 
-    private func delete(_ id: String, _ removal: Removal, withFiles: Bool) {
+    private func remove(_ removal: Removal, withFiles: Bool) {
+        guard let id = editor.id else { return }
         Task {
             do {
                 let title = editor.form.title
@@ -111,30 +148,35 @@ struct FormScreen: View {
             } catch { failure = error.localizedDescription }
         }
     }
+}
 
-    private func switcher(_ languages: [Language]) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 4) {
+/// The languages of a form. A dot says that a text is missing or wrong in one.
+private struct LanguageBar: View {
+    let editor: Editor
+    let languages: [Language]
+    let nodes: [Node]
+    @Binding var language: String?
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let chosen = Binding(
+            get: { language ?? languages[0].id },
+            set: {
+                hideKeyboard()
+                language = $0
+            })
+        VStack(spacing: 8) {
+            let picker = Picker("Language", selection: chosen) {
                 ForEach(languages) { one in
-                    let isChosen = one.id == language ?? languages[0].id
-                    Button {
-                        hideKeyboard()
-                        language = one.id
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(verbatim: one.id.uppercased())
-                            if one.issues > 0 { Count(number: one.issues, isWrong: true) } else if one.missing > 0 { Count(number: one.missing) }
-                        }
-                        .text(.label).foregroundStyle(isChosen ? Color.onMalachite : .ink)
-                        .padding(.horizontal, 12).frame(minHeight: 32).background(isChosen ? Color.malachite : .clear, in: .capsule)
-                        .frame(minHeight: 44).contentShape(.rect)
-                    }
-                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                    let mark = one.issues + one.missing > 0 ? " •" : ""
+                    Text(verbatim: one.id.uppercased() + mark).tag(one.id)
                 }
             }
-            .padding(.horizontal, 12)
+            // The text of segments does not grow.
+            if size.isAccessibilitySize { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
+            if editor.part.locked == nil { TranslateButton(editor: editor, missing: MissingTexts(in: nodes, to: chosen.wrappedValue)) }
         }
-        .scrollIndicators(.hidden)
+        .padding(.horizontal, 20).padding(.bottom, 8)
     }
 }
 
@@ -189,11 +231,13 @@ struct Shown: Identifiable {
     }
 }
 
-/// Lays the fields out as the Mica editor does: simple fields on the ground, each group and each list in a card.
+/// Lays the fields out in sections: simple fields together, and each group, each list, each photo and each formatted text on its own.
 struct FieldSections: View {
     let workspace: Workspace
     let editor: Editor
     let nodes: [Node]
+    /// The title of the page, which nobody has to read twice.
+    var title = ""
     @Binding var language: String?
     /// The groups that somebody opened or closed.
     @State private var opened: [String: Bool] = [:]
@@ -201,16 +245,21 @@ struct FieldSections: View {
     private struct Box: Identifiable {
         let title: String?
         var fields: [Shown]
+        /// The title is the label of the only field.
+        var isLabel = false
         var id: String { fields[0].id }
     }
 
     private var boxes: [Box] {
         nodes.reduce(into: []) { boxes, node in
             let field = Shown(node, language)
-            if field.node.isSimple, let last = boxes.last, last.fields[0].node.isSimple, last.title == node.group {
+            let isAlone = !field.node.isSimple || node.group == nil && ["media", "richText", "location"].contains(field.node.kind)
+            if isAlone {
+                boxes.append(Box(title: field.label == title ? nil : field.label, fields: [field], isLabel: true))
+            } else if let last = boxes.last, !last.isLabel, last.title == node.group {
                 boxes[boxes.count - 1].fields.append(field)
             } else {
-                boxes.append(Box(title: field.node.isSimple ? node.group : field.label, fields: [field]))
+                boxes.append(Box(title: node.group, fields: [field]))
             }
         }
     }
@@ -219,67 +268,56 @@ struct FieldSections: View {
         ForEach(boxes) { box in
             let first = box.fields[0]
             if first.node.rows != nil {
-                Rows(workspace: workspace, editor: editor, node: first.node, label: first.label, help: first.help, language: $language)
-            } else if let title = box.title {
-                // A closed group must not hide what is wrong in it.
-                let folds = first.node.folds == true
-                let isOpen = !folds || first.node.hasIssue || opened[box.id] ?? (first.node.folded != true)
-                let head = VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title).text(.strong).foregroundStyle(Color.ink)
-                    if !first.node.isSimple {
-                        if let help = first.help { Help(verbatim: help) }
-                        if let issue = first.node.issue { Issue(text: issue) }
-                    }
-                }
-                Card {
-                    if folds {
-                        Button {
-                            hideKeyboard()
-                            withAnimation(.easeOut(duration: 0.2)) { opened[box.id] = !isOpen }
-                        } label: {
-                            HStack(spacing: 8) {
-                                head.multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                                Icon("chevron-down").foregroundStyle(Color.inkSubtle).rotationEffect(.degrees(isOpen ? 180 : 0))
-                            }
-                        }
-                        .buttonStyle(RowButton()).disabled(first.node.hasIssue).accessibilityAddTraits(.isHeader).accessibilityValue(
-                            isOpen ? Text("open") : Text("closed"))
-                    } else {
-                        head.padding(.horizontal, 16).padding(.vertical, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-                    }
-                    if isOpen {
-                        Line()
-                        fields(first.node.nodes.map { $0.map { Shown($0, language) } } ?? box.fields).padding(16)
-                    }
-                }
-                // It stays open after the correction.
-                .onChange(of: first.node.hasIssue, initial: true) { _, isWrong in if folds, isWrong { opened[box.id] = true } }
+                Rows(workspace: workspace, editor: editor, node: first.node, title: box.title, help: first.help, language: $language)
+            } else if first.node.folds == true {
+                Section { fold(box) }
             } else {
-                fields(box.fields)
+                Section {
+                    if let nodes = first.node.nodes {
+                        if let issue = first.node.issue { Issue(text: issue) }
+                        fields(nodes.map { Shown($0, language) })
+                    } else if box.isLabel {
+                        FieldView(workspace: workspace, editor: editor, node: first.node, label: first.label, help: nil).environment(\.isTitled, true)
+                    } else {
+                        fields(box.fields)
+                    }
+                } header: {
+                    if let title = box.title { Text(verbatim: title) }
+                } footer: {
+                    if box.isLabel, let help = first.help { Text(verbatim: help) }
+                }
             }
         }
     }
 
+    /// A closed group must not hide what is wrong in it.
+    private func fold(_ box: Box) -> some View {
+        let group = box.fields[0]
+        let isWrong = group.node.hasIssue
+        let isOpen = Binding(get: { isWrong || opened[box.id] ?? (group.node.folded != true) }, set: { opened[box.id] = $0 })
+        return DisclosureGroup(isExpanded: isOpen) {
+            if let issue = group.node.issue { Issue(text: issue) }
+            fields((group.node.nodes ?? []).map { Shown($0, language) })
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: group.label).foregroundStyle(Color.ink)
+                if let help = group.help { Help(verbatim: help) }
+            }
+        }
+        // It stays open after the correction.
+        .onChange(of: isWrong, initial: true) { if isWrong { opened[box.id] = true } }
+    }
+
     private func fields(_ fields: [Shown]) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            ForEach(fields) { field in
-                if field.node.isSimple {
-                    FieldView(workspace: workspace, editor: editor, node: field.node, label: field.label, help: field.help)
-                } else {
-                    // A list or a group inside a group gets a screen of its own.
-                    Field(label: field.label, help: field.help, issue: field.node.issue) {
-                        NavigationLink {
-                            FormScreen(workspace: workspace, editor: editor, place: field.id, language: $language)
-                        } label: {
-                            HStack {
-                                Text(verbatim: summary(field)).text(.body).lineLimit(2).multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                                Chevron()
-                            }.inputFrame()
-                        }
-                        .buttonStyle(.plain)
-                    }
+        ForEach(fields) { field in
+            if field.node.isSimple {
+                FieldView(workspace: workspace, editor: editor, node: field.node, label: field.label, help: field.help)
+            } else {
+                // A list or a group inside a group gets a screen of its own.
+                NavigationLink {
+                    FormScreen(workspace: workspace, editor: editor, place: field.id, language: $language)
+                } label: {
+                    Field(label: field.label, help: field.help, issue: field.node.issue) { Value(text: summary(field), empty: "empty") }
                 }
             }
         }
@@ -287,154 +325,6 @@ struct FieldSections: View {
 
     private func summary(_ field: Shown) -> String {
         let parts = field.node.rows?.map(\.title) ?? field.node.nodes?.map { Shown($0, language).node.text ?? "" } ?? []
-        let text = parts.filter { !$0.isEmpty }.joined(separator: ", ")
-        return text.isEmpty ? String(localized: "empty") : text
-    }
-}
-
-/// The rows of a list, or the blocks of a page.
-struct Rows: View {
-    let workspace: Workspace
-    let editor: Editor
-    let node: Node
-    let label: String
-    let help: String?
-    @Binding var language: String?
-
-    @State private var new: NewRow?
-    @Environment(Shell.self) private var shell: Shell?
-    @ScaledMetric(relativeTo: .body) private var numberWidth: CGFloat = 116
-
-    /// A row that somebody adds. `place` is its path, once it is there.
-    private struct NewRow: Hashable { var place: String? }
-
-    /// The path of a new row that nobody wrote into yet, as far as this screen knows.
-    @State private var added: String?
-
-    private var rows: [Row] { node.rows ?? [] }
-
-    var body: some View {
-        Card {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel(label: label, required: node.required, style: .strong).accessibilityAddTraits(.isHeader)
-                    if let help { Help(verbatim: help) }
-                    if let issue = node.issue { Issue(text: issue) }
-                }
-                .padding(.vertical, 6)
-                Spacer(minLength: 0)
-            }
-            .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 48)
-            if !rows.isEmpty { Line() }
-            DragRows(
-                items: rows, name: \.title, canMove: !node.locked, canDelete: { _ in !node.locked && node.canRemove != false },
-                delete: { [editor] row, index in
-                    let back = editor.removeRow(node, index)
-                    // Another change of the rows can give the place to another row.
-                    let shape = editor.shape
-                    shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, back)
-                }, copy: node.canAdd == true && !node.locked ? { editor.copyRow(node, $1) } : nil
-            ) {
-                let title = rows[$0].title
-                let back = editor.moveRow(node, from: $0, to: $1 > $0 ? $1 + 1 : $1)
-                let shape = editor.shape
-                shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, back)
-            } content: { row, _ in
-                open(row, hasHandle: !node.locked && rows.count > 1)
-            }
-            if node.canAdd == true, !node.locked {
-                Line()
-                add
-            }
-        }
-        .navigationDestination(item: $new) { screen($0).onDisappear { leave() } }
-    }
-
-    /// The row on a screen of its own. A row that gets its name from a choice begins with that choice, and is not there before.
-    @ViewBuilder private func screen(_ row: NewRow) -> some View {
-        if let place = row.place {
-            FormScreen(workspace: workspace, editor: editor, place: place, language: $language)
-        } else if let choice = node.firstChoice {
-            Page(title: node.addLabel ?? choice.label) {
-                ChoicesList(workspace: workspace, editor: editor, node: choice) { value in
-                    let place = editor.addRow(node, start: value)
-                    // The other fields can wait when none of them must have a value.
-                    let isDone = editor.form.screen(place)?.nodes.contains { $0.required && $0.isEmpty && !$0.locked } != true
-                    new = isDone ? nil : NewRow(place: place)
-                } chose: {
-                }
-            }
-        }
-    }
-
-    /// Nobody wrote anything into the new row: it goes, and does not stop Publish.
-    private func leave() {
-        guard new == nil, let added else { return }
-        editor.dropUntouched(added)
-        self.added = nil
-    }
-
-    private func add(block: String? = nil) {
-        hideKeyboard()
-        if block == nil, node.firstChoice != nil {
-            new = NewRow()
-            return
-        }
-        let place = editor.addRow(node, block: block)
-        guard editor.form.screen(place)?.nodes.isEmpty == false else { return }
-        added = place
-        new = NewRow(place: place)
-    }
-
-    private func open(_ row: Row, hasHandle: Bool) -> some View {
-        Beside(spacing: 8) {
-            NavigationLink {
-                FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language)
-            } label: {
-                HStack(spacing: 8) {
-                    name(row)
-                    Spacer(minLength: 0)
-                    if row.number == nil, !hasHandle { Chevron() }
-                }.frame(minHeight: 44).contentShape(.rect)
-            }
-        } second: {
-            if let number = row.number {
-                NumberInput(editor: editor, node: number).frame(width: min(numberWidth, 180))
-                if !hasHandle {
-                    NavigationLink {
-                        FormScreen(workspace: workspace, editor: editor, place: row.id, language: $language)
-                    } label: {
-                        Chevron().frame(width: 24, height: 44).contentShape(.rect)
-                    }.accessibilityHidden(true)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(row.unknown == true)
-        .padding(.leading, 16).padding(.trailing, hasHandle ? 0 : row.number == nil ? 16 : 8).padding(.vertical, 8)
-    }
-
-    private func name(_ row: Row) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            RowLabel(workspace: workspace, title: row.title, summary: row.summary, thumbnail: row.thumbnail)
-            if let issue = row.issue { Issue(text: issue) }
-        }
-    }
-
-    @ViewBuilder private var add: some View {
-        let label = (node.addLabel.map { Titled("plus", verbatim: $0) } ?? Titled("plus", "Add")).text(.strong).foregroundStyle(Color.ink)
-        if let blocks = node.blocks {
-            Menu {
-                ForEach(blocks, id: \.value) { block in Button(block.label) { add(block: block.value) } }
-            } label: {
-                label.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 4).contentShape(.rect)
-            }
-        } else {
-            Button {
-                add()
-            } label: {
-                label
-            }.buttonStyle(RowButton())
-        }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }

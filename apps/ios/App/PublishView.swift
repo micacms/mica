@@ -1,7 +1,7 @@
 import MicaContent
 import SwiftUI
 
-/// What is not on the website yet, in the words of the model, and the one button that sends it.
+/// What is not on the website yet, and the one button that sends it.
 struct PublishView: View {
     let workspace: Workspace
     @Environment(AppModel.self) private var app: AppModel?
@@ -9,10 +9,6 @@ struct PublishView: View {
     @State private var answers: [Clash.ID: Winner] = [:]
     @State private var canAsk = false
     @State private var showsSettings = false
-    @State private var discards: Draft?
-    /// My version that somebody wants to delete for good.
-    @State private var forgets: Kept.ID?
-    @Environment(Shell.self) private var shell: Shell?
 
     private var outcome: Outcome? { workspace.outcome }
     /// Only the network is missing, and no answer of a person.
@@ -27,27 +23,30 @@ struct PublishView: View {
 
     /// What stops Publish until somebody corrects it.
     private struct Obstacle: Identifiable {
-        let id: String, title: String
+        let id: String, title: String, text: String
         let part: Part?, entry: String?
-        var isList = false
         var place: String?
+        /// Nil for a form that is not saved yet.
+        var draft: Draft?
     }
     private var obstacles: [Obstacle] {
-        let open = workspace.incorrect.map { Obstacle(id: "\($0.part.name)/\($0.id ?? "")", title: $0.form.title, part: $0.part, entry: $0.id) }
+        let open = workspace.incorrect.map {
+            Obstacle(id: "\($0.part.name)/\($0.id ?? "")", title: $0.form.title, text: String(localized: "Not saved yet"), part: $0.part, entry: $0.id)
+        }
         return open
-            + workspace.drafts.filter { draft in !draft.problems.isEmpty && !open.contains { $0.id == draft.id } }
-            .map {
+            + workspace.drafts.filter { draft in !draft.problems.isEmpty && !open.contains { $0.id == draft.id } }.map {
                 Obstacle(
-                    id: $0.id, title: $0.review.title, part: $0.review.isRemoved ? nil : $0.part, entry: $0.entry, isList: $0.kind == .order,
-                    place: $0.problems.first?.place)
+                    id: $0.id, title: $0.review.title, text: $0.problems.map(\.text).joined(separator: "\n"), part: $0.review.isRemoved ? nil : $0.part,
+                    entry: $0.entry, place: $0.problems.first?.place, draft: $0)
             }
     }
 
     var body: some View {
-        page
+        // The page shows how far a long publish is, in the place of the button.
+        let isLong = workspace.isPublishing && workspace.work?.isLong == true
+        page(isLong)
             .refreshable { await workspace.readDrafts() }
-            // The page shows how far a long publish is, in the place of the button.
-            .safeAreaInset(edge: .bottom, spacing: 0) { if canPublish, !(workspace.isPublishing && workspace.work?.isLong == true) { bottom } }
+            .safeAreaBar(edge: .bottom) { if canPublish, !isLong { bottom } }
             // An answer belongs to the two versions that the person saw.
             .onChange(of: clashes) { old, new in answers = answers.filter { id, _ in new.first { $0.id == id } == old.first { $0.id == id } } }
             .task(id: waits || workspace.live == .building) { canAsk = waits || workspace.live == .building ? await Messages.canAsk() : false }
@@ -55,196 +54,126 @@ struct PublishView: View {
             .sheet(isPresented: $showsSettings) { SettingsView(workspace: workspace) }
     }
 
-    private var page: some View {
-        // What is not saved yet is no draft.
-        let wrong = obstacles.filter { one in !workspace.drafts.contains { $0.id == one.id } }
-        return Page(title: String(localized: "Publish"), isLarge: true) {
-            Help("Saved changes that are not on the website yet")
-        } content: {
-            // The last answer is old while the app tries again.
-            if workspace.isPublishing, workspace.work?.isLong == true {
-            } else if waits {
-                waiting
-            } else if let outcome, outcome != .published {
-                result(outcome)
+    private func page(_ isLong: Bool) -> some View {
+        let wrong = obstacles
+        let drafts = workspace.drafts.filter { one in !wrong.contains { $0.id == one.id } }
+        let isEmpty = drafts.isEmpty && wrong.isEmpty && workspace.waiting == 0
+        return ListPage(title: String(localized: "Changes"), isLarge: true) {
+            Group {
+                // The last answer is old while the app tries again.
+                if isLong {
+                } else if waits {
+                    waiting
+                } else if let outcome, outcome != .published {
+                    result(outcome)
+                } else {
+                    sent
+                }
+            }.bare()
+            if !clashes.isEmpty {
+                Section("Choose a version") {
+                    ForEach(clashes) { clash in
+                        NavigationLink {
+                            ClashPage(clash: clash, answer: $answers[clash.id])
+                        } label: {
+                            row(clash.title, label(clash.label, clash.title, nil)) {
+                                switch answers[clash.id] {
+                                case .mine: Text("Mine").foregroundStyle(.secondary)
+                                case .theirs: Text("Theirs").foregroundStyle(.secondary)
+                                case nil: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.danger).accessibilityLabel("No version yet")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if !wrong.isEmpty { Section("Correct this first") { ForEach(wrong) { obstacle($0) } } }
+            if !drafts.isEmpty {
+                Section {
+                    ForEach(drafts) { draft in
+                        NavigationLink {
+                            DraftPage(workspace: workspace, draft: draft)
+                        } label: {
+                            row(draft.review.title, label(draft.label, draft.review.title, draft.state)) {}
+                        }
+                        .discards(draft, in: workspace)
+                    }
+                }
+            }
+            if !workspace.kept.isEmpty {
+                Section {
+                    NavigationLink {
+                        KeptPage(workspace: workspace)
+                    } label: {
+                        LabeledContent("Your versions from conflicts") { Text(verbatim: "\(workspace.kept.count)") }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if isEmpty, outcome == nil, !isOnItsWay, workspace.kept.isEmpty {
+                ContentUnavailableView(
+                    "Everything is published", systemImage: "checkmark.circle",
+                    description: Text("Change something under Content. It appears here before it goes on the website."))
+            }
+        }
+    }
+
+    private func label(_ label: String, _ title: String, _ state: String?) -> String {
+        [label == title ? nil : label, state].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func row(_ title: String, _ words: String, @ViewBuilder _ end: () -> some View) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).lineLimit(2).truncationMode(.middle)
+                if !words.isEmpty { Text(verbatim: words).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
+            end()
+        }
+    }
+
+    /// What is wrong, and the way to the row that it is in.
+    @ViewBuilder private func obstacle(_ one: Obstacle) -> some View {
+        let text = VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: one.title)
+            Text(verbatim: one.text).font(.subheadline).foregroundStyle(Color.danger)
+        }
+        Group {
+            if let part = one.part {
+                NavigationLink {
+                    if one.draft?.kind == .order {
+                        EntriesView(workspace: workspace, part: part)
+                    } else {
+                        EditorView(workspace: workspace, part: part, id: one.entry, place: one.place)
+                    }
+                } label: {
+                    text
+                }
             } else {
-                sent
+                // Something in the library, or an entry that is gone, has no form.
+                text
             }
-            ForEach(clashes) { clash in ClashView(clash: clash, answer: $answers[clash.id]) }
-            ForEach(wrong) { unsaved($0) }
-            ForEach(workspace.drafts) { card($0) }
-            if workspace.drafts.isEmpty, wrong.isEmpty, workspace.waiting == 0, outcome == nil, !isOnItsWay {
-                Nothing(title: "Everything is published", message: "Change something under Content. It appears here before it goes on the website.")
-            }
-            if !workspace.kept.isEmpty { kept }
-        }
+        }.discards(one.draft, in: workspace)
     }
 
-    /// What lost in a conflict, until somebody wants it back.
-    private var kept: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Your versions from conflicts").text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader)
-            Card {
-                DragRows(
-                    items: workspace.kept, name: \.name.title, canMove: false, canDelete: { _ in true },
-                    asks: {
-                        forgets = $0.id
-                        return true
-                    }
-                ) { _, _ in
-                } content: { one, _ in
-                    row(one)
-                }
-            }
-            Help("They stay on this phone for \(Kept.days) days.")
-        }
-    }
+    // MARK: The button
 
-    private func row(_ one: Kept) -> some View {
-        let isBlocked = workspace.isBlocked(one)
-        let when = one.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale))
-        return Beside(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: one.name.title).text(.strong).foregroundStyle(Color.ink)
-                Text(verbatim: (one.name.label == one.name.title ? "" : "\(one.name.label) · ") + when)
-                    .text(.help).foregroundStyle(Color.inkSubtle)
-                if isBlocked { Help("Publish or discard the open change first.") }
-            }
-        } second: {
-            Button("Bring back") { Task { await workspace.bringBack(one) } }.buttonStyle(MicaButton()).disabled(isBlocked || workspace.isLocked)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .confirmationDialog(
-            "Delete your version of “\(one.name.title)”?", isPresented: Binding(get: { forgets == one.id }, set: { if !$0 { forgets = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) { Task { await workspace.forget(one) } }
-        }
-    }
-
-    /// The way out when the website does not take a change.
-    @ViewBuilder private var takesBack: some View {
-        if workspace.waiting > 0 {
-            Button("Make it a draft again") { Task { await workspace.takeBack() } }.buttonStyle(MicaButton()).disabled(workspace.isLocked)
-        }
-    }
-
-    private func unsaved(_ one: Obstacle) -> some View {
-        Card {
-            open(one) {
-                HStack(spacing: 8) {
-                    Beside(spacing: 8) {
-                        Text(verbatim: one.title).text(.strong).foregroundStyle(Color.ink)
-                    } second: {
-                        StatusPill(kind: .error, text: "Not saved yet")
-                    }
-                    Chevron()
-                }
-            }
-            .buttonStyle(RowButton())
-        }
-    }
+    private var canPublish: Bool { !workspace.drafts.isEmpty || workspace.waiting > 0 }
+    private var needsAnswer: Bool { clashes.contains { answers[$0.id] == nil } }
 
     private var bottom: some View {
-        VStack(spacing: 0) {
-            reason
-            button
-        }.background { if reasonShows { Color.ground.ignoresSafeArea() } }
-            // It stays over the page, so it must leave room for it.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    }
-
-    private func card(_ draft: Draft) -> some View {
-        Card {
-            Beside(spacing: 4) {
-                if let part = draft.part, !draft.review.isRemoved {
-                    NavigationLink {
-                        if draft.kind == .order {
-                            EntriesView(workspace: workspace, part: part)
-                        } else {
-                            EditorView(workspace: workspace, part: part, id: draft.entry)
-                        }
-                    } label: {
-                        name(draft)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    name(draft)
-                }
-            } second: {
-                Button("Discard") { discards = draft }.buttonStyle(MicaButton(kind: .ghost)).disabled(workspace.isBusy)
-                    // iOS shows the question at the view that has it.
-                    .confirmationDialog(
-                        "Discard this change?", isPresented: Binding(get: { discards?.id == draft.id }, set: { if !$0 { discards = nil } }),
-                        titleVisibility: .visible
-                    ) {
-                        Button("Discard", role: .destructive) {
-                            shell?.withdraw()
-                            Task { await workspace.discard(draft) }
-                        }
-                    } message: {
-                        Text("\(draft.review.title) goes back to what is on the website.")
-                    }
-            }
-            .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 6)
-            if hasDetails(draft) {
-                Line()
-                VStack(alignment: .leading, spacing: 16) {
-                    if draft.kind == .image, draft.review.isNew {
-                        FileTile(workspace: workspace, path: "/" + draft.id, isImage: workspace.files.first { $0.path == "/" + draft.id }?.isImage ?? true)
-                            .frame(width: 96, height: 96).clipShape(.rect(cornerRadius: 6))
-                    }
-                    if draft.review.isRemoved { Text("It leaves the website when you publish.").text(.help).foregroundStyle(Color.inkMuted) }
-                    ForEach(draft.problems, id: \.self) { flaw($0, in: draft) }
-                    ForEach(draft.review.changes, id: \.self) { BeforeAfter(change: $0, showsBefore: !draft.review.isNew) }
-                }
-                .padding(16)
-            }
-        }
-    }
-
-    /// What is wrong, and the way to the row that it is in. The name of the entry opens its form.
-    @ViewBuilder private func flaw(_ flaw: Draft.Flaw, in draft: Draft) -> some View {
-        let text = HStack(alignment: .top, spacing: 8) {
-            Icon("circle-alert")
-            Text(verbatim: flaw.text).text(.help).multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            if flaw.place != nil { Icon("chevron-right") }
-        }.foregroundStyle(Color.danger)
-        if let part = draft.part, let place = flaw.place, !draft.review.isRemoved {
-            NavigationLink {
-                EditorView(workspace: workspace, part: part, id: draft.entry, place: place)
-            } label: {
-                text.frame(minHeight: 44).contentShape(.rect)
-            }.buttonStyle(.plain)
-        } else {
-            text
-        }
-    }
-
-    private func hasDetails(_ draft: Draft) -> Bool {
-        draft.review.isRemoved || !draft.problems.isEmpty || !draft.review.changes.isEmpty || draft.kind == .image && draft.review.isNew
-    }
-
-    private func name(_ draft: Draft) -> some View {
-        Beside(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: draft.review.title).text(.strong).foregroundStyle(Color.ink).lineLimit(draft.kind == .image ? 1 : nil).truncationMode(.middle)
-                if draft.review.title != draft.label { Text(verbatim: draft.label).text(.help).foregroundStyle(Color.inkSubtle) }
-            }
-            .multilineTextAlignment(.leading)
-        } second: {
-            if draft.review.isNew { StatusPill(kind: .draft, text: "New") } else if draft.review.isRemoved { StatusPill(kind: .error, text: "Deleted") }
-        }
-        .frame(minHeight: 44).contentShape(.rect)
-    }
-
-    private var button: some View {
         let count = workspace.drafts.count
-        return Button {
-            publish()
-        } label: {
-            HStack(spacing: 8) {
+        return VStack(spacing: 8) {
+            if !obstacles.isEmpty {
+                Text("\(obstacles.count) entries need a correction first").font(.subheadline).foregroundStyle(.secondary)
+            } else if needsAnswer {
+                Text("Choose a version for each entry first").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Button {
+                publish()
+            } label: {
                 if workspace.isPublishing {
                     Working("Publishing…")
                 } else if !clashes.isEmpty {
@@ -255,48 +184,18 @@ struct PublishView: View {
                     Text("Try again")
                 }
             }
+            .mainButton()
+            .disabled(workspace.isBusy && !workspace.isPublishing || !obstacles.isEmpty || needsAnswer).allowsHitTesting(!workspace.isPublishing)
         }
-        .buttonStyle(MicaButton(kind: .primary, isWide: true))
-        .disabled(workspace.isBusy && !workspace.isPublishing || reasonShows).allowsHitTesting(!workspace.isPublishing)
-        .padding(.horizontal, 16).padding(.vertical, 12)
+        .padding(.horizontal, 20).padding(.bottom, 8)
+        // It stays over the page, so it must leave room for it.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
-    private var canPublish: Bool { !workspace.drafts.isEmpty || workspace.waiting > 0 }
-    private var needsAnswer: Bool { clashes.contains { answers[$0.id] == nil } }
-    private var reasonShows: Bool { !obstacles.isEmpty || needsAnswer }
-
-    /// Why the button does not work now, and the way to what is wrong.
-    @ViewBuilder private var reason: some View {
-        if let first = obstacles.first {
-            open(first) {
-                HStack(spacing: 8) {
-                    Icon("circle-alert").foregroundStyle(Color.danger)
-                    Text("\(obstacles.count) entries need a correction first").text(.label).foregroundStyle(Color.ink)
-                    if first.part != nil { Chevron() }
-                }
-                .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
-            }
-            .buttonStyle(.plain).padding(.horizontal, 16)
-        } else if needsAnswer {
-            Text("Choose a version for each entry first").text(.label).foregroundStyle(Color.ink).frame(maxWidth: .infinity, minHeight: 44).padding(
-                .horizontal, 16)
-        }
-    }
-
-    /// Something in the library, or an entry that is gone, has no form.
-    @ViewBuilder private func open(_ one: Obstacle, @ViewBuilder label: () -> some View) -> some View {
-        if let part = one.part {
-            NavigationLink {
-                if one.isList {
-                    EntriesView(workspace: workspace, part: part)
-                } else {
-                    EditorView(workspace: workspace, part: part, id: one.entry, place: one.place)
-                }
-            } label: {
-                label()
-            }
-        } else {
-            label()
+    /// The way out when the website does not take a change.
+    @ViewBuilder private var takesBack: some View {
+        if workspace.waiting > 0 {
+            Button("Make it a draft again") { Task { await workspace.takeBack() } }.buttonStyle(.bordered).disabled(workspace.isLocked)
         }
     }
 
@@ -324,7 +223,7 @@ struct PublishView: View {
                     await Messages.ask()
                     canAsk = false
                 }
-            }.buttonStyle(MicaButton())
+            }.buttonStyle(.bordered)
         }
     }
 
@@ -341,7 +240,7 @@ struct PublishView: View {
                 text: Text("Published, but the website does not show it yet. Its update can have failed. Ask the person who looks after the website."))
         case .shown where outcome == .published:
             Notice(kind: .success, text: Text("Your change is on the website now.")) {
-                if let link = app?.link() { Link("Open the website", destination: link).buttonStyle(MicaButton()) }
+                if let link = app?.link() { Link("Open the website", destination: link).buttonStyle(.bordered) }
             }
         default: if let outcome { result(outcome) }
         }
@@ -354,7 +253,7 @@ struct PublishView: View {
         case .published:
             Notice(kind: .success, text: Text("Published. The website shows it after its next build, often within a few minutes.")) {
                 // Without it, the app cannot look at the website.
-                if workspace.page == nil { Button("Add the address of the website") { showsSettings = true }.buttonStyle(MicaButton()) }
+                if workspace.page == nil { Button("Add the address of the website") { showsSettings = true }.buttonStyle(.bordered) }
             }
         case .waits: EmptyView()
         case .refused(let detail, .readOnly):
@@ -389,7 +288,7 @@ struct PublishView: View {
                     "Somebody else published something, and this does not fit with it. Correct it under Content, then publish again. Your change is safe on this phone."
                 )
             ) {
-                ForEach(documents, id: \.self) { Text(verbatim: $0).text(.help).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }
+                ForEach(documents, id: \.self) { Text(verbatim: $0).font(.subheadline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }
                 takesBack
             }
         case .failed(let detail): Notice(kind: .error, text: Text("The change is not published. It is safe on this phone."), detail: detail) { takesBack }

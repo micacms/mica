@@ -17,9 +17,7 @@ struct EditorView: View {
             if let editor {
                 FormScreen(workspace: workspace, editor: editor, place: place.flatMap { editor.form.screen($0) == nil ? nil : $0 }, language: $language)
             } else {
-                Page(title: part.label) {
-                    if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() }
-                }
+                CannotOpen(title: part.label, problem: problem)
             }
         }
         .task {
@@ -28,6 +26,16 @@ struct EditorView: View {
             do { editor = try workspace.editor(part, id) } catch { problem = error.localizedDescription }
         }
         .onDisappear { editor?.save() }
+    }
+}
+
+/// The place of a form until it is there, or why it does not come.
+struct CannotOpen: View {
+    let title: String
+    let problem: String?
+    var body: some View {
+        ListPage(title: title) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem).bare() } }
+            .overlay { if problem == nil { Waiting() } }
     }
 }
 

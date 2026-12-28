@@ -28,13 +28,11 @@ struct Assistant {
 }
 
 extension EnvironmentValues {
-    /// The question above the field has its label and its help.
-    @Entry var isQuestion = false
     /// The keyboard opens with the screen, and Return goes on.
     @Entry var goesOn: (@MainActor () -> Void)?
 }
 
-/// One field on a screen of its own.
+/// One field on a page of its own.
 private struct QuestionScreen: View {
     let assistant: Assistant
     let asked: [String]
@@ -49,80 +47,82 @@ private struct QuestionScreen: View {
     var body: some View {
         let missing = editor.missing()
         let isMissing = missing.contains(field)
-        let rest = missing.count { !asked.contains($0) }
-        Page(title: String(localized: "New: \(editor.part.single ?? editor.part.label)")) {
-            if !isExtra, asked.count + rest > 1 { Progress(step: asked.count, of: asked.count + rest) }
-            if let node = editor.node(field) {
-                let shown = Shown(node, nil)
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: shown.label).text(.title).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        if shown.node.id != node.id, !isExtra, (node.nodes?.count ?? 0) > 1 { Help(verbatim: shown.node.languageName) }
-                        if let help = shown.help { Help(verbatim: help) }
-                    }
-                    Spacer(minLength: 0)
-                    if node.id != editor.part.photo { NewPicture(assistant: assistant) }
-                }
-                control(node, shown)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 4) {
-                Button {
-                    go()
-                } label: {
-                    isExtra ? Text("Done") : Text("Continue")
-                }.buttonStyle(MicaButton(kind: .primary, isWide: true)).disabled(isMissing && !hasStart)
-                if isMissing, !isExtra {
-                    // Without a title there is no entry yet, so there is nothing to go on with.
-                    if editor.id != nil || missing.first != field {
-                        Button("Skip") { next = assistant.next(after: asked) }.buttonStyle(MicaButton(kind: .ghost))
-                    } else if !editor.isUntouched || editor.isLoading {
-                        Button("Finish it later", action: assistant.postpone).buttonStyle(MicaButton(kind: .ghost))
-                    }
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color.ground)
-        }
-        .toolbar { if !isExtra { Exits(assistant: assistant) } }
-        .navigationDestination(item: $next) { assistant.view($0) }
-    }
-
-    @ViewBuilder private func control(_ node: Node, _ shown: Shown) -> some View {
-        if isExtra, node.localized == true, let texts = node.nodes, texts.count > 1 {
-            ForEach(texts) { FieldView(workspace: assistant.workspace, editor: editor, node: $0, label: $0.languageName, help: nil) }
-        } else if !shown.node.isSimple {
-            FieldSections(workspace: assistant.workspace, editor: editor, nodes: [node], language: .constant(nil))
-        } else if shown.node.kind == "date" {
-            inline(DateInput(editor: editor, node: shown.node, label: shown.label, isOpen: true), shown.node)
-        } else if ["select", "relation", "tags"].contains(shown.node.kind) {
-            // The options are on the page itself: nobody has to open a field first.
-            Group {
-                if shown.node.kind == "tags" {
-                    TagsList(editor: editor, node: shown.node)
-                } else {
-                    ChoicesList(workspace: assistant.workspace, editor: editor, node: shown.node) {
-                        // The tick shows first.
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(250))
-                            if next == nil { go() }
+        let count = asked.count + missing.count { !asked.contains($0) }
+        let name = String(localized: "New: \(editor.part.single ?? editor.part.label)")
+        Group { if let node = editor.node(field) { page(node, Shown(node, nil)) } else { Color.ground } }
+            .navigationSubtitle(
+                isExtra || count < 2 ? Text(verbatim: name) : Text(verbatim: "\(name) · \(String(localized: "Step \(asked.count) of \(count)"))")
+            )
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: 4) {
+                    Button {
+                        go()
+                    } label: {
+                        isExtra ? Text("Done") : Text("Continue")
+                    }.mainButton().disabled(isMissing && !hasStart)
+                    if isMissing, !isExtra {
+                        // Without a title there is no entry yet, so there is nothing to go on with.
+                        if editor.id != nil || missing.first != field {
+                            Button("Skip") { next = assistant.next(after: asked) }.frame(minHeight: 44)
+                        } else if !editor.isUntouched || editor.isLoading {
+                            Button("Finish it later", action: assistant.postpone).frame(minHeight: 44)
                         }
                     }
                 }
+                .padding(.horizontal, 20).padding(.bottom, 8)
             }
-            .environment(\.isQuestion, true)
-            if let issue = shown.node.issue { Issue(text: issue) }
+            .toolbar { if !isExtra { Exits(assistant: assistant) } }
+            .navigationDestination(item: $next) { assistant.view($0) }
+    }
+
+    /// The options are on the page itself: nobody has to open a field first.
+    @ViewBuilder private func page(_ node: Node, _ shown: Shown) -> some View {
+        let one = shown.node
+        if ["select", "relation"].contains(one.kind) {
+            ChoicesPage(
+                title: shown.label, workspace: assistant.workspace, editor: editor, node: one, isQuestion: true,
+                chose: {
+                    // The tick shows first.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        if next == nil { go() }
+                    }
+                },
+                head: { head(node, shown) })
+        } else if one.kind == "tags" {
+            TagsPage(title: shown.label, editor: editor, node: one, isQuestion: true) { head(node, shown) }
         } else {
-            FieldView(workspace: assistant.workspace, editor: editor, node: shown.node, label: shown.label, help: nil)
-                .environment(\.isQuestion, true).environment(\.goesOn, answer(shown.node))
+            ListPage(title: shown.label, isLarge: true) {
+                head(node, shown)
+                if isExtra, node.localized == true, let texts = node.nodes, texts.count > 1 {
+                    ForEach(texts) { FieldView(workspace: assistant.workspace, editor: editor, node: $0, label: $0.languageName, help: nil) }
+                } else if !one.isSimple {
+                    FieldSections(workspace: assistant.workspace, editor: editor, nodes: [node], title: shown.label, language: .constant(nil))
+                } else if one.kind == "date" {
+                    DateInput(editor: editor, node: one, label: shown.label, isOpen: true)
+                    if editor.fromPhoto.contains(one.id) { PhotoHint() }
+                    if let issue = one.issue { Issue(text: issue) }
+                } else {
+                    Section { FieldView(workspace: assistant.workspace, editor: editor, node: one, label: shown.label, help: nil) }
+                        .environment(\.isTitled, true).environment(\.goesOn, answer(one))
+                }
+            }
+            .opens(assistant.workspace, editor, .constant(nil))
         }
     }
 
-    private func inline(_ input: DateInput, _ node: Node) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Card { input }
-            if editor.fromPhoto.contains(node.id) { PhotoHint() }
-            if let issue = node.issue { Issue(text: issue) }
+    /// What the question means, and the photo that the entry started with.
+    @ViewBuilder private func head(_ node: Node, _ shown: Shown) -> some View {
+        let language = shown.node.id != node.id && !isExtra && (node.nodes?.count ?? 0) > 1 ? shown.node.languageName : nil
+        // A group and a list say it at their section.
+        let help = [language, shown.node.isSimple ? shown.help : nil].compactMap { $0 }.joined(separator: " · ")
+        let hasPicture = node.id != editor.part.photo && (editor.picture != nil || editor.isLoading)
+        if !help.isEmpty || hasPicture {
+            HStack(alignment: .top, spacing: 12) {
+                Text(verbatim: help).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                if hasPicture { NewPicture(assistant: assistant) }
+            }.padding(.horizontal, 4).bare()
         }
     }
 
@@ -156,68 +156,44 @@ private struct OverviewScreen: View {
         let nodes = editor.form.nodes.filter { !$0.locked && $0.kind != "id" }
         let open = missing.compactMap(editor.node)
         let isOpen = { (node: Node) in missing.contains { $0 == node.id || $0.hasPrefix(node.id + ".") } }
-        Page(title: String(localized: "New: \(editor.part.single ?? editor.part.label)")) {
+        let empty = nodes.filter { $0.isEmpty && !isOpen($0) }
+        let filled = nodes.filter { !$0.isEmpty && !isOpen($0) }
+        ListPage(title: editor.form.title, isLarge: true) {
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: editor.form.title).text(.title).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    if missing.isEmpty {
-                        Help("It has all that it needs. Add more now, or at any time later.")
-                    } else {
-                        Help("You can publish it when nothing is missing.")
-                    }
-                }
+                Text(missing.isEmpty ? "It has all that it needs. Add more now, or at any time later." : "You can publish it when nothing is missing.")
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 NewPicture(assistant: assistant)
-            }
-            if !open.isEmpty { section("Still missing") { rows(open) { row($0, icon: "circle-alert") } } }
-            let empty = nodes.filter { $0.isEmpty && !isOpen($0) }
-            let filled = nodes.filter { !$0.isEmpty && !isOpen($0) }
-            if !empty.isEmpty { section("Add more") { rows(empty) { row($0, icon: "plus") } } }
-            if !filled.isEmpty { section("Already in it") { rows(filled) { row($0, icon: nil) } } }
+            }.padding(.horizontal, 4).bare()
+            if !open.isEmpty { Section("Still missing") { ForEach(open) { row($0, "exclamationmark.circle", .danger) } } }
+            if !empty.isEmpty { Section("Add more") { ForEach(empty) { row($0, "plus", .malachite) } } }
+            if !filled.isEmpty { Section("Already in it") { ForEach(filled) { row($0, nil, .ink) } } }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button("Done", action: assistant.finish).buttonStyle(MicaButton(kind: .primary, isWide: true))
-                .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: 720).frame(maxWidth: .infinity).background(Color.ground)
-        }
+        .navigationSubtitle(Text("New: \(editor.part.single ?? editor.part.label)"))
+        .safeAreaBar(edge: .bottom) { Button("Done", action: assistant.finish).mainButton().padding(.horizontal, 20).padding(.bottom, 8) }
         .toolbar { Exits(assistant: assistant) }
         .navigationDestination(item: $opened) { QuestionScreen(assistant: assistant, asked: [$0], isExtra: true) }
         .sensoryFeedback(.success, trigger: missing.isEmpty) { _, isComplete in isComplete }
     }
 
-    private func section(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader)
-            Card { content() }
-        }
-    }
-
-    private func rows(_ nodes: [Node], _ row: @escaping (Node) -> some View) -> some View {
-        ForEach(nodes) { node in
-            if node.id != nodes.first?.id { Line() }
-            row(node)
-        }
-    }
-
-    private func row(_ node: Node, icon: String?) -> some View {
+    private func row(_ node: Node, _ icon: String?, _ color: Color) -> some View {
         Button {
             opened = node.id
         } label: {
-            HStack(spacing: 12) {
-                if let icon { Icon(icon, 20).foregroundStyle(icon == "plus" ? Color.malachite : .danger) }
-                VStack(alignment: .leading, spacing: 1) {
-                    if icon == nil {
-                        Help(verbatim: node.label)
-                        Text(verbatim: node.words(editor)).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-                    } else {
-                        Text(verbatim: node.label).text(.body).foregroundStyle(Color.ink)
-                    }
+            if let icon {
+                Label {
+                    Text(verbatim: node.label).foregroundStyle(Color.ink)
+                } icon: {
+                    Image(systemName: icon).foregroundStyle(color)
                 }
-                Spacer(minLength: 0)
-                Chevron()
+            } else {
+                HStack {
+                    Field(label: node.label) { Value(text: node.words(editor), empty: "None") }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }.foregroundStyle(Color.ink)
             }
-            .multilineTextAlignment(.leading)
         }
-        .buttonStyle(RowButton())
     }
 }
 
@@ -262,19 +238,11 @@ private struct NewPicture: View {
     let assistant: Assistant
     var body: some View {
         if let path = assistant.editor.picture {
-            Picture(workspace: assistant.workspace, path: path, side: 160).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.accessibilityHidden(true)
+            Picture(workspace: assistant.workspace, path: path, side: 160).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 10)).accessibilityHidden(
+                true)
         } else if assistant.editor.isLoading {
             ProgressView().frame(width: 64, height: 64).background(Color.surface, in: .rect(cornerRadius: 10))
         }
-    }
-}
-
-private struct Progress: View {
-    let step: Int, of: Int
-    var body: some View {
-        HStack(spacing: 4) { ForEach(0..<of, id: \.self) { Capsule().fill($0 < step ? Color.malachite : .line).frame(height: 4) } }
-            .accessibilityElement().accessibilityLabel("Step \(step) of \(of)")
     }
 }
 

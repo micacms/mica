@@ -57,12 +57,12 @@ struct PieceScreen: View {
 
     private var ending: FormScreen.Ending {
         guard let place = piece.place else {
-            return .init(title: Text("Add the image"), kind: .primary, isReady: ready.node != nil) {
+            return .init(title: Text("Add the image"), isMain: true, isReady: ready.node != nil) {
                 if let node = ready.node { tools.insert(node) }
                 dismiss()
             }
         }
-        return .init(title: Text(piece.node["type"]?.string == "image" ? "Remove the image" : "Remove the block"), kind: .danger) { remove(place) }
+        return .init(title: Text(piece.node["type"]?.string == "image" ? "Remove the image" : "Remove the block")) { remove(place) }
     }
 
     private func remove(_ place: UUID) {

@@ -89,16 +89,15 @@ struct LocationProblem: View {
         switch problem {
         case .denied:
             Notice(kind: .warning, text: Text("Mica is not allowed to know where you are."), detail: nil) {
-                Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }.buttonStyle(MicaButton())
-            }
-        case .unknown: Notice(kind: .warning, text: Text("This iPhone does not find its location. Try again where you can see the sky."))
+                Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }.buttonStyle(.bordered)
+            }.bare()
+        case .unknown: Notice(kind: .warning, text: Text("This iPhone does not find its location. Try again where you can see the sky.")).bare()
         }
     }
 }
 
-/// Writes the location of the phone into a field for a place.
+/// Gives the location of the phone.
 struct HereButton: View {
-    let title: LocalizedStringKey
     let use: (CLLocation) -> Void
     @State private var looks = false
     @State private var problem: Whereabouts.Problem?
@@ -112,12 +111,13 @@ struct HereButton: View {
                 (looks, problem) = (false, Whereabouts.shared.problem)
             }
         } label: {
-            HStack(spacing: 8) {
-                if looks { ProgressView().controlSize(.small) } else { Icon("locate-fixed") }
-                Text(looks ? "Looking for your location…" : title)
+            Label {
+                Text(looks ? "Looking for your location…" : "Use my location")
+            } icon: {
+                if looks { ProgressView() } else { Image(systemName: "location") }
             }
         }
-        .buttonStyle(MicaButton()).disabled(looks)
+        .disabled(looks)
         if let problem { LocationProblem(problem: problem) }
     }
 }

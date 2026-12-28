@@ -176,11 +176,20 @@ function choiceOf(field: RepeaterField | BlocksField, id: string, titles: Titles
   return [node(one, one.label ?? humanise(key), undefined, `${id}.${key}`, titles, [], locked)];
 }
 
+/** Names for the rows as they are now. The path of a row says only where it is, and the list must know which row moved. */
+const rowKeys = new WeakMap<Data, string>();
+let lastKey = 0;
+function keyOf(row: Data) {
+  if (!rowKeys.has(row)) rowKeys.set(row, `${++lastKey}`);
+  return rowKeys.get(row)!;
+}
+
 /** A row as a line in the list: its title, what tells it apart from the others, and its only number, to change in place. */
 export function rowOf(field: RepeaterField | BlocksField, row: Data, index: number, id: string, titles: Titles, issues: FieldIssue[], locked: boolean) {
   const fields = rowFields(field, row);
   const issue = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message;
-  if (!fields) return { id, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: true, issue };
+  const key = keyOf(row);
+  if (!fields) return { id, key, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: true, issue };
   const block = field.kind === "blocks" ? field.definitions![row[BLOCK_KEY] as string]! : undefined;
   const titleKey = field.kind === "blocks" ? block?.titleField : field.itemLabel;
   const inside = nodes(fields, row, id, titles, issues, locked) as Array<{ id: string; kind: string; nodes?: unknown[]; rows?: unknown[] }>;
@@ -190,7 +199,7 @@ export function rowOf(field: RepeaterField | BlocksField, row: Data, index: numb
   const quick = flat && numbers.length === 1 ? numbers[0] : undefined;
   const summaryKeys = block?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key]!.kind === "text" && !fields[key]!.hidden);
   const summary = [title && block ? block.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
-  return { id, title: title || block?.label || `${index + 1}`, summary, thumbnail: firstImage(block?.thumbnailField ? { image: row[block.thumbnailField] } : row), nodes: inside, quick, issue };
+  return { id, key, title: title || block?.label || `${index + 1}`, summary, thumbnail: firstImage(block?.thumbnailField ? { image: row[block.thumbnailField] } : row), nodes: inside, quick, issue };
 }
 
 /** The message at the field itself. A list or a group with a problem inside shows it at the inner field. */

@@ -3,26 +3,40 @@ import SwiftUI
 
 struct Issue: View {
     let text: String
-    var body: some View { Text(verbatim: text).text(.help).foregroundStyle(Color.danger).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(verbatim: text).font(.footnote).foregroundStyle(Color.danger).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// A field: its label, its control, and what helps or is wrong.
 struct Field<Control: View>: View {
-    let label: String
+    /// Nil when it stands above the row.
+    var label: String?
     var required = false
     var help: String?
     var issue: String?
+    /// The input itself tells VoiceOver its label.
+    var isTyped = false
     @ViewBuilder let control: Control
     @Environment(\.isInRow) private var isInRow
 
     var body: some View {
         VStack(alignment: .leading, spacing: isInRow ? 3 : 6) {
-            if isInRow { Text(verbatim: label).font(.footnote).foregroundStyle(.secondary) } else { FieldLabel(label: label, required: required) }
+            if let label {
+                if isInRow {
+                    Text(verbatim: label).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(isTyped)
+                } else {
+                    FieldLabel(label: label, required: required)
+                }
+            }
             control
             if let issue { Issue(text: issue) }
             if let help { Help(verbatim: help) }
         }
     }
+}
+
+extension Color {
+    /// Lighter than a value, and still dark enough to read that a field needs one.
+    static var placeholder: Color { .inkSubtle.opacity(0.75) }
 }
 
 struct FieldLabel: View {
@@ -103,7 +117,7 @@ struct TextInput: View {
     }
 
     var body: some View {
-        TextField(text: $typed, prompt: Text(verbatim: prompt ?? "").foregroundStyle(Color.inkSubtle), axis: .vertical) { Text(verbatim: label) }
+        TextField(text: $typed, prompt: Text(verbatim: prompt ?? "").foregroundStyle(Color.placeholder), axis: .vertical) { Text(verbatim: label) }
             .text(style)
             .lineLimit(lines)
             .focused($isActive)

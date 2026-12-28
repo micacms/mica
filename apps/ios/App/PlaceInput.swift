@@ -7,53 +7,54 @@ struct PlaceInput: View {
     let editor: Editor
     let node: Node
     let label: String
+    var help: String?
     @State private var opens = false
     @Environment(\.looksForPlace) private var looks
     @Environment(\.photoHasNoPlace) private var photoHasNoPlace
+    @Environment(\.isTitled) private var isTitled
 
     private var place: CLLocationCoordinate2D? {
         node.latitude.flatMap { latitude in node.longitude.map { CLLocationCoordinate2D(latitude: latitude, longitude: $0) } }
     }
 
     var body: some View {
-        Button {
-            hideKeyboard()
-            opens = true
-        } label: {
-            Group {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                hideKeyboard()
+                opens = true
+            } label: {
                 if let place {
-                    Map(initialPosition: .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)), interactionModes: []) {
-                        Pin(place: place)
-                    }
-                    .id("\(place.latitude) \(place.longitude)").allowsHitTesting(false)
+                    Field(label: isTitled ? nil : label) {
+                        Map(initialPosition: .region(.init(center: place, latitudinalMeters: 600, longitudinalMeters: 600)), interactionModes: []) {
+                            Pin(place: place)
+                        }
+                        .id("\(place.latitude) \(place.longitude)").allowsHitTesting(false).frame(height: 170).clipShape(.rect(cornerRadius: 12))
+                        .padding(.horizontal, isTitled ? -8 : 0)
+                    }.contentShape(.rect)
                 } else {
-                    Titled("map-pin", "Choose a place").text(.strong).foregroundStyle(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity).background(
-                        Color.surface)
+                    Label(isTitled ? "Choose a place" : "\(label): choose a place", systemImage: "mappin.and.ellipse")
                 }
             }
-            .frame(height: place == nil ? 56 : 180)
-            .clipShape(.rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.lineStrong) }
-            .contentShape(.rect)
+            .accessibilityLabel(Text(verbatim: label))
+            if place == nil, photoHasNoPlace { Help("The photo does not say where it was taken.") }
+            if let place, let blur = Whereabouts.shared.blur(of: Place(place)) {
+                Help("The location can be wrong by \(EntrySearch.words(blur)). Tap the map to correct it.")
+            }
+            if editor.fromPhoto.contains(node.id) { PhotoHint() }
+            if let issue = node.issue { Issue(text: issue) }
+            if let help { Help(verbatim: help) }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: label))
         .sheet(isPresented: $opens) { PlaceSheet(editor: editor, node: node, label: label, place: place) }
         if place == nil, !node.locked {
-            if photoHasNoPlace { Help("The photo does not say where it was taken.") }
             if looks == true {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Help("Looking for your location…")
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Looking for your location…").foregroundStyle(.secondary)
                 }
             } else {
-                HereButton(title: "Use my location") { here in
-                    editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)
-                }
+                HereButton { here in editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
             }
             if looks == false, let problem = Whereabouts.shared.problem { LocationProblem(problem: problem) }
-        } else if let place, let blur = Whereabouts.shared.blur(of: Place(place)) {
-            Help("The location can be wrong by \(EntrySearch.words(blur)). Tap the map to correct it.")
         }
     }
 }
@@ -69,7 +70,8 @@ struct Pin: MapContent {
     let place: CLLocationCoordinate2D
     var body: some MapContent {
         Annotation(coordinate: place, anchor: .bottom) {
-            Icon("map-pin", 20).foregroundStyle(Color.onMalachite).padding(8).background(Color.malachite, in: .circle)
+            Image(systemName: "mappin").font(.title3.weight(.semibold)).foregroundStyle(Color.onMalachite).frame(width: 34, height: 34).background(
+                Color.malachite, in: .circle)
         } label: {
             Text(verbatim: "")
         }
@@ -86,50 +88,51 @@ private struct PlaceSheet: View {
     @State private var search = ""
     @State private var found: [MKMapItem] = []
     @State private var isEmpty = false
+    @State private var searches = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Sheet {
+        NavigationStack {
             MapReader { map in
                 Map(position: $camera) { if let place { Pin(place: place) } }
                     .onTapGesture { point in if let new = map.convert(point, from: .local) { place = new } }
             }
-            .ignoresSafeArea(edges: .bottom)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
-                    SearchInput(text: $search, prompt: "Search for an address").onSubmit { find() }
-                    if isEmpty { Help("Nothing found") }
-                    if found.isEmpty {
-                        HereButton(title: "Use my location") { choose($0.coordinate) }
-                        Help("Tap the map to move the place.")
-                    } else {
-                        Card {
-                            ForEach(found.prefix(4), id: \.self) { item in
-                                if item != found.first { Line() }
-                                Button {
-                                    hideKeyboard()
-                                    choose(item.placemark.coordinate)
-                                    found = []
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(verbatim: item.name ?? "").text(.body).foregroundStyle(Color.ink)
-                                        if let address = item.placemark.title { Help(verbatim: address) }
-                                    }
-                                    .multilineTextAlignment(.leading)
-                                }
-                                .buttonStyle(RowButton())
+            .overlay {
+                if !found.isEmpty {
+                    ListPage(title: label) {
+                        ForEach(found, id: \.self) { item in
+                            Button {
+                                hideKeyboard()
+                                choose(item.location.coordinate)
+                                found = []
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: item.name ?? "").foregroundStyle(Color.ink)
+                                    if let address = item.address?.fullAddress { Text(verbatim: address).font(.subheadline).foregroundStyle(.secondary) }
+                                }.multilineTextAlignment(.leading)
                             }
                         }
                     }
                 }
-                .padding(16).background(Color.ground)
             }
+            .safeAreaBar(edge: .bottom) {
+                if found.isEmpty {
+                    VStack(spacing: 8) {
+                        Text(isEmpty ? "Nothing found" : "Tap the map to move the place.")
+                            .font(.subheadline).padding(.horizontal, 16).padding(.vertical, 8).glassEffect()
+                        HereButton { choose($0.coordinate) }.buttonStyle(.glass).controlSize(.large)
+                    }.padding(.bottom, 8)
+                }
+            }
+            .searchable(text: $search, isPresented: $searches, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for an address")
+            .autocorrectionDisabled()
+            .onSubmit(of: .search) { find() }
             .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
                 if !node.required, node.latitude != nil {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Clear") {
+                        Button("Remove the place", systemImage: "trash") {
                             editor.set(node, nil)
                             dismiss()
                         }
@@ -143,7 +146,8 @@ private struct PlaceSheet: View {
                 }
             }
         }
-        .interactiveDismissDisabled()
+        .tint(Color.malachite)
+        .interactiveDismissDisabled(place.map { $0.latitude != node.latitude || $0.longitude != node.longitude } ?? false)
         .onAppear {
             if let place {
                 camera = region(place)
@@ -152,10 +156,8 @@ private struct PlaceSheet: View {
             }
         }
         .onChange(of: search) {
-            if search.isEmpty {
-                found = []
-                isEmpty = false
-            }
+            isEmpty = false
+            if search.isEmpty { found = [] }
         }
     }
 
@@ -163,6 +165,7 @@ private struct PlaceSheet: View {
 
     private func choose(_ new: CLLocationCoordinate2D) {
         place = new
+        searches = false
         withAnimation { camera = region(new) }
     }
 
@@ -174,7 +177,7 @@ private struct PlaceSheet: View {
             found = (try? await MKLocalSearch(request: request).start())?.mapItems ?? []
             isEmpty = found.isEmpty
             if found.count == 1 {
-                choose(found[0].placemark.coordinate)
+                choose(found[0].location.coordinate)
                 found = []
             }
         }

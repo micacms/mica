@@ -52,6 +52,16 @@
         }
       }
     },
+    "%@: choose a place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ort wählen"
+          }
+        }
+      }
+    },
     "%lld added": {
       "localizations": {
         "de": {
@@ -105,6 +115,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld Einträge brauchen zuerst eine Korrektur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files deleted": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei gelöscht"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien gelöscht"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One file deleted"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files deleted"
                 }
               }
             }
@@ -298,6 +348,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website hinzufügen"
+          }
+        }
+      }
+    },
+    "Add an image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild hinzufügen"
+          }
+        }
+      }
+    },
+    "Add an image or a file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild oder Datei hinzufügen"
           }
         }
       }
@@ -682,6 +752,16 @@
         }
       }
     },
+    "Choose a version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version wählen"
+          }
+        }
+      }
+    },
     "Choose a version for each entry first": {
       "localizations": {
         "de": {
@@ -718,6 +798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datei wählen"
+          }
+        }
+      }
+    },
+    "Choose files to delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien zum Löschen wählen"
           }
         }
       }
@@ -922,6 +1012,16 @@
         }
       }
     },
+    "Correct this first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuerst korrigieren"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "de": {
@@ -938,6 +1038,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ löschen"
+          }
+        }
+      }
+    },
+    "Delete %lld files": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei löschen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien löschen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete one file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete %lld files?": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei löschen?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien löschen?"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete one file?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld files?"
+                }
+              }
+            }
           }
         }
       }
@@ -1062,6 +1242,16 @@
         }
       }
     },
+    "Discard the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung verwerfen"
+          }
+        }
+      }
+    },
     "Discard the new entry?": {
       "localizations": {
         "de": {
@@ -1108,6 +1298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Draft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf"
           }
         }
       }
@@ -1238,6 +1438,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Später fertig machen"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner"
           }
         }
       }
@@ -1402,16 +1612,6 @@
         }
       }
     },
-    "Hold a part to add it to your favourites.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Halte einen Bereich gedrückt, um ihn zu deinen Favoriten zu legen."
-          }
-        }
-      }
-    },
     "Hold an image and drag it to its place.": {
       "localizations": {
         "de": {
@@ -1468,6 +1668,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Nötige ist da. Ergänze mehr, jetzt oder später."
+          }
+        }
+      }
+    },
+    "It is new, so nothing of it stays.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Eintrag ist neu, es bleibt nichts davon."
           }
         }
       }
@@ -1608,6 +1818,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geladen …"
           }
         }
       }
@@ -1778,6 +1998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mica ist der Editor für Websites, die mit Astro gebaut sind. Mit dieser App hast du ihn in der Tasche."
+          }
+        }
+      }
+    },
+    "Mine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine"
           }
         }
       }
@@ -2072,6 +2302,16 @@
         }
       }
     },
+    "No version yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Version gewählt"
+          }
+        }
+      }
+    },
     "Nobody in between": {
       "localizations": {
         "de": {
@@ -2122,22 +2362,22 @@
         }
       }
     },
-    "Not saved yet: correct the marked field": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht gespeichert: Korrigiere das markierte Feld"
-          }
-        }
-      }
-    },
     "Not used": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nicht verwendet"
+          }
+        }
+      }
+    },
+    "Not used: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verwendet: %lld"
           }
         }
       }
@@ -2188,6 +2428,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nichts gefunden"
+          }
+        }
+      }
+    },
+    "Nothing here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts da"
           }
         }
       }
@@ -2272,6 +2522,16 @@
         }
       }
     },
+    "Only files that nothing uses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Dateien ohne Verwendung"
+          }
+        }
+      }
+    },
     "Open %@": {
       "localizations": {
         "de": {
@@ -2328,6 +2588,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website öffnen"
+          }
+        }
+      }
+    },
+    "Open under Content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter «Inhalt» öffnen"
           }
         }
       }
@@ -2532,16 +2802,6 @@
         }
       }
     },
-    "Published": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veröffentlicht"
-          }
-        }
-      }
-    },
     "Published in the demo. On a real website, everybody would now see it after a few minutes.": {
       "localizations": {
         "de": {
@@ -2682,6 +2942,16 @@
         }
       }
     },
+    "Remove the place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort entfernen"
+          }
+        }
+      }
+    },
     "Remove the table": {
       "localizations": {
         "de": {
@@ -2702,6 +2972,16 @@
         }
       }
     },
+    "Required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erforderlich"
+          }
+        }
+      }
+    },
     "Row %lld": {
       "localizations": {
         "de": {
@@ -2718,26 +2998,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeilen"
-          }
-        }
-      }
-    },
-    "Saved changes that are not on the website yet": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gespeicherte Änderungen, die noch nicht auf der Website sind"
-          }
-        }
-      }
-    },
-    "Saved · not published": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gespeichert · nicht veröffentlicht"
           }
         }
       }
@@ -2832,26 +3092,6 @@
         }
       }
     },
-    "Settings of the website": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen der Website"
-          }
-        }
-      }
-    },
-    "Share": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teilen"
-          }
-        }
-      }
-    },
     "Share the key": {
       "localizations": {
         "de": {
@@ -2902,32 +3142,22 @@
         }
       }
     },
-    "Show as tiles": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Als Kacheln zeigen"
-          }
-        }
-      }
-    },
-    "Show everything": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alles zeigen"
-          }
-        }
-      }
-    },
     "Show on a map": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auf der Karte zeigen"
+          }
+        }
+      }
+    },
+    "Show the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung zeigen"
           }
         }
       }
@@ -2952,12 +3182,22 @@
         }
       }
     },
-    "Shows the photo, and what you can do with it": {
+    "Shows the file, and what you can do with it": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt das Foto und was du damit tun kannst"
+            "value": "Zeigt die Datei, und was du damit tun kannst"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grösse"
           }
         }
       }
@@ -3282,12 +3522,12 @@
         }
       }
     },
-    "Text from another place:": {
+    "Text from another place": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text von einem anderen Ort:"
+            "value": "Text von einer anderen Stelle"
           }
         }
       }
@@ -3438,16 +3678,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Datei ist noch nicht auf diesem iPhone. Versuche es wieder, wenn du Netz hast."
-          }
-        }
-      }
-    },
-    "The first two are also in the menu at the bottom.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die ersten zwei sind auch im Menü unten."
           }
         }
       }
@@ -3652,12 +3882,42 @@
         }
       }
     },
+    "The website uses all its files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website verwendet alle ihre Dateien"
+          }
+        }
+      }
+    },
     "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Das Projekt der Website schliesst solche Dateien aus, sie würde also nicht veröffentlicht. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "Theirs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die andere"
+          }
+        }
+      }
+    },
+    "They leave the website when you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie sind weg von der Website, sobald du veröffentlichst."
           }
         }
       }
@@ -3812,16 +4072,6 @@
         }
       }
     },
-    "This project has more than one.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In diesem Projekt gibt es mehrere."
-          }
-        }
-      }
-    },
     "This project has no Mica model (.mica/schema.json).": {
       "localizations": {
         "de": {
@@ -3888,6 +4138,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Website hat ein neueres Mica als diese App. Aktualisiere die App, um sie zu ändern. Bis dahin kannst du sie hier anschauen."
+          }
+        }
+      }
+    },
+    "Tiles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kacheln"
           }
         }
       }
@@ -4042,6 +4302,16 @@
         }
       }
     },
+    "View": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        }
+      }
+    },
     "Visit mica.build": {
       "localizations": {
         "de": {
@@ -4078,16 +4348,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Websites"
-          }
-        }
-      }
-    },
-    "Websites and app": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Websites und App"
           }
         }
       }
@@ -4208,6 +4468,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wo du bist"
+          }
+        }
+      }
+    },
+    "Which version goes on the website?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Version kommt auf die Website?"
           }
         }
       }
@@ -4442,16 +4712,6 @@
         }
       }
     },
-    "closed": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "geschlossen"
-          }
-        }
-      }
-    },
     "empty": {
       "localizations": {
         "de": {
@@ -4478,16 +4738,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "noch nie"
-          }
-        }
-      }
-    },
-    "open": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "offen"
           }
         }
       }

@@ -15861,7 +15861,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return rows.flatMap((row) => isRecord(row) && isRowKey(row[ROW_KEY]) ? [row[ROW_KEY]] : []);
   }
 
-  // ../../common/temp/node_modules/.pnpm/@markdoc+markdoc@0.5.14/node_modules/@markdoc/markdoc/dist/index.mjs
+  // ../../packages/core/node_modules/@markdoc/markdoc/dist/index.mjs
   var __create = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc = Object.getOwnPropertyDescriptor, __getOwnPropNames = Object.getOwnPropertyNames, __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwnProperty, __commonJS = (cb, mod) => function() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -24127,11 +24127,15 @@ ${lead}`);
     if (!(!key || !one || one.kind !== "relation" && one.kind !== "select" || one.multiple || one.hidden || one.readonly))
       return [node3(one, one.label ?? humanise(key), void 0, `${id}.${key}`, titles, [], locked)];
   }
+  var rowKeys2 = /* @__PURE__ */ new WeakMap(), lastKey = 0;
+  function keyOf(row) {
+    return rowKeys2.has(row) || rowKeys2.set(row, `${++lastKey}`), rowKeys2.get(row);
+  }
   function rowOf(field, row, index, id, titles, issues, locked) {
-    let fields = rowFields(field, row), issue2 = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message;
-    if (!fields) return { id, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: !0, issue: issue2 };
-    let block6 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block6?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers[0] : void 0, summaryKeys = block6?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key].kind === "text" && !fields[key].hidden), summary = [title && block6 ? block6.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
-    return { id, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(block6?.thumbnailField ? { image: row[block6.thumbnailField] } : row), nodes: inside, quick, issue: issue2 };
+    let fields = rowFields(field, row), issue2 = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message, key = keyOf(row);
+    if (!fields) return { id, key, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: !0, issue: issue2 };
+    let block6 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block6?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers[0] : void 0, summaryKeys = block6?.summaryFields ?? Object.keys(fields).filter((key2) => key2 !== titleKey && fields[key2].kind === "text" && !fields[key2].hidden), summary = [title && block6 ? block6.label : "", ...summaryKeys.map((key2) => preview(fields[key2], row[key2], titles))].filter(Boolean).join(" · ");
+    return { id, key, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(block6?.thumbnailField ? { image: row[block6.thumbnailField] } : row), nodes: inside, quick, issue: issue2 };
   }
   function issueAt(field, id, issues) {
     return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };

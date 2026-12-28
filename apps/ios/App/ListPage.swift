@@ -47,7 +47,18 @@ extension View {
     func bare() -> some View { listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) }
 
     /// The one action that a page is for.
-    func mainButton() -> some View { buttonStyle(.glassProminent).buttonSizing(.flexible).controlSize(.large) }
+    func mainButton() -> some View { buttonStyle(MainButton()).buttonSizing(.flexible).controlSize(.large) }
+}
+
+/// The system writes in white on the button, also on the light green and the light red of a dark screen.
+private struct MainButton: PrimitiveButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.foregroundStyle(isEnabled ? AnyShapeStyle(Color.onMalachite) : AnyShapeStyle(.secondary))
+        }.buttonStyle(.glassProminent)
+    }
 }
 
 /// The handle of a row that people can move. It always shows, and a touch on it starts the move of the list at once.

@@ -44,31 +44,44 @@ struct FilePicker: View {
         let first = shown.filter { !own.isEmpty && $0.path.hasPrefix(own) }
         let others = shown.filter { own.isEmpty || !$0.path.hasPrefix(own) }
         Sheet {
-            Page(title: takesFiles ? String(localized: "Files of the website") : String(localized: "Images of the website")) {
-                if takesImages {
-                    PhotosPicker(selection: $item, matching: .images) {
-                        HStack(spacing: 8) {
-                            if loading != nil { ProgressView() } else { Icon("plus") }
-                            Text("Add a photo from this iPhone")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if hasFailed { Notice(kind: .error, text: Text("Mica cannot read this photo.")).padding(.horizontal, 16) }
+                    if let failure { Notice(kind: .error, text: Text(verbatim: failure)).padding(.horizontal, 16) }
+                    if !first.isEmpty { section("For this entry", first) }
+                    if !others.isEmpty { section(first.isEmpty ? nil : takesFiles ? "All others" : "All other images", others) }
+                }
+            }
+            .background(Color.ground)
+            .overlay {
+                if shown.isEmpty {
+                    if !workspace.knowsFiles {
+                        Waiting()
+                    } else if !search.isEmpty {
+                        ContentUnavailableView.search(text: search)
+                    } else {
+                        ContentUnavailableView("Nothing here yet", systemImage: "photo.on.rectangle")
+                    }
+                }
+            }
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: 8) {
+                    if takesImages {
+                        PhotosPicker(selection: $item, matching: .images) {
+                            Label {
+                                Text("Add a photo from this iPhone")
+                            } icon: {
+                                if loading != nil { ProgressView() } else { Image(systemName: "photo.badge.plus") }
+                            }
                         }
                     }
-                    .buttonStyle(MicaButton(isWide: true)).disabled(loading != nil)
+                    if takesFiles { Button("Add a file from this iPhone", systemImage: "doc.badge.plus") { opens = true } }
                 }
-                if takesFiles {
-                    Button {
-                        opens = true
-                    } label: {
-                        Titled("plus", "Add a file from this iPhone")
-                    }.buttonStyle(MicaButton(isWide: true)).disabled(loading != nil)
-                }
-                if hasFailed { Notice(kind: .error, text: Text("Mica cannot read this photo.")) }
-                if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-                if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
-                if shown.isEmpty { if workspace.knowsFiles { Nothing(title: all.isEmpty ? "Nothing here yet" : "Nothing found") } else { Waiting() } }
-                if !first.isEmpty { section("For this entry", first) }
-                if !others.isEmpty { section(first.isEmpty ? nil : takesFiles ? "All others" : "All other images", others) }
+                .buttonStyle(.glass).buttonSizing(.flexible).controlSize(.large).disabled(loading != nil).padding(.horizontal, 20).padding(.bottom, 8)
             }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: all.count > 7 ? .always : .automatic)).autocorrectionDisabled()
+            .navigationTitle(takesFiles ? "Files of the website" : "Images of the website").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
             .fileImporter(isPresented: $opens, allowedContentTypes: Self.contentTypes(types)) { answer in
                 switch answer {
                 case .success(let url):
@@ -112,41 +125,37 @@ struct FilePicker: View {
         let images = all.filter(\.isImage)
         let files = all.filter { !$0.isImage }
         return VStack(alignment: .leading, spacing: 8) {
-            if let title { Text(title).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader) }
-            if !images.isEmpty { grid(images) }
+            if let title { Text(title).font(.headline).foregroundStyle(.secondary).padding(.horizontal, 20).accessibilityAddTraits(.isHeader) }
+            if !images.isEmpty {
+                FileGrid(files: images) { image in
+                    Button {
+                        pick(image)
+                    } label: {
+                        FileTile(workspace: workspace, path: image.path, isImage: true)
+                    }.buttonStyle(.plain).accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
+                }
+            }
             if !files.isEmpty {
-                Card {
+                VStack(spacing: 0) {
                     ForEach(files) { file in
-                        if file != files.first { Line() }
+                        if file != files.first { Divider().padding(.leading, 72) }
                         Button {
                             pick(file)
                         } label: {
                             HStack(spacing: 12) {
                                 FileMark(path: file.path).frame(width: 44, height: 44)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(verbatim: file.name).text(.body).foregroundStyle(Color.ink).lineLimit(2)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: file.name).foregroundStyle(Color.ink).lineLimit(2)
                                     if let place = uses?.places(file.path).first?.title ?? (file.folder.isEmpty ? nil : file.folder) {
-                                        Text(verbatim: place).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1)
+                                        Text(verbatim: place).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                     }
                                 }
-                                .multilineTextAlignment(.leading)
-                            }
-                        }
-                        .buttonStyle(RowButton())
+                                Spacer(minLength: 0)
+                            }.multilineTextAlignment(.leading).padding(.horizontal, 16).padding(.vertical, 8).contentShape(.rect)
+                        }.buttonStyle(.plain)
                     }
-                }
+                }.background(Color.surface, in: .rect(cornerRadius: 26)).padding(.horizontal, 16)
             }
-        }
-    }
-
-    private func grid(_ images: [LibraryFile]) -> some View {
-        FileGrid(files: images) { image in
-            Button {
-                pick(image)
-            } label: {
-                FileTile(workspace: workspace, path: image.path, isImage: true)
-            }.buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
         }
     }
 }

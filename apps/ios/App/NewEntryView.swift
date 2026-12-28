@@ -49,7 +49,7 @@ struct NewEntryView: View {
                         FormScreen(workspace: workspace, editor: editor, place: nil, language: $language)
                     }
                 } else {
-                    Page(title: part.label) { if let problem { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) } else { Waiting() } }
+                    CannotOpen(title: part.label, problem: problem)
                 }
             }
             .toolbar {
@@ -73,7 +73,8 @@ struct NewEntryView: View {
         // The form starts without the way through the questions.
         .id(showsForm)
         .environment(\.isNewEntry, true).environment(\.looksForPlace, looks).environment(\.photoHasNoPlace, photoHasNoPlace)
-        .interactiveDismissDisabled()
+        // A swipe closes only what is still empty.
+        .interactiveDismissDisabled(!isEmpty)
         .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) {
             Button("OK") {}
             if editor?.hasProblem != true { Button("Finish it later") { postpone() } }

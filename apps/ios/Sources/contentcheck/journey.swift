@@ -284,6 +284,20 @@ import MicaGit
         let men = try site.editor(part("pricing"), "men")
         func rows() -> Node { men.form.nodes.first { $0.id == "items" }!.rows![0].nodes.first { $0.kind == "repeater" }! }
         let titles = rows().rows!.map(\.title)
+        let keys = rows().rows!.map(\.id)
+        let stepBack = men.moveRow(rows(), from: 0, to: 2)
+        expect("a row keeps its key when it moves", rows().rows!.map(\.id) == [keys[1], keys[0]] + keys.dropFirst(2), "\(keys) \(rows().rows!.map(\.id))")
+        stepBack()
+        expect("and when it goes back", rows().rows!.map(\.id) == keys)
+        men.copyRow(rows(), 0)
+        expect(
+            "a copy has a key of its own", Set(rows().rows!.map(\.id)).count == keys.count + 1 && rows().rows![0].id == keys[0] && rows().rows![2].id == keys[1]
+        )
+        men.removeRow(rows(), 1)
+        expect("the others keep theirs when a row goes", rows().rows!.map(\.id) == keys)
+        let list = rows()
+        expect(
+            "a list has a screen of its own", men.form.screen(list.id)?.nodes.map(\.id) == [list.id] && men.form.screen(list.rows![1].path)?.title == titles[1])
         let file = folder.appending(path: "content/pricing/men/index.json")
         let stored = try Data(contentsOf: file)
         let back = men.removeRow(rows(), 1)

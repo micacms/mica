@@ -162,6 +162,8 @@ struct FileTile: View {
     let path: String?
     let isImage: Bool
     var url: String?
+    /// Too small for the name of the file.
+    var isSmall = false
 
     var body: some View {
         Color.ground.aspectRatio(1, contentMode: .fit).overlay {
@@ -173,6 +175,8 @@ struct FileTile: View {
                 } placeholder: {
                     ProgressView()
                 }
+            } else if isSmall {
+                FileMark(path: path ?? url ?? "")
             } else {
                 VStack(spacing: 6) {
                     FileMark(path: path ?? url ?? "").frame(width: 44, height: 44)
@@ -192,6 +196,6 @@ struct FileGrid<Tile: View>: View {
     let files: [LibraryFile]
     @ViewBuilder let tile: (LibraryFile) -> Tile
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 2)], spacing: 2) { ForEach(files) { tile($0) } }.padding(.horizontal, -16)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 2)], spacing: 2) { ForEach(files) { tile($0) } }
     }
 }

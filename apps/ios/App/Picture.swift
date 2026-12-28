@@ -28,7 +28,7 @@ struct Picture: View {
             } else if isLoading {
                 ProgressView()
             } else {
-                Icon("image", 20).foregroundStyle(Color.inkSubtle)
+                Image(systemName: "photo").foregroundStyle(.tertiary)
             }
         }
         .onGeometryChange(for: Bool.self) { place in

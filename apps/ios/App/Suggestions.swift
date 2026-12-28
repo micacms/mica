@@ -75,11 +75,11 @@ struct TranslateButton: View {
                     start(missing)
                 } label: {
                     HStack(spacing: 8) {
-                        if job == nil { Icon("languages") } else { ProgressView().controlSize(.small) }
+                        if job == nil { Image(systemName: "translate") } else { ProgressView().controlSize(.small) }
                         Text("Translate \(missing.texts.count) empty texts").multilineTextAlignment(.leading)
                     }
                 }
-                .buttonStyle(MicaButton()).disabled(job != nil)
+                .buttonStyle(.glass).disabled(job != nil)
                 if hasFailed { Issue(text: String(localized: "This iPhone cannot translate the texts now.")) }
                 Help(verbatim: "\(name(missing.from)) → \(name(missing.to))")
             }
@@ -124,11 +124,11 @@ struct DescribeButton: View {
                     describe()
                 } label: {
                     HStack(spacing: 8) {
-                        if works { ProgressView().controlSize(.small) } else { Icon("sparkles") }
+                        if works { ProgressView().controlSize(.small) } else { Image(systemName: "sparkles") }
                         Text("Suggest a description")
-                    }
+                    }.font(.subheadline)
                 }
-                .buttonStyle(MicaButton()).disabled(works)
+                .buttonStyle(.borderless).disabled(works)
                 if hasFailed { Issue(text: String(localized: "This iPhone has no suggestion for this photo.")) }
             }
         }

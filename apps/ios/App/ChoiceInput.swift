@@ -1,22 +1,7 @@
 import MicaContent
 import SwiftUI
 
-/// The chosen values in the frame of an input. A tap opens the list.
-struct ChipsFrame: View {
-    let texts: [String]
-    let empty: LocalizedStringKey
-    var isWrong = false
-    var body: some View {
-        HStack(spacing: 8) {
-            if texts.isEmpty { Text(empty).text(.body).foregroundStyle(Color.inkSubtle) } else { Flow { ForEach(texts, id: \.self) { Chip(text: $0) } } }
-            Spacer(minLength: 0)
-            Chevron()
-        }
-        .inputFrame(isWrong: isWrong)
-    }
-}
-
-/// One choice as a menu, and several as a list with ticks. A relation shows the titles of its entries.
+/// One choice of a few, in a menu. A relation shows the titles of its entries, and can make a new one.
 struct ChoiceInput: View {
     let workspace: Workspace
     let editor: Editor
@@ -27,81 +12,50 @@ struct ChoiceInput: View {
 
     var body: some View {
         let options = editor.choices(node)
-        let part = workspace.collection(of: node)
-        let chosen = node.chosen ?? []
-        let name = { (one: String) in options.first { $0.value == one }?.label ?? one }
-        if node.multiple == true {
-            NavigationLink {
-                ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label)
-            } label: {
-                ChipsFrame(texts: chosen.map(name), empty: node.required ? "Choose" : "None", isWrong: node.issue != nil)
-            }.buttonStyle(.plain)
-        } else if options.count > 20 {
-            // Too many for a menu: a list with a search.
-            NavigationLink {
-                ChoicesScreen(workspace: workspace, editor: editor, node: node, label: label)
-            } label: {
-                value(chosen.first.map(name), "chevron-right")
-            }.buttonStyle(.plain)
-        } else {
-            Menu {
-                Picker(selection: Binding(get: { chosen.first }, set: { editor.set(node, $0) })) {
-                    if !node.required { Text("None").tag(String?.none) }
-                    ForEach(options, id: \.value) { Text(verbatim: $0.label).tag(Optional($0.value)) }
-                    // A value that the model does not offer stays until somebody changes it.
-                    if let one = chosen.first, !options.contains(where: { $0.value == one }) { Text(verbatim: one).tag(Optional(one)) }
+        let chosen = node.chosen?.first
+        let picker = Picker(selection: Binding(get: { chosen }, set: { editor.set(node, $0) })) {
+            if !node.required || chosen == nil { Text(node.required ? "Choose" : "None").tag(String?.none) }
+            ForEach(options, id: \.value) { Text(verbatim: $0.label).tag(Optional($0.value)) }
+            // A value that the model does not offer stays until somebody changes it.
+            if let chosen, !options.contains(where: { $0.value == chosen }) { Text(verbatim: chosen).tag(Optional(chosen)) }
+        } label: {
+            Text(verbatim: label)
+        }
+        if let part = workspace.collection(of: node), part.locked == nil, !isNewEntry {
+            LabeledContent {
+                Menu {
+                    picker.pickerStyle(.inline).labelsHidden()
+                    Button(part.newLabel(), systemImage: "plus") { link = NewLink(title: "") }
                 } label: {
-                    Text(verbatim: label)
+                    HStack(spacing: 4) {
+                        if let chosen { Text(verbatim: options.first { $0.value == chosen }?.label ?? chosen) } else { Text(node.required ? "Choose" : "None") }
+                        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                    }.multilineTextAlignment(.trailing)
                 }
-                .pickerStyle(.inline)
-                if let part, part.locked == nil, !isNewEntry {
-                    Button {
-                        link = NewLink(title: "")
-                    } label: {
-                        Label {
-                            Text(verbatim: part.newLabel())
-                        } icon: {
-                            Image(systemName: "plus")
-                        }
-                    }
-                }
+                .accessibilityLabel(Text(verbatim: label)).accessibilityValue(Text(verbatim: options.first { $0.value == chosen }?.label ?? chosen ?? ""))
             } label: {
-                value(chosen.first.map(name), "chevron-down")
+                Text(verbatim: label)
             }
-            .buttonStyle(.plain)
             .makesEntry($link, of: part, in: workspace) { editor.set(node, $0) }
+        } else {
+            picker.pickerStyle(.menu)
         }
     }
-
-    private func value(_ text: String?, _ icon: String) -> some View {
-        HStack(spacing: 8) {
-            if let text { Text(verbatim: text).text(.body) } else { Text(node.required ? "Choose" : "None").text(.body).foregroundStyle(Color.inkSubtle) }
-            Spacer(minLength: 0)
-            Icon(icon).foregroundStyle(Color.inkSubtle)
-        }
-        .multilineTextAlignment(.leading)
-        .inputFrame(isWrong: node.issue != nil)
-    }
-}
-
-struct ChoicesScreen: View {
-    let workspace: Workspace
-    let editor: Editor
-    let node: Node
-    let label: String
-    @Environment(\.dismiss) private var dismiss
-    var body: some View { Page(title: label) { ChoicesList(workspace: workspace, editor: editor, node: node) { dismiss() } } }
 }
 
 /// The options of a field as a list. For a relation, it shows the entries as their own list does, with the same search and filters.
-struct ChoicesList: View {
+struct ChoicesPage<Head: View>: View {
+    let title: String
     let workspace: Workspace
     let editor: Editor
     let node: Node
+    /// The page asks for the value: no answer needs no row.
+    var isQuestion = false
     /// Takes the value in place of the field, for a row that is not there yet.
     var take: ((String) -> Void)?
-    /// After a tap in a field with one value: the tap is the answer.
-    let chose: () -> Void
+    /// After a tap in a field with one value: the tap is the answer. Without this, the page closes.
+    var chose: (() -> Void)?
+    @ViewBuilder let head: Head
     @State private var chosen: [String] = []
     @State private var search = EntrySearch()
     /// What people probably choose, above a long list; nil while the app looks for it.
@@ -111,108 +65,56 @@ struct ChoicesList: View {
         var entries: [Entry] = []
         var center: Place?
     }
+    @Environment(\.dismiss) private var dismiss
     @Environment(Shell.self) private var shell: Shell?
-    @Environment(\.isQuestion) private var isQuestion
     @Environment(\.isNewEntry) private var isNewEntry
     @State private var link: NewLink?
 
     private var part: Part? { workspace.collection(of: node) }
+    private var canMake: Bool { part?.locked == nil && part != nil && !isNewEntry }
 
     var body: some View {
         let choices = editor.choices(node)
         let all = part.flatMap { workspace.lists[$0.name]?.entries } ?? choices.map { Entry(id: $0.value, title: $0.label) }
         let shown = search.shown(all, ranks: true)
-        // A question can stay without an answer, so it needs no row for that.
-        let hasNone = take == nil && node.multiple != true && !node.required && !search.isOn && !(chosen.isEmpty && isQuestion)
-        let canMake = part?.locked == nil && part != nil && !isNewEntry
-        VStack(alignment: .leading, spacing: 20) {
-            if let part { EntrySearchBar(workspace: workspace, part: part, search: $search) } else if all.count > 7 { SearchInput(text: $search.text) }
+        let top = search.isOn || !isLong(all.count) ? [] : (first?.entries ?? []).filter { node.multiple != true || !chosen.contains($0.id) }
+        ListPage(title: title, isLarge: isQuestion) {
+            head
             // The chosen ones of a long list, in their order: nobody has to look for them.
-            if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn {
-                let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
-                section(Text("Chosen")) {
-                    DragRows(
-                        items: chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }, name: \.title, canMove: chosen.count > 1, canDelete: { _ in true },
-                        delete: { entry, _ in choose(entry.id) }
-                    ) { from, to in
-                        let old = chosen
-                        let title = titles[chosen[from]]?.title ?? chosen[from]
-                        chosen.insert(chosen.remove(at: from), at: to)
-                        editor.set(node, chosen)
-                        let new = chosen
-                        shell?.offer(String(localized: "“\(title)” moved"), while: { chosen == new }) {
-                            chosen = old
-                            editor.set(node, old)
-                        }
-                    } content: { entry, _ in
-                        label(entry).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                }
-            }
-            let top = search.isOn || !isLong(all.count) ? [] : (first?.entries ?? []).filter { node.multiple != true || !chosen.contains($0.id) }
+            if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn { selection(all) }
             if !top.isEmpty {
-                section(first?.title) {
-                    ForEach(top) { entry in
-                        if entry != top.first { Line() }
-                        TickRow(isChosen: chosen.contains(entry.id)) {
-                            choose(entry.id)
-                        } label: {
-                            label(entry)
-                        }
-                    }
+                Section {
+                    ForEach(top) { tick($0) }
+                } header: {
+                    first?.title
                 }
             }
             // The long list waits a moment, so that no row moves under a finger.
-            if isLong(all.count), first == nil {
-                EmptyView()
-            } else if shown.isEmpty {
-                Nothing(title: search.isOn ? "Nothing found" : "Nothing here yet")
-            } else {
-                section(top.isEmpty ? nil : Text("All")) {
-                    LazyVStack(spacing: 0) {
-                        if hasNone {
-                            TickRow(isChosen: chosen.isEmpty) {
-                                choose(nil)
-                            } label: {
-                                Text("None").text(.body).foregroundStyle(Color.ink)
-                            }
-                            Line()
-                        }
-                        ForEach(shown) { entry in
-                            if entry != shown.first { Line() }
-                            TickRow(isChosen: chosen.contains(entry.id)) {
-                                choose(entry.id)
-                            } label: {
-                                label(entry)
-                            }
+            if !isLong(all.count) || first != nil {
+                Section {
+                    if take == nil, node.multiple != true, !node.required, !search.isOn, !(chosen.isEmpty && isQuestion) {
+                        TickRow(isChosen: chosen.isEmpty) {
+                            choose(nil)
+                        } label: {
+                            Text("None")
                         }
                     }
+                    ForEach(shown) { tick($0) }
+                    if shown.isEmpty { Text(search.isOn ? "Nothing found" : "Nothing here yet").foregroundStyle(.secondary) }
+                } header: {
+                    if !top.isEmpty { Text("All") }
                 }
             }
             // Under the hits: people see first that the entry is not there yet.
             let words = search.text.trimmingCharacters(in: .whitespaces)
-            if let part, canMake, !words.isEmpty {
-                Card {
-                    Button {
-                        make(words)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Icon("plus", 20).foregroundStyle(Color.malachite)
-                            Text(verbatim: part.newLabel(words)).text(.body).foregroundStyle(Color.ink)
-                            Spacer(minLength: 0)
-                        }.multilineTextAlignment(.leading)
-                    }.buttonStyle(RowButton())
-                }
-            }
+            if let part, canMake, !words.isEmpty { Section { Button(part.newLabel(words), systemImage: "plus") { make(words) } } }
         }
+        .modifier(Finder(workspace: workspace, part: part, count: all.count, search: $search))
         .toolbar {
             if let part, canMake {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        make(search.text.trimmingCharacters(in: .whitespaces))
-                    } label: {
-                        Image("plus")
-                    }.accessibilityLabel(Text(verbatim: part.newLabel()))
+                    Button(part.newLabel(), systemImage: "plus") { make(search.text.trimmingCharacters(in: .whitespaces)) }
                 }
             }
         }
@@ -227,6 +129,64 @@ struct ChoicesList: View {
             // It comes at once or not at all.
             try? await Task.sleep(for: .milliseconds(part?.place == nil ? 400 : 800))
             show(Suggestion())
+        }
+    }
+
+    /// The search of the collection, or a plain one for the options of the model.
+    private struct Finder: ViewModifier {
+        let workspace: Workspace
+        let part: Part?
+        let count: Int
+        @Binding var search: EntrySearch
+        func body(content: Content) -> some View {
+            if let part {
+                content.finds(in: part, of: workspace, $search)
+            } else if count > 7 {
+                content.searchable(text: $search.text, placement: .navigationBarDrawer(displayMode: .always)).autocorrectionDisabled()
+            } else {
+                content
+            }
+        }
+    }
+
+    private func selection(_ all: [Entry]) -> some View {
+        let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
+        let rows = chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }
+        return Section("Chosen") {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, entry in
+                HStack(spacing: 8) {
+                    label(entry)
+                    Spacer(minLength: 0)
+                    if rows.count > 1 {
+                        ReorderHandle(
+                            name: entry.title, up: index == 0 ? nil : { move(index, index - 1, entry.title) },
+                            down: index == rows.count - 1 ? nil : { move(index, index + 1, entry.title) })
+                    }
+                }
+                .swipeActions { Button("Remove", systemImage: "minus.circle") { withAnimation { choose(entry.id) } }.tint(.danger) }
+            }
+            .onMove { from, to in if let step = [Entry].step(from, to) { move(step.from, step.to, rows[step.from].title) } }
+        }
+    }
+
+    private func move(_ from: Int, _ to: Int, _ title: String) {
+        let old = chosen
+        chosen.insert(chosen.remove(at: from), at: to)
+        editor.set(node, chosen)
+        let new = chosen
+        shell?.offer(
+            String(localized: "“\(title)” moved"), while: { chosen == new },
+            {
+                withAnimation { chosen = old }
+                editor.set(node, old)
+            })
+    }
+
+    private func tick(_ entry: Entry) -> some View {
+        TickRow(isChosen: chosen.contains(entry.id)) {
+            withAnimation { choose(entry.id) }
+        } label: {
+            label(entry)
         }
     }
 
@@ -268,15 +228,8 @@ struct ChoicesList: View {
             RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
             if let way = search.way(to: entry) {
                 Spacer(minLength: 0)
-                Text(verbatim: way).text(.help).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize()
+                Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(.secondary).fixedSize()
             }
-        }
-    }
-
-    private func section(_ title: Text?, @ViewBuilder _ rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let title { title.text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader) }
-            Card(content: rows)
         }
     }
 
@@ -285,77 +238,56 @@ struct ChoicesList: View {
         guard node.multiple == true, let value else {
             chosen = value.map { [$0] } ?? []
             editor.set(node, value)
-            return chose()
+            if let chose { chose() } else { dismiss() }
+            return
         }
         if chosen.contains(value) { chosen.removeAll { $0 == value } } else { chosen.append(value) }
         editor.set(node, chosen)
     }
 }
 
-struct TagsScreen: View {
+/// Free words, with those that the model suggests.
+struct TagsPage<Head: View>: View {
+    let title: String
     let editor: Editor
     let node: Node
-    let label: String
-    var body: some View { Page(title: label) { TagsList(editor: editor, node: node) } }
-}
-
-struct TagsList: View {
-    let editor: Editor
-    let node: Node
+    var isQuestion = false
+    @ViewBuilder let head: Head
     @State private var tags: [String] = []
     @State private var new = ""
     @FocusState private var isActive: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            TextField(text: $new, prompt: Text("New tag").foregroundStyle(Color.inkSubtle)) { Text("New tag") }
-                .text(.body).focused($isActive).submitLabel(.done).inputFrame(isActive: isActive).onSubmit {
-                    add(new)
-                    new = ""
+        let more = (node.options ?? []).filter { !tags.contains($0.value) }
+        ListPage(title: title, isLarge: isQuestion) {
+            head
+            Section {
+                ForEach(tags, id: \.self) { tag in
+                    Text(verbatim: tag)
+                        .swipeActions { Button("Remove", systemImage: "minus.circle") { write(tags.filter { $0 != tag }) }.tint(.danger) }
+                        .accessibilityAction(named: "Remove") { write(tags.filter { $0 != tag }) }
                 }
-            if !tags.isEmpty {
-                Card {
-                    ForEach(tags, id: \.self) { tag in
-                        if tag != tags.first { Line() }
-                        HStack {
-                            Text(verbatim: tag).text(.body).foregroundStyle(Color.ink)
-                            Spacer(minLength: 0)
-                            Button {
-                                tags.removeAll { $0 == tag }
-                                editor.set(node, tags)
-                            } label: {
-                                Icon("x", 20).foregroundStyle(Color.inkMuted).frame(width: 44, height: 44).contentShape(.rect)
-                            }.accessibilityLabel("Remove")
-                        }
-                        .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 4)
+                TextField("New tag", text: $new).focused($isActive).submitLabel(.done)
+                    .onSubmit {
+                        add(new)
+                        new = ""
+                        isActive = true
                     }
-                }
             }
-            let more = (node.options ?? []).filter { !tags.contains($0.value) }
-            if !more.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Suggestions").text(.label).foregroundStyle(Color.inkSubtle)
-                    Flow(gap: 8) {
-                        ForEach(more, id: \.value) { tag in
-                            Button {
-                                add(tag.value)
-                            } label: {
-                                Titled("plus", verbatim: tag.label)
-                            }.buttonStyle(MicaButton())
-                        }
-                    }
-                }
-            }
+            if !more.isEmpty { Section("Suggestions") { ForEach(more, id: \.value) { tag in Button(tag.label, systemImage: "plus") { add(tag.value) } } } }
         }
         .disabled(node.locked)
         .onAppear { tags = node.chosen ?? [] }
         .onDisappear { add(new) }
     }
 
+    private func write(_ all: [String]) {
+        withAnimation { tags = all }
+        editor.set(node, all)
+    }
+
     private func add(_ text: String) {
         let tag = text.trimmingCharacters(in: .whitespaces)
-        guard !tag.isEmpty, !tags.contains(tag) else { return }
-        tags.append(tag)
-        editor.set(node, tags)
+        if !tag.isEmpty, !tags.contains(tag) { write(tags + [tag]) }
     }
 }

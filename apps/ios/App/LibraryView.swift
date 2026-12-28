@@ -10,7 +10,9 @@ struct LibraryView: View {
     @State private var showsUnused = false
     @AppStorage("libraryIsList") private var isList = false
     @State private var uses: Uses?
-    @State private var swiped: String?
+    /// The files that somebody chooses to delete together; nil without that.
+    @State private var chosen: Set<String>?
+    @State private var asks = false
     @State private var failure: String?
     @State private var picks: [PhotosPickerItem] = []
     @State private var way: Way?
@@ -20,6 +22,7 @@ struct LibraryView: View {
     @State private var opened: LibraryFile?
     @Environment(Shell.self) private var shell: Shell?
     @Environment(\.dynamicTypeSize) private var size
+    @Namespace private var zoom
 
     private enum Way { case photos, camera, files }
     private func isOpen(_ one: Way) -> Binding<Bool> { Binding(get: { way == one }, set: { if !$0, way == one { way = nil } }) }
@@ -27,94 +30,39 @@ struct LibraryView: View {
     var body: some View {
         // The list reads the files again when they change.
         let version = workspace.version
-        let all = workspace.files
-        let unused = all.filter { uses?.isUnused($0.path) == true }
-        let shown = (showsUnused ? unused : all).filter { $0.fits(search, uses) }
-        Page(title: String(localized: "Media"), isLarge: true) {
-            Help("The images and files that the website has")
-        } content: {
-            if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            if let news { Notice(kind: .success, text: Text(news)) }
-            if let age = workspace.age {
-                Notice(kind: .warning, text: Text(verbatim: age.words))
-            } else if let uses, !uses.isKnown {
-                Notice(kind: .warning, text: Text("Mica cannot read a part of the content, so it does not know every use. No file can be deleted."))
-            }
-            if all.count > 7 || !search.isEmpty { SearchInput(text: $search) }
-            if showsUnused || !unused.isEmpty {
-                HStack(spacing: 4) {
-                    filter("All", all.count, isChosen: !showsUnused) { showsUnused = false }
-                    filter("Not used", unused.count, isChosen: showsUnused) { showsUnused = true }
+        let unused = workspace.files.filter { uses?.isUnused($0.path) == true }
+        let shown = (showsUnused ? unused : workspace.files).filter { $0.fits(search, uses) }
+        Group {
+            if isList {
+                ListPage(title: String(localized: "Media"), isLarge: true) {
+                    notices
+                    ForEach(shown) { row($0) }
                 }
-            }
-            if !isList, !shown.isEmpty {
-                FileGrid(files: shown) { image in
-                    NavigationLink {
-                        ImageView(workspace: workspace, image: image)
-                    } label: {
-                        FileTile(workspace: workspace, path: image.path, isImage: image.isImage)
-                    }.buttonStyle(.plain)
-                        .contextMenu {
-                            if canRemove(image) {
-                                Button(role: .destructive) {
-                                    Task { await remove(image) }
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                        }
-                        .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
-                }
-            } else if shown.isEmpty {
-                if !workspace.knowsFiles { Waiting() } else if all.isEmpty { Nothing(title: "Nothing here yet") } else { Nothing(title: "Nothing found") }
             } else {
-                Card {
-                    LazyVStack(spacing: 0) {
-                        ForEach(shown) { image in
-                            if image != shown.first { Line() }
-                            SwipeRow(id: image.path, open: $swiped, isOff: !canRemove(image), delete: { await remove(image) }) { row(image) }
-                        }
+                ScrollView {
+                    VStack(spacing: 12) {
+                        VStack(spacing: 12) { notices }.padding(.horizontal, 16)
+                        FileGrid(files: shown) { tile($0) }
                     }
                 }
+                .background(Color.ground).messages()
+                .navigationTitle("Media").navigationBarTitleDisplayMode(.large)
             }
         }
+        .overlay { if shown.isEmpty { empty } }
+        .safeAreaBar(edge: .top) {
+            if showsUnused {
+                HStack {
+                    Text("Not used: \(unused.count)").font(.subheadline)
+                    Spacer(minLength: 0)
+                    Button("Show all") { showsUnused = false }.font(.subheadline.weight(.semibold))
+                }.padding(.horizontal, 20).padding(.vertical, 8)
+            }
+        }
+        .safeAreaBar(edge: .bottom) { if let chosen { deletion(chosen) } }
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always)).autocorrectionDisabled()
         .refreshable { _ = await workspace.update() }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    swiped = nil
-                    isList.toggle()
-                } label: {
-                    Image(isList ? "layout-grid" : "list")
-                }.accessibilityLabel(isList ? "Show as tiles" : "Show as a list")
-            }
-            if workspace.age == nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            way = .photos
-                        } label: {
-                            Label("Photos from this iPhone", systemImage: "photo.on.rectangle")
-                        }
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                            Button {
-                                way = .camera
-                            } label: {
-                                Label("Take photo", systemImage: "camera")
-                            }
-                        }
-                        Button {
-                            way = .files
-                        } label: {
-                            Label("File from this iPhone", systemImage: "folder")
-                        }
-                    } label: {
-                        if isAdding { ProgressView() } else { Image("plus") }
-                    }
-                    .accessibilityLabel("Add").disabled(isAdding)
-                }
-            }
-        }
+        .toolbar { if chosen == nil { tools(unused.count) } else { ToolbarItem(placement: .confirmationAction) { Button("Done") { chosen = nil } } } }
         .photosPicker(isPresented: isOpen(.photos), selection: $picks, maxSelectionCount: 20, matching: .images)
         .fileImporter(
             isPresented: isOpen(.files), allowedContentTypes: FilePicker.contentTypes(["image", "pdf", "gpx", "kml", "geojson", "zip", "csv"]),
@@ -143,7 +91,13 @@ struct LibraryView: View {
                     }
                 })
         }
-        .navigationDestination(item: $opened) { ImageView(workspace: workspace, image: $0) }
+        .navigationDestination(item: $opened) { one in
+            if isList {
+                ImageView(workspace: workspace, image: one)
+            } else {
+                ImageView(workspace: workspace, image: one).navigationTransition(.zoom(sourceID: one.path, in: zoom))
+            }
+        }
         .disabled(workspace.isBusy)
         .task(id: version) {
             await workspace.library()
@@ -179,64 +133,157 @@ struct LibraryView: View {
 
     private func canRemove(_ image: LibraryFile) -> Bool { workspace.age == nil && uses?.isUnused(image.path) == true }
 
-    private func remove(_ image: LibraryFile) async {
-        do {
-            let removed = try await workspace.remove(image)
+    private func remove(_ files: [LibraryFile]) {
+        chosen = nil
+        Task {
+            var removed: [() async throws -> Void] = []
             failure = nil
-            shell?.offer(String(localized: "“\(image.name)” deleted")) { Task { try? await workspace.putBack(removed) } }
-        } catch { failure = error.localizedDescription }
-    }
-
-    private func filter(_ title: LocalizedStringKey, _ count: Int, isChosen: Bool, _ choose: @escaping () -> Void) -> some View {
-        Button {
-            hideKeyboard()
-            swiped = nil
-            choose()
-        } label: {
-            HStack(spacing: 6) {
-                Text(title)
-                Text(verbatim: "\(count)").monospacedDigit()
+            for file in files {
+                do {
+                    let one = try await workspace.remove(file)
+                    removed.append { try await workspace.putBack(one) }
+                } catch { failure = error.localizedDescription }
             }
-            .text(.label).foregroundStyle(isChosen ? Color.onMalachite : .ink)
-            .padding(.horizontal, 12).frame(minHeight: 32).background(isChosen ? Color.malachite : .clear, in: .capsule)
-            .frame(minHeight: 44).contentShape(.rect)
+            guard !removed.isEmpty else { return }
+            let back = removed
+            shell?.offer(removed.count == 1 ? String(localized: "“\(files[0].name)” deleted") : String(localized: "\(removed.count) files deleted")) {
+                Task { for one in back.reversed() { try? await one() } }
+            }
         }
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    private func row(_ image: LibraryFile) -> some View {
-        NavigationLink {
-            ImageView(workspace: workspace, image: image)
-        } label: {
-            HStack(spacing: 12) {
-                if image.isImage {
-                    Picture(workspace: workspace, path: image.path, side: 200).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 6))
-                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.line) }
-                } else {
-                    FileMark(path: image.path).frame(width: 64, height: 64)
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: image.name).text(.body).foregroundStyle(Color.ink).lineLimit(size.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
-                    if !image.folder.isEmpty, uses?.places(image.path).isEmpty != false {
-                        Text(verbatim: image.folder).text(.help).foregroundStyle(Color.inkSubtle).lineLimit(1)
-                    }
-                    if let uses {
-                        let places = uses.places(image.path)
-                        if places.count == 1 {
-                            Text(verbatim: places[0].title).text(.help).foregroundStyle(Color.inkMuted).lineLimit(1)
-                        } else if places.count > 1 {
-                            Text("Used in \(places.count) places").text(.help).foregroundStyle(Color.inkMuted)
-                        } else if uses.isKnown {
-                            Text("Not used").text(.help).foregroundStyle(Color.inkMuted)
+    // MARK: The parts of the page
+
+    @ViewBuilder private var notices: some View {
+        if let failure { Notice(kind: .error, text: Text(verbatim: failure)).bare() }
+        if let news { Notice(kind: .success, text: Text(news)).bare() }
+        if let age = workspace.age {
+            Notice(kind: .warning, text: Text(verbatim: age.words)).bare()
+        } else if let uses, !uses.isKnown {
+            Notice(kind: .warning, text: Text("Mica cannot read a part of the content, so it does not know every use. No file can be deleted.")).bare()
+        }
+    }
+
+    @ViewBuilder private var empty: some View {
+        if !workspace.knowsFiles {
+            Waiting()
+        } else if !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if showsUnused {
+            ContentUnavailableView("The website uses all its files", systemImage: "checkmark.circle")
+        } else {
+            ContentUnavailableView("Nothing here yet", systemImage: "photo.on.rectangle", description: Text("The images and files that the website has"))
+        }
+    }
+
+    @ToolbarContentBuilder private func tools(_ unused: Int) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu("View", systemImage: "ellipsis") {
+                Picker("View", selection: $isList) {
+                    Label("Tiles", systemImage: "square.grid.2x2").tag(false)
+                    Label("List", systemImage: "list.bullet").tag(true)
+                }.pickerStyle(.inline).labelsHidden()
+                if unused > 0 {
+                    Toggle("Only files that nothing uses", systemImage: "tray", isOn: $showsUnused)
+                    if workspace.age == nil {
+                        Button("Choose files to delete", systemImage: "checkmark.circle") {
+                            showsUnused = true
+                            chosen = []
                         }
                     }
                 }
-                Spacer(minLength: 0)
-                Chevron()
             }
-            .multilineTextAlignment(.leading)
         }
-        .buttonStyle(RowButton())
+        if workspace.age == nil {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                if isAdding {
+                    ProgressView()
+                } else {
+                    Menu("Add", systemImage: "plus") {
+                        Button("Photos from this iPhone", systemImage: "photo.on.rectangle") { way = .photos }
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) { Button("Take photo", systemImage: "camera") { way = .camera } }
+                        Button("File from this iPhone", systemImage: "folder") { way = .files }
+                    }
+                }
+            }
+        }
+    }
+
+    private func deletion(_ paths: Set<String>) -> some View {
+        Button(role: .destructive) {
+            asks = true
+        } label: {
+            if paths.isEmpty { Text("Choose files to delete") } else { Text("Delete \(paths.count) files") }
+        }
+        .mainButton().tint(Color.danger).disabled(paths.isEmpty).padding(.horizontal, 20).padding(.bottom, 8)
+        .confirmationDialog("Delete \(paths.count) files?", isPresented: $asks, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { remove(workspace.files.filter { paths.contains($0.path) }) }
+        } message: {
+            Text("They leave the website when you publish.")
+        }
+    }
+
+    /// A tap opens the file, or takes it into the choice.
+    private func tap(_ image: LibraryFile) {
+        guard var now = chosen else {
+            hideKeyboard()
+            opened = image
+            return
+        }
+        guard canRemove(image) else { return }
+        if now.remove(image.path) == nil { now.insert(image.path) }
+        chosen = now
+    }
+
+    @ViewBuilder private func mark(_ image: LibraryFile) -> some View {
+        if let chosen {
+            let isOn = chosen.contains(image.path)
+            Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(isOn ? Color.onMalachite : .white, Color.malachite)
+                .shadow(radius: 2)
+        }
+    }
+
+    private func tile(_ image: LibraryFile) -> some View {
+        Button {
+            tap(image)
+        } label: {
+            FileTile(workspace: workspace, path: image.path, isImage: image.isImage).overlay(alignment: .bottomTrailing) { mark(image).padding(6) }
+        }
+        .buttonStyle(.plain).matchedTransitionSource(id: image.path, in: zoom)
+        .contextMenu { if canRemove(image) { Button("Delete", systemImage: "trash", role: .destructive) { remove([image]) } } }
+        .accessibilityLabel(Text(verbatim: uses?.descriptions(image.path).first ?? image.name))
+        .accessibilityAddTraits(chosen?.contains(image.path) == true ? .isSelected : [])
+    }
+
+    private func row(_ image: LibraryFile) -> some View {
+        Button {
+            tap(image)
+        } label: {
+            HStack(spacing: 12) {
+                FileTile(workspace: workspace, path: image.path, isImage: image.isImage, isSmall: true)
+                    .frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: image.name).foregroundStyle(Color.ink).lineLimit(size.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
+                    if let words = place(image) { Text(verbatim: words).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+                if chosen == nil {
+                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                } else {
+                    mark(image)
+                }
+            }.foregroundStyle(Color.ink)
+        }
+        .swipeActions { if canRemove(image) { Button("Delete", systemImage: "trash") { remove([image]) }.tint(.danger) } }
+    }
+
+    private func place(_ image: LibraryFile) -> String? {
+        guard let uses else { return image.folder.isEmpty ? nil : image.folder }
+        let places = uses.places(image.path)
+        if places.count == 1 { return places[0].title }
+        if places.count > 1 { return String(localized: "Used in \(places.count) places") }
+        return uses.isKnown ? String(localized: "Not used") : nil
     }
 }
 

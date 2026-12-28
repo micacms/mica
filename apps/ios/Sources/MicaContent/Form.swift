@@ -123,7 +123,8 @@ public struct Node: Decodable, Identifiable, Sendable {
 
 /// One row of a list, or one block.
 public struct Row: Decodable, Identifiable, Sendable {
-    public let id: String, title: String, summary: String
+    /// `path` is its place in the document, such as `items.0`. `id` goes with the row when it moves.
+    public let path: String, id: String, title: String, summary: String
     public let thumbnail: String?, issue: String?
     public let nodes: [Node]
     /// The only number of the row, such as a price: it can change in the list itself.
@@ -131,10 +132,11 @@ public struct Row: Decodable, Identifiable, Sendable {
     public let unknown: Bool?
     public var number: Node? { quick?.first }
 
-    private enum Key: CodingKey { case id, title, summary, thumbnail, issue, nodes, quick, unknown }
+    private enum Key: CodingKey { case id, key, title, summary, thumbnail, issue, nodes, quick, unknown }
     public init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: Key.self)
-        id = try box.decode(String.self, forKey: .id)
+        path = try box.decode(String.self, forKey: .id)
+        id = try box.decode(String.self, forKey: .key)
         title = try box.decode(String.self, forKey: .title)
         summary = try box.decode(String.self, forKey: .summary)
         thumbnail = try box.decodeIfPresent(String.self, forKey: .thumbnail)
@@ -149,15 +151,16 @@ public struct Form: Decodable, Sendable {
     public let title: String
     public let nodes: [Node]
 
-    /// The fields at a place in the form: of a group, or of a row.
+    /// The fields at a place in the form: of a group, or of a row. A list is one field.
     public func screen(_ id: String) -> (title: String, nodes: [Node])? { Self.find(id, in: nodes) }
 
     private static func find(_ id: String, in nodes: [Node]) -> (title: String, nodes: [Node])? {
         for node in nodes where id == node.id || id.hasPrefix("\(node.id).") {
-            if id == node.id { return (node.label, node.nodes ?? []) }
+            if id == node.id { return (node.label, node.nodes ?? (node.rows == nil ? [] : [node])) }
             if let inner = node.nodes { return find(id, in: inner) }
-            for row in node.rows ?? [] where id == row.id || id.hasPrefix("\(row.id).") {
-                return id == row.id ? (row.title, row.nodes) : find(id, in: row.nodes)
+            for row in node.rows ?? [] where id == row.path || id.hasPrefix("\(row.path).") {
+                // A row without a name of its own has only its number.
+                return id == row.path ? (Int(row.title) == nil ? row.title : "\(node.label) \(row.title)", row.nodes) : find(id, in: row.nodes)
             }
         }
         return nil

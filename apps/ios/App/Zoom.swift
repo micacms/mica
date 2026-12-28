@@ -7,19 +7,17 @@ struct Zoomable<Content: View>: View {
     let path: String
     @ViewBuilder let content: Content
     @State private var isLarge = false
+    @Namespace private var zoom
 
     var body: some View {
         Button {
             hideKeyboard()
             isLarge = true
         } label: {
-            content.overlay(alignment: .bottomTrailing) {
-                Icon("maximize-2", 16).foregroundStyle(Color.ink).padding(8).background(Color.surface.opacity(0.9), in: .circle).padding(8)
-            }
-            .contentShape(.rect)
+            content.contentShape(.rect)
         }
-        .buttonStyle(.plain).accessibilityLabel("Show the image large")
-        .fullScreenCover(isPresented: $isLarge) { ZoomScreen(workspace: workspace, path: path) }
+        .buttonStyle(.plain).accessibilityLabel("Show the image large").matchedTransitionSource(id: path, in: zoom)
+        .fullScreenCover(isPresented: $isLarge) { ZoomScreen(workspace: workspace, path: path).navigationTransition(.zoom(sourceID: path, in: zoom)) }
     }
 }
 
@@ -36,7 +34,7 @@ struct ZoomScreen: View {
             if let image {
                 ZoomView(image: image) { dismiss() }
             } else if hasFailed {
-                Text("The file is not on this phone yet. Try again when you have a connection.").text(.body).foregroundStyle(.white).multilineTextAlignment(
+                Text("The file is not on this phone yet. Try again when you have a connection.").foregroundStyle(.white).multilineTextAlignment(
                     .center
                 ).padding(32)
             } else {
@@ -45,12 +43,8 @@ struct ZoomScreen: View {
         }
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) {
-            Button {
-                dismiss()
-            } label: {
-                Icon("x", 20).foregroundStyle(.white).frame(width: 44, height: 44).background(.black.opacity(0.5), in: .circle).contentShape(.circle)
-            }
-            .buttonStyle(.plain).padding(12).accessibilityLabel("Close")
+            Button("Close", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+                .environment(\.colorScheme, .dark).padding(12)
         }
         .statusBarHidden()
         .task {
