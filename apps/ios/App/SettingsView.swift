@@ -84,6 +84,7 @@ private struct ConnectionView: View {
         Page(title: String(localized: "Connection")) {
             if let address = website.address {
                 Field(label: String(localized: "Project on \(address.host.name)")) { CodeBox(text: address.path) }
+                if let folder = Workspace.chosen(in: workspace.folder) { Field(label: String(localized: "Folder in the project")) { CodeBox(text: folder) } }
                 if let line = try? app.publicLine(of: address) { KeyView(line: line, address: address) }
             } else {
                 Text("The demo is on this phone only. It has no project and no key.").text(.body).foregroundStyle(Color.ink)

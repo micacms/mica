@@ -16,6 +16,8 @@ struct SetupView: View {
     @State private var attempt: Task<Void, Never>?
     @State private var work: Work?
     @State private var stops = false
+    /// The project has several websites, and the try waits for a person.
+    @State private var question: Question?
     private var isConnecting: Bool { attempt != nil }
     @State private var problem: String?
     /// The address whose key a person brings to the host, and who does it. Both stay too: somebody else can need some days.
@@ -29,12 +31,25 @@ struct SetupView: View {
     /// Why the phone does not get in, as far as a person can do something about it.
     private enum Obstacle { case newKey, readOnly, offline, other }
 
+    private struct Question {
+        let sites: [FoundSite]
+        let answer: CheckedContinuation<FoundSite, Error>
+    }
+
     var body: some View {
         ScrollView {
             Card {
                 VStack(alignment: .leading, spacing: 20) {
                     // The host knows the key, so the form is done.
-                    if let address, let work, work.step != .asking { gets(address, work) } else if let address { connects(address) } else { asks }
+                    if let question {
+                        SiteChoice(sites: question.sites) { answer(question, $0) }
+                    } else if let address, let work, work.step != .asking {
+                        gets(address, work)
+                    } else if let address {
+                        connects(address)
+                    } else {
+                        asks
+                    }
                 }.padding(16)
             }
             .padding(16).frame(maxWidth: 480).frame(maxWidth: .infinity)
@@ -143,6 +158,12 @@ struct SetupView: View {
         .buttonStyle(MicaButton(isWide: true)).allowsHitTesting(!stops)
     }
 
+    /// Nil: the person does not want one of them.
+    private func answer(_ question: Question, _ site: FoundSite?) {
+        self.question = nil
+        question.answer.resume(with: site.map { .success($0) } ?? .failure(CancellationError()))
+    }
+
     private func connect(_ address: Address) {
         guard !isConnecting else { return }
         problem = nil
@@ -151,7 +172,11 @@ struct SetupView: View {
         attempt = Task {
             defer { (attempt, work, stops) = (nil, nil, false) }
             do {
-                try await app.connect(address) { new.reach($0) }
+                try await app.connect(address) {
+                    new.reach($0)
+                } choose: { sites in
+                    try await withCheckedThrowingContinuation { question = Question(sites: sites, answer: $0) }
+                }
                 (typed, asked, way) = ("", "", "")
                 done()
             } catch is CancellationError {
@@ -167,6 +192,38 @@ struct SetupView: View {
                 problem = AppModel.words(error)
             }
         }
+    }
+}
+
+/// The websites of a project that has several. A tap opens one.
+struct SiteChoice: View {
+    let sites: [FoundSite]
+    let done: (FoundSite?) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Which website do you want to edit?").text(.strong).foregroundStyle(Color.ink)
+            Help("This project has more than one.")
+        }.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        VStack(spacing: 0) {
+            ForEach(sites) { site in
+                if site != sites.first { Line() }
+                Button {
+                    done(site)
+                } label: {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: site.name).text(.strong).foregroundStyle(Color.ink)
+                            Text(verbatim: site.path).text(.help).foregroundStyle(Color.inkSubtle)
+                        }
+                        Spacer(minLength: 0)
+                        Chevron()
+                    }.multilineTextAlignment(.leading).padding(.vertical, 6)
+                }.buttonStyle(RowButton())
+            }
+        }.padding(.horizontal, -16)
+        Help("One website of a project can be on this phone. For another one, take it off the phone and connect the project again.")
+        Button("Cancel") { done(nil) }.buttonStyle(MicaButton(isWide: true))
     }
 }
 

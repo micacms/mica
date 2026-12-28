@@ -22,7 +22,7 @@ final class SiteIcons {
         let file = Self.file(website, address)
         let project = AppModel.folder(of: website.id)
         images[website.id] = UIImage(contentsOfFile: file.path)
-        let own = await Task.detached { SiteIcon.find(in: project).flatMap { try? Data(contentsOf: $0) } }.value
+        let own = await Task.detached { SiteIcon.find(in: Workspace.home(in: project)).flatMap { try? Data(contentsOf: $0) } }.value
         if let own, let image = await Self.picture(own) { return keep(image, website, question, file) }
         let date = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
         guard let address, date.map({ $0.timeIntervalSinceNow < -7 * 86_400 }) ?? true else { return }

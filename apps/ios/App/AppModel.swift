@@ -415,32 +415,21 @@ final class AppModel {
     }
 
     /// Clones the website next to the others, and shows it. A website that is on the phone already stays as it is, with its drafts.
-    /// `report` hears how far it is. A task that somebody cancels leaves nothing behind.
-    func connect(_ address: Address, report: @escaping @MainActor (Step) -> Void = { _ in }) async throws {
+    /// `report` hears how far it is, and `choose` gets the websites of a project with several. A task that somebody cancels leaves nothing behind.
+    func connect(
+        _ address: Address, report: @escaping @MainActor (Step) -> Void = { _ in },
+        choose: @MainActor ([FoundSite]) async throws -> FoundSite = { $0[0] }
+    ) async throws {
         if let known = websites.first(where: { $0.id.lowercased() == address.text.lowercased() }) { return show(known) }
         guard connecting.insert(address.text).inserted else { throw EngineError(message: String(localized: "The app is still busy.")) }
         defer { connecting.remove(address.text) }
         let folder = Self.folder(of: address.text)
         let isHere = Self.isClone(folder)
         if !isHere {
-            let remote = try remote(of: address)
             let new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
             defer { try? Self.files.removeItem(at: new) }
-            // The phone stays on: iOS would end the connection with the screen.
-            UIApplication.shared.isIdleTimerDisabled = true
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
-            let copy = Task.detached {
-                try FileManager.default.createDirectory(at: new.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try Workspace.clone(remote, to: new) { step in
-                    Task { @MainActor in report(step) }
-                    return !Task.isCancelled
-                }
-            }
-            try await withTaskCancellationHandler {
-                try await copy.value
-            } onCancel: {
-                copy.cancel()
-            }
+            let sites = try await download(remote(of: address), to: new, report: report)
+            if sites.count > 1 { try Workspace.choose(await choose(sites), in: new) }
             try Task.checkCancellation()
             // The rest of a website that went off the phone while something still ran.
             if !Self.isClone(folder) { try? Self.files.removeItem(at: folder) }
@@ -449,6 +438,26 @@ final class AppModel {
         do { try add(Website(address: address, name: address.path)) } catch {
             if !isHere { try? Self.files.removeItem(at: folder) }
             throw error
+        }
+    }
+
+    /// Gives the websites that are in the project.
+    private func download(_ remote: Remote, to new: URL, report: @escaping @MainActor (Step) -> Void) async throws -> [FoundSite] {
+        // The phone stays on: iOS would end the connection with the screen.
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        let copy = Task.detached {
+            try FileManager.default.createDirectory(at: new.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Workspace.clone(remote, to: new) { step in
+                Task { @MainActor in report(step) }
+                return !Task.isCancelled
+            }
+            return Workspace.sites(in: new)
+        }
+        return try await withTaskCancellationHandler {
+            try await copy.value
+        } onCancel: {
+            copy.cancel()
         }
     }
 

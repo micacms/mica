@@ -147,10 +147,7 @@ public final class Workspace {
 
     /// `language`: the one of the app, for the messages of the core.
     public init(folder: URL, remote: Remote, author: String, language: String = "en") throws {
-        guard let root = Self.contentRoot(in: folder) else {
-            throw EngineError(message: String(localized: "This project has no Mica model (.mica/schema.json)."))
-        }
-        self.root = root
+        root = try Self.contentRoot(in: folder)
         self.folder = folder
         self.author = author
         self.language = language
@@ -193,21 +190,6 @@ public final class Workspace {
             if one.isNew { unfinished.append(editor) } else { editors[key] = editor }
             editor.save()
         }
-    }
-
-    /// The folder with the model: the project itself, or a folder in it.
-    private static func contentRoot(in folder: URL) -> String? {
-        let manager = FileManager.default
-        var level = [""]
-        for _ in 0..<4 {
-            if let found = level.first(where: { manager.fileExists(atPath: folder.appending(path: "\($0)/.mica/schema.json").path) }) { return found }
-            level = level.flatMap { parent in
-                ((try? manager.contentsOfDirectory(at: folder.appending(path: parent), includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
-                    .filter { $0.hasDirectoryPath && !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "node_modules" }
-                    .map { parent.isEmpty ? $0.lastPathComponent : "\(parent)/\($0.lastPathComponent)" }.sorted()
-            }
-        }
-        return nil
     }
 
     // MARK: Content

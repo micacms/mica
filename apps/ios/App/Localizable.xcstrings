@@ -1202,6 +1202,16 @@
         }
       }
     },
+    "Folder in the project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner im Projekt"
+          }
+        }
+      }
+    },
     "For people who cannot see it": {
       "localizations": {
         "de": {
@@ -2198,6 +2208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf GitLab oder GitHub, wie sie im Browser steht."
+          }
+        }
+      }
+    },
+    "One website of a project can be on this phone. For another one, take it off the phone and connect the project again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Projekt kann eine Website auf diesem iPhone sein. Für eine andere entfernst du sie vom iPhone und verbindest das Projekt neu."
           }
         }
       }
@@ -3342,6 +3362,16 @@
         }
       }
     },
+    "The folder %@ is not in the project anymore. Take the website off this phone, and connect the project again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Ordner %@ gibt es im Projekt nicht mehr. Entferne die Website von diesem iPhone und verbinde das Projekt neu."
+          }
+        }
+      }
+    },
     "The form changed while the file was on its way. Choose the file again.": {
       "localizations": {
         "de": {
@@ -3668,6 +3698,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das ist keine Webadresse."
+          }
+        }
+      }
+    },
+    "This project has more than one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Projekt gibt es mehrere."
           }
         }
       }
@@ -4038,6 +4078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wo du bist"
+          }
+        }
+      }
+    },
+    "Which website do you want to edit?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Website möchtest du bearbeiten?"
           }
         }
       }
