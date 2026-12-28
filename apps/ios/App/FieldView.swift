@@ -18,7 +18,7 @@ struct FieldView: View {
         case "text": input()
         case "email": input().keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "url": input().keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-        case "id": input(.code).textInputAutocapitalization(.never).autocorrectionDisabled()
+        case "id": input(.subheadline.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "textarea": input(lines: 1...max(12, node.lines ?? 0), isLine: false)
         case "richText":
             if let (text, blocks) = editor.richText(node) {
@@ -96,7 +96,7 @@ struct FieldView: View {
         }
     }
 
-    private func input(_ style: TextStyle = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = true) -> some View {
+    private func input(_ font: Font = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = true) -> some View {
         // The place of an example cannot also say that the field needs a value.
         let isMarked = node.required && node.isEmpty && node.placeholder != nil
         return Field(
@@ -104,7 +104,7 @@ struct FieldView: View {
         ) {
             TextInput(
                 text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label,
-                prompt: node.placeholder ?? (node.required ? String(localized: "Required") : nil), style: style, lines: lines, isLine: isLine)
+                prompt: node.placeholder ?? (node.required ? String(localized: "Required") : nil), font: font, lines: lines, isLine: isLine)
             if editor.suggested.contains(node.id) { SuggestionHint() }
             // Only when the limit gets close, as in the Mica editor, and with the same count.
             if let limit = node.limit, let count = node.text?.utf16.count, Double(count) > Double(limit) * 0.7 {

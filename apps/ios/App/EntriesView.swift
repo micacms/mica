@@ -243,7 +243,7 @@ struct EntriesView: View {
             RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
         } second: {
             if let way = search.way(to: entry) { Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(.secondary).fixedSize() }
-            if let isNew = states[entry.id] { DraftMark(text: isNew ? "New" : "Changed") }
+            if let isNew = states[entry.id] { DraftMark(text: isNew ? Text("New") : Text("Changed")) }
         }
     }
 

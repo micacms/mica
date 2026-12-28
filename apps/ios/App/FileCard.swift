@@ -29,16 +29,17 @@ struct FileCard: View {
                 HStack(spacing: 12) {
                     FileMark(path: path).frame(width: 44, height: 44)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: (path as NSString).lastPathComponent).text(.body).foregroundStyle(Color.ink).lineLimit(2)
+                        Text(verbatim: (path as NSString).lastPathComponent).foregroundStyle(Color.ink).lineLimit(2)
                         if let size = workspace.size(path) {
-                            Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale))).text(.help).foregroundStyle(Color.inkSubtle)
+                            Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale)))
+                                .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
-                    if loads { ProgressView() } else { Chevron() }
+                    if loads { ProgressView() } else { Image(systemName: "eye").foregroundStyle(Color.malachite) }
                 }
-                .inputFrame()
+                .contentShape(.rect)
             }
             .buttonStyle(.plain).disabled(loads).accessibilityHint("Shows the file")
             if hasFailed { Issue(text: String(localized: "The file is not on this phone yet. Try again when you have a connection.")) }
@@ -53,7 +54,7 @@ struct FileMark: View {
     let path: String
     var body: some View {
         VStack(spacing: 2) {
-            Icon("file", 20)
+            Image(systemName: "doc").font(.system(size: 18))
             Text(verbatim: (path as NSString).pathExtension.uppercased()).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
         }
         .foregroundStyle(Color.inkMuted).padding(2).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.ground)

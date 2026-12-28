@@ -1,12 +1,10 @@
-// icons.mjs <folder of the micacms repository>: Lucide's icons and Mica's logo as an asset catalog, and the app icon for Icon Composer.
+// Lucide's icons for the parts of a website and Mica's logo as an asset catalog, and the app icon for Icon Composer.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const editor = `${process.argv[2]}/packages/editor-ui`;
+const mica = new URL("../../..", import.meta.url).pathname;
+const editor = `${mica}/packages/editor-ui`;
 const catalog = new URL("../App/Assets.xcassets/", import.meta.url).pathname;
-const names = [
-  "bold", "calendar", "camera", "check", "chevron-down", "chevron-right", "circle-alert", "circle-check", "copy", "external-link", "file",
-  "files", "heading-2", "heading-3", "image", "italic", "layout-grid", "languages", "link", "list", "list-ordered", "locate-fixed", "map", "map-pin", "maximize-2", "plus", "search", "send", "settings", "share", "shield-check", "sliders-horizontal", "sparkles", "strikethrough", "text-quote", "trash", "triangle-alert", "undo-2", "wifi-off", "x",
-];
+const names = ["files", "sliders-horizontal"];
 const lucide = `${editor}/node_modules/@lucide/vue/dist/esm`;
 const index = readFileSync(`${lucide}/lucide-vue.mjs`, "utf8");
 const wordOf = (name) => name.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
@@ -30,7 +28,7 @@ for (const [name, word] of [...names.map((name) => [name, wordOf(name)]), ...mod
 }
 
 const dark = [{ appearance: "luminosity", value: "dark" }];
-for (const [name, light, night] of [["wordmark", "mica-wordmark", "mica-wordmark-light"], ["mica", "mica-favicon", "mica-favicon"]]) {
+for (const [name, light, night] of [["wordmark", "mica-wordmark", "mica-wordmark-light"]]) {
   mkdirSync(`${catalog}${name}.imageset`);
   for (const file of new Set([light, night])) copyFileSync(`${editor}/public/brand/${file}.svg`, `${catalog}${name}.imageset/${file}.svg`);
   json(`${name}.imageset/Contents.json`, { images: [{ filename: `${light}.svg`, idiom: "universal" }, { appearances: dark, filename: `${night}.svg`, idiom: "universal" }], info, properties: { "preserves-vector-representation": true } });
@@ -42,7 +40,7 @@ writeFileSync(`${catalog}launch.imageset/launch.svg`, readFileSync(`${editor}/pu
 json("launch.imageset/Contents.json", { images: [{ filename: "launch.svg", idiom: "universal" }], info });
 
 // The ground of the launch screen, as in Shared/Theme.swift.
-const { tokens } = JSON.parse(readFileSync(`${process.argv[2]}/docs/brand/tokens.json`, "utf8")).color;
+const { tokens } = JSON.parse(readFileSync(`${mica}/docs/brand/tokens.json`, "utf8")).color;
 const valueOf = (name) => tokens.find((token) => token.name === name).value;
 const value = valueOf("ground");
 const color = (hex) => ({ "color-space": "srgb", components: { alpha: "1", red: `0x${hex.slice(1, 3)}`, green: `0x${hex.slice(3, 5)}`, blue: `0x${hex.slice(5, 7)}` } });

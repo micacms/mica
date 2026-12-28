@@ -122,7 +122,7 @@ private struct QuestionScreen: View {
                 Text(verbatim: help).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if hasPicture { NewPicture(assistant: assistant) }
-            }.padding(.horizontal, 4).bare()
+            }.bareText()
         }
     }
 
@@ -164,7 +164,7 @@ private struct OverviewScreen: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 NewPicture(assistant: assistant)
-            }.padding(.horizontal, 4).bare()
+            }.bareText()
             if !open.isEmpty { Section("Still missing") { ForEach(open) { row($0, "exclamationmark.circle", .danger) } } }
             if !empty.isEmpty { Section("Add more") { ForEach(empty) { row($0, "plus", .malachite) } } }
             if !filled.isEmpty { Section("Already in it") { ForEach(filled) { row($0, nil, .ink) } } }

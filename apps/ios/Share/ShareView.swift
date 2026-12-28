@@ -37,24 +37,21 @@ struct ShareView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) { if let chosen { done(chosen) } else { question } }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(16).frame(maxWidth: 720).frame(maxWidth: .infinity)
-            }
-            .background(Color.ground)
-            .navigationTitle(Text(verbatim: "Mica")).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if chosen == nil {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") {
-                            if let folder { Inbox.remove(folder) }
-                            close(false)
+            List { Group { if let chosen { done(chosen) } else { question } }.listRowBackground(Color.surface) }
+                .micaList()
+                .navigationTitle(Text(verbatim: "Mica")).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if chosen == nil {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") {
+                                if let folder { Inbox.remove(folder) }
+                                close(false)
+                            }
                         }
+                    } else {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { close(true) } }
                     }
-                } else {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { close(true) } }
                 }
-            }
         }
         .tint(Color.malachite)
         .environment(\.locale, offer.map { Locale(identifier: $0.language) } ?? .current)
@@ -64,33 +61,33 @@ struct ShareView: View {
 
     @ViewBuilder private var question: some View {
         let sites = offer?.sites ?? []
-        strip
         if sites.isEmpty {
-            Text("Open Mica first").text(.title).foregroundStyle(Color.ink)
-            Help("Connect a website in the app, or try the demo. Then share the photo again.")
+            head("Open Mica first", "Connect a website in the app, or try the demo. Then share the photo again.")
         } else if hasFailed {
-            Text("Mica cannot read this photo.").text(.strong).foregroundStyle(Color.danger)
+            head("Mica cannot read this photo.")
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(photos.count == 1 ? "What do you want to do with the photo?" : "What do you want to do with the photos?").text(.title).foregroundStyle(
-                    Color.ink
-                ).accessibilityAddTraits(.isHeader)
-                if photos.count > 1 { Help("In a collection, each photo becomes an entry of its own.") }
-            }
+            head(
+                photos.count == 1 ? "What do you want to do with the photo?" : "What do you want to do with the photos?",
+                photos.count == 1 ? nil : "In a collection, each photo becomes an entry of its own.")
             ForEach(sites) { site in
-                VStack(alignment: .leading, spacing: 8) {
-                    if sites.count > 1 { Text(verbatim: site.name).text(.label).foregroundStyle(Color.inkSubtle).accessibilityAddTraits(.isHeader) }
-                    Card {
-                        row("photo.on.rectangle", Text("Put into the media library"), .init(site: site.id, collection: nil))
-                        ForEach(site.collections) { one in
-                            Line()
-                            row("plus", Text("New: \(one.single)"), .init(site: site.id, collection: one.id))
-                        }
-                    }
+                Section {
+                    row("photo.on.rectangle", Text("Put into the media library"), .init(site: site.id, collection: nil))
+                    ForEach(site.collections) { one in row("plus", Text("New: \(one.single)"), .init(site: site.id, collection: one.id)) }
+                } header: {
+                    if sites.count > 1 { Text(verbatim: site.name) }
                 }
             }
             .disabled(count == nil)
         }
+    }
+
+    private func head(_ title: LocalizedStringKey, _ words: LocalizedStringKey? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            strip
+            Text(title).font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            if let words { Text(words).foregroundStyle(.secondary) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).bareText()
     }
 
     private func row(_ icon: String, _ text: Text, _ choice: Inbox.Choice) -> some View {
@@ -106,22 +103,18 @@ struct ShareView: View {
                 close(true)
             }
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: icon).foregroundStyle(Color.malachite).frame(width: 24)
-                text.text(.body).foregroundStyle(Color.ink)
-            }.multilineTextAlignment(.leading)
+            Label {
+                text.foregroundStyle(Color.ink)
+            } icon: {
+                Image(systemName: icon).foregroundStyle(Color.malachite)
+            }
         }
-        .buttonStyle(RowButton())
     }
 
-    @ViewBuilder private func done(_ choice: Inbox.Choice) -> some View {
-        strip
-        Text("It is in Mica").text(.title).foregroundStyle(Color.ink)
-        if choice.collection == nil {
-            Help("You find it in the media library when you open the app.")
-        } else {
-            Help("Open the app to give the entry a title, now or later.")
-        }
+    private func done(_ choice: Inbox.Choice) -> some View {
+        head(
+            "It is in Mica",
+            choice.collection == nil ? "You find it in the media library when you open the app." : "Open the app to give the entry a title, now or later.")
     }
 
     @ViewBuilder private var strip: some View {
@@ -131,7 +124,7 @@ struct ShareView: View {
                     Image(uiImage: picture).resizable().scaledToFill().frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 10))
                         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }
                 }
-                if photos.count > pictures.count { Text(verbatim: "+\(photos.count - pictures.count)").text(.strong).foregroundStyle(Color.inkSubtle) }
+                if photos.count > pictures.count { Text(verbatim: "+\(photos.count - pictures.count)").font(.headline).foregroundStyle(.secondary) }
             }
             .accessibilityHidden(true)
         } else if count == nil {

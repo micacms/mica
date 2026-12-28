@@ -62,7 +62,7 @@ struct KeyboardBar: ToolbarContent {
                 Image(systemName: "chevron.down")
             }.accessibilityLabel("Next field")
             Spacer()
-            Button("Done", action: hideKeyboard).text(.strong)
+            Button("Done", action: hideKeyboard).font(.headline)
         }
     }
 }

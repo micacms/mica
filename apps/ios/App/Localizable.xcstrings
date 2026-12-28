@@ -2632,6 +2632,16 @@
         }
       }
     },
+    "Order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge"
+          }
+        }
+      }
+    },
     "Other version": {
       "localizations": {
         "de": {
@@ -4738,26 +4748,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "noch nie"
-          }
-        }
-      }
-    },
-    "removed": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "entfernt"
-          }
-        }
-      }
-    },
-    "required": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pflichtfeld"
           }
         }
       }

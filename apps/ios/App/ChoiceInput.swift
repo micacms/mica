@@ -81,7 +81,7 @@ struct ChoicesPage<Head: View>: View {
         ListPage(title: title, isLarge: isQuestion) {
             head
             // The chosen ones of a long list, in their order: nobody has to look for them.
-            if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn { selection(all) }
+            if node.multiple == true, all.count > 7, !chosen.isEmpty, !search.isOn { selection(all, "Chosen") }
             if !top.isEmpty {
                 Section {
                     ForEach(top) { tick($0) }
@@ -105,6 +105,8 @@ struct ChoicesPage<Head: View>: View {
                     if !top.isEmpty { Text("All") }
                 }
             }
+            // Below a short list, so that no row moves under a finger.
+            if node.multiple == true, all.count <= 7, chosen.count > 1, !search.isOn { selection(all, "Order") }
             // Under the hits: people see first that the entry is not there yet.
             let words = search.text.trimmingCharacters(in: .whitespaces)
             if let part, canMake, !words.isEmpty { Section { Button(part.newLabel(words), systemImage: "plus") { make(words) } } }
@@ -149,10 +151,10 @@ struct ChoicesPage<Head: View>: View {
         }
     }
 
-    private func selection(_ all: [Entry]) -> some View {
+    private func selection(_ all: [Entry], _ title: LocalizedStringKey) -> some View {
         let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
         let rows = chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }
-        return Section("Chosen") {
+        return Section(title) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, entry in
                 HStack(spacing: 8) {
                     label(entry)
@@ -171,15 +173,14 @@ struct ChoicesPage<Head: View>: View {
 
     private func move(_ from: Int, _ to: Int, _ title: String) {
         let old = chosen
-        chosen.insert(chosen.remove(at: from), at: to)
-        editor.set(node, chosen)
-        let new = chosen
-        shell?.offer(
-            String(localized: "“\(title)” moved"), while: { chosen == new },
-            {
-                withAnimation { chosen = old }
-                editor.set(node, old)
-            })
+        var new = old
+        new.insert(new.remove(at: from), at: to)
+        chosen = new
+        editor.set(node, new)
+        shell?.offer(String(localized: "“\(title)” moved")) {
+            withAnimation { chosen = old }
+            editor.set(node, old)
+        }
     }
 
     private func tick(_ entry: Entry) -> some View {
@@ -235,6 +236,8 @@ struct ChoicesPage<Head: View>: View {
 
     private func choose(_ value: String?) {
         if let take, let value { return take(value) }
+        // The way back of a move has all the values in it.
+        shell?.withdraw()
         guard node.multiple == true, let value else {
             chosen = value.map { [$0] } ?? []
             editor.set(node, value)

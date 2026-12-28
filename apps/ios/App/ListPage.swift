@@ -9,17 +9,11 @@ struct ListPage<Content: View>: View {
 
     var body: some View {
         List { Group { content }.listRowBackground(Color.surface) }
-            .listStyle(.insetGrouped).scrollContentBackground(.hidden).background(Color.ground)
+            .micaList()
             .scrollDismissesKeyboard(.interactively)
-            .environment(\.isInRow, true)
             .messages()
             .navigationTitle(title).navigationBarTitleDisplayMode(isLarge ? .large : .inline)
     }
-}
-
-extension EnvironmentValues {
-    /// The row of a list is the frame of a field.
-    @Entry var isInRow = false
 }
 
 /// What the whole app has to say, at the bottom of each page: the way back from the last step, and how far a long action is.
@@ -42,9 +36,6 @@ private struct AppMessages: ViewModifier {
 
 extension View {
     func messages() -> some View { modifier(AppMessages()) }
-
-    /// A panel or a text that stands between the sections, without a row around it.
-    func bare() -> some View { listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) }
 
     /// The one action that a page is for.
     func mainButton() -> some View { buttonStyle(MainButton()).buttonSizing(.flexible).controlSize(.large) }
@@ -70,7 +61,7 @@ struct ReorderHandle: View {
     var down: (() -> Void)?
 
     var body: some View {
-        Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary).frame(width: 44, height: 44).background { Mark() }
+        Image(systemName: "line.3.horizontal").foregroundStyle(Color(.tertiaryLabel)).frame(width: 44, height: 44).background { Mark() }
             .padding(.trailing, -12).padding(.vertical, -6)
             .accessibilityElement().accessibilityLabel("Move \(name)")
             .accessibilityActions {
@@ -149,11 +140,11 @@ extension Array {
 
 /// An entry or a part that is not published yet, at the end of its row.
 struct DraftMark: View {
-    let text: LocalizedStringKey
+    let text: Text
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(.glint).frame(width: 8, height: 8)
-            Text(text).font(.subheadline).foregroundStyle(.secondary)
+            text.font(.subheadline).foregroundStyle(.secondary)
         }
         .fixedSize().accessibilityElement(children: .combine)
     }

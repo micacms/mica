@@ -43,7 +43,7 @@ struct FilePicker: View {
         let shown = all.filter { $0.fits(search, uses) }
         let first = shown.filter { !own.isEmpty && $0.path.hasPrefix(own) }
         let others = shown.filter { own.isEmpty || !$0.path.hasPrefix(own) }
-        Sheet {
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if hasFailed { Notice(kind: .error, text: Text("Mica cannot read this photo.")).padding(.horizontal, 16) }
@@ -90,29 +90,29 @@ struct FilePicker: View {
                 case .failure(let error): failure = error.localizedDescription
                 }
             }
-        }
-        .task {
-            await workspace.library()
-            uses = try? await workspace.uses()
-        }
-        .onChange(of: item) { _, chosen in
-            guard let chosen else { return }
-            item = nil
-            hasFailed = false
-            loading = Task {
-                // A photo in iCloud needs the network, and a person can go on before it is here.
-                let data = try? await chosen.loadTransferable(type: Data.self)
-                guard !Task.isCancelled else { return }
-                if let data {
-                    load(data)
-                    dismiss()
-                } else {
-                    hasFailed = true
-                }
-                loading = nil
+        }.tint(Color.malachite)
+            .task {
+                await workspace.library()
+                uses = try? await workspace.uses()
             }
-        }
-        .onDisappear { loading?.cancel() }
+            .onChange(of: item) { _, chosen in
+                guard let chosen else { return }
+                item = nil
+                hasFailed = false
+                loading = Task {
+                    // A photo in iCloud needs the network, and a person can go on before it is here.
+                    let data = try? await chosen.loadTransferable(type: Data.self)
+                    guard !Task.isCancelled else { return }
+                    if let data {
+                        load(data)
+                        dismiss()
+                    } else {
+                        hasFailed = true
+                    }
+                    loading = nil
+                }
+            }
+            .onDisappear { loading?.cancel() }
     }
 
     private func pick(_ file: LibraryFile) {

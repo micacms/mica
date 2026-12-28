@@ -35,7 +35,7 @@ struct PieceScreen: View {
             } else if let own {
                 FormScreen(workspace: workspace, editor: own, place: nil, language: $language, ending: ending)
             } else if let problem {
-                Page(title: field.label) { Notice(kind: .error, text: Text("Mica cannot open this"), detail: problem) }
+                CannotOpen(title: field.label, problem: problem)
             } else {
                 Color.ground
             }
@@ -78,71 +78,49 @@ struct TableScreen: View {
     @State var table: RichText.Table
     let onChange: (RichText.Table) -> Void
     let remove: () -> Void
-
+    /// The row that is open on a screen of its own: a list does not keep the screens of its rows.
+    @State private var opened: Int?
     @Environment(Shell.self) private var shell: Shell?
-
-    /// Only while this screen shows: a row on a screen of its own has its place in the table.
-    private func offer(_ name: String, _ back: @escaping () -> Void) { shell?.offer(String(localized: "“\(name)” deleted"), back) }
-
-    private func offerMove(_ name: String, _ old: RichText.Table) {
-        let new = table
-        shell?.offer(String(localized: "“\(name)” moved"), while: { table == new }, { table = old })
-    }
 
     private struct Column: Identifiable { let id: Int, name: String }
 
     var body: some View {
         let columns = (0..<table.width).map { Column(id: $0, name: name($0)) }
         let rows = Array(table.rows.dropFirst())
-        Page(title: String(localized: "Table")) {
-            list("Columns", isEmpty: false) {
-                DragRows(
-                    items: columns, name: \.name, canDelete: { _ in columns.count > 1 },
-                    delete: { column, index in
-                        let cells = table.rows.map { $0.cells[index] }
-                        table.removeColumn(index)
-                        offer(column.name) { table.putColumn(cells, at: index) }
+        ListPage(title: String(localized: "Table")) {
+            Section("Columns") {
+                ForEach(columns) { column in
+                    line(column.name, column.id, of: columns.count, canDelete: columns.count > 1) {
+                        opened = 0
+                    } move: {
+                        moveColumn(column.id, $0)
+                    } delete: {
+                        removeColumn(column.id)
                     }
-                ) {
-                    let name = columns[$0].name
-                    let old = table
-                    table.moveColumn(from: $0, to: $1)
-                    offerMove(name, old)
-                } content: { column, _ in
-                    link(0, Text(verbatim: column.name), hasHandle: columns.count > 1)
                 }
-            } add: {
-                Button {
-                    table.addColumn(after: table.width - 1)
-                } label: {
-                    Titled("plus", "Add column")
-                }
+                .onMove(perform: columns.count > 1 ? { from, to in if let step = [Column].step(from, to) { moveColumn(step.from, step.to) } } : nil)
+                Button("Add column", systemImage: "plus") { add { $0.addColumn(after: $0.width - 1) } }
             }
-            list("Rows", isEmpty: rows.isEmpty) {
-                DragRows(
-                    items: rows, name: \.words, canDelete: { _ in true },
-                    delete: { row, index in
-                        table.removeRow(index + 1)
-                        offer(row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words) {
-                            table.rows.insert(row, at: min(index + 1, table.rows.count))
-                        }
+            Section("Rows") {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    line(name(row, index), index, of: rows.count, isEmpty: row.words.isEmpty) {
+                        opened = index + 1
+                    } move: {
+                        moveRow(index, $0)
+                    } delete: {
+                        removeRow(index)
                     }
-                ) {
-                    let name = rows[$0].words.isEmpty ? String(localized: "Row \($0 + 1)") : rows[$0].words
-                    let old = table
-                    table.moveRow(from: $0 + 1, to: $1 + 1)
-                    offerMove(name, old)
-                } content: { row, index in
-                    link(index + 1, row.words.isEmpty ? Text("empty") : Text(verbatim: row.words), hasHandle: rows.count > 1)
                 }
-            } add: {
-                Button {
-                    table.addRow(after: table.rows.count - 1)
-                } label: {
-                    Titled("plus", "Add row")
-                }
+                .onMove(perform: rows.count > 1 ? { from, to in if let step = [RichText.Table.Row].step(from, to) { moveRow(step.from, step.to) } } : nil)
+                Button("Add row", systemImage: "plus") { add { $0.addRow(after: $0.rows.count - 1) } }
             }
-            Button("Remove the table", action: remove).buttonStyle(MicaButton(kind: .danger))
+            Section { Button(role: .destructive, action: remove) { Text("Remove the table").foregroundStyle(Color.danger).frame(maxWidth: .infinity) } }
+        }
+        // The names of the columns are the first row of the table.
+        .navigationDestination(item: $opened) { row in
+            CellsScreen(
+                editor: editor, features: features, table: $table, row: row,
+                names: (0..<table.width).map { row == 0 ? String(localized: "Column \($0 + 1)") : name($0) })
         }
         .onChange(of: table) { onChange(table) }
         .onDisappear { shell?.withdraw() }
@@ -152,31 +130,56 @@ struct TableScreen: View {
         let name = table.rows[0].cells[column].map(\.text).joined()
         return name.isEmpty ? String(localized: "Column \(column + 1)") : name
     }
+    private func name(_ row: RichText.Table.Row, _ index: Int) -> String { row.words.isEmpty ? String(localized: "Row \(index + 1)") : row.words }
 
-    private func list(_ title: LocalizedStringKey, isEmpty: Bool, @ViewBuilder rows: () -> some View, @ViewBuilder add: () -> some View) -> some View {
-        Card {
-            Text(title).text(.strong).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader).padding(.horizontal, 16).frame(minHeight: 48)
-            if !isEmpty { Line() }
-            rows()
-            Line()
-            add().text(.strong).foregroundStyle(Color.ink).buttonStyle(RowButton())
+    private func line(
+        _ name: String, _ index: Int, of count: Int, isEmpty: Bool = false, canDelete: Bool = true, open: @escaping () -> Void,
+        move: @escaping (Int) -> Void, delete: @escaping () -> Void
+    ) -> some View {
+        Button(action: open) {
+            HStack(spacing: 8) {
+                Text(verbatim: name).foregroundStyle(isEmpty ? Color.placeholder : .ink).lineLimit(2).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if count > 1 {
+                    ReorderHandle(name: name, up: index == 0 ? nil : { move(index - 1) }, down: index == count - 1 ? nil : { move(index + 1) })
+                }
+            }.contentShape(.rect)
         }
+        .swipeActions { if canDelete { Button("Delete", systemImage: "trash", action: delete).tint(.danger) } }
+        .contextMenu { if canDelete { Button("Delete", systemImage: "trash", role: .destructive, action: delete) } }
     }
 
-    /// The names of the columns are the first row of the table.
-    private func link(_ row: Int, _ text: Text, hasHandle: Bool) -> some View {
-        NavigationLink {
-            CellsScreen(
-                editor: editor, features: features, table: $table, row: row,
-                names: (0..<table.width).map { row == 0 ? String(localized: "Column \($0 + 1)") : name($0) })
-        } label: {
-            HStack {
-                text.text(.body).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                if !hasHandle { Chevron() }
-            }
-        }
-        .buttonStyle(RowButton())
+    // MARK: Changes. The way back is for the last one, and only while this screen shows
+
+    private func add(_ change: (inout RichText.Table) -> Void) {
+        shell?.withdraw()
+        withAnimation { change(&table) }
+    }
+
+    private func removeColumn(_ index: Int) {
+        let name = name(index)
+        let cells = table.rows.map { $0.cells[index] }
+        withAnimation { table.removeColumn(index) }
+        offerBack(name) { table.putColumn(cells, at: index) }
+    }
+
+    private func removeRow(_ index: Int) {
+        let row = table.rows[index + 1]
+        withAnimation { table.removeRow(index + 1) }
+        offerBack(name(row, index)) { table.rows.insert(row, at: min(index + 1, table.rows.count)) }
+    }
+
+    private func offerBack(_ name: String, _ back: @escaping () -> Void) {
+        shell?.offer(String(localized: "“\(name)” deleted")) { withAnimation { back() } }
+    }
+
+    private func moveColumn(_ from: Int, _ to: Int) { move(name(from)) { $0.moveColumn(from: from, to: to) } }
+    private func moveRow(_ from: Int, _ to: Int) { move(name(table.rows[from + 1], from)) { $0.moveRow(from: from + 1, to: to + 1) } }
+
+    private func move(_ name: String, _ change: (inout RichText.Table) -> Void) {
+        let old = table
+        change(&table)
+        shell?.offer(String(localized: "“\(name)” moved")) { withAnimation { table = old } }
     }
 }
 
@@ -191,25 +194,23 @@ struct CellsScreen: View {
     @Environment(Shell.self) private var shell: Shell?
 
     var body: some View {
-        let title = row == 0 ? String(localized: "Columns") : String(localized: "Row \(row)")
-        Page(title: title) {
+        ListPage(title: row == 0 ? String(localized: "Columns") : String(localized: "Row \(row)")) {
             // The row is gone for a moment while a swipe deletes it.
             if table.rows.indices.contains(row) {
                 ForEach(Array(names.enumerated()), id: \.offset) { column, name in
-                    Field(label: name) {
+                    Field(label: name, isTyped: true) {
                         FormattedText(text: RichText([.init(.text, table.rows[row].cells[column])]), tools: tools, isLocked: false, label: name) { text in
                             table.rows[row].cells[column] = text.lines.first?.runs ?? []
                         }
-                        .inputFrame()
                     }
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             let letters = features.filter { ["bold", "italic", "strike", "link"].contains($0) }
-            if tools.isActive, !letters.isEmpty { TextToolbar(features: letters, tools: tools).background(Color.sidebar).overlay(alignment: .top) { Line() } }
+            if tools.isActive, !letters.isEmpty { TextToolbar(features: letters, tools: tools) }
         }
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { if tools.isActive { Button("Done", action: hideKeyboard).text(.strong) } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { if tools.isActive { Button("Done", action: hideKeyboard).fontWeight(.semibold) } } }
         .sheet(isPresented: $tools.asksLink) { LinkSheet(editor: editor, tools: tools) }
         .toolbar(.hidden, for: .tabBar)
         .onAppear { shell?.withdraw() }
@@ -233,8 +234,8 @@ struct PieceFace {
 
     @MainActor func image(width: CGFloat, hasHandle: Bool, traits: UITraitCollection) -> UIImage {
         let scaled = { (size: CGFloat) in UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: traits) }
-        let text = { (words: String, style: TextStyle, size: CGFloat, color: UIColor) in
-            NSAttributedString(string: words, attributes: [.font: style.font(scaled(size)), .foregroundColor: color])
+        let text = { (words: String, weight: UIFont.Weight, size: CGFloat, color: UIColor) in
+            NSAttributedString(string: words, attributes: [.font: UIFont.systemFont(ofSize: scaled(size), weight: weight), .foregroundColor: color])
         }
         let below = issue ?? detail
         let bar = bar(traits)
@@ -249,7 +250,7 @@ struct PieceFace {
         var result = UIImage()
         traits.performAsCurrent {
             result = UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { context in
-                let box = UIBezierPath(roundedRect: CGRect(x: 0.5, y: 0.5, width: width - 1, height: height - 1), cornerRadius: 6)
+                let box = UIBezierPath(roundedRect: CGRect(x: 0.5, y: 0.5, width: width - 1, height: height - 1), cornerRadius: 12)
                 UIColor.sidebar.setFill()
                 box.fill()
                 context.cgContext.saveGState()
@@ -273,8 +274,8 @@ struct PieceFace {
                     x = place.maxX + 10
                 }
                 let room = width - x - (hasHandle ? Self.handle : 12)
-                draw(text(title, .strong, 17, .ink), x, below.isEmpty ? bar / 2 : bar * 0.34, room)
-                if !below.isEmpty { draw(text(below, .help, 14, issue == nil ? .inkMuted : .danger), x, bar * 0.7, room) }
+                draw(text(title, .semibold, 17, .ink), x, below.isEmpty ? bar / 2 : bar * 0.34, room)
+                if !below.isEmpty { draw(text(below, .regular, 14, issue == nil ? .inkMuted : .danger), x, bar * 0.7, room) }
                 if hasHandle,
                     let grip = UIImage(systemName: "line.3.horizontal", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17))?.withTintColor(
                         .tertiaryLabel)
@@ -296,7 +297,7 @@ struct PieceFace {
                         UIRectFill(CGRect(x: 0, y: top, width: width, height: 1))
                         for (number, cell) in row.cells.enumerated() {
                             draw(
-                                text(cell.map(\.text).joined(), index == 0 ? .strong : .help, 14, .ink), CGFloat(number) * column + 12, top + line / 2,
+                                text(cell.map(\.text).joined(), index == 0 ? .semibold : .regular, 14, .ink), CGFloat(number) * column + 12, top + line / 2,
                                 column - 16)
                         }
                     }

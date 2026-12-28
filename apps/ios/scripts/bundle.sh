@@ -26,13 +26,13 @@ model $here/Fixture/model.ts $here/Fixture/content/.mica/schema.json
 model $here/Demo/model.ts $here/Demo/content/.mica/schema.json en
 model $here/Demo/model.ts $here/Demo/schema.de.json de
 
-# Each icon that a model can name needs its drawing: scripts/brand.sh takes them from the web editor.
+# Each icon that a model can name needs its drawing: scripts/icons.mjs takes them from the web editor.
 node -e "import('$mica/packages/core/dist/internal.js').then(({ ICONS }) => {
   const missing = ICONS.filter((name) => !require('node:fs').existsSync('$here/App/Assets.xcassets/model-' + name + '.imageset'));
-  if (missing.length) throw new Error('No drawing for the icons ' + missing.join(', ') + '. Run scripts/brand.sh.');
+  if (missing.length) throw new Error('No drawing for the icons ' + missing.join(', ') + '. Run node scripts/icons.mjs.');
 })"
 
-# The app shows them. Its fonts and icons have theirs in Shared/Fonts.
+# The app shows them.
 licences=$here/App/Licenses; rm -rf $licences; mkdir $licences
 $here/scripts/libgit2.sh; swift package --package-path $here resolve
 cp $here/Vendor/libgit2/upstream/COPYING $licences/libgit2-LICENSE.txt
@@ -41,4 +41,5 @@ packages=$here/.build/checkouts
 { cat $packages/swift-nio-ssh/LICENSE.txt; for one in $packages/*/NOTICE.txt; do echo "\n---- ${one:h:t} ----\n"; cat $one; done } > $licences/SwiftNIO-LICENSE.txt
 cp $mica/LICENSE $licences/Mica-LICENSE.txt
 cp $mica/packages/core/node_modules/zod/LICENSE $licences/Zod-LICENSE.txt
+cp $mica/packages/editor-ui/node_modules/@lucide/vue/LICENSE $licences/Lucide-LICENSE.txt
 cp $mica/packages/editor-ui/node_modules/@markdoc/markdoc/LICENSE $licences/Markdoc-LICENSE.txt

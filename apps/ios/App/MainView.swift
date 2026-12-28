@@ -171,7 +171,11 @@ struct WebsiteView: View {
             }
             Spacer(minLength: 0)
             if count > 0 {
-                if part.collection { Count(number: count).accessibilityLabel("\(count) not published") } else { DraftMark(text: "Changed") }
+                if part.collection {
+                    DraftMark(text: Text(verbatim: "\(count)")).accessibilityLabel("\(count) not published")
+                } else {
+                    DraftMark(text: Text("Changed"))
+                }
             }
         }
     }

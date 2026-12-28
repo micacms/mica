@@ -54,6 +54,7 @@ The palette is a cross-section through rock: Stone and Sandstone for the ground,
 - **Instrument Sans** (`sans` family) sets all running text on every surface, and the whole editor (`editor-*` styles).
 - **IBM Plex Mono** (`mono` family) sets what a computer reads: commands, paths, file contents and file trees (`code`, `code-small`). Never use it for decoration.
 - Write headings in sentence case. Only `eyebrow` is uppercase, and only on the website.
+- The iPhone app is the exception: it uses the system font of iOS for all text, so that it follows the text size and the settings of the phone.
 - Keep running text between 60 and 75 characters a line.
 - Load the three families from Google Fonts: Bricolage Grotesque (opsz 12–96, weights 500–800), Instrument Sans (400, 500, 600), IBM Plex Mono (400, 500).
 
@@ -99,6 +100,7 @@ The editor has copies in `packages/editor-ui/public/brand/` (the icon is `mica-f
 ## Iconography
 
 - The editor uses **Lucide** icons at 16px or 20px, with a 1.75px stroke, in `ink` or `ink-muted`. The website uses the same set, sparingly.
+- The iPhone app uses SF Symbols for its controls, and Lucide only for the icons that a content model names.
 - An icon always comes with a word, except in a toolbar where the button has an accessible name and a tooltip.
 - No emoji in the product or on the website.
 

@@ -1,9 +1,12 @@
 import MicaContent
 import SwiftUI
 
+/// Which colour and which symbol a state has.
+enum Mood { case draft, success, error, busy }
+
 extension Workspace {
     /// How the website is, in one word with a dot: what needs a person comes first.
-    var summary: (kind: StatusPill.Kind, text: LocalizedStringKey) {
+    var summary: (kind: Mood, text: LocalizedStringKey) {
         switch outcome {
         case .conflict, .refused, .broken: return (.error, "Needs your attention")
         default: break
@@ -72,7 +75,7 @@ struct StatusView: View {
                         ForEach(workspace.problems) { problem in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: moment(problem.date)).font(.subheadline).foregroundStyle(.secondary)
-                                Text(verbatim: problem.text).text(.code).textSelection(.enabled)
+                                Text(verbatim: problem.text).font(.subheadline.monospaced()).textSelection(.enabled)
                             }
                         }
                     } header: {

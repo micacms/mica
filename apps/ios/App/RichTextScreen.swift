@@ -28,17 +28,16 @@ struct RichTextScreen: View {
         .ignoresSafeArea(.container, edges: .bottom)
         .background(Color.surface)
         // On the keyboard, near the thumb and the cursor.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             if tools.isActive, !node.locked {
-                HStack(spacing: 0) {
-                    add
-                    TextToolbar(features: node.features ?? [], tools: tools)
-                }.background(Color.sidebar).overlay(alignment: .top) { Line() }
+                TextToolbar(features: node.features ?? [], tools: tools) { add }
             }
         }
         .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { if tools.isActive { Button("Done", action: hideKeyboard).text(.strong) } else if !node.locked { add } }
+            ToolbarItem(placement: .topBarTrailing) {
+                if tools.isActive { Button("Done", action: hideKeyboard).fontWeight(.semibold) } else if !node.locked { add }
+            }
         }
         .sheet(isPresented: $tools.asksLink) { LinkSheet(editor: editor, tools: tools) }
         .toolbar(.hidden, for: .tabBar)
@@ -58,9 +57,9 @@ struct RichTextScreen: View {
         let has = { (feature: String) in node.features?.contains(feature) == true }
         if has("image") || has("table") || has("horizontalRule") || !blocks.isEmpty {
             Menu {
-                if has("image") { Button("Image") { tools.open(.object(["type": .text("image")]), at: nil) } }
-                if has("table") { Button("Table") { insert(RichText.Table(rows: 3, columns: 2).node, opens: true) } }
-                if has("horizontalRule") { Button("Divider") { insert(.object(["type": .text("horizontalRule")]), opens: false) } }
+                if has("image") { Button("Image", systemImage: "photo") { tools.open(.object(["type": .text("image")]), at: nil) } }
+                if has("table") { Button("Table", systemImage: "tablecells") { insert(RichText.Table(rows: 3, columns: 2).node, opens: true) } }
+                if has("horizontalRule") { Button("Divider", systemImage: "minus") { insert(.object(["type": .text("horizontalRule")]), opens: false) } }
                 if !blocks.isEmpty {
                     Section("Blocks") {
                         ForEach(blocks, id: \.value) { block in
@@ -69,9 +68,9 @@ struct RichTextScreen: View {
                     }
                 }
             } label: {
-                Icon("plus", 22).foregroundStyle(Color.malachite).frame(width: 44, height: 44).contentShape(.rect)
+                // A frame outside of the label takes no touch.
+                Label("Add to the text", systemImage: "plus").labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).contentShape(.rect)
             }
-            .accessibilityLabel("Add to the text")
         }
     }
 
@@ -82,13 +81,15 @@ struct RichTextScreen: View {
 }
 
 /// The tools for the letters and the paragraphs, as far as the field permits them. They fit on the smallest iPhone without a scroll.
-struct TextToolbar: View {
+struct TextToolbar<Start: View>: View {
     let features: [String]
     let tools: TextTools
+    @ViewBuilder let start: Start
 
     var body: some View {
         let has = features.contains
         HStack(spacing: 0) {
+            start.tint(Color.malachite)
             if has("heading") || has("blockquote") || has("strike") {
                 Menu {
                     if has("heading") || has("blockquote") {
@@ -102,39 +103,45 @@ struct TextToolbar: View {
                     }
                     if has("strike") { Toggle("Strikethrough", isOn: Binding(get: { tools.marks.contains(.strike) }, set: { _ in tools.toggle(.strike) })) }
                 } label: {
-                    Text(verbatim: "Aa").text(.strong).foregroundStyle(Color.ink).frame(maxWidth: 52, minHeight: 44).contentShape(.rect)
-                }
-                .accessibilityLabel("Style")
+                    Label("Style", systemImage: "textformat").labelStyle(.iconOnly).frame(maxWidth: 48, minHeight: 44).contentShape(.rect)
+                }.tint(Color.ink)
             }
             if has("bold") { tool("bold", "Bold", tools.marks.contains(.bold)) { tools.toggle(.bold) } }
             if has("italic") { tool("italic", "Italic", tools.marks.contains(.italic)) { tools.toggle(.italic) } }
             if has("link") { tool("link", "Link", tools.link != nil) { tools.asksLink = true }.disabled(tools.link == nil && !tools.hasSelection) }
-            if has("bulletList") { tool("list", "List", tools.kind == .bullet) { tools.set(.bullet) } }
-            if has("orderedList") { tool("list-ordered", "Numbered list", tools.kind == .number) { tools.set(.number) } }
+            if has("bulletList") { tool("list.bullet", "List", tools.kind == .bullet) { tools.set(.bullet) } }
+            if has("orderedList") { tool("list.number", "Numbered list", tools.kind == .number) { tools.set(.number) } }
             Spacer(minLength: 0)
-            tool("undo-2", "Undo", false) { tools.undo() }.disabled(!tools.canUndo)
+            tool("arrow.uturn.backward", "Undo", false) { tools.undo() }.disabled(!tools.canUndo)
         }
-        .padding(.horizontal, 4).padding(.vertical, 2)
+        .font(.system(size: 19)).padding(.horizontal, 8)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.horizontal, 12).padding(.bottom, 8)
     }
 
     private func style(_ name: LocalizedStringKey, _ kind: RichText.Kind) -> some View {
         Toggle(name, isOn: Binding(get: { tools.kind == kind }, set: { _ in if tools.kind != kind { tools.set(kind) } }))
     }
 
-    private func tool(_ icon: String, _ name: LocalizedStringKey, _ isOn: Bool, _ action: @escaping () -> Void) -> some View {
-        ToolButton(icon: icon, name: name, isOn: isOn, action: action)
+    private func tool(_ symbol: String, _ name: LocalizedStringKey, _ isOn: Bool, _ action: @escaping () -> Void) -> some View {
+        ToolButton(symbol: symbol, name: name, isOn: isOn, action: action)
     }
 }
 
+extension TextToolbar where Start == EmptyView {
+    init(features: [String], tools: TextTools) { self.init(features: features, tools: tools) { EmptyView() } }
+}
+
 private struct ToolButton: View {
-    let icon: String, name: LocalizedStringKey, isOn: Bool
+    let symbol: String, name: LocalizedStringKey, isOn: Bool
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     var body: some View {
         Button(action: action) {
-            Icon(icon, 20).frame(maxWidth: 48, minHeight: 44).background(isOn ? Color.malachiteSoft : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
+            Image(systemName: symbol).frame(maxWidth: 48, minHeight: 36).background(isOn ? Color.malachiteSoft : .clear, in: .capsule)
+                .frame(minHeight: 44).contentShape(.rect)
         }
-        .foregroundStyle(isOn ? Color.malachite : .ink).opacity(isEnabled ? 1 : 0.3)
+        .buttonStyle(.plain).foregroundStyle(isOn ? Color.malachite : .ink).opacity(isEnabled ? 1 : 0.3)
         .accessibilityLabel(name).accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
@@ -148,29 +155,35 @@ struct LinkSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Sheet {
-            Page(title: String(localized: "Link")) {
-                Field(
-                    label: String(localized: "Address of the link"), help: String(localized: "A web address, or a page of this website, such as /contact/."),
-                    issue: isWrong ? String(localized: "Start the address with https://, mailto:, tel: or /.") : nil
-                ) {
-                    TextField(text: $address, prompt: Text(verbatim: "https://").foregroundStyle(Color.inkSubtle)) { Text("Address of the link") }
-                        .text(.body).focused($isActive).submitLabel(.done).onSubmit(done)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .inputFrame(isActive: isActive, isWrong: isWrong)
+        NavigationStack {
+            ListPage(title: String(localized: "Link")) {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        TextField(text: $address, prompt: Text(verbatim: "https://").foregroundStyle(Color.placeholder)) { Text("Address of the link") }
+                            .focused($isActive).submitLabel(.done).onSubmit(done)
+                            .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        if isWrong { Issue(text: String(localized: "Start the address with https://, mailto:, tel: or /.")) }
+                    }
+                } footer: {
+                    Text("A web address, or a page of this website, such as /contact/.")
                 }
                 if tools.link != nil {
-                    Button("Remove the link") {
-                        tools.setLink(nil)
-                        dismiss()
-                    }.buttonStyle(MicaButton(kind: .danger))
+                    Section {
+                        Button(role: .destructive) {
+                            tools.setLink(nil)
+                            dismiss()
+                        } label: {
+                            Text("Remove the link").foregroundStyle(Color.danger).frame(maxWidth: .infinity)
+                        }
+                    }
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) }
             }
         }
+        .tint(Color.malachite)
         .presentationDetents([.medium, .large])
         .onAppear {
             address = tools.link ?? ""

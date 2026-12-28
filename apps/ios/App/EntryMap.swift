@@ -97,7 +97,7 @@ struct EntryMap: UIViewRepresentable {
                     withIdentifier: cluster == nil ? "pin" : MKMapViewDefaultClusterAnnotationViewReuseIdentifier, for: annotation) as! MKMarkerAnnotationView
             pin.markerTintColor = .malachite
             pin.glyphTintColor = .onMalachite
-            pin.glyphImage = cluster == nil ? UIImage(named: "map-pin") : nil
+            pin.glyphImage = cluster == nil ? UIImage(systemName: "mappin") : nil
             pin.glyphText = cluster.map { "\($0.memberAnnotations.count)" }
             pin.clusteringIdentifier = cluster == nil ? "entries" : nil
             pin.displayPriority = cluster == nil ? .defaultHigh : .required

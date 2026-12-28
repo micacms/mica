@@ -70,7 +70,7 @@ struct SetupView: View {
                 label: String(localized: "Address of the project"), help: String(localized: "On GitLab or GitHub, as the browser shows it."),
                 issue: isWrong ? String(localized: "This is not a project on gitlab.com or github.com.") : nil
             ) {
-                TextInput(text: $typed, label: String(localized: "Address of the project"), prompt: "github.com/name/website", isWrong: isWrong, isLine: true)
+                TextInput(text: $typed, label: String(localized: "Address of the project"), prompt: "github.com/name/website", isLine: true)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     .onChange(of: typed) { isWrong = false }
             }
@@ -103,7 +103,7 @@ struct SetupView: View {
             }
         }
         AccessView(address: address, line: line, way: $way)
-        if work?.isStuck == true { Help("This takes longer than usual. It still runs.").bare() }
+        if work?.isStuck == true { Help("This takes longer than usual. It still runs.").bareText() }
     }
 
     /// The website comes to the phone.

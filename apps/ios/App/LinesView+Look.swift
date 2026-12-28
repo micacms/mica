@@ -51,15 +51,14 @@ extension LinesView {
     private func scaled(_ size: CGFloat) -> CGFloat { UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: traitCollection) }
 
     func font(_ format: Format, _ marks: RichText.Marks) -> UIFont {
-        var (style, size): (TextStyle, CGFloat) = (.body, 17)
-        if case .heading(let level) = format.kind { (style, size) = (.strong, level <= 2 ? 24 : level == 3 ? 20 : 17) }
-        if marks.contains(.bold) { style = .strong }
-        if marks.contains(.code) { (style, size) = (.code, size - 2) }
-        let font = style.font(scaled(size))
+        var (weight, size): (UIFont.Weight, CGFloat) = (.regular, 17)
+        if case .heading(let level) = format.kind { (weight, size) = (.semibold, level <= 2 ? 24 : level == 3 ? 20 : 17) }
+        if marks.contains(.bold) { weight = .semibold }
+        let isCode = marks.contains(.code)
+        let font = isCode ? UIFont.monospacedSystemFont(ofSize: scaled(size - 2), weight: .regular) : .systemFont(ofSize: scaled(size), weight: weight)
         guard marks.contains(.italic) else { return font }
-        // Mica's font has no italic letters.
-        var slant = CGAffineTransform(a: 1, b: 0, c: 0.2, d: 1, tx: 0, ty: 0)
-        return CTFontCreateCopyWithAttributes(font, font.pointSize, &slant, nil) as UIFont
+        let traits = font.fontDescriptor.symbolicTraits.union(.traitItalic)
+        return font.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: font.pointSize) } ?? font
     }
 
     func paragraphStyle(_ format: Format, _ lists: [NSTextList], isLast: Bool = false) -> NSParagraphStyle {

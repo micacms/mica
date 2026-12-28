@@ -13,10 +13,10 @@ struct WorkPanel: View {
             HStack(spacing: 8) {
                 // Something must move, also for a person who wants no large movements.
                 if isCalm { ProgressView().controlSize(.small) }
-                Text(title).text(.strong).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.headline).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Text(work.part, format: .percent.precision(.fractionLength(0)).locale(Speech.shared.locale))
-                    .text(.label).monospacedDigit().foregroundStyle(Color.inkMuted)
+                    .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.inkMuted)
             }
             WorkLine(part: work.part, moves: !isCalm)
             VStack(alignment: .leading, spacing: 4) {
@@ -28,7 +28,7 @@ struct WorkPanel: View {
                         Text("This takes longer than usual. It still runs.")
                     }
                 }
-            }.text(.help).foregroundStyle(Color.inkMuted).fixedSize(horizontal: false, vertical: true)
+            }.font(.subheadline).foregroundStyle(Color.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.updatesFrequently)
     }

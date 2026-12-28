@@ -28,16 +28,19 @@ struct WelcomeView: View {
                 .padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize).background(Color.ground)
-            .safeAreaBar(edge: .bottom) {
-                VStack(spacing: 8) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 4) {
                     Button("Connect a website") { connects = true }.mainButton()
                     Button {
                         start()
                     } label: {
-                        if starts { Working("Starting the demo…", tint: .ink) } else { Text("Try the demo") }
-                    }.buttonStyle(.glass).buttonSizing(.flexible).controlSize(.large)
+                        Group { if starts { Working("Starting the demo…", tint: .ink) } else { Text("Try the demo").fontWeight(.medium) } }
+                            .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                    }.buttonStyle(.borderless)
                 }
-                .allowsHitTesting(!starts).padding(.horizontal, 24).padding(.bottom, 8).frame(maxWidth: 480)
+                .allowsHitTesting(!starts).padding(.horizontal, 24).padding(.top, 12).frame(maxWidth: 480)
+                // The page has much text: none of it shows through the buttons.
+                .frame(maxWidth: .infinity).background(Color.ground).overlay(alignment: .top) { Divider() }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

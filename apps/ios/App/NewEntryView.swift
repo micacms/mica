@@ -40,7 +40,7 @@ struct NewEntryView: View {
     }
 
     var body: some View {
-        Sheet {
+        NavigationStack {
             Group {
                 if let editor {
                     if let first, !showsForm {
@@ -69,54 +69,54 @@ struct NewEntryView: View {
                 }
                 if first == nil || showsForm { ToolbarItem(placement: .confirmationAction) { Button("Done", action: finish) } }
             }
-        }
-        // The form starts without the way through the questions.
-        .id(showsForm)
-        .environment(\.isNewEntry, true).environment(\.looksForPlace, looks).environment(\.photoHasNoPlace, photoHasNoPlace)
-        // A swipe closes only what is still empty.
-        .interactiveDismissDisabled(!isEmpty)
-        .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) {
-            Button("OK") {}
-            if editor?.hasProblem != true { Button("Finish it later") { postpone() } }
-        }
-        .task {
-            guard editor == nil else { return }
-            await workspace.prepare()
-            do {
-                switch start {
-                case .copy(let id): editor = try workspace.copy(of: id, in: part)
-                case .unfinished(let open): editor = open
-                case .empty, .here, .named, .photo: editor = try workspace.editor(part, "")
-                }
-                // A copy has its values already.
-                if case .copy = start {
-                } else if let editor {
-                    // The title stays the first question, so that people can correct what they typed in a hurry.
-                    if case .named(let title) = start, !title.isEmpty, let field = editor.start(named: title) {
-                        first = .question(asked: [field])
-                    } else {
-                        first = assistant(editor).next(after: [])
-                    }
-                }
-            } catch { problem = error.localizedDescription }
-            guard let editor else { return }
-            // People can write the title while the photo comes, and while the phone looks for its place.
-            switch start {
-            case .here: await findPlace(editor)
-            case .photo(let photo):
-                // The photo comes also when the person closes this sheet to finish the entry later.
-                Task {
-                    await editor.start {
-                        let data = try await photo.load()
-                        let facts = photo.isNew ? .now : await Task.detached { Photo.facts(of: data) }.value
-                        photoHasNoPlace = !photo.isNew && facts.place == nil
-                        return (data, facts)
-                    }
-                }
-                if photo.isNew { await findPlace(editor) }
-            default: break
+        }.tint(Color.malachite)
+            // The form starts without the way through the questions.
+            .id(showsForm)
+            .environment(\.isNewEntry, true).environment(\.looksForPlace, looks).environment(\.photoHasNoPlace, photoHasNoPlace)
+            // A swipe closes only what is still empty.
+            .interactiveDismissDisabled(!isEmpty)
+            .alert(editor?.hasProblem == true ? "Correct the marked field first." : "Give the entry a title first.", isPresented: $needsTitle) {
+                Button("OK") {}
+                if editor?.hasProblem != true { Button("Finish it later") { postpone() } }
             }
-        }
+            .task {
+                guard editor == nil else { return }
+                await workspace.prepare()
+                do {
+                    switch start {
+                    case .copy(let id): editor = try workspace.copy(of: id, in: part)
+                    case .unfinished(let open): editor = open
+                    case .empty, .here, .named, .photo: editor = try workspace.editor(part, "")
+                    }
+                    // A copy has its values already.
+                    if case .copy = start {
+                    } else if let editor {
+                        // The title stays the first question, so that people can correct what they typed in a hurry.
+                        if case .named(let title) = start, !title.isEmpty, let field = editor.start(named: title) {
+                            first = .question(asked: [field])
+                        } else {
+                            first = assistant(editor).next(after: [])
+                        }
+                    }
+                } catch { problem = error.localizedDescription }
+                guard let editor else { return }
+                // People can write the title while the photo comes, and while the phone looks for its place.
+                switch start {
+                case .here: await findPlace(editor)
+                case .photo(let photo):
+                    // The photo comes also when the person closes this sheet to finish the entry later.
+                    Task {
+                        await editor.start {
+                            let data = try await photo.load()
+                            let facts = photo.isNew ? .now : await Task.detached { Photo.facts(of: data) }.value
+                            photoHasNoPlace = !photo.isNew && facts.place == nil
+                            return (data, facts)
+                        }
+                    }
+                    if photo.isNew { await findPlace(editor) }
+                default: break
+                }
+            }
     }
 
     /// Nothing is in the entry, and nothing is on its way to it.

@@ -83,7 +83,7 @@ private struct AddressInput: View {
             help: String(localized: "The app then links to the pages of the website, shows its icon, and can see when a change is there."),
             issue: isWrong ? String(localized: "This is not a web address.") : nil
         ) {
-            TextInput(text: $text, label: String(localized: "Address of the website"), prompt: "www.example.com", isWrong: isWrong, isLine: true)
+            TextInput(text: $text, label: String(localized: "Address of the website"), prompt: "www.example.com", isLine: true)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).textContentType(.URL)
         }
         .onAppear { text = app.typedAddress(of: website) }
@@ -124,7 +124,7 @@ struct Code: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             label.font(.footnote).foregroundStyle(.secondary)
-            Text(verbatim: text).text(.code).textSelection(.enabled)
+            Text(verbatim: text).font(.subheadline.monospaced()).textSelection(.enabled)
         }.accessibilityElement(children: .combine)
     }
 }

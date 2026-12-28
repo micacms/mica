@@ -35,7 +35,7 @@ final class Shell {
     /// Shows a page of the content by itself, for what came from the share menu.
     func show(_ route: Route) { (tab, content) = (.content, [route]) }
 
-    /// Offers the way back for a few seconds.
+    /// Offers the way back for a few seconds. `isValid` can read an object, but no `@State`: during a draw, that gives an old value.
     func offer(_ text: String, while isValid: @escaping () -> Bool = { true }, _ back: @escaping () -> Void) {
         let new = Step(text: text, isValid: isValid, back: back)
         withAnimation(.easeOut(duration: 0.2)) { step = new }

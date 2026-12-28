@@ -180,147 +180,6 @@ private struct EntryFinder: ViewModifier {
     }
 }
 
-/// The search field and the filters in a page of its own.
-struct EntrySearchBar: View {
-    let workspace: Workspace
-    let part: Part
-    @Binding var search: EntrySearch
-    @State private var opened: EntryList.Filter?
-    @State private var failure: String?
-    @State private var looks = false
-    private var whereabouts: Whereabouts { .shared }
-
-    var body: some View {
-        let list = workspace.lists[part.name]
-        let hasPlaces = part.place != nil && list?.entries.contains { $0.place != nil } == true
-        if (list?.entries.count ?? 0) > 7 || hasPlaces || search.isOn {
-            VStack(alignment: .leading, spacing: 4) {
-                SearchInput(text: $search.text)
-                let filters = list?.filters(with: Set(search.filters.keys)) ?? []
-                if !filters.isEmpty || hasPlaces {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            if hasPlaces { nearby }
-                            ForEach(filters) { chip($0) }
-                        }
-                    }.scrollIndicators(.hidden).scrollClipDisabled()
-                }
-                if looks, let problem = whereabouts.problem { LocationProblem(problem: problem) }
-                if let failure { Notice(kind: .error, text: Text(verbatim: failure)) }
-            }
-            .task(id: Need(filters: search.filters, version: workspace.version)) {
-                guard !search.filters.isEmpty else {
-                    search.ids = nil
-                    failure = nil
-                    return
-                }
-                do {
-                    let ids = try await workspace.matching(part, search.filters)
-                    if !Task.isCancelled {
-                        search.ids = ids
-                        failure = nil
-                    }
-                } catch {
-                    if !Task.isCancelled {
-                        search.ids = []
-                        failure = error.localizedDescription
-                    }
-                }
-            }
-            .sheet(item: $opened) { FilterSheet(filter: $0, value: value($0)) }
-        }
-    }
-
-    private struct Need: Equatable { let filters: [String: String], version: Int }
-    private func value(_ filter: EntryList.Filter) -> Binding<String?> {
-        Binding(get: { search.filters[filter.key] }, set: { search.filters[filter.key] = $0 })
-    }
-
-    /// The entries around the person.
-    private var nearby: some View {
-        let near = search.near
-        let name =
-            if let near {
-                !near.isHere
-                    ? String(localized: "Around the map")
-                    : near.metres.map { String(localized: "Up to \(EntrySearch.words($0))") } ?? String(localized: "Nearest first")
-            } else { String(localized: "Nearby") }
-        return Menu {
-            Picker(selection: Binding(get: { near.map { $0.isHere ? $0.metres ?? 0 : -2 } ?? -1 }, set: { look($0) })) {
-                Text("Everywhere").tag(-1.0)
-                Text("Nearest first").tag(0.0)
-                ForEach([1000.0, 5000, 10_000, 25_000, 50_000], id: \.self) { Text("Up to \(EntrySearch.words($0))").tag($0) }
-            } label: {
-                Text("Nearby")
-            }
-            .pickerStyle(.inline)
-        } label: {
-            ChipLabel(text: name, isOn: near != nil, icon: "locate-fixed", works: looks && whereabouts.isLooking)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Nearby").accessibilityValue(near == nil ? Text("Everywhere") : Text(verbatim: name))
-    }
-
-    private func look(_ metres: Double) {
-        guard metres >= 0 else {
-            search.near = nil
-            looks = false
-            return
-        }
-        looks = true
-        Task {
-            guard let here = await whereabouts.find(exact: false) else { return }
-            search.near = Nearby(center: Place(here.coordinate), metres: metres == 0 ? nil : metres, isHere: true)
-        }
-    }
-
-    @ViewBuilder private func chip(_ filter: EntryList.Filter) -> some View {
-        let chosen = search.filters[filter.key].map { value in filter.choices.first { $0.value == value }?.label ?? value }
-        let name = ChipLabel(text: chosen ?? filter.label, isOn: chosen != nil)
-        Group {
-            if filter.choices.count > 15 {
-                Button {
-                    hideKeyboard()
-                    opened = filter
-                } label: {
-                    name
-                }
-            } else {
-                Menu {
-                    Picker(selection: value(filter)) {
-                        Text("All").tag(String?.none)
-                        ForEach(filter.choices, id: \.value) { Text(verbatim: $0.label).tag(Optional($0.value)) }
-                    } label: {
-                        Text(verbatim: filter.label)
-                    }
-                    .pickerStyle(.inline)
-                } label: {
-                    name
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: filter.label)).accessibilityValue(chosen.map { Text(verbatim: $0) } ?? Text("All"))
-    }
-}
-
-private struct ChipLabel: View {
-    let text: String, isOn: Bool
-    var icon: String?
-    var works = false
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if works { ProgressView().controlSize(.mini) } else if let icon { Icon(icon, 14) }
-            Text(verbatim: text)
-            Icon("chevron-down", 14)
-        }
-        .text(.label).foregroundStyle(isOn ? Color.onMalachite : .ink).padding(.horizontal, 12).frame(minHeight: 32)
-        .background(isOn ? Color.malachite : .surface, in: .capsule).overlay { if !isOn { Capsule().strokeBorder(Color.line) } }
-        .frame(minHeight: 44).contentShape(.rect)
-    }
-}
-
 /// The values of a filter that has too many for a menu.
 private struct FilterSheet: View {
     let filter: EntryList.Filter
@@ -364,19 +223,14 @@ struct TickRow<Label: View>: View {
     let isChosen: Bool
     let choose: () -> Void
     @ViewBuilder let label: Label
-    @Environment(\.isInRow) private var isInRow
 
     var body: some View {
-        Group { if isInRow { button } else { button.buttonStyle(RowButton()) } }.accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-
-    private var button: some View {
         Button(action: choose) {
             HStack(spacing: 12) {
                 label.foregroundStyle(Color.ink)
                 Spacer(minLength: 0)
                 if isChosen { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.malachite) }
             }.multilineTextAlignment(.leading)
-        }
+        }.accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

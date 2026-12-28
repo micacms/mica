@@ -19,7 +19,7 @@ struct Benefits: View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: icon).font(.title2).foregroundStyle(Color.malachite).frame(width: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).text(.strong)
+                Text(title).font(.headline)
                 Text(text).font(.subheadline).foregroundStyle(.secondary)
             }
         }
@@ -33,7 +33,7 @@ struct AboutView: View {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     Image("wordmark").resizable().scaledToFit().frame(height: 32).accessibilityLabel("Mica")
-                    Text("Mica is the editor for websites built with Astro.").text(.strong)
+                    Text("Mica is the editor for websites built with Astro.").font(.headline)
                     Text(
                         "Its forms come from your website: texts, photos, building blocks and languages, as you need them. The content is plain files in the project of your website. It stays yours, also without Mica."
                     ).foregroundStyle(.secondary)
@@ -134,7 +134,7 @@ private struct LicenceView: View {
         ScrollView {
             // Some of these texts are long: only what shows is laid out.
             LazyVStack(alignment: .leading, spacing: 12) {
-                ForEach(paragraphs.indices, id: \.self) { Text(verbatim: paragraphs[$0]).text(.help).foregroundStyle(Color.ink) }
+                ForEach(paragraphs.indices, id: \.self) { Text(verbatim: paragraphs[$0]).font(.subheadline).foregroundStyle(Color.ink) }
             }.padding(16)
         }
         .background(Color.ground).navigationTitle(name).navigationBarTitleDisplayMode(.inline)

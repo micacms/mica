@@ -180,9 +180,10 @@ struct FileTile: View {
             } else {
                 VStack(spacing: 6) {
                     FileMark(path: path ?? url ?? "").frame(width: 44, height: 44)
-                    Text(verbatim: ((path ?? url ?? "") as NSString).lastPathComponent).text(.help).foregroundStyle(Color.inkMuted).lineLimit(2).truncationMode(
-                        .middle
-                    ).multilineTextAlignment(.center)
+                    Text(verbatim: ((path ?? url ?? "") as NSString).lastPathComponent).font(.subheadline).foregroundStyle(Color.inkMuted).lineLimit(2)
+                        .truncationMode(
+                            .middle
+                        ).multilineTextAlignment(.center)
                 }
                 .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.surface)
             }
