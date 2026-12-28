@@ -1,0 +1,29 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import RichText from "@/components/RichText.astro";
+import { formatDate, getAppPrivacy } from "@/lib/content";
+const privacy = await getAppPrivacy();
+---
+
+<BaseLayout title={privacy.title} description={privacy.lead} noindex>
+  <PageHeader eyebrow={privacy.eyebrow} title={privacy.title} lead={privacy.lead} />
+
+  <section class="section">
+    <div class="wrap">
+      <div class="max-w-2xl">
+        {privacy.sections.map((section) => (
+          <div class="mb-10">
+            <h2 class="title-3 mt-0 mb-3">{section.title}</h2>
+            <RichText text={section.body} />
+          </div>
+        ))}
+        <div class="border-t border-line pt-10">
+          <h2 class="title-3 mt-0 mb-3">Contact</h2>
+          <p class="mt-0"><a class="link" href={`mailto:${privacy.email}`}>{privacy.email}</a></p>
+          <p class="text-[14px] text-ink-subtle">Last change: <time datetime={privacy.updated}>{formatDate(privacy.updated)}</time></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

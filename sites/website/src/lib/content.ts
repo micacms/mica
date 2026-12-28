@@ -7,6 +7,7 @@ export type SiteSettings = SingletonDocument<Model, "site">;
 export type Navigation = SingletonDocument<Model, "navigation">;
 export type Home = SingletonDocument<Model, "home">;
 export type Imprint = SingletonDocument<Model, "imprint">;
+export type AppPrivacy = SingletonDocument<Model, "appPrivacy">;
 export type Pages = SingletonDocument<Model, "pages">;
 export type Compare = SingletonDocument<Model, "compare">;
 
@@ -14,6 +15,7 @@ export const getSite = () => getSingleton(site, "site");
 export const getNavigation = () => getSingleton(site, "navigation");
 export const getHome = () => getSingleton(site, "home");
 export const getImprint = () => getSingleton(site, "imprint");
+export const getAppPrivacy = () => getSingleton(site, "appPrivacy");
 export const getPages = () => getSingleton(site, "pages");
 export const getCompare = () => getSingleton(site, "compare");
 
