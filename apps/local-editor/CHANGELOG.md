@@ -1,6 +1,24 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+This log was last generated on Mon, 28 Dec 2026 10:17:12 GMT and should not be manually modified.
+
+## 0.18.0
+Mon, 28 Dec 2026 10:17:12 GMT
+
+### Minor changes
+
+- The editor speaks English and German. It follows the browser, or the choice under Language at the end of the menu.
+- The menu shows the icon that the model gives to a collection or a singleton.
+- A field that names other entries can make a new one: "New" at the end of its list asks only what the entry needs, and then chooses it.
+
+### Patches
+
+- The comparison before Publish shows only the row that is new or gone, and not each row after it.
+
+### Updates
+
+- The search icon for a model.
+- The typecheck of the editor UI uses vue-tsc 3.
 
 ## 0.17.0
 Fri, 25 Dec 2026 14:30:05 GMT

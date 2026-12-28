@@ -2,6 +2,32 @@
   "name": "@micacms/core",
   "entries": [
     {
+      "version": "0.18.0",
+      "tag": "@micacms/core_v0.18.0",
+      "date": "Mon, 28 Dec 2026 10:17:12 GMT",
+      "comments": {
+        "minor": [
+          {
+            "comment": "`.mica/schema.json` has `contentVersion`, the version of the content format. A Mica with another version opens the website read-only. The next build changes the committed file one time."
+          },
+          {
+            "comment": "A collection and a singleton can have an `icon` for the editor's menu. Blocks have the same, larger set of icons."
+          }
+        ],
+        "none": [
+          {
+            "comment": "The comparison of two versions and the names of new entries and files are in the internal entry point, for the runtime and the editor."
+          },
+          {
+            "comment": "The rules for links, renames and pending changes are in the internal entry point, for the runtime."
+          },
+          {
+            "comment": "A text with many hyphens becomes an ID without a slow search. The IDs stay the same."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.17.0",
       "tag": "@micacms/core_v0.17.0",
       "date": "Fri, 25 Dec 2026 14:30:05 GMT",
