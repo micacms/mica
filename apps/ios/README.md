@@ -115,7 +115,8 @@ The sign-in needs a GitHub App. Without one, the app shows only the way with a k
 
 - Callback URL: `build.mica.app://github`.
 - Setup URL: `https://mica.build/app/github/`, also after an update. GitHub accepts only a web address there, and this page of `sites/website` opens the app.
-- Permission: `Contents`, read and write. No webhook. Any account can install it.
+- Permission: `Contents`, read and write. No webhook.
+- Visibility: public. Only then can other accounts install it.
 - Optional feature "User-to-server token expiration": off, so that the sign-in does not end. A person can end it in the app or at GitHub.
 
 The build settings `MICA_GITHUB_ID` (the client ID) and `MICA_GITHUB_SLUG` (the name in the address of the GitHub App) are in the project. `scripts/testflight.sh` takes `MICA_GITHUB_SECRET` from the environment. GitHub wants this client secret also from an app on a phone. Each copy of the app contains it, so it does not protect a person: GitHub sends the answer of a sign-in only to the callback URL, and only the app that started the sign-in has the verifier (PKCE).
