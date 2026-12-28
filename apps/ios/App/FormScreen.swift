@@ -7,6 +7,8 @@ struct FormScreen: View {
     let editor: Editor
     /// The path of the row or the group; nil for the whole document.
     let place: String?
+    /// The part of a long form or group that this page shows; nil for all of it.
+    var section: String?
     /// The language of the form, such as `de`; nil for the first of the website.
     @Binding var language: String?
     /// The button at the end, for an image or a block of a text.
@@ -29,20 +31,31 @@ struct FormScreen: View {
     }
 
     /// The form of a saved entry or a singleton, and not a part of one.
-    private var isDocument: Bool { place == nil && !editor.isPiece && !isNew }
+    private var isDocument: Bool { place == nil && section == nil && !editor.isPiece && !isNew }
     private var draft: Draft? { isDocument ? workspace.drafts.first { $0.kind == .document && $0.part == editor.part && $0.entry == editor.id } : nil }
 
     var body: some View {
-        let screen = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
+        // Nobody can change the ID of a saved entry, so it does not stand in the way.
+        let isFixed = { (node: Node) in node.kind == "id" && node.locked && place == nil && !isNew }
+        let whole = place.map { editor.form.screen($0) } ?? (editor.form.title, editor.form.nodes)
+        let sections = editor.isPiece ? [] : FormSection.all(in: (whole?.nodes ?? []).filter { !isFixed($0) })
+        let screen = section.map { id in sections.first { $0.id == id }.map { ($0.title, $0.nodes) } } ?? whole
+        // A group with a page of its own has nowhere else to say what it is for.
+        let help = section == nil ? place.flatMap(editor.node)?.help : nil
         let languages = Language.all(in: screen?.nodes ?? [])
-        let title = isNew && place == nil && !editor.isPiece ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? ""
+        let title =
+            isNew && place == nil && section == nil && !editor.isPiece
+            ? String(localized: "New: \(editor.part.single ?? editor.part.label)") : screen?.title ?? ""
         ListPage(title: title) {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: workspace.age?.words ?? locked)).bare() }
             if let problem = failure ?? editor.problem { Notice(kind: .error, text: Text(verbatim: problem)).bare() }
+            if let help { Section { Text(verbatim: help).font(.subheadline).foregroundStyle(.secondary).bareText() }.listSectionSpacing(8) }
             if let screen {
-                // Nobody can change the ID of a saved entry, so it does not stand in the way.
-                let isFixed = { (node: Node) in node.kind == "id" && node.locked && place == nil && !isNew }
-                FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) }, title: title, language: $language)
+                if section == nil, FormSection.isLong(sections) {
+                    FormOverview(workspace: workspace, editor: editor, place: place, sections: sections, language: $language)
+                } else {
+                    FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) }, title: title, language: $language)
+                }
                 ForEach(screen.nodes.filter(isFixed)) { node in
                     LabeledContent(node.label) { Text(verbatim: node.text ?? "").textSelection(.enabled) }
                 }
@@ -83,7 +96,10 @@ struct FormScreen: View {
         if editor.isPiece || isNew { return Text(verbatim: "") }
         if editor.hasProblem { return Text("Not saved yet") }
         if workspace.isDraft(editor.part, editor.id) { return Text("Draft") }
-        return workspace.waiting > 0 ? Text("Waits for the network") : Text(verbatim: "")
+        if workspace.waiting > 0 { return Text("Waits for the network") }
+        if place == nil, section == nil { return Text(verbatim: "") }
+        // A part of a group belongs to the group.
+        return Text(verbatim: section == nil ? editor.form.title : place.flatMap { editor.form.screen($0)?.title } ?? editor.form.title)
     }
 
     /// The last row takes something away.
@@ -222,6 +238,8 @@ extension Node {
 struct Shown: Identifiable {
     let node: Node, label: String, help: String?
     var id: String { node.id }
+    /// It has a section with its own name, when it is in no group.
+    var isAlone: Bool { !node.isSimple || ["media", "richText", "location"].contains(node.kind) }
 
     init(_ field: Node, _ language: String?) {
         let one = field.localized == true ? field.nodes?.first { $0.language == language } ?? field.nodes?.first : nil
@@ -253,9 +271,8 @@ struct FieldSections: View {
     private var boxes: [Box] {
         nodes.reduce(into: []) { boxes, node in
             let field = Shown(node, language)
-            let isAlone = !field.node.isSimple || node.group == nil && ["media", "richText", "location"].contains(field.node.kind)
-            if isAlone {
-                boxes.append(Box(title: field.label == title ? nil : field.label, fields: [field], isLabel: true))
+            if !field.node.isSimple || node.group == nil && field.isAlone {
+                boxes.append(Box(title: field.label, fields: [field], isLabel: true))
             } else if let last = boxes.last, !last.isLabel, last.title == node.group {
                 boxes[boxes.count - 1].fields.append(field)
             } else {
@@ -267,9 +284,10 @@ struct FieldSections: View {
     var body: some View {
         ForEach(boxes) { box in
             let first = box.fields[0]
+            let title = box.title == title ? nil : box.title
             if first.node.rows != nil {
-                Rows(workspace: workspace, editor: editor, node: first.node, title: box.title, help: first.help, language: $language)
-            } else if first.node.folds == true {
+                Rows(workspace: workspace, editor: editor, node: first.node, title: title, help: first.help, language: $language)
+            } else if first.node.folds == true, boxes.count > 1 {
                 Section { fold(box) }
             } else {
                 Section {
@@ -282,7 +300,7 @@ struct FieldSections: View {
                         fields(box.fields)
                     }
                 } header: {
-                    if let title = box.title { Text(verbatim: title) }
+                    if let title { Text(verbatim: title) }
                 } footer: {
                     if box.isLabel, let help = first.help { Text(verbatim: help) }
                 }

@@ -23908,13 +23908,14 @@ ${lead}`);
 
   // Bridge/lists.ts
   async function entries(name) {
-    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = firstField(def.fields, (field) => field.kind === "location"), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
+    let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = firstField(def.fields, (field) => field.kind === "location"), heading3 = headingOf(def), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
     return {
       entries: all.map((entry) => ({
         id: entry.id,
         title: entry.title,
         summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
         thumbnail: firstImage(entry.data),
+        heading: heading3(entry.data),
         at: place2 && pointOf(place2.reduce((value, key) => isRecord(value) ? value[key] : void 0, entry.data))
       })),
       unreadable: unreadable.map((entry) => entry.id),
@@ -23923,6 +23924,19 @@ ${lead}`);
         let choices2 = filterChoices(all, key, field);
         return field.kind === "relation" && (choices2 = choices2.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => byName(a.label, b.label))), [{ key, label: field.label ?? humanise(key), choices: choices2 }];
       })
+    };
+  }
+  function headingOf(def) {
+    let key = def.defaultSort?.field ?? "", field = def.fields[key];
+    if (field?.kind !== "text" && field?.kind !== "date") return () => {
+    };
+    let { compare: compare2 } = new Intl.Collator("en"), letters = /* @__PURE__ */ new Map(), letterOf = (sign) => (new RegExp("\\p{Script=Latin}", "u").test(sign) ? [..."abcdefghijklmnopqrstuvwxyz"].findLast((letter) => compare2(letter, sign) <= 0) : void 0)?.toUpperCase() ?? "#";
+    return (data) => {
+      let value = singleValue(field, data[key]);
+      if (typeof value != "string" || !value) return;
+      if (field.kind === "date") return value.slice(0, 4);
+      let sign = String.fromCodePoint(value.codePointAt(0));
+      return letters.has(sign) || letters.set(sign, letterOf(sign)), letters.get(sign);
     };
   }
   async function matching(name, filters) {

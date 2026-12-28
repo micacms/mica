@@ -1,6 +1,6 @@
 /** The entries of a collection, their titles, and their order. */
 import {
-  collectionIds, compareEntries, entryTitle, type FieldMap, humanise, isRecord, ORDER_FILE, readReferenceIndex, resolveTitleField,
+  type Collection, collectionIds, compareEntries, entryTitle, type FieldMap, humanise, isRecord, ORDER_FILE, readReferenceIndex, resolveTitleField, singleValue,
 } from "@micacms/core/internal";
 
 import { byName } from "@/lib/language";
@@ -19,6 +19,7 @@ export async function entries(name: string) {
   const offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden);
   const shown = offered.filter(([, field]) => field.listed === true);
   const place = firstField(def.fields, (field) => field.kind === "location");
+  const heading = headingOf(def);
   const all = entries.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
   return {
     entries: all.map((entry) => ({
@@ -26,6 +27,7 @@ export async function entries(name: string) {
       title: entry.title,
       summary: shown.map(([key, field]) => preview(field, entry.data[key], titles)).filter(Boolean).join(" · "),
       thumbnail: firstImage(entry.data),
+      heading: heading(entry.data),
       at: place && pointOf(place.reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), entry.data)),
     })),
     unreadable: unreadable.map((entry) => entry.id),
@@ -36,6 +38,23 @@ export async function entries(name: string) {
       if (field.kind === "relation") choices = choices.map(({ value }) => ({ value, label: titles.get(field.collection)?.get(value) ?? value })).sort((a, b) => byName(a.label, b.label));
       return [{ key, label: field.label ?? humanise(key), choices }];
     }),
+  };
+}
+
+/** What an entry stands under in a long list: its first letter or its year, as the list has its order. A list with another order has no headings. */
+function headingOf(def: Collection): (data: Record<string, unknown>) => string | undefined {
+  const key = def.defaultSort?.field ?? "", field = def.fields[key];
+  if (field?.kind !== "text" && field?.kind !== "date") return () => undefined;
+  // The letters in the order of the list, so that "É" and "Ł" stand under the letter that they stand beside.
+  const { compare } = new Intl.Collator("en"), letters = new Map<string, string>();
+  const letterOf = (sign: string) => (/\p{Script=Latin}/u.test(sign) ? [..."abcdefghijklmnopqrstuvwxyz"].findLast((letter) => compare(letter, sign) <= 0) : undefined)?.toUpperCase() ?? "#";
+  return (data) => {
+    const value = singleValue(field, data[key]);
+    if (typeof value !== "string" || !value) return undefined;
+    if (field.kind === "date") return value.slice(0, 4);
+    const sign = String.fromCodePoint(value.codePointAt(0)!);
+    if (!letters.has(sign)) letters.set(sign, letterOf(sign));
+    return letters.get(sign);
   };
 }
 

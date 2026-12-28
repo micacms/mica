@@ -122,6 +122,46 @@
         }
       }
     },
+    "%lld files": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files deleted": {
       "localizations": {
         "de": {
@@ -155,6 +195,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld files deleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld images": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ein Bild"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Bilder"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One image"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld images"
                 }
               }
             }
@@ -1518,6 +1598,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus dem Foto. Prüfe es, bevor du veröffentlichst."
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
           }
         }
       }
@@ -2992,6 +3082,16 @@
         }
       }
     },
+    "Required: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erforderlich: %@"
+          }
+        }
+      }
+    },
     "Row %lld": {
       "localizations": {
         "de": {
@@ -3048,6 +3148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Website durchsuchen"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitt"
           }
         }
       }

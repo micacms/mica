@@ -149,11 +149,19 @@ struct EntriesView: View {
             }
             if let text = problem ?? failure { Notice(kind: .error, text: Text(verbatim: text)).bare() }
             unfinished
-            Section {
-                ForEach(shown) { entry in row(entry, states, canMove ? shown : nil) }
-                    .onMove(perform: canMove ? { from, to in if let step = [Entry].step(from, to) { move(shown.map(\.id), step.from, step.to) } } : nil)
-            } footer: {
-                if let help = part.help, !search.isOn { Text(verbatim: help) }
+            if canMove {
+                Section {
+                    ForEach(shown) { entry in row(entry, states, shown) }
+                        .onMove { from, to in if let step = [Entry].step(from, to) { move(shown.map(\.id), step.from, step.to) } }
+                } footer: {
+                    help
+                }
+            } else {
+                Chapters(shown, isWhole: !search.isOn) {
+                    row($0, states, nil)
+                } footer: {
+                    help
+                }
             }
         }
         .overlay {
@@ -175,6 +183,8 @@ struct EntriesView: View {
         }
         .refreshable { _ = await workspace.update() }
     }
+
+    @ViewBuilder private var help: some View { if let help = part.help, !search.isOn { Text(verbatim: help) } }
 
     /// The entries that are not published yet: true for a new one.
     private var states: [String: Bool] {

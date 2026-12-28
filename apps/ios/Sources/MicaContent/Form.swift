@@ -45,11 +45,13 @@ struct Model: Decodable, Sendable {
 public struct Entry: Decodable, Identifiable, Hashable, Sendable {
     public let id: String, title: String, summary: String
     public let thumbnail: String?
+    /// Its first letter or its year, when the list has that order.
+    public let heading: String?
     /// The latitude and the longitude.
     private let at: [Double]?
     public var place: Place? { at.map { Place(latitude: $0[0], longitude: $0[1]) } }
 
-    public init(id: String, title: String) { (self.id, self.title, summary, thumbnail, at) = (id, title, "", nil, nil) }
+    public init(id: String, title: String) { (self.id, self.title, summary, thumbnail, heading, at) = (id, title, "", nil, nil, nil) }
 }
 
 public struct EntryList: Decodable, Equatable, Sendable {
@@ -115,10 +117,11 @@ public struct Node: Decodable, Identifiable, Sendable {
     public var firstChoice: Node? { asks?.first }
     public let canAdd: Bool?, canRemove: Bool?
 
-    /// Something in it is wrong.
-    public var hasIssue: Bool {
-        issue != nil || nodes?.contains(where: \.hasIssue) == true || rows?.contains { $0.issue != nil } == true || files?.contains { $0.issue != nil } == true
+    /// What is wrong in it.
+    public var firstIssue: String? {
+        issue ?? nodes?.lazy.compactMap(\.firstIssue).first ?? rows?.lazy.compactMap(\.issue).first ?? files?.lazy.compactMap(\.issue).first
     }
+    public var hasIssue: Bool { firstIssue != nil }
 }
 
 /// One row of a list, or one block.

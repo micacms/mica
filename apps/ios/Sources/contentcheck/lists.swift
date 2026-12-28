@@ -59,6 +59,18 @@ import MicaGit
             "near": ["kind": "relation", "collection": "places", "multiple": true],
         ],
     ]
+    for (name, field, direction) in [("names", "title", "asc"), ("years", "day", "desc")] {
+        collections[name] = [
+            "name": name, "label": name, "type": "collection", "defaultSort": ["field": field, "direction": direction],
+            "fields": ["id": ["kind": "id", "from": "title"], "title": ["kind": "text", "listed": true], "day": ["kind": "date"]],
+        ]
+        for (i, title) in ["Zug", "ächerli", "Łódź", "3 Könige", "Alp", "Ωmega", "Lugano", "Mürren"].enumerated() {
+            let folder = copy.appending(path: "\(name)/\(name)-\(i)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let values = i == 7 ? ["title": title] : ["title": title, "day": "\(2020 + i / 3)-05-01"]
+            try JSONSerialization.data(withJSONObject: values).write(to: folder.appending(path: "index.json"))
+        }
+    }
     model["collections"] = collections
     try JSONSerialization.data(withJSONObject: model).write(to: schema)
     func place(_ id: String, _ values: [String: Any]) throws {
@@ -82,6 +94,14 @@ import MicaGit
     expect(
         "the filters come from the model, with the values that there are",
         filters == ["kind": ["Peak", "Hut"], "owner": ["Anna Example", "Ben Example"], "open": ["Ja", "Nein"], "since": ["2025", "2024"]], "\(filters)")
+    func headings(_ name: String) async throws -> [String] {
+        try await site.entries(of: site.parts.first { $0.name == name }!).entries.map { $0.heading ?? "-" }
+    }
+    let letters = try await headings("names")
+    let years = try await headings("years")
+    expect("a list by name has its letters, in one piece each", letters == ["#", "A", "A", "L", "L", "M", "Z", "#"], "\(letters)")
+    expect("a list by date has its years", years == ["2022", "2021", "2021", "2021", "2020", "2020", "2020", "-"], "\(years)")
+    expect("a list with another order has no headings", list.entries.allSatisfy { $0.heading == nil })
     let peaks = try await site.matching(part, ["kind": "peak"])
     let some = try await site.matching(part, ["kind": "peak", "open": "true", "since": "2024"])
     let annas = try await site.matching(part, ["owner": "anna"])

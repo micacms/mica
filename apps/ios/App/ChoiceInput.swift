@@ -91,16 +91,17 @@ struct ChoicesPage<Head: View>: View {
             }
             // The long list waits a moment, so that no row moves under a finger.
             if !isLong(all.count) || first != nil {
-                Section {
-                    if take == nil, node.multiple != true, !node.required, !search.isOn, !(chosen.isEmpty && isQuestion) {
-                        TickRow(isChosen: chosen.isEmpty) {
-                            choose(nil)
-                        } label: {
-                            Text("None")
-                        }
+                let hasNone = take == nil && node.multiple != true && !node.required && !search.isOn && !(chosen.isEmpty && isQuestion)
+                if hasNone {
+                    TickRow(isChosen: chosen.isEmpty) {
+                        choose(nil)
+                    } label: {
+                        Text("None")
                     }
-                    ForEach(shown) { tick($0) }
-                    if shown.isEmpty { Text(search.isOn ? "Nothing found" : "Nothing here yet").foregroundStyle(.secondary) }
+                }
+                if shown.isEmpty { Text(search.isOn ? "Nothing found" : "Nothing here yet").foregroundStyle(.secondary) }
+                Chapters(shown, isWhole: !search.isOn) {
+                    tick($0)
                 } header: {
                     if !top.isEmpty { Text("All") }
                 }
