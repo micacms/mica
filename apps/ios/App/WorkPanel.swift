@@ -93,11 +93,8 @@ struct WorkInset: View {
     let host: String?
     var body: some View {
         WorkPanel(work: work, host: host)
-            .padding(16)
-            .background(Color.surface, in: .rect(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.line) }
-            .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: 560)
-            .frame(maxWidth: .infinity).background(Color.ground)
+            .padding(20).glassEffect(.regular, in: .rect(cornerRadius: 28))
+            .padding(.horizontal, 16).padding(.bottom, 8).frame(maxWidth: 560)
             .transition(.opacity)
     }
 }

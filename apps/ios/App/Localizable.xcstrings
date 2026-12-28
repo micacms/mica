@@ -622,6 +622,16 @@
         }
       }
     },
+    "Changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen"
+          }
+        }
+      }
+    },
     "Changes stay drafts. You see before and after, and then you publish.": {
       "localizations": {
         "de": {
@@ -1082,6 +1092,16 @@
         }
       }
     },
+    "Does GitHub say “Disabled by” an organisation? An owner of the organisation must first allow deploy keys in its settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht bei GitHub «Disabled by» und der Name einer Organisation? Dann muss ein Owner der Organisation dort zuerst Deploy-Keys erlauben."
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -1152,6 +1172,16 @@
         }
       }
     },
+    "Favourite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorit"
+          }
+        }
+      }
+    },
     "Favourites": {
       "localizations": {
         "de": {
@@ -1188,6 +1218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dateien der Website"
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtern"
           }
         }
       }
@@ -1598,6 +1638,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medien"
+          }
+        }
+      }
+    },
+    "Mica": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica"
           }
         }
       }
@@ -2332,6 +2382,16 @@
         }
       }
     },
+    "Pages and details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten und Angaben"
+          }
+        }
+      }
+    },
     "Paste the key, and select “%@”.": {
       "localizations": {
         "de": {
@@ -2788,6 +2848,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teilen"
+          }
+        }
+      }
+    },
+    "Share the key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel teilen"
+          }
+        }
+      }
+    },
+    "Show all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle zeigen"
           }
         }
       }
@@ -3302,6 +3382,16 @@
         }
       }
     },
+    "The demo does not start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo startet nicht"
+          }
+        }
+      }
+    },
     "The demo is on this phone only. It has no project and no key.": {
       "localizations": {
         "de": {
@@ -3652,6 +3742,16 @@
         }
       }
     },
+    "This iPhone does not find its location.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone findet seinen Standort nicht."
+          }
+        }
+      }
+    },
     "This iPhone does not find its location. Try again where you can see the sky.": {
       "localizations": {
         "de": {
@@ -3698,6 +3798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das ist keine Webadresse."
+          }
+        }
+      }
+    },
+    "This is not here any more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gibt es nicht mehr"
           }
         }
       }
@@ -3842,6 +3952,16 @@
         }
       }
     },
+    "Try again where you can see the sky.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche es nochmals, wo du den Himmel siehst."
+          }
+        }
+      }
+    },
     "Try the demo": {
       "localizations": {
         "de": {
@@ -3968,6 +4088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Websites und App"
+          }
+        }
+      }
+    },
+    "Websites and settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites und Einstellungen"
           }
         }
       }

@@ -11,51 +11,48 @@ struct AccessView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Who can open the settings of the project on \(address.host.name)?").text(.label).foregroundStyle(Color.ink)
-            Card {
-                TickRow(isChosen: way == "self") {
-                    way = "self"
-                } label: {
-                    Text("I can").text(.body).foregroundStyle(Color.ink)
-                }
-                Line()
-                TickRow(isChosen: way == "other") {
-                    way = "other"
-                } label: {
-                    Text("Somebody else").text(.body).foregroundStyle(Color.ink)
-                }
+        Section {
+            TickRow(isChosen: way == "self") {
+                way = "self"
+            } label: {
+                Text("I can")
             }
+            TickRow(isChosen: way == "other") {
+                way = "other"
+            } label: {
+                Text("Somebody else")
+            }
+        } header: {
+            Text("Who can open the settings of the project on \(address.host.name)?")
         }
         if way == "self" { steps } else if way == "other" { message }
     }
 
-    private var steps: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Step(1, "Copy the key of this phone.") {
-                Flow(gap: 8) {
-                    CopyButton(title: "Copy the key", text: line)
-                    ShareLink(item: line) { Titled("share", "Share") }.buttonStyle(MicaButton(kind: .ghost))
-                }
+    @ViewBuilder private var steps: some View {
+        Section {
+            Step(1, "Copy the key of this phone.")
+            CopyButton(title: "Copy the key", text: line)
+            ShareLink(item: line) { Label("Share the key", systemImage: "square.and.arrow.up") }
+            Step(2, "Open the deploy keys of the project, and add a new one.")
+            Link(destination: address.keysPage) { Label("Open \(address.host.name)", systemImage: "safari") }
+            Step(3, "Paste the key, and select “\(address.host.writeOption)”.")
+            Step(4, "Come back here. The app then connects by itself.")
+        } footer: {
+            if address.host.name == "GitHub" {
+                Text("Does GitHub say “Disabled by” an organisation? An owner of the organisation must first allow deploy keys in its settings.")
             }
-            Step(2, "Open the deploy keys of the project, and add a new one.") {
-                Link(destination: address.keysPage) { Titled("external-link", "Open \(address.host.name)") }.buttonStyle(MicaButton())
-            }
-            Step(3, "Paste the key, and select “\(address.host.writeOption)”.") {}
-            Step(4, "Come back here. The app then connects by itself.") {}
         }
     }
 
     private var message: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Send this message to the person who looks after the project.").text(.body).foregroundStyle(Color.ink)
-            Text(verbatim: text).text(.help).foregroundStyle(Color.ink).textSelection(.enabled).padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading).background(Color.strataSoft, in: .rect(cornerRadius: 6))
-            Flow(gap: 8) {
-                ShareLink(item: text) { Titled("send", "Send the message") }.buttonStyle(MicaButton())
-                CopyButton(title: "Copy", text: text, kind: .ghost)
-            }
-            Help("When it is done, open the app again. It then connects by itself.")
+        Section {
+            Text(verbatim: text).font(.subheadline).textSelection(.enabled)
+            ShareLink(item: text) { Label("Send the message", systemImage: "square.and.arrow.up") }
+            CopyButton(title: "Copy", text: text)
+        } header: {
+            Text("Send this message to the person who looks after the project.")
+        } footer: {
+            Text("When it is done, open the app again. It then connects by itself.")
         }
     }
 
@@ -78,32 +75,25 @@ struct AccessView: View {
     }
 }
 
-/// One numbered step, with what a person needs for it.
-private struct Step<Content: View>: View {
+/// One numbered step. What a person needs for it is in the rows below.
+private struct Step: View {
     let number: Int
     let title: LocalizedStringKey
-    let content: Content
-    init(_ number: Int, _ title: LocalizedStringKey, @ViewBuilder _ content: () -> Content) {
-        (self.number, self.title, self.content) = (number, title, content())
-    }
+    init(_ number: Int, _ title: LocalizedStringKey) { (self.number, self.title) = (number, title) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(verbatim: "\(number)").text(.label).monospacedDigit().foregroundStyle(Color.malachite).frame(minWidth: 26, minHeight: 26).background(
-                Color.malachiteSoft, in: .circle)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title).text(.body).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
-                content
-            }
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: "\(number).circle.fill").foregroundStyle(Color.malachite).accessibilityLabel(Text(verbatim: "\(number)"))
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
     }
 }
 
 struct CopyButton: View {
     let title: LocalizedStringKey
     let text: String
-    var kind = MicaButton.Kind.secondary
     @State private var isCopied = false
 
     var body: some View {
@@ -111,9 +101,9 @@ struct CopyButton: View {
             UIPasteboard.general.string = text
             isCopied = true
         } label: {
-            if isCopied { Titled("check", "Copied") } else { Titled("copy", title) }
+            Label(isCopied ? "Copied" : title, systemImage: isCopied ? "checkmark" : "doc.on.doc").contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(MicaButton(kind: kind)).sensoryFeedback(.success, trigger: isCopied) { _, now in now }
+        .sensoryFeedback(.success, trigger: isCopied) { _, now in now }
         .task(id: isCopied) {
             if isCopied {
                 try? await Task.sleep(for: .seconds(3))
@@ -129,12 +119,12 @@ struct KeyView: View {
     let address: Address
 
     var body: some View {
-        Field(label: String(localized: "Key of this phone"), help: String(localized: "To take the access away, remove the key on \(address.host.name).")) {
-            CodeBox(text: line)
-            Flow(gap: 8) {
-                CopyButton(title: "Copy the key", text: line)
-                Link(destination: address.keysPage) { Titled("external-link", "Open \(address.host.name)") }.buttonStyle(MicaButton())
-            }
+        Section {
+            Code(line, label: Text("Key of this phone"))
+            CopyButton(title: "Copy the key", text: line)
+            Link(destination: address.keysPage) { Label("Open \(address.host.name)", systemImage: "safari") }
+        } footer: {
+            Text("To take the access away, remove the key on \(address.host.name).")
         }
     }
 }

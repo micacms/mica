@@ -8,7 +8,6 @@ struct MicaPhoneApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
-        Look.apply()
         let app = AppModel()
         _app = State(initialValue: app)
         Messages.start(app)
@@ -18,8 +17,8 @@ struct MicaPhoneApp: App {
         WindowGroup {
             Group {
                 if let workspace = app.workspace {
-                    // Another website starts at its first screen. In another language too: the tab bar keeps the widths of its old names.
-                    MainView(workspace: workspace).id([AnyHashable(ObjectIdentifier(workspace)), app.spoken])
+                    // The bars keep the names of the language that they started in.
+                    MainView(workspace: workspace, shell: app.shell).id([AnyHashable(ObjectIdentifier(workspace)), app.spoken])
                 } else if let website = app.website {
                     BrokenView(website: website)
                 } else {

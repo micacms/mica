@@ -74,7 +74,7 @@ struct FormScreen: View {
             let pill = StatusPill(kind: .draft, text: "Saved · not published")
             if let shell {
                 Button {
-                    shell.tab = .publish
+                    shell.tab = .changes
                 } label: {
                     HStack(spacing: 6) {
                         pill

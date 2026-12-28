@@ -13,10 +13,11 @@ struct Field<Control: View>: View {
     var help: String?
     var issue: String?
     @ViewBuilder let control: Control
+    @Environment(\.isInRow) private var isInRow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            FieldLabel(label: label, required: required)
+        VStack(alignment: .leading, spacing: isInRow ? 3 : 6) {
+            if isInRow { Text(verbatim: label).font(.footnote).foregroundStyle(.secondary) } else { FieldLabel(label: label, required: required) }
             control
             if let issue { Issue(text: issue) }
             if let help { Help(verbatim: help) }
@@ -46,8 +47,13 @@ struct FieldLabel: View {
 private struct InputFrame: ViewModifier {
     let isActive: Bool, isWrong: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isInRow) private var isInRow
 
     func body(content: Content) -> some View {
+        if isInRow { content.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) } else { framed(content) }
+    }
+
+    private func framed(_ content: Content) -> some View {
         content
             .foregroundStyle(isEnabled ? Color.ink : .inkSubtle)
             .padding(.horizontal, 12).padding(.vertical, 9)
@@ -102,6 +108,7 @@ struct TextInput: View {
             .lineLimit(lines)
             .focused($isActive)
             .submitLabel(isLine ? .next : .return)
+            .accessibilityLabel(Text(verbatim: label))
             .inputFrame(isActive: isActive, isWrong: isWrong)
             .onTapGesture { isActive = true }
             .task { if goesOn != nil, text.isEmpty { await focusSoon { isActive = true } } }

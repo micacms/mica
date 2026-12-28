@@ -1,14 +1,21 @@
 import MicaContent
 import SwiftUI
 
-/// What belongs to the whole app: the tab that shows, and the last thing that somebody deleted.
+/// A page that a link opens, by the names in the model. It stays correct when the website opens again with another model.
+enum Route: Hashable, Codable {
+    /// A collection or a singleton.
+    case part(String)
+    case entry(String, String?)
+    /// A row or a block in a document.
+    case place(String, String?, String)
+    case file(String)
+    case status
+}
+
+/// Where a person is in a website, and the last thing that they can take back.
 @MainActor @Observable
 final class Shell {
-    enum Tab: Hashable {
-        case content, images, publish
-        /// A favourite, by its name in the model.
-        case part(String)
-    }
+    enum Tab: String { case content, media, changes, search }
     struct Step: Identifiable {
         let id = UUID()
         let text: String
@@ -18,9 +25,15 @@ final class Shell {
     }
 
     var tab = Tab.content
-    /// The collection that opens by itself, for entries that came from the share menu.
-    var part: Part?
+    /// The pages behind the first one of each tab.
+    var content: [Route] = []
+    var media: [Route] = []
+    var changes: [Route] = []
+    var search: [Route] = []
     private(set) var step: Step?
+
+    /// Shows a page of the content by itself, for what came from the share menu.
+    func show(_ route: Route) { (tab, content) = (.content, [route]) }
 
     /// Offers the way back for a few seconds.
     func offer(_ text: String, while isValid: @escaping () -> Bool = { true }, _ back: @escaping () -> Void) {
@@ -41,6 +54,19 @@ final class Shell {
     }
 
     func withdraw() { if step != nil { withAnimation(.easeOut(duration: 0.2)) { step = nil } } }
+
+    // MARK: The next start of the app
+
+    private struct Saved: Codable { let tab: String, content: [Route] }
+
+    var saved: Data? { try? JSONEncoder().encode(Saved(tab: tab.rawValue, content: content)) }
+    convenience init(_ saved: Data?) {
+        self.init()
+        guard let saved = saved.flatMap({ try? JSONDecoder().decode(Saved.self, from: $0) }) else { return }
+        // The start of a search or of the media library is no place to come back to.
+        tab = saved.tab == Tab.changes.rawValue ? .changes : .content
+        content = saved.content
+    }
 }
 
 struct StepBack: View {
@@ -48,13 +74,62 @@ struct StepBack: View {
     let back: () -> Void
     var body: some View {
         HStack(spacing: 8) {
-            Text(verbatim: step.text).text(.label).foregroundStyle(Color.onBar).lineLimit(2)
+            Text(verbatim: step.text).font(.subheadline).lineLimit(2)
             Spacer(minLength: 0)
-            Button("Undo", action: back).text(.label).foregroundStyle(Color.glint).frame(minHeight: 44).padding(.horizontal, 8).contentShape(.rect)
+            Button("Undo", action: back).font(.subheadline.weight(.semibold)).tint(.malachite).frame(minHeight: 44).padding(.horizontal, 8).contentShape(.rect)
         }
-        .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 2)
-        .background(Color.bar, in: .rect(cornerRadius: 14))
+        .padding(.leading, 20).padding(.trailing, 12).padding(.vertical, 2)
+        .glassEffect(.regular.interactive(), in: .capsule)
         .padding(.horizontal, 16).padding(.bottom, 8).frame(maxWidth: 560)
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
+extension View {
+    /// The pages of a website that links open by a route.
+    func routes(_ workspace: Workspace) -> some View {
+        navigationDestination(for: Route.self) { RouteView(workspace: workspace, route: $0) }
+    }
+}
+
+private struct RouteView: View {
+    let workspace: Workspace
+    let route: Route
+
+    var body: some View {
+        switch route {
+        case .part(let name):
+            if let part = part(name) {
+                if part.collection { EntriesView(workspace: workspace, part: part) } else { EditorView(workspace: workspace, part: part, id: nil) }
+            } else {
+                gone
+            }
+        case .entry(let name, let id): if let part = part(name) { EditorView(workspace: workspace, part: part, id: id) } else { gone }
+        case .place(let name, let id, let place): if let part = part(name) { EditorView(workspace: workspace, part: part, id: id, place: place) } else { gone }
+        case .file(let path): FileView(workspace: workspace, path: path)
+        case .status: StatusView(workspace: workspace)
+        }
+    }
+
+    private func part(_ name: String) -> Part? { workspace.parts.first { $0.name == name } }
+    private var gone: some View {
+        ContentUnavailableView("This is not here any more", systemImage: "questionmark.folder").background(Color.ground)
+    }
+}
+
+/// A file of the library. It stays on the screen when somebody deletes or renames it there.
+private struct FileView: View {
+    let workspace: Workspace
+    let path: String
+    @State private var file: LibraryFile?
+
+    var body: some View {
+        Group {
+            if let file { ImageView(workspace: workspace, image: file) } else { Color.ground }
+        }
+        .task {
+            if workspace.files.isEmpty { _ = await workspace.library() }
+            file = file ?? workspace.files.first { $0.path == path }
+        }
     }
 }

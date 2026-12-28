@@ -7,7 +7,6 @@ import UniformTypeIdentifiers
 final class ShareController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        Look.apply()
         let photos = (extensionContext?.inputItems ?? []).compactMap { $0 as? NSExtensionItem }.flatMap { $0.attachments ?? [] }
         let page = UIHostingController(
             rootView: ShareView(photos: photos) { [weak self] isDone in

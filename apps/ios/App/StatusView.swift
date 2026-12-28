@@ -25,62 +25,69 @@ struct StatusView: View {
     let workspace: Workspace
     @Environment(AppModel.self) private var app
     @State private var status: Status?
-    @State private var isCopied = false
 
     var body: some View {
-        Page(title: String(localized: "Status")) {
-            StatusPill(kind: workspace.summary.kind, text: workspace.summary.text)
-        } content: {
+        ListPage(title: String(localized: "Status")) {
+            Section {
+                LabeledContent {
+                    Text(workspace.summary.text)
+                } label: {
+                    Image(systemName: symbol.name).foregroundStyle(symbol.color).accessibilityHidden(true)
+                }
+            }
             if let problem = workspace.connection {
                 Notice(
                     kind: .warning,
                     text: Text("The last contact with \(app.website?.address?.host.name ?? "Git") did not work. Your changes are safe on this phone."),
-                    detail: problem.text)
+                    detail: problem.text
+                ).bare()
             }
             if let status {
-                section("Connection") {
+                Section("Connection") {
                     Fact("Project", app.current ?? "", isCode: true)
                     Fact("Branch", status.branch, isCode: true)
                     Fact("Version of the content", String(status.commit.prefix(7)), isCode: true)
                     Fact("Last contact", status.lastSync.map(moment) ?? String(localized: "not yet"))
                     if let live { Fact("Last change on the website", live) }
                 }
-                section("Not on the website yet") {
+                Section("Not on the website yet") {
                     Fact("Drafts", "\(workspace.drafts.count)")
                     Fact("Waiting for the network", "\(status.unsent.count)")
                     ForEach(status.unsent) { Entry(publication: $0) }
                 }
-                section("Published last", help: "The app knows the publications since you connected this phone.") {
+                Section {
                     ForEach(status.published) { Entry(publication: $0) }
+                } header: {
+                    Text("Published last")
+                } footer: {
+                    Text("The app knows the publications since you connected this phone.")
                 }
-                section("Content") {
+                Section("Content") {
                     Fact("Entries", "\(status.entries)")
                     Fact("Media", "\(status.media) · \(size(status.mediaBytes))")
                     Fact("Space on this phone", size(status.bytes))
                 }
                 if !workspace.problems.isEmpty {
-                    section("Problems", help: "The last ones since the app started.") {
+                    Section {
                         ForEach(workspace.problems) { problem in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: moment(problem.date)).text(.help).foregroundStyle(Color.inkSubtle)
-                                Text(verbatim: problem.text).text(.code).foregroundStyle(Color.ink).textSelection(.enabled)
+                                Text(verbatim: moment(problem.date)).font(.subheadline).foregroundStyle(.secondary)
+                                Text(verbatim: problem.text).text(.code).textSelection(.enabled)
                             }
                         }
+                    } header: {
+                        Text("Problems")
+                    } footer: {
+                        Text("The last ones since the app started.")
                     }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Button {
-                        UIPasteboard.general.string = report(status)
-                        isCopied = true
-                    } label: {
-                        if isCopied { Titled("check", "Copied") } else { Titled("copy", "Copy report") }
-                    }
-                    .buttonStyle(MicaButton(isWide: true))
-                    Help("For the person who looks after the website, when something does not work.")
+                Section {
+                    CopyButton(title: "Copy report", text: report(status))
+                } footer: {
+                    Text("For the person who looks after the website, when something does not work.")
                 }
             }
         }
-        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -93,8 +100,16 @@ struct StatusView: View {
         }
         .refreshable { _ = await workspace.update() }
         .task(id: "\(workspace.version) \(workspace.isBusy) \(workspace.isUpdating) \(workspace.drafts.count)") {
-            isCopied = false
             status = await workspace.status() ?? status
+        }
+    }
+
+    private var symbol: (name: String, color: Color) {
+        switch workspace.summary.kind {
+        case .success: ("checkmark.circle.fill", .malachite)
+        case .error: ("exclamationmark.triangle.fill", .danger)
+        case .draft: ("circle.fill", .glint)
+        case .busy: ("arrow.triangle.2.circlepath", .inkSubtle)
         }
     }
 
@@ -105,18 +120,6 @@ struct StatusView: View {
         case .late: String(localized: "not yet")
         case .shown(let date): moment(date)
         case nil: nil
-        }
-    }
-
-    private func section(_ title: LocalizedStringKey, help: LocalizedStringKey? = nil, @ViewBuilder _ rows: () -> some View) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).text(.strong).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                if let help { Help(help) }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            Line()
-            VStack(alignment: .leading, spacing: 12) { rows() }.padding(16)
         }
     }
 
@@ -145,7 +148,6 @@ struct StatusView: View {
 /// A name with its value.
 private struct Fact: View {
     let name: LocalizedStringKey, value: String, isCode: Bool
-    @Environment(\.dynamicTypeSize) private var size
     init(_ name: LocalizedStringKey, _ value: String, isCode: Bool = false) {
         self.name = name
         self.value = value
@@ -153,13 +155,7 @@ private struct Fact: View {
     }
 
     var body: some View {
-        Beside(alignment: .firstTextBaseline, spacing: 16) {
-            Text(name).text(.body).foregroundStyle(Color.inkSubtle)
-        } second: {
-            Text(verbatim: value).text(isCode ? .code : .body).monospacedDigit().foregroundStyle(Color.ink)
-                .multilineTextAlignment(size.isAccessibilitySize ? .leading : .trailing)
-        }
-        .accessibilityElement(children: .combine)
+        LabeledContent(name) { Text(verbatim: value).font(isCode ? .subheadline.monospaced() : .body).monospacedDigit().textSelection(.enabled) }
     }
 }
 
@@ -167,9 +163,9 @@ private struct Entry: View {
     let publication: Publication
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: publication.title).text(.body).foregroundStyle(Color.ink).lineLimit(2)
-            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))").text(.help)
-                .foregroundStyle(Color.inkSubtle)
+            Text(verbatim: publication.title).lineLimit(2)
+            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))")
+                .font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }

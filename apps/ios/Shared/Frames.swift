@@ -20,7 +20,7 @@ struct Help: View {
     let text: Text
     init(_ key: LocalizedStringKey) { text = Text(key) }
     init(verbatim: String) { text = Text(verbatim: verbatim) }
-    var body: some View { text.text(.help).foregroundStyle(Color.inkSubtle).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { text.font(.footnote).foregroundStyle(Color.inkSubtle).fixedSize(horizontal: false, vertical: true) }
 }
 
 struct MicaButton: ButtonStyle {

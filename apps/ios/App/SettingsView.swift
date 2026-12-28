@@ -1,51 +1,71 @@
 import MicaContent
 import SwiftUI
 
-/// What belongs to the website on the screen. What belongs to the app is in `AppView`.
+/// Everything that a person can set: for the website on the screen, and for the app.
 struct SettingsView: View {
-    let workspace: Workspace
+    /// Nil when no website is open.
+    let workspace: Workspace?
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Sheet { page.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
-    }
-
-    private var page: some View {
-        Page(title: String(localized: "Settings of the website")) {
-            if let website = app.website {
-                Card {
-                    NavigationLink {
-                        StatusView(workspace: workspace)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Beside {
-                                Text("Status").text(.body).foregroundStyle(Color.ink)
-                            } second: {
-                                StatusPill(kind: workspace.summary.kind, text: workspace.summary.text)
-                            }
-                            Chevron()
+        NavigationStack {
+            ListPage(title: String(localized: "Settings")) {
+                if let workspace, let website = app.website {
+                    Section {
+                        if website.address != nil { AddressInput(website: website) }
+                        NavigationLink {
+                            StatusView(workspace: workspace)
+                        } label: {
+                            LabeledContent("Status") { Text(workspace.summary.text) }
                         }
+                        NavigationLink("Connection") { ConnectionView(workspace: workspace, website: website) { dismiss() } }
+                    } header: {
+                        Text(verbatim: website.name)
                     }
-                    .buttonStyle(RowButton())
-                    Line()
-                    row("Connection") { ConnectionView(workspace: workspace, website: website) { dismiss() } }
                 }
-                if website.address != nil { AddressInput(website: website) }
+                Section("This app") {
+                    NameInput()
+                    LanguagePicker()
+                }
+                Section {
+                    NavigationLink("About Mica") { AboutView() }
+                    NavigationLink("Help") { HelpView() }
+                    NavigationLink("Privacy") { PrivacyView() }
+                    NavigationLink("Licences") { LicencesView() }
+                } footer: {
+                    Text(verbatim: "Mica \(AppModel.version)")
+                }
             }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .tint(Color.malachite)
+        .onDisappear { Task { await app.followLanguage() } }
+    }
+}
+
+/// The name in the history of the website.
+struct NameInput: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        Field(label: String(localized: "Your name"), help: String(localized: "The history of the website shows who changed something.")) {
+            TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true)
+                .textContentType(.name)
         }
     }
+}
 
-    private func row(_ title: LocalizedStringKey, @ViewBuilder _ page: @escaping () -> some View) -> some View {
-        NavigationLink {
-            page()
-        } label: {
-            HStack(spacing: 8) {
-                Text(title).text(.body).foregroundStyle(Color.ink)
-                Spacer(minLength: 0)
-                Chevron()
-            }
-        }.buttonStyle(RowButton())
+/// The language of the app. The names of the fields come from the website.
+private struct LanguagePicker: View {
+    @Environment(AppModel.self) private var app
+    private static let names = ["en": "English", "de": "Deutsch"]
+
+    var body: some View {
+        Picker("Language", selection: Binding(get: { Speech.shared.choice }, set: { language in Task { await app.speak(language) } })) {
+            Text("As on this phone").tag(String?.none)
+            ForEach(Speech.languages, id: \.self) { Text(verbatim: Self.names[$0] ?? $0).tag(Optional($0)) }
+        }
+        if Speech.shared.needsStart { Help("What comes from iOS itself, such as the choice of a photo, changes at the next start of the app.") }
     }
 }
 
@@ -81,15 +101,30 @@ private struct ConnectionView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Page(title: String(localized: "Connection")) {
+        ListPage(title: String(localized: "Connection")) {
             if let address = website.address {
-                Field(label: String(localized: "Project on \(address.host.name)")) { CodeBox(text: address.path) }
-                if let folder = Workspace.chosen(in: workspace.folder) { Field(label: String(localized: "Folder in the project")) { CodeBox(text: folder) } }
+                Section {
+                    Code(address.path, label: Text("Project on \(address.host.name)"))
+                    if let folder = Workspace.chosen(in: workspace.folder) { Code(folder, label: Text("Folder in the project")) }
+                }
                 if let line = try? app.publicLine(of: address) { KeyView(line: line, address: address) }
             } else {
-                Text("The demo is on this phone only. It has no project and no key.").text(.body).foregroundStyle(Color.ink)
+                Text("The demo is on this phone only. It has no project and no key.")
             }
             TakeOffButton(website: website, hasDrafts: !workspace.knowsDrafts || !workspace.drafts.isEmpty || workspace.waiting > 0, done: done)
         }
+    }
+}
+
+/// What a computer reads, such as a key, below its name.
+struct Code: View {
+    let text: String
+    let label: Text
+    init(_ text: String, label: Text) { (self.text, self.label) = (text, label) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            label.font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: text).text(.code).textSelection(.enabled)
+        }.accessibilityElement(children: .combine)
     }
 }

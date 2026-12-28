@@ -38,6 +38,17 @@ final class AppModel {
     var outdated: Website? { websites.first { workspaces[$0.id]?.isOutdated == true } }
     func workspace(of website: Website) -> Workspace? { workspaces[website.id] }
 
+    /// Where the person is in each website. It stays when the screens start again, such as in another language.
+    @ObservationIgnored private var shells: [Website.ID: Shell] = [:]
+    /// Of the website on the screen.
+    var shell: Shell {
+        let id = current ?? ""
+        if let shell = shells[id] { return shell }
+        let new = Shell(Self.settings.dictionary(forKey: "places")?[id] as? Data)
+        shells[id] = new
+        return new
+    }
+
     private static let settings = UserDefaults.standard, files = FileManager.default
     private static let support = URL.applicationSupportDirectory, folders = support.appending(path: "sites")
     /// In the folder of the website that has the one key from before.
@@ -187,7 +198,13 @@ final class AppModel {
     }
 
     func each(_ action: @escaping (Workspace) async -> Void) { for workspace in workspaces.values { Task { await action(workspace) } } }
-    func saveAll() { for workspace in workspaces.values { workspace.saveAll() } }
+    func saveAll() {
+        for workspace in workspaces.values { workspace.saveAll() }
+        // Not from a start in the background: it knows no places.
+        guard !shells.isEmpty else { return }
+        let places = Self.settings.dictionary(forKey: "places") ?? [:]
+        Self.settings.set(places.merging(shells.compactMapValues(\.saved)) { $1 }.filter { id, _ in websites.contains { $0.id == id } }, forKey: "places")
+    }
 
     /// A person published something that is not on the Git host yet, or that the website does not show yet.
     var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.canSend || $0.isExpected } }
@@ -264,8 +281,6 @@ final class AppModel {
         guard let current, let parts = workspace?.parts else { return [] }
         return (starred[current] ?? []).compactMap { name in parts.first { $0.name == name } }
     }
-    /// The favourites with a place in the tab bar: iOS shows five tabs, and three are taken.
-    var tabs: [Part] { Array(favourites.prefix(2)) }
 
     func setFavourites(_ parts: [Part]) { if let current { star(parts.map(\.name), of: current) } }
     private func star(_ names: [String], of id: Website.ID) {
@@ -468,6 +483,7 @@ final class AppModel {
         problems[website.id] = nil
         try? Self.files.removeItem(at: Self.folder(of: website.id))
         SiteIcons.shared.forget(website)
+        shells[website.id] = nil
         setAddress("", of: website)
         star([], of: website.id)
         websites.removeAll { $0.id == website.id }

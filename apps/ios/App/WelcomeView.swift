@@ -14,40 +14,40 @@ struct WelcomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 32) {
-                    VStack(spacing: 20) {
-                        Image("wordmark").resizable().scaledToFit().frame(height: 36).accessibilityLabel("Mica")
-                        Text("Your website, wherever you are").text(.title).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        Text("Mica is the editor for websites built with Astro. This app puts it in your pocket.").text(.body).foregroundStyle(Color.inkMuted)
+                    VStack(spacing: 16) {
+                        Image("wordmark").resizable().scaledToFit().frame(height: 40).accessibilityLabel("Mica")
+                        Text("Your website, wherever you are").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Text("Mica is the editor for websites built with Astro. This app puts it in your pocket.").foregroundStyle(.secondary)
                     }
                     .multilineTextAlignment(.center).padding(.top, 24)
                     Benefits()
                     if let problem { Notice(kind: .error, text: Text(verbatim: problem)) }
-                    VStack(spacing: 12) {
-                        Button("Connect a website") { connects = true }.buttonStyle(MicaButton(kind: .primary, isWide: true))
-                        Button {
-                            start()
-                        } label: {
-                            if starts { Working("Starting the demo…", tint: .ink) } else { Text("Try the demo") }
-                        }.buttonStyle(MicaButton(isWide: true))
-                        Help("You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.")
-                            .multilineTextAlignment(.center)
-                        PageLink(url: AppModel.home, title: "More about Mica on mica.build")
-                    }
-                    .allowsHitTesting(!starts)
+                    Text("You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 .padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity)
             }
-            .background(Color.ground)
+            .scrollBounceBehavior(.basedOnSize).background(Color.ground)
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: 8) {
+                    Button("Connect a website") { connects = true }.mainButton()
+                    Button {
+                        start()
+                    } label: {
+                        if starts { Working("Starting the demo…", tint: .ink) } else { Text("Try the demo") }
+                    }.buttonStyle(.glass).buttonSizing(.flexible).controlSize(.large)
+                }
+                .allowsHitTesting(!starts).padding(.horizontal, 24).padding(.bottom, 8).frame(maxWidth: 480)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsApp = true
-                    } label: {
-                        Image("settings")
-                    }.accessibilityLabel("This app")
+                    Menu("More", systemImage: "ellipsis") {
+                        Button("Settings", systemImage: "gear") { showsApp = true }
+                        PageLink(url: AppModel.home, title: "More about Mica on mica.build")
+                    }
                 }
             }
-            .sheet(isPresented: $showsApp) { AppView() }
+            .sheet(isPresented: $showsApp) { SettingsView(workspace: nil) }
             .navigationDestination(isPresented: $connects) { SetupView {} }
         }
         .onAppear { if !typed.isEmpty { connects = true } }
