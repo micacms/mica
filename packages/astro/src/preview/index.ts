@@ -6,8 +6,9 @@
  *   export default defineConfig({ integrations: [micaPreview()] });
  *
  * Then `MICA_PREVIEW=1 astro dev`. Only then do the loaders mark the text
- * fields, and only then does each page get the preview script. A build and a
- * plain `astro dev` stay as they are. The script answers an editor on this
+ * fields, and only then does each page get the preview script. A plain
+ * `astro dev` stays as it is, and a build gets one more file, `mica.json`, with
+ * the commit of its content (`built-commit.ts`). The script answers an editor on this
  * computer, or one of the origins in `MICA_PREVIEW_EDITOR` (comma-separated).
  *
  * Values that cannot carry a marker, such as a date or an option, are found in
@@ -21,13 +22,14 @@ import { pathToFileURL } from "node:url";
 
 import type { AstroIntegration } from "astro";
 
+import { BUILT_COMMIT_FILE, writeBuiltCommit } from "../built-commit.js";
 import { devServerListening } from "../dev-server.js";
 import { annotateFields, placesFields, type ParseAstro } from "./fields.js";
 import { previewMarkersEnabled } from "./mark.js";
 
 export type { FieldMarker } from "./markers.js";
 
-/** Adds the preview script to each page, in `astro dev` with `MICA_PREVIEW` only. In each `astro dev`, it gives the editor the port that the server listens on. */
+/** Adds the preview script to each page, in `astro dev` with `MICA_PREVIEW` only. In each `astro dev`, it gives the editor the port that the server listens on. A build gets `mica.json`, with the commit of its content. */
 export function micaPreview(): AstroIntegration {
   return {
     name: "@micacms/astro/preview",
@@ -55,6 +57,9 @@ export function micaPreview(): AstroIntegration {
         } catch (error) {
           logger.warn(`The local editor cannot find the dev server: ${error instanceof Error ? error.message : String(error)}`);
         }
+      },
+      "astro:build:done": async ({ dir, logger }) => {
+        if (!(await writeBuiltCommit(dir))) logger.info(`No ${BUILT_COMMIT_FILE}: Git does not know the commit of the content.`);
       },
     },
   };

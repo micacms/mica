@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The search icon for a model.",
+      "type": "none",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

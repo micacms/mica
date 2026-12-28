@@ -63,6 +63,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("listbox")).toBeVisible();
     await check(page, "Relation picker");
 
+    // The New dialog from the picker (#461): Escape closes it, and the focus goes back to the picker.
+    await page.getByRole("option", { name: "New team member" }).click();
+    await expect(page.getByRole("dialog", { name: "New team member" })).toBeVisible();
+    await check(page, "New dialog");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "New team member" })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: /Team/ })).toBeFocused();
+
     // The Change dialog of a relation to one entry: one Escape closes it, and the focus goes back to Change (#351).
     await page.goto("/admin/collections/news/we-are-hiring-a-junior-consultant");
     const change = page.getByRole("button", { name: /^Change "/ }).first();

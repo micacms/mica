@@ -98,5 +98,5 @@ export {
 } from "./read.js";
 
 /* The model file, `.mica/schema.json`. */
-export { createManifest, MANIFEST_PATH, PROTOCOL_VERSION, type ProtocolManifest } from "./protocol.js";
+export { CONTENT_VERSION, createManifest, MANIFEST_PATH, PROTOCOL_VERSION, type ProtocolManifest } from "./protocol.js";
 export { ManifestError, readManifest, type ReadManifest } from "./manifest.js";

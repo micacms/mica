@@ -41,6 +41,7 @@ import SidebarChoice from "./SidebarChoice.vue";
 import SiteHeader from "./SiteHeader.vue";
 import { useColorScheme, type ColorScheme } from "@/composables/useColorScheme";
 import { usePreviewPane } from "@/composables/usePreviewPane";
+import { drawingOf } from "@/lib/icons";
 import { chooseLanguage, languageChoice, LANGUAGES, plural, t, type LanguageChoice } from "@/lib/language";
 
 const route = useRoute();
@@ -221,7 +222,7 @@ async function signOut(): Promise<void> {
             :to="{ name: 'collection', params: { collection: collection.name } }"
             class="nav-link"
           >
-            <Files :size="14" aria-hidden="true" />
+            <component :is="drawingOf(collection.icon, Files)" :size="14" aria-hidden="true" />
             {{ collection.label }}
           </RouterLink>
           <RouterLink :to="{ name: 'media' }" class="nav-link">
@@ -238,7 +239,7 @@ async function signOut(): Promise<void> {
             :to="{ name: 'singleton', params: { name: singleton.name } }"
             class="nav-link"
           >
-            <SlidersHorizontal :size="14" aria-hidden="true" />
+            <component :is="drawingOf(singleton.icon, SlidersHorizontal)" :size="14" aria-hidden="true" />
             {{ singleton.label }}
           </RouterLink>
         </div>

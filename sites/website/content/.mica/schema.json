@@ -1,5 +1,6 @@
 {
   "protocolVersion": 1,
+  "contentVersion": 1,
   "generatedBy": "@micacms/astro",
   "label": "mica.build",
   "collections": {
@@ -7,6 +8,7 @@
       "type": "collection",
       "name": "docs",
       "label": "Documentation",
+      "icon": "book",
       "labelSingular": "Document",
       "url": "/docs/{id}/",
       "description": "Public guides for setup, modelling, and deployment.",
@@ -81,6 +83,7 @@
       "type": "collection",
       "name": "comparisons",
       "label": "Comparisons",
+      "icon": "table",
       "labelSingular": "Comparison",
       "url": "/compare/{id}/",
       "description": "Mica next to one other Git-backed editor. One page for each product, and one column in the overview table.",
@@ -201,6 +204,7 @@
       "type": "collection",
       "name": "releases",
       "label": "Releases",
+      "icon": "tag",
       "labelSingular": "Release",
       "description": "Product changes shown on the public changelog.",
       "defaultSort": {
@@ -257,6 +261,7 @@
       "type": "singleton",
       "name": "site",
       "label": "Website",
+      "icon": "globe",
       "description": "Product identity, links, and default metadata.",
       "fields": {
         "productName": {
@@ -351,6 +356,7 @@
       "type": "singleton",
       "name": "pages",
       "label": "Page headers",
+      "icon": "file",
       "description": "The headings and the lead texts of the docs index, the changelog and the 404 page.",
       "fields": {
         "docs": {
@@ -452,6 +458,7 @@
       "type": "singleton",
       "name": "compare",
       "label": "Comparison overview",
+      "icon": "table",
       "url": "/compare/",
       "description": "The overview page, its table rows, and the words that every comparison page shares.",
       "fields": {
@@ -628,6 +635,7 @@
       "type": "singleton",
       "name": "navigation",
       "label": "Navigation",
+      "icon": "list",
       "description": "Header and footer navigation.",
       "fields": {
         "main": {
@@ -698,6 +706,7 @@
       "type": "singleton",
       "name": "home",
       "label": "Home page",
+      "icon": "home",
       "url": "/",
       "description": "All copy on the home page, from top to bottom.",
       "fields": {
@@ -1556,6 +1565,7 @@
       "type": "singleton",
       "name": "imprint",
       "label": "Imprint",
+      "icon": "info",
       "url": "/imprint/",
       "description": "The legal notice: who is responsible for the website, and how to reach them.",
       "fields": {

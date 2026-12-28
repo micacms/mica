@@ -429,6 +429,7 @@ describe("content", () => {
         ...testSite.collections,
         tours: collection({
           label: "Tours",
+          icon: "mountain",
           url: "/{activity}/{id}",
           fields: {
             title: text({ listed: true }),
@@ -465,10 +466,11 @@ describe("content", () => {
         data: { title: "Säntis", id: "saentis", activity: "wandern", height: 2502, grade: "T3" },
       });
       const schema = (await (await other.request("/api/admin/schema")).json()) as {
-        collections: Array<{ name: string; listedFields: string[]; optionalListedFields: string[] }>;
+        collections: Array<{ name: string; icon: string | null; listedFields: string[]; optionalListedFields: string[] }>;
       };
       const tours = schema.collections.find((item) => item.name === "tours");
       assert.deepEqual([tours?.listedFields, tours?.optionalListedFields], [["title", "height"], ["grade"]]);
+      assert.equal(tours?.icon, "mountain");
 
       assert.deepEqual((await list("?q=GLACIER")).items.map((item) => item.id), ["toedi"]);
       assert.deepEqual((await list("?q=2502")).items.map((item) => item.id), ["saentis"]);

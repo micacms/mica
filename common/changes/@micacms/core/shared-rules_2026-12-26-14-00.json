@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The rules for links, renames and pending changes are in the internal entry point, for the runtime.",
+      "type": "none",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

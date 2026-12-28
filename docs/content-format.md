@@ -605,6 +605,9 @@ Content for a field that a newer model adds.
 JSON object with:
 
 - `protocolVersion`: `1`.
+- `contentVersion`: the version of this format that the content has
+  (section 10). A manifest without it has version 1, or the format of a Mica
+  before 0.17.
 - `generatedBy`: the package that wrote it, without a version.
 - `collections` and `singletons`: objects of the definitions, by name.
 - `locales` and `defaultLocale`: only when the site has locales. `locales` is
@@ -638,8 +641,10 @@ that changes only the editor, for example `"map": "liberty"` on a
 the option `localized` and one field for each locale, and `required` and
 `default` on the field of the default locale.
 
-A reader MUST refuse a file without these four keys, and a `protocolVersion`
-above the one it knows. `protocolVersion` changes only when an older reader
+A reader MUST refuse a file without `protocolVersion`, `generatedBy`,
+`collections` or `singletons`, and a `protocolVersion` above the one it knows.
+A writer MUST NOT change the content of a website with a `contentVersion` that
+is not its own. `protocolVersion` changes only when an older reader
 would misread a newer manifest. A field kind or a field option that a reader
 does not know MUST make its collection or singleton read-only for that reader:
 an option can change what is stored. In a block, it makes each collection and
@@ -672,6 +677,6 @@ each relation.
 
 ## 10. Versions of this format
 
-This is version 1. A change that makes a reader of version 1 misread content
+This is version 1, and the manifest names it in `contentVersion`. A change that makes a reader of version 1 misread content
 is a new major version of Mica. Before 1.0, a minor version can change the
 format.

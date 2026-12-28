@@ -115,6 +115,7 @@ export const site = defineSite({
   collections: {
     pages: collection({
       label: "Pages",
+      icon: "file",
       labelSingular: "Page",
       description: "Standalone pages such as About us, Services or Contact.",
       // The page of an entry: with MICA_SITE_URL the editor links to it, and the local editor shows Preview.
@@ -205,6 +206,7 @@ export const site = defineSite({
 
     projects: collection({
       label: "Projects",
+      icon: "work",
       labelSingular: "Project",
       description: "Client projects shown in the portfolio.",
       // The category is a part of the address: Mica fills it in from the entry, for its links and the preview.
@@ -339,6 +341,7 @@ export const site = defineSite({
 
     news: collection({
       label: "News",
+      icon: "news",
       labelSingular: "Article",
       url: "/{locale}/news/{id}/",
       defaultSort: { field: "publishDate", direction: "desc" },
@@ -382,6 +385,7 @@ export const site = defineSite({
 
     events: collection({
       label: "Events",
+      icon: "calendar",
       labelSingular: "Event",
       description: "Workshops and talks, in person or online.",
       url: "/{locale}/events/{id}/",
@@ -453,6 +457,7 @@ export const site = defineSite({
 
     team: collection({
       label: "Team",
+      icon: "people",
       labelSingular: "Team member",
       url: "/{locale}/team/{id}/",
       defaultSort: { field: "position", direction: "asc" },
@@ -483,6 +488,7 @@ export const site = defineSite({
   singletons: {
     general: singleton({
       label: "General",
+      icon: "building",
       description: "Company details, contact information and default SEO.",
       fields: {
         companyName: text({ label: "Company name", required: true }),
@@ -566,6 +572,7 @@ export const site = defineSite({
 
     homePage: singleton({
       label: "Home page",
+      icon: "home",
       description:
         "The texts of the home page. Its title and introduction are the tagline and the description in General.",
       url: "/{locale}/",
@@ -597,6 +604,7 @@ export const site = defineSite({
 
     labels: singleton({
       label: "Labels",
+      icon: "text",
       description:
         "The short texts of the templates, such as headings and the text of links. The pages themselves are in Pages.",
       fields: {
@@ -757,6 +765,7 @@ export const site = defineSite({
 
     navigation: singleton({
       label: "Navigation",
+      icon: "list",
       description: "Main menu and footer links.",
       fields: {
         main: repeater({

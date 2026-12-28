@@ -9,6 +9,7 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 
 import { previewStatus } from "@/composables/usePreview";
 import { PROMPT } from "@/composables/useUnsavedChanges";
+import { t } from "@/lib/language";
 import { store, stored } from "@/lib/local-storage";
 
 const OPEN_KEY = "mica:preview-open";
@@ -55,7 +56,7 @@ watch(page, (value) => {
 });
 
 /** Whether the overlay may close: it has no unsaved changes, or the editor lets them go. */
-const mayLeaveOverlay = (): boolean => !overlay.value || !overlayDirty() || window.confirm(PROMPT);
+const mayLeaveOverlay = (): boolean => !overlay.value || !overlayDirty() || window.confirm(t(PROMPT));
 
 export function usePreviewPane() {
   return {

@@ -1,15 +1,13 @@
 /**
  * Turns a raw before/after pair into rows an editor reads.
  *
- * The server's comparison is two documents of field data; everything friendly
- * about it happens here, where the model is at hand: fields get their labels,
- * nesting becomes a breadcrumb, unchanged values disappear, and each value is
- * written the way its field type would show it — never as JSON with quotes.
+ * The server's comparison is two documents of field data, and the core finds
+ * the values that changed. Here each value is written the way its field type
+ * would show it — never as JSON with quotes.
  */
 
-import { BLOCK_KEY, ROW_KEY, rowFields, singleValue, type AnyField, type BlocksField, type FieldMap } from "@micacms/core/internal";
+import { canonicalJson, compareDocuments, isRecord, singleValue, type AnyField, type BlocksField, type FieldMap, type NameOfRow } from "@micacms/core/internal";
 
-import { humanise } from "@/composables/useField";
 import { blockCard, blockLabel } from "@/lib/blocks";
 import { t } from "@/lib/language";
 import { placeOf } from "@/lib/location";
@@ -39,163 +37,35 @@ export function compareRows(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
 ): CompareRow[] {
-  return walk(fields, before, after, [], []);
-}
-
-function walk(
-  fields: FieldMap,
-  before: Record<string, unknown> | null,
-  after: Record<string, unknown> | null,
-  path: string[],
-  label: string[],
-): CompareRow[] {
-  const rows: CompareRow[] = [];
-
-  for (const [name, field] of Object.entries(fields)) {
-    if (field.hidden) continue;
-
-    const a = before === null ? undefined : before[name];
-    const b = after === null ? undefined : after[name];
-    const at = [...path, name];
-    const named = [...label, field.label ?? humanise(name)];
-
-    // Null means "this side's document does not exist" all the way down. A
-    // *value* that is merely missing inside an existing document becomes an
-    // empty record instead, so its leaves read as Empty rather than vanish.
-    if (field.kind === "object") {
-      rows.push(
-        ...walk(
-          field.fields,
-          before === null ? null : (asRecord(a) ?? {}),
-          after === null ? null : (asRecord(b) ?? {}),
-          at,
-          named,
-        ),
-      );
-      continue;
-    }
-
-    if (field.kind === "repeater") {
-      rows.push(
-        ...repeaterRows(field.fields, field.itemLabel, asList(a), asList(b), at, named, {
-          before: before !== null,
-          after: after !== null,
-        }),
-      );
-      continue;
-    }
-
-    if (field.kind === "blocks") {
-      rows.push(...blockRows(field, asList(a), asList(b), at, named, { before: before !== null, after: after !== null }));
-      continue;
-    }
-
-    if (canonical(a) === canonical(b)) continue;
-
-    rows.push({
-      path: at.join("."),
-      label: named,
-      kind: field.kind,
-      before: before === null ? null : displayValue(field, a),
-      after: after === null ? null : displayValue(field, b),
-    });
-  }
-
-  return rows;
-}
-
-/**
- * Repeater items compared by position. Position is what the editor sees and
- * what the file stores; chasing moved items across indexes would guess.
- */
-function repeaterRows(
-  fields: FieldMap,
-  itemLabel: string | undefined,
-  before: Array<Record<string, unknown>> | null,
-  after: Array<Record<string, unknown>> | null,
-  path: string[],
-  label: string[],
-  present: { before: boolean; after: boolean },
-): CompareRow[] {
-  const rows: CompareRow[] = [];
-  const count = Math.max(before?.length ?? 0, after?.length ?? 0);
-
-  for (let index = 0; index < count; index++) {
-    const a = before?.[index] ?? (present.before ? {} : null);
-    const b = after?.[index] ?? (present.after ? {} : null);
-
-    // Name the item by its summary field where one is set, else its number.
-    const caption = (item: Record<string, unknown> | null) => {
-      const value = itemLabel ? singleValue(fields[itemLabel], item?.[itemLabel]) : undefined;
-      return typeof value === "string" && value !== "" ? value : `${index + 1}`;
+  return compareDocuments(fields, before, after, rowName).map(({ kind, path, label, field, ...change }) => {
+    const words = (value: unknown): string => {
+      if (kind === "value") return displayValue(field, value);
+      if (kind === "item") return canonicalJson(value);
+      const items = Array.isArray(value) ? (value as unknown[]) : [];
+      return items.map((item, index) => `${index + 1}. ${blockCaption(field as BlocksField, item)}`).join("\n") || t("Empty");
     };
-
-    rows.push(...walk(fields, a, b, [...path, String(index)], [...label, caption(b ?? a)]));
-  }
-
-  return rows;
+    return {
+      path,
+      label: kind === "order" ? [...label, t("Order")] : label,
+      kind: field.kind,
+      before: before === null ? null : words(change.before),
+      after: after === null ? null : words(change.after),
+    };
+  });
 }
 
-/**
- * Blocks compared by their key and their name: a moved block is the same block, and another block with the key of an
- * old one is not. The list itself is a row when a block is added, removed or moved: the blocks in their order.
- */
-function blockRows(
-  field: BlocksField,
-  before: unknown[] | null,
-  after: unknown[] | null,
-  path: string[],
-  label: string[],
-  present: { before: boolean; after: boolean },
-): CompareRow[] {
-  const olds = blocksById(before, after);
-  const news = blocksById(after, before);
-  const names = (items: Map<string, unknown>) => [...items.values()].map((item, index) => `${index + 1}. ${blockCaption(field, item)}`).join("\n") || t("Empty");
-  const rows: CompareRow[] = [];
-  if ([...olds.keys()].join("\n") !== [...news.keys()].join("\n")) {
-    const moved = olds.size === news.size && [...olds.keys()].every((id) => news.has(id));
-    rows.push({ path: path.join("."), label: moved ? [...label, t("Order")] : label, kind: field.kind, before: present.before ? names(olds) : null, after: present.after ? names(news) : null });
-  }
-
-  for (const id of new Set([...news.keys(), ...olds.keys()])) {
-    const a = olds.get(id);
-    const b = news.get(id);
-    const at = [...path, id];
-    const named = [...label, blockCaption(field, b ?? a)];
-    const fields = rowFields(field, b ?? a);
-    if (fields) {
-      rows.push(...walk(fields, asRecord(a) ?? (present.before ? {} : null), asRecord(b) ?? (present.after ? {} : null), at, named));
-    } else if (a !== undefined && b !== undefined && canonical(a) !== canonical(b)) {
-      // The model does not have the fields of this block, so there is no label for each value.
-      rows.push({ path: at.join("."), label: named, kind: field.kind, before: canonical(a), after: canonical(b) });
-    }
-  }
-
-  return rows;
-}
+/** A block by its caption, a row by its summary field where one is set, else by its number. */
+const rowName: NameOfRow = (field, row, index) => {
+  if (field.kind === "blocks") return blockCaption(field, row);
+  const value = field.itemLabel ? singleValue(field.fields[field.itemLabel], row[field.itemLabel]) : undefined;
+  return typeof value === "string" && value !== "" ? value : `${index + 1}`;
+};
 
 /** "Quote: They told us…": two blocks of the same kind need more than its name. */
 function blockCaption(field: BlocksField, item: unknown): string {
   const label = blockLabel(field, item);
-  const { title } = blockCard(field, asRecord(item) ?? {});
+  const { title } = blockCard(field, isRecord(item) ? item : {});
   return title === label ? label : `${label}: ${title}`;
-}
-
-/**
- * The items by an ID that a move does not change: the key and the block. An item without a key
- * has the key of the same block at its place in the other list, because the first save gives the keys. Else, or with the
- * key of another item, it has its place.
- */
-function blocksById(items: unknown[] | null, others: unknown[] | null): Map<string, unknown> {
-  const result = new Map<string, unknown>();
-  for (const [index, item] of (items ?? []).entries()) {
-    const { [ROW_KEY]: own, [BLOCK_KEY]: name } = asRecord(item) ?? {};
-    const other = asRecord(others?.[index]);
-    const key = own ?? (other?.[BLOCK_KEY] === name ? other?.[ROW_KEY] : undefined);
-    const id = `${String(key)} ${String(name)}`;
-    result.set(typeof key === "string" && !result.has(id) ? id : `${index} ${String(name)}`, item);
-  }
-  return result;
 }
 
 /**
@@ -221,7 +91,7 @@ export function displayValue(field: AnyField, value: unknown): string {
     return values
       .map((entry) => {
         // A media value is `{ path, alt }`, or `{ provider, id, … }` for a file at a provider.
-        const { path, alt, id } = asRecord(entry) ?? {};
+        const { path, alt, id } = isRecord(entry) ? entry : {};
         const name = typeof path === "string" ? (path.split("/").at(-1) ?? path) : String(id ?? "");
         return typeof alt === "string" && alt ? `${name} ("${alt}")` : name;
       })
@@ -234,30 +104,7 @@ export function displayValue(field: AnyField, value: unknown): string {
   }
 
   if (Array.isArray(value)) return value.length === 0 ? t("Empty") : value.map(String).join(", ");
-  if (typeof value === "object") return canonical(value);
+  if (typeof value === "object") return canonicalJson(value);
 
   return String(value);
-}
-
-/* ------------------------------------------------------------------ */
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function asList(value: unknown): Array<Record<string, unknown>> | null {
-  return Array.isArray(value) ? (value as Array<Record<string, unknown>>) : null;
-}
-
-/** Canonical JSON — keys sorted, so a rebuilt object compares equal. */
-function canonical(value: unknown): string {
-  return JSON.stringify(value ?? null, (_key, entry: unknown) => {
-    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return entry;
-    const record = entry as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) sorted[key] = record[key];
-    return sorted;
-  });
 }

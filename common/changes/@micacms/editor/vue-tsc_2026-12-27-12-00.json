@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The typecheck of the editor UI uses vue-tsc 3.",
+      "type": "none",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

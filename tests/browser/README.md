@@ -38,7 +38,8 @@ while a form has changes, and checks that the changes come back after the next s
 from start to end (#138): it creates a team member, uploads a portrait with alt
 text, changes the ID, discards another edit on the Publish page, publishes, and
 checks the files on the Git host. Then it deletes the entry and publishes the
-deletion, and the files are gone from the Git host.
+deletion, and the files are gone from the Git host. A second test makes a team
+member from the team field of a project (#461).
 
 [`preview-self-hosted.spec.ts`](preview-self-hosted.spec.ts) runs only on the
 stack of [`tests/preview`](../preview/README.md), with `MICA_PREVIEW_STACK=1`:

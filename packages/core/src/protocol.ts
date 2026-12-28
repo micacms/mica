@@ -25,6 +25,12 @@ import type { Block, Collection, Plugin, ReferenceSet, Singleton, Site } from ".
 export const PROTOCOL_VERSION = 1;
 
 /**
+ * The version of the content format, as docs/content-format.md describes it. Bumped when a stored value gets another
+ * form, so that a tool never writes a form that the website's Mica does not read.
+ */
+export const CONTENT_VERSION = 1;
+
+/**
  * Where the manifest lives, relative to the content root. The Astro build writes it, the developer
  * commits it, and Mica reads it like content: nothing to mount, and a model change shows in a diff.
  * Below the content root because Mica reads nothing above it; hidden because it is build output.
@@ -37,6 +43,8 @@ export const MANIFEST_PATH = ".mica/schema.json";
  */
 export interface ProtocolManifest {
   protocolVersion: number;
+  /** `CONTENT_VERSION` of the Mica that builds the website. A manifest of Mica 0.17 and before has none. */
+  contentVersion?: number;
   /** The package that wrote the manifest, without its version: `@micacms/astro`. */
   generatedBy: string;
   /** Only when the model names the site. */
@@ -70,6 +78,7 @@ function plain<T extends Collection | Singleton>(defs: Record<string, T>): Recor
 export function createManifest(site: Site, generatedBy: string): ProtocolManifest {
   return {
     protocolVersion: PROTOCOL_VERSION,
+    contentVersion: CONTENT_VERSION,
     generatedBy,
     ...(site.label !== undefined ? { label: site.label } : {}),
     ...(site.locales ? { locales: site.locales, defaultLocale: site.defaultLocale } : {}),

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -138,8 +138,10 @@ describe("the folder of the previews", () => {
 
   it("gets the preview of an upload before a browser asks for it, and gives this one", async () => {
     const path = await upload("photo.jpg", await photo(1000, 800).jpeg({ quality: 90 }).toBuffer());
-    await until(() => names().some((name) => name.endsWith("-small.webp")));
-    const [name] = names();
+    // An empty file says that the preview is in work.
+    const finished = () => names().find((name) => name.endsWith("-small.webp") && statSync(join(cache, name)).size > 0);
+    await until(() => finished() !== undefined);
+    const name = finished();
     // Another image in its place shows that the route reads the folder.
     writeFileSync(join(cache, name!), await photo(7, 7).webp().toBuffer());
     const response = await harness.request(`/api/admin/media/file${path}?preview=small`);

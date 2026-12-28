@@ -4,21 +4,16 @@
  * in Git's rename detection.
  */
 
-import {
-  type Collection,
-  type ContentChange,
-  type ContentSource,
-  documentLinks,
-  entryDataPath,
-  type FieldMap,
-  ORDER_FILE,
-  ownerOfPath,
-  readCollectionEntry,
-  resolveIdField,
-  type Site,
-} from "@micacms/core/internal";
-
+import { canonicalJson } from "./compare.js";
 import type { ChangeOwner } from "./changes.js";
+import { resolveIdField } from "./define.js";
+import { entryDataPath } from "./layout.js";
+import { documentLinks } from "./links.js";
+import { ownerOfPath } from "./owner.js";
+import { ORDER_FILE, readCollectionEntry } from "./read.js";
+import type { ContentSource } from "./source.js";
+import type { ContentChange } from "./staging.js";
+import type { Collection, FieldMap, Site } from "./types.js";
 
 /** Content share that two versions of an entry need to count as one moved entry, as in Git. */
 const RENAME_SIMILARITY = 0.5;
@@ -175,7 +170,7 @@ async function onlyRenamedInOrder(
   const expected = before.map((id: unknown) =>
     typeof id === "string" ? (renamedTo.get(id) ?? id) : id,
   );
-  return canonical(expected) === canonical(after);
+  return canonicalJson(expected) === canonicalJson(after);
 }
 
 /** The share of non-empty fields, the ID aside, that two versions of an entry agree on. */
@@ -186,20 +181,11 @@ function similarity(def: Collection, a: Record<string, unknown>, b: Record<strin
   for (const key of Object.keys(def.fields)) {
     if (key === idKey || (isEmpty(a[key]) && isEmpty(b[key]))) continue;
     compared += 1;
-    if (canonical(a[key]) === canonical(b[key])) equal += 1;
+    if (canonicalJson(a[key]) === canonicalJson(b[key])) equal += 1;
   }
   return compared === 0 ? 0 : equal / compared;
 }
 
 function isEmpty(value: unknown): boolean {
   return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
-}
-
-/** JSON with sorted keys, so two equal objects compare equal. */
-function canonical(value: unknown): string {
-  return JSON.stringify(value ?? null, (_key, entry: unknown) => {
-    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return entry;
-    const record = entry as Record<string, unknown>;
-    return Object.fromEntries(Object.keys(record).sort().map((key) => [key, record[key]]));
-  });
 }

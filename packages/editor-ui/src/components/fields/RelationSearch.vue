@@ -3,9 +3,11 @@
  * Finds an entry by its title or ID as the editor types: the ARIA combobox
  * pattern. A relation field shows it below its chosen entries, and in its
  * Change dialog with the list `inline`, so that the list makes the dialog taller.
+ * With `newLabel`, the last choice makes a new entry with the typed text as its title.
  */
 
 import { computed, ref } from "vue";
+import { Plus } from "@lucide/vue";
 
 import type { RelationOption } from "@/lib/entry-options";
 import { inSentence, plural, t } from "@/lib/language";
@@ -25,11 +27,13 @@ const props = withDefaults(
     invalid?: boolean;
     describedBy?: string;
     inline?: boolean;
+    /** The name of a new entry, such as "New waypoint". Without it, the list has no such choice. */
+    newLabel?: string;
   }>(),
-  { readonly: false, invalid: false, describedBy: undefined, inline: false },
+  { readonly: false, invalid: false, describedBy: undefined, inline: false, newLabel: undefined },
 );
 
-const emit = defineEmits<{ choose: [RelationOption] }>();
+const emit = defineEmits<{ choose: [RelationOption]; create: [title: string] }>();
 
 const input = ref<HTMLInputElement | null>(null);
 defineExpose({ input });
@@ -41,6 +45,8 @@ const open = ref(false);
 const active = ref(-1);
 
 const results = computed(() => matchEntries(props.options, query.value, props.exclude));
+/** The number of choices: the entries, and after them the new one. */
+const count = computed(() => results.value.length + (props.newLabel ? 1 : 0));
 
 function show(): void {
   if (props.readonly) return;
@@ -48,16 +54,26 @@ function show(): void {
   active.value = -1;
 }
 
-function choose(entry: RelationOption): void {
+function reset(): void {
   query.value = "";
   open.value = false;
   active.value = -1;
+}
+
+function choose(entry: RelationOption): void {
+  reset();
   emit("choose", entry);
+}
+
+function create(): void {
+  const title = query.value.trim();
+  reset();
+  emit("create", title);
 }
 
 function onKeydown(event: KeyboardEvent): void {
   if (props.readonly) return;
-  const last = results.value.length - 1;
+  const last = count.value - 1;
   switch (event.key) {
     case "ArrowDown":
       event.preventDefault();
@@ -70,10 +86,11 @@ function onKeydown(event: KeyboardEvent): void {
       active.value = active.value <= 0 ? last : active.value - 1;
       break;
     case "Enter": {
-      const entry = open.value ? results.value[active.value] : undefined;
-      if (!entry) return;
+      if (!open.value || active.value < 0 || active.value >= count.value) return;
       event.preventDefault();
-      choose(entry);
+      const entry = results.value[active.value];
+      if (entry) choose(entry);
+      else create();
       break;
     }
     case "Escape":
@@ -93,7 +110,7 @@ function onInput(event: Event): void {
   if (props.readonly) return;
   query.value = (event.target as HTMLInputElement).value;
   open.value = true;
-  active.value = results.value.length > 0 ? 0 : -1;
+  active.value = count.value > 0 ? 0 : -1;
 }
 </script>
 
@@ -122,7 +139,7 @@ function onInput(event: Event): void {
     />
 
     <ul
-      v-show="open && results.length > 0"
+      v-show="open && count > 0"
       :id="listboxId"
       role="listbox"
       :aria-label="listLabel"
@@ -145,6 +162,22 @@ function onInput(event: Event): void {
       >
         <span class="min-w-0 flex-1 truncate">{{ entry.title }}</span>
         <span class="min-w-0 shrink truncate font-mono text-[11px] text-muted" :title="entry.url ?? entry.id">{{ entry.url ?? entry.id }}</span>
+      </li>
+      <!-- Stays in view below a long list. -->
+      <li
+        v-if="newLabel"
+        :id="optionId(results.length)"
+        role="option"
+        :aria-selected="active === results.length"
+        :class="[
+          'sticky -bottom-1 -mb-1 flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium',
+          results.length > 0 && 'border-t border-line',
+          active === results.length ? 'bg-accent-soft' : 'bg-raised hover:bg-canvas',
+        ]"
+        @mousedown.prevent="create"
+      >
+        <Plus :size="14" aria-hidden="true" class="shrink-0" />
+        <span class="min-w-0 truncate">{{ query.trim() ? t("{new}: “{title}”", { new: newLabel, title: query.trim() }) : newLabel }}</span>
       </li>
     </ul>
     <p class="sr-only" role="status">
