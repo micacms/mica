@@ -253,9 +253,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your website.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find entries near you, and use your location as a place on your website.";
 				MARKETING_VERSION = 0.1;
-				MICA_GITHUB_ID = "";
+				MICA_GITHUB_ID = Iv23liR6soHKWLykLIak;
 				MICA_GITHUB_SECRET = "";
-				MICA_GITHUB_SLUG = "";
+				MICA_GITHUB_SLUG = "mica-for-iphone";
 				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app;
 				PRODUCT_NAME = Mica;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -290,9 +290,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your website.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find entries near you, and use your location as a place on your website.";
 				MARKETING_VERSION = 0.1;
-				MICA_GITHUB_ID = "";
+				MICA_GITHUB_ID = Iv23liR6soHKWLykLIak;
 				MICA_GITHUB_SECRET = "";
-				MICA_GITHUB_SLUG = "";
+				MICA_GITHUB_SLUG = "mica-for-iphone";
 				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app;
 				PRODUCT_NAME = Mica;
 				TARGETED_DEVICE_FAMILY = 1;
