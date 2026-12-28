@@ -64,6 +64,7 @@ jobs:
       - run: swift build
       - run: scripts/check.sh
       - run: scripts/check-lfs.sh
+      - run: scripts/check-web.sh
       - run: scripts/check-forms.sh Fixture
       - run: scripts/check-forms.sh ../../examples/company-site
       - run: scripts/check-forms.sh ../../sites/website

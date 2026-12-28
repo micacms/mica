@@ -17,6 +17,12 @@ public final class Site {
 
     deinit { git_repository_free(repo) }
 
+    /// Whether a person signed in for this clone. If not, the device has a key for it.
+    public static func isWeb(_ folder: URL) -> Bool {
+        let config = (try? String(contentsOf: folder.appending(path: ".git/config"), encoding: .utf8)) ?? ""
+        return config.contains(#/url = https?:/#)
+    }
+
     /// How long a host can be silent before the app says that there is no network, in seconds. A host with much to check needs some time.
     nonisolated(unsafe) public static var patience: (connect: Double, answer: Double) = (15, 60)
 

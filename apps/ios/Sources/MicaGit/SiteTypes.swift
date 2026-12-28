@@ -8,7 +8,9 @@ public enum SiteError: Error, Equatable {
     case unknownHost
     /// The host does not accept the key, or it refuses the change. The change waits on the device.
     case refused(String)
-    /// The key can read, but not write.
+    /// The host does not know the person any more: the sign-in was taken back.
+    case signedOut(String)
+    /// The key or the person can read, but not write.
     case readOnly(String)
     /// A rule of the project refuses the change, such as one that permits only pull requests.
     case rule(String)
@@ -20,7 +22,7 @@ public enum SiteError: Error, Equatable {
         switch self {
         case .conflict(let paths): paths.joined(separator: ", ")
         case .unknownHost: "The host shows a key that is not the expected one."
-        case .refused(let text), .readOnly(let text), .rule(let text), .offline(let text): text
+        case .refused(let text), .signedOut(let text), .readOnly(let text), .rule(let text), .offline(let text): text
         case .git(let code, let message): "\(message) (\(code))"
         }
     }
@@ -94,24 +96,38 @@ public struct Publication: Identifiable, Equatable, Sendable {
     public let date: Date
 }
 
-/// Where the website's repository is, and how the device opens it.
+/// Where the website's repository is, and how the device opens it: with its own key over SSH, or as a person who signed in over HTTPS.
 public struct Remote: Sendable {
     let url: String
+    /// Nil with a key.
+    let token: String?
     /// SHA-256 fingerprints of the host's SSH keys, as `ssh-keygen -l` prints them.
     let hostFingerprints: Set<String>
-    let key: DeployKey
+    let key: DeployKey?
 
     public init(url: String, hostFingerprints: Set<String>, key: DeployKey) {
         self.url = url
         self.hostFingerprints = hostFingerprints
         self.key = key
+        token = nil
+    }
+
+    public init(url: String, token: String) {
+        self.url = url
+        self.token = token
+        (hostFingerprints, key) = ([], nil)
     }
 
     /// For a website that is on this device only: it has its host in its own folder.
     public static let device = Remote(url: "", hostFingerprints: [], key: DeployKey())
     var isDevice: Bool { url.isEmpty }
 
-    public var publicLine: String { key.publicLine }
+    var isWeb: Bool { token != nil }
+    /// GitHub looks only at the password.
+    var authorization: String? { token.map { "Basic " + Data("x-access-token:\($0)".utf8).base64EncodedString() } }
+
+    /// Nil without a key.
+    public var publicLine: String? { key?.publicLine }
 
     func trusts(_ hash: Data) -> Bool { hostFingerprints.contains(hash.base64EncodedString().trimmingCharacters(in: ["="])) }
 }

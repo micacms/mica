@@ -1,18 +1,20 @@
 #include "mica_transport.h"
 
 #include <stdlib.h>
+#include <string.h>
 #include "git2/sys/transport.h"
 
 static mica_commands commands;
 
 void mica_use_commands(mica_commands new_commands) { commands = new_commands; }
 
-/* Git asks for the references, and goes on in the same command: one stream for each connection. */
+/* Git asks for the references. Over SSH it goes on in the same command, and over HTTPS each question is a new one: one stream at a time. */
 typedef struct {
 	git_smart_subtransport parent;
 	git_smart_subtransport_stream stream;
 	void *payload;
 	int is_running;
+	int is_web;
 } connection;
 
 static void stop(connection *self) {
@@ -36,9 +38,11 @@ static void stream_free(git_smart_subtransport_stream *stream) { stop(of(stream)
 
 static int action(git_smart_subtransport_stream **out, git_smart_subtransport *parent, const char *url, git_smart_service_t service) {
 	connection *self = (connection *)parent;
-	if (service == GIT_SERVICE_UPLOADPACK_LS || service == GIT_SERVICE_RECEIVEPACK_LS) {
+	int asks = service == GIT_SERVICE_UPLOADPACK_LS || service == GIT_SERVICE_RECEIVEPACK_LS;
+	int fetches = service == GIT_SERVICE_UPLOADPACK_LS || service == GIT_SERVICE_UPLOADPACK;
+	if (asks || self->is_web) {
 		stop(self);
-		if (commands.start(self->payload, url, service == GIT_SERVICE_UPLOADPACK_LS ? "git-upload-pack" : "git-receive-pack") < 0) return -1;
+		if (commands.start(self->payload, url, fetches ? "git-upload-pack" : "git-receive-pack", asks) < 0) return -1;
 		self->is_running = 1;
 	}
 	if (!self->is_running) return -1;
@@ -58,10 +62,10 @@ static void free_connection(git_smart_subtransport *parent) {
 	commands.drop(payload);
 }
 
-static int make(git_smart_subtransport **out, git_transport *owner, void *payload) {
+static int make(git_smart_subtransport **out, void *payload, int is_web) {
 	connection *self = calloc(1, sizeof(connection));
-	(void)owner;
 	if (!self) return -1;
+	self->is_web = is_web;
 	self->parent.action = action;
 	self->parent.close = close_connection;
 	self->parent.free = free_connection;
@@ -75,7 +79,19 @@ static int make(git_smart_subtransport **out, git_transport *owner, void *payloa
 	return 0;
 }
 
+static int make_shell(git_smart_subtransport **out, git_transport *owner, void *payload) {
+	(void)owner;
+	return make(out, payload, 0);
+}
+
+static int make_web(git_smart_subtransport **out, git_transport *owner, void *payload) {
+	(void)owner;
+	return make(out, payload, 1);
+}
+
 int mica_transport(git_transport **out, git_remote *owner, void *payload) {
-	git_smart_subtransport_definition definition = {make, 0, payload};
+	const char *url = git_remote_url(owner);
+	int is_web = url && strncmp(url, "http", 4) == 0;
+	git_smart_subtransport_definition definition = {is_web ? make_web : make_shell, is_web, payload};
 	return git_transport_smart(out, owner, &definition);
 }

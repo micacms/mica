@@ -189,8 +189,12 @@ public actor LargeFiles {
         return Dictionary(files.map { ($0.oid, $0.actions ?? [:]) }) { $1 }
     }
 
-    /// The host gives an access for a short time to a device with the deploy key.
+    /// The host gives an access for a short time to a device with the deploy key. A person who signed in has one already.
     private func access(_ way: Way) async throws -> Access {
+        if let header = remote.authorization {
+            guard let address = URL(string: remote.url + "/info/lfs") else { throw SiteError.refused("The address of the project is not a web address.") }
+            return Access(address: address, header: ["Authorization": header], end: .distantFuture)
+        }
         if let known = access[way] {
             // All who wait for the same answer get it, also when it is an error.
             let value = try await known.value
@@ -228,8 +232,8 @@ public actor LargeFiles {
     // MARK: Requests
 
     private func request(_ action: Action, _ method: String = "GET") throws -> URLRequest {
-        // Only the host that the key trusts names an address. An address without encryption is for the check on this Mac.
-        guard action.href.scheme == "https" || action.href.scheme == "http" && action.href.host() == "127.0.0.1" else {
+        // Only the host that the key trusts names an address.
+        guard action.href.isSafe else {
             throw SiteError.refused("Git LFS has an address that is not safe.")
         }
         var request = URLRequest(url: action.href)
@@ -256,6 +260,7 @@ public actor LargeFiles {
         guard let code = (answer as? HTTPURLResponse)?.statusCode, !(200..<300).contains(code) else { return }
         let said = text.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["message"] as? String
         let message = "Git LFS: \(said ?? HTTPURLResponse.localizedString(forStatusCode: code)) (\(code))"
+        if code == 401, remote.isWeb { throw SiteError.signedOut(message) }
         // 507 and 509: the space or the traffic of the project is used up. Another try does not help.
         throw [408, 429].contains(code) || code >= 500 && ![507, 509].contains(code) ? SiteError.offline(message) : .refused(message)
     }

@@ -1,10 +1,12 @@
 #!/bin/zsh
 # Checks the whole way with a real host. It adds temporary deploy keys to the project with `gh` or `glab`, and removes them at the end.
-# Use: scripts/check-host.sh <address> [--write]
+# Use: scripts/check-host.sh <address> [--write] [--web]
+# --web takes the way of a person who signed in to GitHub, with the access of `gh`, and adds no keys.
 # --write publishes a text and a photo: only for a private test project with the website of Fixture.
 set -e
 here=${0:A:h:h}; address=$1; name=${address#*/}; tmp=$(mktemp -d); ids=()
-[[ $address == github.com/* || $address == gitlab.com/* ]] || { echo "Use: $0 github.com/<owner>/<name> [--write]"; exit 1; }
+web=${argv[(r)--web]}; [[ $2 == --web ]] && set -- $1 $3
+[[ $address == github.com/* || $address == gitlab.com/* && -z $web ]] || { echo "Use: $0 github.com/<owner>/<name> [--write] [--web]"; exit 1; }
 if [[ $address == github.com/* ]]; then
   [[ $2 != --write || $(gh api repos/$name -q .private) == true ]] || { echo "The project is not private."; exit 1; }
   add() { gh api repos/$name/keys -f title="$1" -f key="$2" -F read_only=$3 -q .id; }
@@ -18,7 +20,11 @@ fi
 trap 'for id in $ids; do remove $id && echo "removed the key $id"; done; rm -rf $tmp' EXIT
 $here/scripts/libgit2.sh; swift build --package-path $here -q
 tool=$here/.build/debug
+mkdir $tmp/work
+if [[ -n $web ]]; then
+  MICA_TOKEN=$(gh auth token) $tool/contentcheck web $address $tmp/work ${2:+write}
+  exit
+fi
 ids+=$(add "Mica check (temporary, read)" "$($tool/gitcheck key $tmp/reader)" true)
 [[ $2 != --write ]] || ids+=$(add "Mica check (temporary, write)" "$($tool/gitcheck key $tmp/writer)" false)
-mkdir $tmp/work
 $tool/contentcheck host $address $tmp/work $tmp/reader ${2:+$tmp/writer}

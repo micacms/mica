@@ -7,6 +7,7 @@ enum Mood { case draft, success, error, busy }
 extension Workspace {
     /// How the website is, in one word with a dot: what needs a person comes first.
     var summary: (kind: Mood, text: LocalizedStringKey) {
+        if isSignedOut { return (.error, "Sign in again") }
         switch outcome {
         case .conflict, .refused, .broken: return (.error, "Needs your attention")
         default: break
@@ -38,7 +39,9 @@ struct StatusView: View {
                     Image(systemName: symbol.name).foregroundStyle(symbol.color).accessibilityHidden(true)
                 }
             }
-            if let problem = workspace.connection {
+            if workspace.isSignedOut {
+                SignedOutNotice(workspace: workspace).bare()
+            } else if let problem = workspace.connection {
                 Notice(
                     kind: .warning,
                     text: Text("The last contact with \(app.website?.address?.host.name ?? "Git") did not work. Your changes are safe on this phone."),

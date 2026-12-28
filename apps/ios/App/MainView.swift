@@ -93,7 +93,9 @@ struct WebsiteView: View {
         let others = workspace.parts.filter { !favourites.contains($0) }
         ListPage(title: workspace.label ?? String(localized: "Your website"), isLarge: true) {
             if let age = workspace.age { Notice(kind: .warning, text: Text(verbatim: age.words)).bare() }
-            if workspace.summary.kind == .error, let shell {
+            if workspace.isSignedOut {
+                SignedOutNotice(workspace: workspace).bare()
+            } else if workspace.summary.kind == .error, let shell {
                 Button {
                     shell.tab = .changes
                 } label: {

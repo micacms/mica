@@ -79,6 +79,8 @@ public final class Workspace {
     }
     /// Why the last contact with the Git host failed; nil after a contact that worked.
     public internal(set) var connection: Problem?
+    /// The host does not know the person any more. A new sign-in helps.
+    public internal(set) var isSignedOut = false
     /// The newest first.
     public internal(set) var problems: [Problem] = []
     /// Counts the changes of the files, so that a list reads them again.

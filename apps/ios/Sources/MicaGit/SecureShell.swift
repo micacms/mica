@@ -29,8 +29,8 @@ final class SecureShell: @unchecked Sendable {
     // MARK: Calls that wait
 
     /// See `open`.
-    func start(at door: Door, user: String, _ remote: Remote, _ line: String) throws {
-        let guest = Guest(user: user, key: remote.key) { [weak self] in self?.fail(.refused("The host does not accept the key of this device.")) }
+    func start(at door: Door, user: String, _ key: DeployKey, _ remote: Remote, _ line: String) throws {
+        let guest = Guest(user: user, key: key) { [weak self] in self?.fail(.refused("The host does not accept the key of this device.")) }
         let guardian = Guardian(remote) { [weak self] in self?.fail(.unknownHost) }
         ClientBootstrap(group: Self.loops)
             .connectTimeout(.milliseconds(Int64(Site.patience.connect * 1000)))

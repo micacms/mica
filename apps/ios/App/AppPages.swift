@@ -88,7 +88,7 @@ struct PrivacyView: View {
         TextPage(
             title: String(localized: "Privacy"),
             parts: [
-                ("Mica collects nothing", "The app has no account, no server of its own and no statistics."),
+                ("Mica collects nothing", "There is no account with Mica, no server of the app and no statistics."),
                 (
                     "Who the app talks to",
                     "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map."
@@ -101,10 +101,14 @@ struct PrivacyView: View {
                     "What this phone suggests",
                     "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that."
                 ),
+                (
+                    "When you sign in with GitHub",
+                    "The app gets your name and the list of the projects that you choose there, and no password. Your access stays in the keychain of this phone. When you sign out in the settings, GitHub ends it."
+                ),
                 ("What others can see", "Your name and your changes are in the history of the website. Everybody who can open the project can read it."),
                 (
                     "What stays on this phone",
-                    "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone."
+                    "The keys are in the keychain of this phone, and do not move to another phone. The content of the website and your drafts go away when you take the website off this phone."
                 ),
             ])
     }

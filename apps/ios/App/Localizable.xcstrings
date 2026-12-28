@@ -642,6 +642,16 @@
         }
       }
     },
+    "Asking GitHub…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub wird gefragt…"
+          }
+        }
+      }
+    },
     "At least %@": {
       "localizations": {
         "de": {
@@ -832,6 +842,16 @@
         }
       }
     },
+    "Choose a project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt wählen"
+          }
+        }
+      }
+    },
     "Choose a version": {
       "localizations": {
         "de": {
@@ -908,6 +928,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bild oder Datei wählen"
+          }
+        }
+      }
+    },
+    "Choose more projects on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Projekte auf GitHub wählen"
+          }
+        }
+      }
+    },
+    "Choose projects on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte auf GitHub wählen"
           }
         }
       }
@@ -1372,6 +1412,16 @@
         }
       }
     },
+    "Does the project belong to somebody else?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört das Projekt jemand anderem?"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -1542,6 +1592,16 @@
         }
       }
     },
+    "For GitLab, or when somebody else gives this phone access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für GitLab, oder wenn jemand anderes diesem iPhone Zugang gibt."
+          }
+        }
+      }
+    },
     "For people who cannot see it": {
       "localizations": {
         "de": {
@@ -1642,12 +1702,62 @@
         }
       }
     },
+    "GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
+          }
+        }
+      }
+    },
+    "GitHub asks which projects Mica can open. Choose the one of your website. You can change this at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub fragt, welche Projekte Mica öffnen darf. Wähle das Projekt deiner Website. Du kannst das jederzeit ändern."
+          }
+        }
+      }
+    },
+    "GitHub does not know this phone any more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub kennt dieses iPhone nicht mehr."
+          }
+        }
+      }
+    },
+    "GitHub does not know this phone any more. Sign in again, and Mica goes on where it was. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub kennt dieses iPhone nicht mehr. Melde dich neu an, dann macht Mica dort weiter, wo es war. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
     "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon und um zu sehen, ob eine Änderung dort ist, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+          }
+        }
+      }
+    },
+    "GitLab, or with a key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitLab, oder mit Schlüssel"
           }
         }
       }
@@ -1822,6 +1932,16 @@
         }
       }
     },
+    "Its owner must allow Mica once with this link. Then pull this page down to refresh it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Person, der es gehört, muss Mica über diesen Link einmal erlauben. Ziehe danach diese Seite nach unten, um sie zu aktualisieren."
+          }
+        }
+      }
+    },
     "Keep mine": {
       "localizations": {
         "de": {
@@ -1972,6 +2092,16 @@
         }
       }
     },
+    "Mica cannot open a project yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica darf noch kein Projekt öffnen"
+          }
+        }
+      }
+    },
     "Mica cannot open this": {
       "localizations": {
         "de": {
@@ -2088,6 +2218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mica ist der Editor für Websites, die mit Astro gebaut sind. Mit dieser App hast du ihn in der Tasche."
+          }
+        }
+      }
+    },
+    "Mica sees only the projects that you choose there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica sieht nur die Projekte, die du dort wählst."
           }
         }
       }
@@ -3162,6 +3302,16 @@
         }
       }
     },
+    "Send the link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link senden"
+          }
+        }
+      }
+    },
     "Send the message": {
       "localizations": {
         "de": {
@@ -3308,6 +3458,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeigt die Datei, und was du damit tun kannst"
+          }
+        }
+      }
+    },
+    "Sign in again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu anmelden"
+          }
+        }
+      }
+    },
+    "Sign in with GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit GitHub anmelden"
+          }
+        }
+      }
+    },
+    "Sign in, and choose your website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden und deine Website wählen."
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden"
+          }
+        }
+      }
+    },
+    "Sign out of GitHub?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von GitHub abmelden?"
+          }
+        }
+      }
+    },
+    "Signed in as": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet als"
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet als %@"
+          }
+        }
+      }
+    },
+    "Signing in…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird angemeldet…"
+          }
+        }
+      }
+    },
+    "Signing out…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgemeldet…"
           }
         }
       }
@@ -3672,12 +3912,12 @@
         }
       }
     },
-    "The app has no account, no server of its own and no statistics.": {
+    "The app gets your name and the list of the projects that you choose there, and no password. Your access stays in the keychain of this phone. When you sign out in the settings, GitHub ends it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die App hat kein Konto, keinen eigenen Server und keine Statistik."
+            "value": "Die App erhält deinen Namen und die Liste der Projekte, die du dort wählst, aber kein Passwort. Dein Zugang bleibt im Schlüsselbund dieses iPhones. Wenn du dich in den Einstellungen abmeldest, beendet GitHub ihn."
           }
         }
       }
@@ -3852,22 +4092,12 @@
         }
       }
     },
-    "The key is in the keychain of this phone, and does not move to another phone. The content of the website and your drafts go away when you take the website off this phone.": {
+    "The keys are in the keychain of this phone, and do not move to another phone. The content of the website and your drafts go away when you take the website off this phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Schlüssel liegt im Schlüsselbund dieses iPhones und geht nicht auf ein anderes über. Die Inhalte der Website und deine Entwürfe verschwinden, wenn du die Website von diesem iPhone entfernst."
-          }
-        }
-      }
-    },
-    "The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Schlüssel dieses iPhones darf nicht schreiben. Deine Änderung ist auf diesem iPhone sicher. Bitte die Person, die die Website betreut, dem Schlüssel Schreibrecht zu geben."
+            "value": "Die Schlüssel liegen im Schlüsselbund dieses iPhones und wandern nicht auf ein anderes. Der Inhalt der Website und deine Entwürfe verschwinden, wenn du die Website von diesem iPhone entfernst."
           }
         }
       }
@@ -3898,6 +4128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Standort kann um %@ danebenliegen. Tippe auf die Karte, um ihn zu korrigieren."
+          }
+        }
+      }
+    },
+    "The phone could not open the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das iPhone konnte die Website nicht öffnen."
           }
         }
       }
@@ -3952,6 +4192,16 @@
         }
       }
     },
+    "The sign-in did not work. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung hat nicht geklappt. Versuche es noch einmal."
+          }
+        }
+      }
+    },
     "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that.": {
       "localizations": {
         "de": {
@@ -4002,6 +4252,16 @@
         }
       }
     },
+    "The website must use Mica. If you do not know where its project is, ask the person who looks after it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website muss Mica verwenden. Wenn du nicht weisst, wo ihr Projekt liegt, frage die Person, die sie betreut."
+          }
+        }
+      }
+    },
     "The website uses all its files": {
       "localizations": {
         "de": {
@@ -4028,6 +4288,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die andere"
+          }
+        }
+      }
+    },
+    "There is no account with Mica, no server of the app and no statistics.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt kein Konto bei Mica, keinen Server der App und keine Statistik."
           }
         }
       }
@@ -4188,6 +4458,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das gibt es nicht mehr"
+          }
+        }
+      }
+    },
+    "This phone cannot change the project. Your change is safe here. Ask the person who looks after the website for write access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone darf das Projekt nicht ändern. Deine Änderung ist hier sicher. Bitte die Person, die die Website betreut, um Schreibrechte."
           }
         }
       }
@@ -4582,6 +4862,26 @@
         }
       }
     },
+    "When you sign in with GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du dich mit GitHub anmeldest"
+          }
+        }
+      }
+    },
+    "Where is the project of your website?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo liegt das Projekt deiner Website?"
+          }
+        }
+      }
+    },
     "Where you are": {
       "localizations": {
         "de": {
@@ -4682,12 +4982,32 @@
         }
       }
     },
+    "You are not signed in to GitHub. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht bei GitHub angemeldet. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
     "You can publish it when nothing is missing.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Veröffentlichen kannst du, sobald nichts mehr fehlt."
+          }
+        }
+      }
+    },
+    "You can read this project, but not change it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst dieses Projekt lesen, aber nicht ändern."
           }
         }
       }
@@ -4828,6 +5148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Website, wo immer du bist"
+          }
+        }
+      }
+    },
+    "Your websites and drafts stay on this phone. To publish, you sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Websites und Entwürfe bleiben auf diesem iPhone. Zum Veröffentlichen meldest du dich wieder an."
           }
         }
       }

@@ -2,7 +2,7 @@ import Foundation
 import MicaGit
 import Security
 
-/// Keeps the deploy keys in the Keychain of this device, one for each project: GitHub accepts a key for one project only.
+/// Keeps the deploy keys in the Keychain of this device, one for each project: GitHub accepts a key for one project only. And the access of the person who signed in.
 /// They are not in a backup and do not sync.
 enum KeyStore {
     /// The one key from the time of one website. Only the project that used it can take it.
@@ -32,7 +32,20 @@ enum KeyStore {
         return key
     }
 
-    private static func read(_ account: String) throws -> DeployKey? {
+    /// Of GitHub. A project has a slash in its name, so this is another one.
+    private static let person = "github.com"
+    static func token() throws -> String? { try data(person).map { String(decoding: $0, as: UTF8.self) } }
+    static func setToken(_ token: String?) throws {
+        let removed = SecItemDelete(item(person) as CFDictionary)
+        guard removed == errSecSuccess || removed == errSecItemNotFound else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(removed)) }
+        guard let token else { return }
+        let added = SecItemAdd(item(person).merging([kSecValueData: Data(token.utf8)]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
+        guard added == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(added)) }
+    }
+
+    private static func read(_ account: String) throws -> DeployKey? { try data(account).map(DeployKey.init(rawRepresentation:)) }
+
+    private static func data(_ account: String) throws -> Data? {
         var found: CFTypeRef?
         let status = SecItemCopyMatching(item(account).merging([kSecReturnData: true, kSecReturnAttributes: true]) { $1 } as CFDictionary, &found)
         if status == errSecItemNotFound { return nil }
@@ -43,6 +56,6 @@ enum KeyStore {
         if facts[kSecAttrAccessible] as? String != kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String {
             SecItemUpdate(item(account) as CFDictionary, access as CFDictionary)
         }
-        return try DeployKey(rawRepresentation: data)
+        return data
     }
 }

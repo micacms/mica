@@ -2,8 +2,7 @@ import MicaContent
 import MicaGit
 import SwiftUI
 
-/// Connects a website: first its address, then the key. The person who looks after the website does this once.
-/// It is a page behind the first screen, and a sheet for one more website.
+/// Connects a website with a key: first its address, then the key. The person who looks after the website does this once.
 struct SetupView: View {
     @Environment(AppModel.self) private var app
     let done: () -> Void
@@ -12,18 +11,12 @@ struct SetupView: View {
     @State private var address: Address?
     @State private var line = ""
     @State private var isWrong = false
-    /// The try that runs, and how far it is.
-    @State private var attempt: Task<Void, Never>?
-    @State private var work: Work?
-    @State private var stops = false
-    /// The project has several websites, and the try waits for a person.
-    @State private var question: Question?
-    private var isConnecting: Bool { attempt != nil }
+    @State private var connector = Connector()
+    private var isConnecting: Bool { connector.isRunning }
     @State private var problem: String?
     /// The address whose key a person brings to the host, and who does it. Both stay too: somebody else can need some days.
     @AppStorage("asked") private var asked = ""
     @AppStorage("way") private var way = ""
-    @State private var obstacle = Obstacle.other
     /// The app was not on the screen since the last try.
     @State private var wasAway = false
     @Environment(\.scenePhase) private var phase
@@ -31,25 +24,29 @@ struct SetupView: View {
     /// Why the phone does not get in, as far as a person can do something about it.
     private enum Obstacle { case newKey, readOnly, offline, other }
 
-    private struct Question {
-        let sites: [FoundSite]
-        let answer: CheckedContinuation<FoundSite, Error>
+    private var obstacle: Obstacle {
+        guard let problem = connector.problem else { return .other }
+        switch problem {
+        case SiteError.readOnly: return .readOnly
+        case SiteError.offline: return .offline
+        // The host says no more than that. A project that it does not find is another thing.
+        case SiteError.refused(let text) where !text.contains("found"): return .newKey
+        default: return .other
+        }
     }
 
     var body: some View {
         ListPage(title: String(localized: "Connect a website")) {
             // The host knows the key, so the form is done.
-            if let question {
-                SiteChoice(sites: question.sites) { answer(question, $0) }
-            } else if let address, let work, work.step != .asking {
-                gets(address, work)
+            if connector.asksPerson || connector.work.map({ $0.step != .asking }) == true {
+                ConnectorRows(connector: connector)
             } else if let address {
                 connects(address)
             } else {
                 asks
             }
         }
-        .safeAreaBar(edge: .bottom) { if question == nil { bottom.padding(.horizontal, 20).padding(.bottom, 8) } }
+        .safeAreaBar(edge: .bottom) { if !connector.asksPerson { bottom.padding(.horizontal, 20).padding(.bottom, 8) } }
         .navigationBarBackButtonHidden(isConnecting).interactiveDismissDisabled(isConnecting)
         .onAppear {
             guard address == nil, !asked.isEmpty, let known = Address(typed), known.text == asked, let key = try? app.publicLine(of: known) else { return }
@@ -84,11 +81,11 @@ struct SetupView: View {
             Code(address.path, label: Text("Project on \(address.host.name)"))
             Button("Change the address") {
                 self.address = nil
-                problem = nil
+                connector.forget()
                 asked = ""
             }.disabled(isConnecting)
         }
-        if let problem {
+        if let problem = connector.problem.map(AppModel.words) {
             switch obstacle {
             case .newKey: Notice(kind: .warning, text: Text("\(address.host.name) does not know the key of this phone yet."), detail: problem).bare()
             case .readOnly:
@@ -103,32 +100,15 @@ struct SetupView: View {
             }
         }
         AccessView(address: address, line: line, way: $way)
-        if work?.isStuck == true { Help("This takes longer than usual. It still runs.").bareText() }
-    }
-
-    /// The website comes to the phone.
-    private func gets(_ address: Address, _ work: Work) -> some View {
-        Section {
-            WorkPanel(work: work, host: address.host.name).padding(.vertical, 8)
-        } header: {
-            Text(verbatim: address.path)
-        } footer: {
-            Text("Keep the app open until the website is here. This is necessary only once.")
-        }
+        if connector.work?.isStuck == true { Help("This takes longer than usual. It still runs.").bareText() }
     }
 
     /// The next step, at the bottom of the page.
     @ViewBuilder private var bottom: some View {
         if isConnecting {
             VStack(spacing: 8) {
-                if work?.step == .asking, let address { Working("Asking \(address.host.name)…", tint: .inkSubtle).font(.subheadline) }
-                Button {
-                    stops = true
-                    attempt?.cancel()
-                } label: {
-                    if stops { Working("Stopping…", tint: .ink) } else { Text("Cancel") }
-                }
-                .buttonStyle(.glass).buttonSizing(.flexible).controlSize(.large).allowsHitTesting(!stops)
+                if connector.work?.step == .asking, let address { Working("Asking \(address.host.name)…", tint: .inkSubtle).font(.subheadline) }
+                StopButton(connector: connector)
             }
         } else if let address {
             Button("Connect") { connect(address) }.mainButton().disabled(way.isEmpty)
@@ -145,82 +125,27 @@ struct SetupView: View {
             return
         }
         do {
-            line = try app.publicLine(of: found)
+            line = try app.publicLine(of: found) ?? ""
             if asked != found.text { (asked, way) = (found.text, "") }
             address = found
         } catch { problem = AppModel.words(error) }
     }
 
-    /// Nil: the person does not want one of them.
-    private func answer(_ question: Question, _ site: FoundSite?) {
-        self.question = nil
-        question.answer.resume(with: site.map { .success($0) } ?? .failure(CancellationError()))
-    }
-
     private func connect(_ address: Address) {
-        guard !isConnecting else { return }
-        problem = nil
-        let new = Work(.connect)
-        work = new
-        attempt = Task {
-            defer { (attempt, work, stops) = (nil, nil, false) }
-            do {
-                try await app.connect(address) {
-                    new.reach($0)
-                } choose: { sites in
-                    try await withCheckedThrowingContinuation { question = Question(sites: sites, answer: $0) }
-                }
-                (typed, asked, way) = ("", "", "")
-                done()
-            } catch is CancellationError {
-            } catch {
-                obstacle =
-                    switch error {
-                    case SiteError.readOnly: .readOnly
-                    case SiteError.offline: .offline
-                    // The host says no more than that. A project that it does not find is another thing.
-                    case SiteError.refused(let text) where !text.contains("found"): .newKey
-                    default: .other
-                    }
-                problem = AppModel.words(error)
-            }
+        connector.start(address, in: app) {
+            (typed, asked, way) = ("", "", "")
+            done()
         }
     }
 }
 
-/// The same in a sheet, for one more website.
+/// The way to one more website, in a sheet.
 struct SetupSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            SetupView { dismiss() }.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
+            ConnectView { dismiss() }.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
         }.tint(Color.malachite)
-    }
-}
-
-/// The websites of a project that has several. A tap opens one.
-struct SiteChoice: View {
-    let sites: [FoundSite]
-    let done: (FoundSite?) -> Void
-
-    var body: some View {
-        Section {
-            ForEach(sites) { site in
-                Button {
-                    done(site)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: site.name).foregroundStyle(Color.ink)
-                        Text(verbatim: site.path).font(.subheadline).foregroundStyle(Color.inkSubtle)
-                    }
-                }
-            }
-        } header: {
-            Text("Which website do you want to edit?")
-        } footer: {
-            Text("One website of a project can be on this phone. For another one, take it off the phone and connect the project again.")
-        }
-        Button("Cancel", role: .cancel) { done(nil) }
     }
 }
 

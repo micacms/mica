@@ -25,6 +25,8 @@ final class AppModel {
     private(set) var problems: [Website.ID: String] = [:]
     private var connecting: Set<Website.ID> = []
     private(set) var author = ""
+    /// The name of the person who signed in to GitHub.
+    private(set) var login: String?
     /// The phone has a network, but the Git host can still be out of reach.
     var hasNetwork = true
     /// A tap on a message wants to see Publish.
@@ -82,6 +84,7 @@ final class AppModel {
         websites = found.filter { Self.isClone(Self.folder(of: $0.id)) }
             .sorted { (order.firstIndex(of: $0.id) ?? .max, $0.id) < (order.firstIndex(of: $1.id) ?? .max, $1.id) }
         author = Self.settings.string(forKey: "author") ?? ""
+        login = Self.settings.string(forKey: "login")
         readChoices()
         current = Self.settings.string(forKey: "current")
         if website == nil { current = websites.first?.id }
@@ -99,6 +102,11 @@ final class AppModel {
         author = name
         Self.settings.set(name, forKey: "author")
         for workspace in workspaces.values { workspace.author = signature }
+    }
+
+    func setLogin(_ name: String?) {
+        login = name
+        Self.settings.set(name, forKey: "login")
     }
 
     /// The demo starts before the app knows the person.
@@ -122,14 +130,24 @@ final class AppModel {
 
     // MARK: Open
 
+    /// Whether the person opened it with the sign-in, and not with a key.
+    static func isSignedIn(_ website: Website) -> Bool { website.address != nil && Site.isWeb(folder(of: website.id)) }
+
     func remote(of address: Address) throws -> Remote {
-        try address.remote(
+        if Site.isWeb(Self.folder(of: address.text)) { return try signedIn(address) }
+        return try address.remote(
             key: KeyStore.key(for: address, takesOld: Self.files.fileExists(atPath: Self.folder(of: address.text).appending(path: Self.oldKey).path)))
+    }
+
+    /// Without an access, GitHub says so, and the app then asks for the sign-in.
+    private func signedIn(_ address: Address) throws -> Remote {
+        guard let github = Self.github else { throw SiteError.refused("This build of the app has no sign-in.") }
+        return github.remote(of: address, token: try KeyStore.token() ?? "")
     }
 
     private func remote(of website: Website) throws -> Remote { try website.address.map(remote(of:)) ?? .device }
 
-    func publicLine(of address: Address) throws -> String { try remote(of: address).publicLine }
+    func publicLine(of address: Address) throws -> String? { try remote(of: address).publicLine }
 
     /// Opens a website, or opens it again.
     func open(_ website: Website) {
@@ -152,6 +170,14 @@ final class AppModel {
         }
     }
 
+    /// After a new sign-in, or without one: the websites of the person get the new access.
+    func openSignedIn() {
+        for website in websites where Self.isSignedIn(website) {
+            workspaces[website.id]?.saveAll()
+            open(website)
+        }
+    }
+
     /// Opens a website that did not open. Its model can be correct on the host by now.
     func openAgain(_ website: Website) async {
         open(website)
@@ -166,6 +192,7 @@ final class AppModel {
         Messages.clear()
         if websites.isEmpty, connecting.isEmpty { load() }
         if author.isEmpty { author = Self.settings.string(forKey: "author") ?? "" }
+        if login == nil { login = Self.settings.string(forKey: "login") }
         readChoices()
         renew()
         for workspace in workspaces.values { Task { await workspace.refresh() } }
@@ -432,7 +459,7 @@ final class AppModel {
     /// Clones the website next to the others, and shows it. A website that is on the phone already stays as it is, with its drafts.
     /// `report` hears how far it is, and `choose` gets the websites of a project with several. A task that somebody cancels leaves nothing behind.
     func connect(
-        _ address: Address, report: @escaping @MainActor (Step) -> Void = { _ in },
+        _ address: Address, asPerson: Bool = false, report: @escaping @MainActor (Step) -> Void = { _ in },
         choose: @MainActor ([FoundSite]) async throws -> FoundSite = { $0[0] }
     ) async throws {
         if let known = websites.first(where: { $0.id.lowercased() == address.text.lowercased() }) { return show(known) }
@@ -443,7 +470,7 @@ final class AppModel {
         if !isHere {
             let new = Self.folders.appending(path: ".new-\(UUID().uuidString)")
             defer { try? Self.files.removeItem(at: new) }
-            let sites = try await download(remote(of: address), to: new, report: report)
+            let sites = try await download(asPerson ? signedIn(address) : remote(of: address), to: new, report: report)
             if sites.count > 1 { try Workspace.choose(await choose(sites), in: new) }
             try Task.checkCancellation()
             // The rest of a website that went off the phone while something still ran.

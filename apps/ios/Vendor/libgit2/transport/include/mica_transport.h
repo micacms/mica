@@ -6,8 +6,8 @@
 
 /** One command on the Git host, as the app runs it. Each function gets the payload of the remote's callbacks, and gives a negative number for an error. */
 typedef struct {
-	/** `service` is `git-upload-pack` or `git-receive-pack`. */
-	int (*start)(void *payload, const char *url, const char *service);
+	/** `service` is `git-upload-pack` or `git-receive-pack`. `asks`: Git wants to know which branches there are. Over HTTPS, the rest is a command of its own. */
+	int (*start)(void *payload, const char *url, const char *service, int asks);
 	/** Waits for data. Gives 0 at the end. */
 	ptrdiff_t (*read)(void *payload, char *buffer, size_t size);
 	int (*write)(void *payload, const char *data, size_t size);

@@ -4,13 +4,15 @@ This app is experimental. It is not a part of Mica 1.0, and it has no support.
 
 Question: can a person who knows nothing about Git change a small website from an iPhone, with no server and no sign-in that ends?
 
-The app holds a lean clone of the website's repository. It reads the content model from `.mica/schema.json` and draws a native form for each collection and singleton, as the Mica editor does. Nothing in the app is made for one website. A phone can have several websites, on gitlab.com and github.com: each has its own folder and its own deploy key, and all stay open, so that a change that waits goes out too.
+The app holds a lean clone of the website's repository. It reads the content model from `.mica/schema.json` and draws a native form for each collection and singleton, as the Mica editor does. Nothing in the app is made for one website. A phone can have several websites, on gitlab.com and github.com. Each has its own folder, and all stay open, so that a change that waits goes out too. The app opens a project with a deploy key of its own, or as a person who signed in to GitHub.
 
 ## Parts
 
 - `Sources/MicaGit`: Git on `libgit2`. A clone of the newest state only, drafts as files that are not committed, commit without a network, and publish on top of what others published. The ref `refs/mica/common` has the last state that the phone and the host had in common. With it, the app knows which commits are its own, also after somebody replaced or took back commits on the host. A host that does not answer counts as no network: the app waits 15 seconds for the connection and 60 seconds for an answer.
 - `Sources/MicaGit/Address.swift`: the Git hosts that the app knows, with their SSH fingerprints, and the address of a project as a person copies it from the browser.
 - `App/AppModel.swift`, `App/SetupView.swift`, `App/Access.swift`, `App/KeyStore.swift`: the websites of the phone, the connection of a new one, and the keys in the Keychain. The app can read a key after the first unlock of the phone, because it also sends changes in the background. The person can bring the key to the host in four steps, or send a message with all of it to somebody else. The app tries again each time it comes back to the screen. Before the app loads a new website, it asks the host whether the key can write. When a sync brings another content model, the app opens the website again, because the old forms do not know each field.
+- `Sources/MicaGit/GitHub.swift`, `App/Account.swift`: the sign-in with GitHub. A person signs in on the page of GitHub, chooses there which projects Mica can open, and then taps one of them in the app. The app is registered as a GitHub App with the permission to read and write the content of a project, and with no other one. The access is in the Keychain. The address of the clone says whether a website has a key or the sign-in: `Site.isWeb`. When GitHub does not take the access any more, the changes stay on the phone and the app asks for a new sign-in. See [The registration at GitHub](#the-registration-at-github).
+- `App/Connector.swift`: one try to bring a website to the phone, for both ways.
 - `Sources/MicaContent/FoundSite.swift`: a project can have several websites, each one in its own folder. The app then asks which one a person wants, and keeps the answer in `.git/mica-root` of the clone. One website of a project can be on the phone at a time.
 - `App/WelcomeView.swift`: the first screen, with a demo. The demo is the website of `Demo`, which is in the app: the personal website of an illustrator who does not exist, with each kind of field, blocks, and texts in two languages. Its labels are in the language of the app (`Demo/schema.de.json`). `Fixture` is a smaller website for the checks. It has a Git host of its own in its folder (`Site.create`), so each step is the same as for a real website, and nothing leaves the phone.
 - A photo or a file can come into the library before anything uses it. It is a draft of its own. `.git/mica-added` has its path, because the app puts other new files away when no document uses them.
@@ -20,7 +22,8 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `App/Messages.swift`: a message of the phone itself when a publish ended while the app was not on the screen. A person can switch it on when a change waits for the network. No server is involved.
 - `App/Background.swift`: finishes a publish when the app leaves the screen, and asks iOS for a start when a change still waits. iOS decides when that is.
 - `Sources/MicaGit/SecureShell.swift`, `Sources/MicaGit/Connection.swift`: the connection to the Git host, with [SwiftNIO SSH](https://github.com/apple/swift-nio-ssh) of Apple. It uses the encryption of iOS, so the app contains no encryption of its own. The app accepts only the known fingerprints of the host. Some networks close the port of SSH: when it does not answer, the app uses the other address of the host on port 443, with the same fingerprints (`Sources/MicaGit/Door.swift`).
-- `Sources/MicaGit/LargeFiles.swift`: the images and the other files of a website that uses Git LFS. The project folder has only the pointers, and the files are in `.git/lfs`. An image comes to the phone when it is on the screen, or almost, and another file when somebody opens it. Both stay there. Before a push, the app sends the new files. When one does not arrive, nothing is pushed. The access comes from `git-lfs-authenticate` over SSH, with the same deploy key and for a short time. `.gitattributes` decides which files are in Git LFS, and the app never changes it. The app ignores `.lfsconfig`, so the repository cannot send the access to another server.
+- `Sources/MicaGit/WebCommand.swift`: the same connection over HTTPS, for a person who signed in. It is one request for each question of Git, with `URLSession`. The access goes only to the host of the project, also when that host sends the app to another address.
+- `Sources/MicaGit/LargeFiles.swift`: the images and the other files of a website that uses Git LFS. The project folder has only the pointers, and the files are in `.git/lfs`. An image comes to the phone when it is on the screen, or almost, and another file when somebody opens it. Both stay there. Before a push, the app sends the new files. When one does not arrive, nothing is pushed. With a deploy key, the access comes from `git-lfs-authenticate` over SSH, for a short time. A person who signed in uses the same access as for Git. `.gitattributes` decides which files are in Git LFS, and the app never changes it. The app ignores `.lfsconfig`, so the repository cannot send the access to another server.
 - `Bridge`: turns the model and an entry into a form, and the form into files, with `@micacms/core`. It decides everything about the model. `bridge.ts` has the calls that Swift can make, and each other file has one topic. What the Mica editor also needs is in the core, such as where a file is used, what changed between two versions, and what Publish refuses. The check of a new file is the one of the Mica server (`packages/runtime/src/lib/file-type.ts`). `Bridge/language.ts` has the language of the app, for the modules of the Mica editor that the bridge uses.
 - `Bridge/age.ts`: one version of the app opens websites with many versions of Mica. When a website stores its content in another version of the format (`contentVersion` in its `.mica/schema.json`), the app shows it and changes nothing. A website from before Mica 0.17 has no version there, so the app also looks at the images and the places in its content.
 - `Sources/MicaContent`: runs the bridge in the JavaScript engine of iOS. `Workspace` is one website on the phone: its content, and in the files `Workspace+….swift` the library, the drafts and Publish. When a publish joins the changes of two people, the app checks the result before it sends anything.
@@ -66,9 +69,15 @@ Check the images in Git LFS, against a temporary SSH server and LFS server. It n
 
     scripts/check-lfs.sh
 
+Check the sign-in with GitHub and Git over HTTPS, against a temporary server that answers as GitHub does. It needs `git-lfs`:
+
+    scripts/check-web.sh
+
 Check the whole way with a real host. The script adds temporary deploy keys with `gh` or `glab` and removes them at the end. `--write` publishes a text and a photo, so use it only for a private test project with the website of `Fixture`:
 
-    scripts/check-host.sh github.com/<owner>/<name> [--write]
+    scripts/check-host.sh github.com/<owner>/<name> [--write] [--web]
+
+`--web` goes over HTTPS with the access of `gh`, and adds no keys.
 
 Open and save each document of any website with Mica. No file may change:
 
@@ -100,20 +109,33 @@ Build the app and send it to TestFlight. `--local` signs the app and sends nothi
 
 The script uses the Apple account of Xcode. To use it when nobody is at the Mac, set `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_ID` for an App Store Connect key. Do not keep the key in this folder. The builds are for internal testers only.
 
+## The registration at GitHub
+
+The sign-in needs a GitHub App. Without one, the app shows only the way with a key. The registration has these values:
+
+- Callback URL: `build.mica.app://github`. Setup URL: the same, also after an update.
+- Permission: `Contents`, read and write. No webhook. Any account can install it.
+- Optional feature "User-to-server token expiration": off, so that the sign-in does not end. A person can end it in the app or at GitHub.
+
+The build settings `MICA_GITHUB_ID` (the client ID) and `MICA_GITHUB_SLUG` (the name in the address of the GitHub App) are in the project. `scripts/testflight.sh` takes `MICA_GITHUB_SECRET` from the environment. GitHub wants this client secret also from an app on a phone. Each copy of the app contains it, so it does not protect a person: GitHub sends the answer of a sign-in only to the callback URL, and only the app that started the sign-in has the verifier (PKCE).
+
+A debug build signs in at the server of `check-web.sh` when it starts with `-github <address>`.
+
 ## Limits
 
-- The status page does not know whether the website's build worked: the deploy key opens the repository only.
+- The status page does not know whether the website's build worked: the app can open the repository only.
 - The text editor does not change a code block: it stays in the text as it is. A text with parts that the Mica editor cannot show either is edited as its Markdoc source.
 - The app does not change the ID of a saved entry.
 - After a restart of the phone, the app sends nothing in the background until somebody unlocks the phone.
 - It does not move or rename a file of the library.
 - The German messages of the validation are the ones of the Mica editor (`packages/editor-ui/src/lib/german-messages.ts`). A message that is not there stays in English.
 - When two people add different files with the same name at the same moment, the app asks whose version wins, and both entries then show that one.
-- The Git host is gitlab.com or github.com.
+- The Git host is gitlab.com or github.com. The sign-in is only for GitHub, and one person at a time.
+- An organisation can want that an owner allows the GitHub App first.
 - The app cannot open a pull request or sign a commit. When a rule of the project needs that, the host refuses the change, and the app says so.
 - An image or a block inside a formatted text is not kept while a value in it is not correct.
 - When two people change the same part of an entry, one version wins for all files that both changed. The app keeps no copy of the other one.
 - For an image that two people changed, the app shows both versions only as a name.
 - The bundle has a fixed version of the core. A website with a newer format needs a new app.
 
-Use only a private test project. The deploy key can change the whole repository.
+Use only a private test project. A deploy key and the sign-in can change the whole repository.

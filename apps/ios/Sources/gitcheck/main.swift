@@ -1,7 +1,7 @@
 import Foundation
 import MicaGit
 
-// Checks the Git part against a test server. Start it with scripts/check.sh.
+// Checks the Git part against a test server, over SSH or over HTTP. Start it with scripts/check.sh or scripts/check-web.sh.
 let arg = CommandLine.arguments
 if arg[1] == "key" {
     let key = DeployKey()
@@ -9,8 +9,9 @@ if arg[1] == "key" {
     print(key.publicLine)
     exit(0)
 }
-let key = try DeployKey(rawRepresentation: Data(contentsOf: URL(filePath: arg[2])))
 let url = arg[3]
+let isWeb = url.hasPrefix("http")
+let key = isWeb ? DeployKey() : try DeployKey(rawRepresentation: Data(contentsOf: URL(filePath: arg[2])))
 let offlineUrl = arg[4]
 let print256 = arg[5]
 let bare = arg[6]
@@ -20,7 +21,8 @@ let price = "content/pricing/men/index.json"
 let home = "content/home/index.json"
 let photo = "content/media/anna.jpg"
 let me = (name: "Test Phone", email: "phone@example.invalid")
-let remote = Remote(url: url, hostFingerprints: [print256], key: key)
+func way(_ url: String) -> Remote { isWeb ? Remote(url: url, token: arg[2]) : Remote(url: url, hostFingerprints: [print256], key: key) }
+let remote = way(url)
 var failed = 0
 
 func expect(_ name: String, _ ok: Bool, _ detail: String = "") {
@@ -55,17 +57,29 @@ func somebodyElse(_ path: String, _ pattern: String, _ text: String) throws {
 }
 let anyPrice = #""price": *"?[0-9.]+"?"#
 
-// A wrong host key and a wrong deploy key
-do {
-    _ = try Site.clone(Remote(url: url, hostFingerprints: ["wrong"], key: key), to: folder.appendingPathExtension("a"))
-    expect("a host with another key is refused", false)
-} catch { expect("a host with another key is refused", error as? SiteError == .unknownHost, "\(error)") }
-do {
-    _ = try Site.clone(Remote(url: url, hostFingerprints: [print256], key: DeployKey()), to: folder.appendingPathExtension("b"))
-    expect("an unknown deploy key is refused", false)
-} catch {
-    expect("an unknown deploy key is refused", true)
-    print("      \(error)")
+if isWeb {
+    // An access that somebody took back
+    do {
+        _ = try Site.clone(Remote(url: url, token: "old"), to: folder.appendingPathExtension("a"))
+        expect("an old access is refused", false)
+    } catch { if case SiteError.signedOut = error { expect("an old access is refused", true) } else { expect("an old access is refused", false, "\(error)") } }
+    do {
+        _ = try Site.clone(Remote(url: url.replacingOccurrences(of: "site", with: "nothing"), token: arg[2]), to: folder.appendingPathExtension("b"))
+        expect("a project that is not there is refused", false)
+    } catch { expect("a project that is not there is refused", (error as? SiteError)?.detail.contains("not found") == true, "\(error)") }
+} else {
+    // A wrong host key and a wrong deploy key
+    do {
+        _ = try Site.clone(Remote(url: url, hostFingerprints: ["wrong"], key: key), to: folder.appendingPathExtension("a"))
+        expect("a host with another key is refused", false)
+    } catch { expect("a host with another key is refused", error as? SiteError == .unknownHost, "\(error)") }
+    do {
+        _ = try Site.clone(Remote(url: url, hostFingerprints: [print256], key: DeployKey()), to: folder.appendingPathExtension("b"))
+        expect("an unknown deploy key is refused", false)
+    } catch {
+        expect("an unknown deploy key is refused", true)
+        print("      \(error)")
+    }
 }
 
 // Clone
@@ -117,7 +131,7 @@ expect(
     git(["rev-parse", "main:\(photo)"], in: URL(filePath: bare)) == git(["rev-parse", "main:content/media/shop.jpg"], in: URL(filePath: bare)))
 
 // No network: the commit stays, also after the app starts again
-let offline = Remote(url: offlineUrl, hostFingerprints: [print256], key: key)
+let offline = way(offlineUrl)
 git(["remote", "set-url", "origin", offlineUrl], in: folder)
 site = try Site.open(folder, remote: offline)
 try replaceFirst(price, folder, anyPrice, #""price": 42"#)
@@ -247,48 +261,52 @@ try FileManager.default.removeItem(at: switches.appending(path: "silent"))
 Site.patience = (15, 60)
 _ = try Site.open(folder, remote: remote)
 
-// `localhost` has two addresses, as gitlab.com, and the server listens only at one of them. The other address must not end the connection.
-do {
-    let twice = Remote(url: url.replacingOccurrences(of: "127.0.0.1", with: "localhost"), hostFingerprints: [print256], key: key)
-    for _ in 0..<5 { try Site.checkWriting(twice) }
-    expect("a host with two addresses, of which one does not answer", true)
-} catch { expect("a host with two addresses, of which one does not answer", false, "\(error)") }
+/// The ways to a host over SSH.
+func doors() throws {
+    // `localhost` has two addresses, as gitlab.com, and the server listens only at one of them. The other address must not end the connection.
+    do {
+        let twice = Remote(url: url.replacingOccurrences(of: "127.0.0.1", with: "localhost"), hostFingerprints: [print256], key: key)
+        for _ in 0..<5 { try Site.checkWriting(twice) }
+        expect("a host with two addresses, of which one does not answer", true)
+    } catch { expect("a host with two addresses, of which one does not answer", false, "\(error)") }
 
-// A network that closes the port of SSH: the same host has another door
-func throughOtherDoor(_ closed: String) -> (error: Error?, seconds: Double) {
-    let start = Date.now
-    do { try Site.checkWriting(Remote(url: closed, hostFingerprints: [print256], key: key)) } catch { return (error, -start.timeIntervalSinceNow) }
-    return (nil, -start.timeIntervalSinceNow)
-}
-Door.others = ["127.0.0.1": Door(host: "127.0.0.1", port: URL(string: url)!.port!)]
-let refusing = throughOtherDoor(offlineUrl)
-expect("a closed port: the app takes the other door at once", refusing.error == nil && refusing.seconds < 3, "\(refusing)")
-Door.others = ["localhost": Door(host: "127.0.0.1", port: URL(string: url)!.port!)]
-// It takes connections and says nothing, as some networks do.
-let mute = socket(AF_INET, SOCK_STREAM, 0)
-var place = sockaddr_in(
-    sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: 0, sin_addr: in_addr(s_addr: inet_addr("127.0.0.1")),
-    sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
-var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-withUnsafeMutablePointer(to: &place) {
-    $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-        _ = bind(mute, $0, length)
-        listen(mute, 5)
-        getsockname(mute, $0, &length)
+    // A network that closes the port of SSH: the same host has another door
+    func throughOtherDoor(_ closed: String) -> (error: Error?, seconds: Double) {
+        let start = Date.now
+        do { try Site.checkWriting(Remote(url: closed, hostFingerprints: [print256], key: key)) } catch { return (error, -start.timeIntervalSinceNow) }
+        return (nil, -start.timeIntervalSinceNow)
     }
+    Door.others = ["127.0.0.1": Door(host: "127.0.0.1", port: URL(string: url)!.port!)]
+    let refusing = throughOtherDoor(offlineUrl)
+    expect("a closed port: the app takes the other door at once", refusing.error == nil && refusing.seconds < 3, "\(refusing)")
+    Door.others = ["localhost": Door(host: "127.0.0.1", port: URL(string: url)!.port!)]
+    // It takes connections and says nothing, as some networks do.
+    let mute = socket(AF_INET, SOCK_STREAM, 0)
+    var place = sockaddr_in(
+        sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: 0, sin_addr: in_addr(s_addr: inet_addr("127.0.0.1")),
+        sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
+    var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+    withUnsafeMutablePointer(to: &place) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            _ = bind(mute, $0, length)
+            listen(mute, 5)
+            getsockname(mute, $0, &length)
+        }
+    }
+    let muteUrl = url.replacingOccurrences(of: "127.0.0.1:\(URL(string: url)!.port!)", with: "localhost:\(UInt16(bigEndian: place.sin_port))")
+    let silent = throughOtherDoor(muteUrl)
+    expect("a port that says nothing: the app takes the other door soon", silent.error == nil && silent.seconds < 7, "\(silent)")
+    let known = throughOtherDoor(muteUrl)
+    expect("and the next time it goes there first", known.error == nil && known.seconds < 2, "\(known)")
+    close(mute)
+    let wrong = Remote(url: muteUrl, hostFingerprints: ["wrong"], key: key)
+    do {
+        try Site.checkWriting(wrong)
+        expect("the other door needs the key of the host too", false)
+    } catch { expect("the other door needs the key of the host too", error as? SiteError == .unknownHost, "\(error)") }
+    Door.others = [:]
 }
-let muteUrl = url.replacingOccurrences(of: "127.0.0.1:\(URL(string: url)!.port!)", with: "localhost:\(UInt16(bigEndian: place.sin_port))")
-let silent = throughOtherDoor(muteUrl)
-expect("a port that says nothing: the app takes the other door soon", silent.error == nil && silent.seconds < 7, "\(silent)")
-let known = throughOtherDoor(muteUrl)
-expect("and the next time it goes there first", known.error == nil && known.seconds < 2, "\(known)")
-close(mute)
-let wrong = Remote(url: muteUrl, hostFingerprints: ["wrong"], key: key)
-do {
-    try Site.checkWriting(wrong)
-    expect("the other door needs the key of the host too", false)
-} catch { expect("the other door needs the key of the host too", error as? SiteError == .unknownHost, "\(error)") }
-Door.others = [:]
+if !isWeb { try doors() }
 
 expect(
     "git finds no damage on the phone", git(["fsck", "--no-dangling"], in: folder).range(of: "error|missing|broken", options: .regularExpression) == nil,

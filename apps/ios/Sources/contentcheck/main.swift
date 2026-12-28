@@ -6,8 +6,8 @@ import MicaGit
 import UniformTypeIdentifiers
 
 // Checks the content part without a screen: `forms <clone>` for any website, `run …` for the whole way to the host,
-// `large …` for images in Git LFS, `host …` for a real host.
-// Start them with scripts/check-forms.sh, check.sh, check-lfs.sh and check-host.sh.
+// `large …` for images in Git LFS, `account …` for the sign-in with GitHub, `host …` for a real host.
+// Start them with scripts/check-forms.sh, check.sh, check-lfs.sh, check-web.sh and check-host.sh.
 var failed = 0
 @MainActor func expect(_ name: String, _ ok: Bool, _ detail: String = "") {
     print(ok ? "ok    \(name)" : "FAIL  \(name) \(detail)")
@@ -58,7 +58,9 @@ func phonePhoto(_ green: Double = 0.5, red: Double = 0.1, blue: Double = 0.4) ->
 let arg = CommandLine.arguments
 switch arg[1] {
 case "forms": try await forms(URL(filePath: arg[2]))
-case "host": try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(filePath: arg[4]), writer: arg.count > 5 ? URL(filePath: arg[5]) : nil)
+case "host":
+    try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(filePath: arg[4]), writer: arg.count > 5 ? URL(filePath: arg[5]) : nil, writes: false)
+case "web": try await host(arg[2], folder: URL(filePath: arg[3]), reader: nil, writer: nil, writes: arg.count > 4)
 case "demo":
     try await demo(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
     try await pages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "pages"))
@@ -75,6 +77,7 @@ case "showcase":
     try await several(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "several"))
 case "safety": try await safety(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
 case "speed": try await speed(URL(filePath: arg[2]))
+case "account": try await account(Array(arg.dropFirst(2)))
 case "large": try await large(Array(arg.dropFirst(2)))
 default: try await run(Array(arg.dropFirst(2)))
 }

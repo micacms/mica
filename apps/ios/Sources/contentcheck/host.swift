@@ -3,9 +3,13 @@ import MicaContent
 import MicaGit
 
 /// The whole way with a real host. `reader` is a deploy key without write access. Without a `writer`, nothing on the host changes.
-/// With one, the project must have the website of `Fixture`.
-@MainActor func host(_ text: String, folder: URL, reader: URL, writer: URL?) async throws {
+/// With one, the project must have the website of `Fixture`. Over HTTPS there is one access, from the variable MICA_TOKEN.
+@MainActor func host(_ text: String, folder: URL, reader: URL?, writer: URL?, writes: Bool) async throws {
     guard let address = Address(text) else { return expect("the address is one of a known host", false, text) }
+    guard let reader else {
+        try await web(address, folder: folder, token: ProcessInfo.processInfo.environment["MICA_TOKEN"] ?? "", writes: writes)
+        return
+    }
     let read = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: reader)))
 
     let site = try Site.clone(read, to: folder.appending(path: "read"))
@@ -44,11 +48,65 @@ import MicaGit
         print("      \(error)")
     }
     guard let writer else { return }
+    try await write(address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: writer))), folder: folder)
 
-    let remote = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: writer)))
+    // The first copy is older now, and has a commit of its own.
+    do {
+        try site.fetch()
+        expect("a phone gets what another one published", try site.hasNews())
+    } catch { expect("a phone gets what another one published", false, "\(error)") }
+}
+
+/// With the access of a person who signed in.
+@MainActor private func web(_ address: Address, folder: URL, token: String, writes: Bool) async throws {
+    let github = GitHub(id: "", secret: "", slug: "")
+    let remote = github.remote(of: address, token: token)
+    let site = try Site.clone(remote, to: folder.appending(path: "read"))
+    expect("clone over HTTPS", site.isShallow && Site.isWeb(site.folder))
+    try Site.checkWriting(remote)
+    expect("the person can write", true)
+    try site.fetch()
+    expect("a look for news", try !site.hasNews())
+    do {
+        try await LargeFiles(folder: folder.appending(path: "large"), remote: remote).load(Pointer(of: Data("Nobody has this file".utf8)))
+        expect("the access opens Git LFS too", false, "it has the file")
+    } catch {
+        if case SiteError.refused = error { expect("the access opens Git LFS too", true) } else { expect("the access opens Git LFS too", false, "\(error)") }
+        print("      \(error)")
+    }
+    let old = github.remote(of: address, token: "ghu_old")
+    for (name, action) in [("an old access", { try Site.checkWriting(old) }), ("no access", { try Site.checkWriting(github.remote(of: address, token: "")) })] {
+        do {
+            try action()
+            expect("\(name) needs a new sign-in", false)
+        } catch {
+            if case SiteError.signedOut = error {
+                expect("\(name) needs a new sign-in", true)
+            } else {
+                expect("\(name) needs a new sign-in", false, "\(error)")
+            }
+            print("      \(error)")
+        }
+    }
+    do {
+        try Site.checkWriting(github.remote(of: Address("github.com/octocat/Hello-World")!, token: token))
+        expect("a project of somebody else is refused", false)
+    } catch {
+        if case SiteError.readOnly = error {
+            expect("a project of somebody else is refused", true)
+        } else {
+            expect("a project of somebody else is refused", false, "\(error)")
+        }
+        print("      \(error)")
+    }
+    if writes { try await write(remote, folder: folder) }
+}
+
+/// Publishes a text and a photo, and looks at them from another phone.
+@MainActor private func write(_ remote: Remote, folder: URL) async throws {
     let clone = folder.appending(path: "write")
     try Site.checkWriting(remote)
-    expect("a key with write access passes", true)
+    expect("an access that can write passes", true)
     try Workspace.clone(remote, to: clone)
     let work = try Workspace(folder: clone, remote: remote, author: "Test Person")
     let words = "Checked at \(Date.now.formatted(.iso8601))"
@@ -65,12 +123,6 @@ import MicaGit
     let answer = await work.publish()
     let details = work.drafts.flatMap { draft in draft.problems.map { "\(draft.id): \($0.text)" } } + work.problems.map(\.text)
     expect("publish a text and a photo", answer == .published, "\(answer) \(details)")
-
-    // The first copy is older now, and has a commit of its own.
-    do {
-        try site.fetch()
-        expect("a phone gets what another one published", try site.hasNews())
-    } catch { expect("a phone gets what another one published", false, "\(error)") }
 
     let other = folder.appending(path: "other")
     try Workspace.clone(remote, to: other)

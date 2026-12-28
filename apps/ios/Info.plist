@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>MicaGitHubID</key>
+	<string>$(MICA_GITHUB_ID)</string>
+	<key>MicaGitHubSecret</key>
+	<string>$(MICA_GITHUB_SECRET)</string>
+	<key>MicaGitHubSlug</key>
+	<string>$(MICA_GITHUB_SLUG)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>build.mica.app.send</string>

@@ -51,7 +51,7 @@ struct WelcomeView: View {
                 }
             }
             .sheet(isPresented: $showsApp) { SettingsView(workspace: nil) }
-            .navigationDestination(isPresented: $connects) { SetupView {} }
+            .navigationDestination(isPresented: $connects) { ConnectView {} }
         }
         .onAppear { if !typed.isEmpty { connects = true } }
     }

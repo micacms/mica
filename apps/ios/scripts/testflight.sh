@@ -3,6 +3,7 @@
 #
 # It uses the Apple account of Xcode, or an App Store Connect key when these variables are set:
 #   ASC_KEY_PATH (the .p8 file), ASC_KEY_ID, ASC_ISSUER_ID
+# The sign-in with GitHub needs MICA_GITHUB_SECRET. Without it, the app has only the way with a key.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -50,7 +51,7 @@ scripts/libgit2.sh
 echo "Building $build"
 run archive -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath .build/xcode-release \
-  -archivePath "$out/MicaPhone.xcarchive" CURRENT_PROJECT_VERSION="$build" "$@" archive
+  -archivePath "$out/MicaPhone.xcarchive" CURRENT_PROJECT_VERSION="$build" MICA_GITHUB_SECRET="${MICA_GITHUB_SECRET:-}" "$@" archive
 
 echo "Signing ($destination)"
 run export -exportArchive -archivePath "$out/MicaPhone.xcarchive" \

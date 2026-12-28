@@ -256,11 +256,12 @@ struct PublishView: View {
                 if workspace.page == nil { Button("Add the address of the website") { showsSettings = true }.buttonStyle(.bordered) }
             }
         case .waits: EmptyView()
+        case .refused(_, .signedOut): SignedOutNotice(workspace: workspace)
         case .refused(let detail, .readOnly):
             Notice(
                 kind: .error,
                 text: Text(
-                    "The key of this phone cannot write. Your change is safe on this phone. Ask the person who looks after the website to give the key write access."
+                    "This phone cannot change the project. Your change is safe here. Ask the person who looks after the website for write access."
                 ), detail: detail
             ) { takesBack }
         case .refused(let detail, .rule):

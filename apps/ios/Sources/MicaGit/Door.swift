@@ -33,7 +33,7 @@ public struct Door: Equatable, Sendable {
 extension SecureShell {
     /// Starts a command on the host. The first door that answers wins, and the host needs the same key at each of them.
     static func open(at address: String, _ remote: Remote, _ line: String) throws -> SecureShell {
-        guard let url = URLComponents(string: address), url.scheme == "ssh", let user = url.user, url.host != nil else {
+        guard let url = URLComponents(string: address), url.scheme == "ssh", let user = url.user, url.host != nil, let key = remote.key else {
             throw SiteError.refused("The address of the project is not an SSH address.")
         }
         let doors = Door.all(of: url)
@@ -44,7 +44,7 @@ extension SecureShell {
                 let shell = SecureShell()
                 race.add(shell)
                 do {
-                    try shell.start(at: door, user: user, remote, line)
+                    try shell.start(at: door, user: user, key, remote, line)
                     if race.isWon(by: shell) { Door.remember(door, for: url.host) }
                 } catch { race.loses(index, error) }
             }

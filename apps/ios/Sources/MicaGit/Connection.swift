@@ -6,7 +6,7 @@ import Foundation
 final class Connection {
     let remote: Remote
     private var refusedPush: String?
-    private var shell: SecureShell?
+    private var command: HostCommand?
     private var problem: Error?
     /// Hears how far the action is, and ends it with false.
     private let report: ((Step) -> Bool)?
@@ -72,8 +72,8 @@ final class Connection {
     static let isReady: Bool = {
         mica_use_commands(
             mica_commands(
-                start: { payload, url, service in
-                    Connection.at(payload).attempt { try $0.start(String(cString: service!), at: String(cString: url!)) } < 0 ? -1 : 0
+                start: { payload, url, service, asks in
+                    Connection.at(payload).attempt { try $0.start(String(cString: service!), at: String(cString: url!), asks: asks != 0) } < 0 ? -1 : 0
                 },
                 read: { payload, buffer, size in Connection.at(payload).attempt { try $0.read(.init(start: buffer, count: size)) } },
                 write: { payload, data, size in
@@ -84,8 +84,8 @@ final class Connection {
                 },
                 stop: { payload in
                     let me = Connection.at(payload)
-                    me.shell?.stop()
-                    me.shell = nil
+                    me.command?.stop()
+                    me.command = nil
                 },
                 keep: { _ = Unmanaged<Connection>.fromOpaque($0!).retain() },
                 drop: { Unmanaged<Connection>.fromOpaque($0!).release() }))
@@ -102,26 +102,35 @@ final class Connection {
         }
     }
 
-    private func start(_ service: String, at url: String) throws -> Int {
+    private func start(_ service: String, at url: String, asks: Bool) throws -> Int {
+        if remote.isWeb {
+            command = try WebCommand(at: url, remote, service, asks: asks) { [weak self] sent, all in
+                guard let self, let load else { return }
+                _ = tell(sent, of: load) { _ in .sending(bytes: min(sent, load), of: load) }
+                if sent >= all { _ = report?(.answering) }
+            }
+            return 0
+        }
         let path = URLComponents(string: url)?.path ?? ""
-        shell = try SecureShell.open(at: url, remote, "\(service) '\(path.replacingOccurrences(of: "'", with: "'\\''"))'")
+        command = try SecureShell.open(at: url, remote, "\(service) '\(path.replacingOccurrences(of: "'", with: "'\\''"))'")
         return 0
     }
 
     private func write(_ data: UnsafeRawBufferPointer) throws {
-        try shell?.write(data)
-        guard let load else { return }
+        try command?.write(data)
+        // Over HTTPS, all of it goes out later.
+        guard let load, !remote.isWeb else { return }
         sent += data.count
         _ = tell(sent, of: load) { _ in .sending(bytes: min(sent, load), of: load) }
     }
 
     private func read(_ buffer: UnsafeMutableRawBufferPointer) throws -> Int {
-        guard let shell else { return 0 }
+        guard let command else { return 0 }
         // Git listens again when all of a push is on its way.
         if sent > 0 { _ = report?(.answering) }
-        let count = try shell.read(into: buffer)
+        let count = try command.read(into: buffer)
         // An end without an answer: the host says why in its other stream.
-        let words = count == 0 ? shell.complaint : ""
+        let words = count == 0 ? command.complaint : ""
         if !words.isEmpty { throw words.contains("ERROR: ") ? SiteError.answer(words) : .offline(words) }
         return count
     }

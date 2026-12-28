@@ -195,6 +195,7 @@ extension Workspace {
                 outcome = .conflict(await clashes(paths))
             case .offline(let detail): outcome = .waits(detail)
             case .refused(let detail): outcome = .refused(detail, .other)
+            case .signedOut(let detail): outcome = .refused(detail, .signedOut)
             case .readOnly(let detail): outcome = .refused(detail, .readOnly)
             case .rule(let detail): outcome = .refused(detail, .rule)
             case .unknownHost: outcome = .refused(String(localized: "The Git host has an unknown key."), .other)
@@ -241,11 +242,12 @@ extension Workspace {
         let text: String
         switch outcome {
         case .published, .conflict, .broken:
-            if online { connection = nil }
+            if online { (connection, isSignedOut) = (nil, false) }
             return
         case .waits(let detail), .refused(let detail, _): (isAnswer, text) = (true, detail)
         case .failed(let detail): (isAnswer, text) = (false, detail)
         }
+        if online, case .refused(_, .signedOut) = outcome { isSignedOut = true }
         if online, isAnswer { connection = Problem(date: connection?.date ?? .now, text: text) }
         // The same problem again, as on each try without a network, is one line.
         if problems.first?.text == text { problems.removeFirst() }

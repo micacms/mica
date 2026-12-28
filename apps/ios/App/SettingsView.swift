@@ -28,6 +28,7 @@ struct SettingsView: View {
                     NameInput()
                     LanguagePicker()
                 }
+                AccountSection()
                 Section {
                     NavigationLink("About Mica") { AboutView() }
                     NavigationLink("Help") { HelpView() }
@@ -107,7 +108,11 @@ private struct ConnectionView: View {
                     Code(address.path, label: Text("Project on \(address.host.name)"))
                     if let folder = Workspace.chosen(in: workspace.folder) { Code(folder, label: Text("Folder in the project")) }
                 }
-                if let line = try? app.publicLine(of: address) { KeyView(line: line, address: address) }
+                if AppModel.isSignedIn(website) {
+                    Section { LabeledContent("Signed in as") { Text(verbatim: app.login ?? "–") } }
+                } else if let line = try? app.publicLine(of: address) {
+                    KeyView(line: line, address: address)
+                }
             } else {
                 Text("The demo is on this phone only. It has no project and no key.")
             }

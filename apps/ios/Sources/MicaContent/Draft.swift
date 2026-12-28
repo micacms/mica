@@ -22,7 +22,7 @@ public struct Draft: Identifiable, Sendable {
 }
 
 /// Why the host does not take a change, as far as a person can do something about it.
-public enum Refusal: Sendable { case readOnly, rule, other }
+public enum Refusal: Sendable { case signedOut, readOnly, rule, other }
 
 public enum Outcome: Equatable, Sendable {
     case published
