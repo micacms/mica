@@ -250,6 +250,14 @@ import MicaGit
     let icon = demo.appending(path: "icon.png")
     try Workspace.create(from: demo.appending(path: "content"), to: place, icon: icon)
     expect("the icon is in the project", SiteIcon.find(in: place)?.lastPathComponent == "apple-touch-icon.png")
+    let images = place.appending(path: "public/images")
+    let moved = images.appending(path: "apple-touch-icon.png")
+    let usual = place.appending(path: "public/apple-touch-icon.png")
+    try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
+    try FileManager.default.moveItem(at: usual, to: moved)
+    expect("the icon is in a folder of the public files", SiteIcon.find(in: place)?.path.hasSuffix("/public/images/apple-touch-icon.png") == true)
+    try FileManager.default.moveItem(at: moved, to: usual)
+    try FileManager.default.removeItem(at: images)
     let page = URL(string: "https://example.com/de/")!
     let html =
         "<link rel='mask-icon' href=/m.svg><link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg?a=1&amp;b=2\"><LINK href=../touch.png rel=apple-touch-icon sizes=180x180><link rel=stylesheet href=/a.css>"

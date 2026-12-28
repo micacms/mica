@@ -3,19 +3,20 @@ import MicaGit
 
 /// The icon of a website, such as its favicon: in its project, or as its first page names it.
 public enum SiteIcon {
-    /// The best icon in a folder with the public files of a website. Nil when the project has only the content.
+    /// The best icon in a folder with the public files of a website, or in a folder there, such as `public/images`. Nil when the project has only the content.
     public static func find(in folder: URL) -> URL? {
         let manager = FileManager.default
         let skipped: Set = ["node_modules", "dist", "media", "src"]
-        var level = [folder]
-        for _ in 0..<4 {
-            var next: [URL] = []
+        let isPublic = { (place: URL) in ["public", "static"].contains(place.lastPathComponent) }
+        var level = [(place: folder, isPublic: isPublic(folder))]
+        for _ in 0..<5 {
+            var next: [(place: URL, isPublic: Bool)] = []
             var found: [(rank: Int, file: URL)] = []
-            for place in level {
+            for (place, isOpen) in level {
                 for item in (try? manager.contentsOfDirectory(at: place, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? [] {
                     if item.hasDirectoryPath {
-                        if !skipped.contains(item.lastPathComponent) { next.append(item) }
-                    } else if ["public", "static"].contains(place.lastPathComponent), let rank = rank(item.lastPathComponent), Pointer(at: item) == nil {
+                        if !skipped.contains(item.lastPathComponent) { next.append((item, isOpen || isPublic(item))) }
+                    } else if isOpen, let rank = rank(item.lastPathComponent), Pointer(at: item) == nil {
                         found.append((rank, item))
                     }
                 }
