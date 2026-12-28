@@ -1,0 +1,24 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+// The Setup URL of the GitHub App: GitHub takes only a web address there, so this page goes on to the iPhone app.
+const app = "build.mica.app://github";
+---
+
+<BaseLayout title="Back to Mica" noindex>
+  <section class="grid min-h-[60vh] place-items-center px-4 text-center">
+    <div>
+      <h1 class="title-1 mx-auto mt-0 mb-0 max-w-xl">GitHub saved your choice</h1>
+      <p class="lead mt-4 mb-8">Go back to Mica on the iPhone. You can close this page.</p>
+      <a id="open-app" class="btn-primary" href={app} hidden>Open Mica</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Somebody can allow the app from a computer, which has no app to open.
+  const link = document.querySelector<HTMLAnchorElement>("#open-app");
+  if (link && /iPhone|iPad/.test(navigator.userAgent)) {
+    link.hidden = false;
+    location.replace(link.href);
+  }
+</script>
