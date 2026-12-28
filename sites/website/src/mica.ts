@@ -563,7 +563,7 @@ export const site = defineSite({
     }),
     appPrivacy: singleton({
       label: "Privacy of the app",
-      icon: "shield-check",
+      icon: "file",
       url: "/app/privacy/",
       description: "What the Mica app for the iPhone does with data. No page links to it: the App Store and TestFlight do.",
       fields: {

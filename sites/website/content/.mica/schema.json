@@ -1,5 +1,6 @@
 {
   "protocolVersion": 1,
+  "contentVersion": 1,
   "generatedBy": "@micacms/astro",
   "label": "mica.build",
   "collections": {
@@ -1653,7 +1654,7 @@
       "type": "singleton",
       "name": "appPrivacy",
       "label": "Privacy of the app",
-      "icon": "shield-check",
+      "icon": "file",
       "url": "/app/privacy/",
       "description": "What the Mica app for the iPhone does with data. No page links to it: the App Store and TestFlight do.",
       "fields": {
