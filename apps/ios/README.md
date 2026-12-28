@@ -113,7 +113,8 @@ The script uses the Apple account of Xcode. To use it when nobody is at the Mac,
 
 The sign-in needs a GitHub App. Without one, the app shows only the way with a key. The registration has these values:
 
-- Callback URL: `build.mica.app://github`. Setup URL: the same, also after an update.
+- Callback URL: `build.mica.app://github`.
+- Setup URL: `https://mica.build/app/github/`, also after an update. GitHub accepts only a web address there, and this page of `sites/website` opens the app.
 - Permission: `Contents`, read and write. No webhook. Any account can install it.
 - Optional feature "User-to-server token expiration": off, so that the sign-in does not end. A person can end it in the app or at GitHub.
 
