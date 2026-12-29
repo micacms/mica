@@ -1,6 +1,6 @@
 {
   "name": "@micacms/core",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "type": "module",
   "description": "The Mica core: content model DSL, authoring format, and the port contracts every adapter implements. Single source of truth for types, validation, editor forms, the on-disk format and Astro collection schemas.",
   "license": "MIT",
@@ -63,6 +63,6 @@
     "typescript": "^5.7.3",
     "zod": "^4.3.6",
     "fast-check": "^4.10.2",
-    "@microsoft/api-extractor": "7.59.3"
+    "@microsoft/api-extractor": "7.61.2"
   }
 }

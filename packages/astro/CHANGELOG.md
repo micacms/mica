@@ -1,6 +1,18 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+This log was last generated on Mon, 28 Dec 2026 10:17:12 GMT and should not be manually modified.
+
+## 0.18.0
+Mon, 28 Dec 2026 10:17:12 GMT
+
+### Minor changes
+
+- `micaPreview()` writes `mica.json` into each build, with the commit of its content. It says which published state the website shows.
+- The build writes `contentVersion`, the version of the content format, into `.mica/schema.json`. Commit the changed file.
+
+### Updates
+
+- The setup reference for coding agents lists the icons of a collection, a singleton and a block.
 
 ## 0.17.0
 Fri, 25 Dec 2026 14:30:05 GMT

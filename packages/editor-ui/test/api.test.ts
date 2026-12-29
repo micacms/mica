@@ -88,7 +88,7 @@ describe("api.health", () => {
 
 describe("the schema store", () => {
   it("forgets a failed request, so that the next navigation tries again", async () => {
-    const schema: Schema = { collections: [], singletons: [], references: [], revision: "r1" };
+    const schema: Schema = { collections: [], singletons: [], groups: null, references: [], revision: "r1" };
     const original = api.schema;
     let calls = 0;
     api.schema = async () => {

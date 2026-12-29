@@ -10,6 +10,43 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.18.0] — 2026-12-28
+
+This version brings an editor in English and German, icons in the menu, and new
+entries directly from a field that names them.
+
+An existing site needs no change in its model or its content. Update all
+`@micacms/*` packages and the image together. The next build changes
+`.mica/schema.json` one time: commit that file.
+
+### Added
+
+- **The editor speaks English and German.** It follows the language of the
+  browser, and each person can choose one under Language at the end of the menu.
+  The names of collections and fields stay as the model has them
+  (`@micacms/editor`).
+- **Icons in the menu.** A collection and a singleton can have an `icon`, such
+  as `icon: "calendar"`. Blocks have the same, larger set of icons
+  (`@micacms/core`, `@micacms/editor`).
+- **A new entry from the field that names it.** "New" at the end of the list asks
+  only what the entry needs, and then chooses it. The form that is open stays
+  open (`@micacms/editor`).
+- **`mica.json` in each build**, with `micaPreview()` in the Astro config. It
+  holds the commit of the content, so you can see which published state the
+  website shows. The file is public, and it holds no content
+  (`@micacms/astro`).
+- **`contentVersion` in `.mica/schema.json`**, the version of the content format.
+  A Mica that writes another version opens the website read-only and gives the
+  reason (`@micacms/core`, `@micacms/astro`).
+
+### Fixed
+
+- The comparison before Publish shows only the row that is new or gone, and not
+  each row after it (`@micacms/editor`).
+- Publish refuses the removal of an entry or a file that is still in use, also
+  when another entry of the same collection cannot be read
+  (`@micacms/runtime`).
+
 ## [0.17.0] — 2026-12-25
 
 This version brings one media library for the whole site, pages and texts built

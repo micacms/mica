@@ -1,7 +1,7 @@
 {
   "changes": [
     {
-      "comment": "The schema answer has the icon of each collection and singleton.",
+      "comment": "`/schema` gives the groups of the menu.",
       "type": "none",
       "packageName": "@micacms/runtime"
     }

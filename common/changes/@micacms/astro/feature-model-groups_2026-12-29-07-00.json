@@ -1,7 +1,7 @@
 {
   "changes": [
     {
-      "comment": "The setup reference for coding agents lists the icons of a collection, a singleton and a block.",
+      "comment": "The setup guide describes the groups of the editor's menu.",
       "type": "none",
       "packageName": "@micacms/astro"
     }

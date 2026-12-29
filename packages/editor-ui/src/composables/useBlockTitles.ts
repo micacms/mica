@@ -1,9 +1,9 @@
 /** The titles of the entries that the cards of blocks name, by collection or reference set: "Tätsch", not "taetsch". */
 
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 
 import { cardRelations, type BlockDefinitions, type TitleOf } from "@/lib/blocks";
-import { entryOptions } from "@/lib/entry-options";
+import { entriesMade, entryOptions } from "@/lib/entry-options";
 import { addressOf } from "@/lib/locales";
 import { useSchema } from "@/stores/schema";
 
@@ -11,7 +11,7 @@ export function useBlockTitles(field: () => BlockDefinitions): TitleOf {
   const titles = ref(new Map<string, Map<string, string>>());
   const schema = useSchema();
 
-  onMounted(async () => {
+  async function load(): Promise<void> {
     await Promise.all(
       cardRelations(field()).map(async (target) => {
         try {
@@ -22,7 +22,9 @@ export function useBlockTitles(field: () => BlockDefinitions): TitleOf {
         }
       }),
     );
-  });
+  }
+  onMounted(load);
+  watch(entriesMade, load);
 
   return (target, id) => titles.value.get(target)?.get(id);
 }

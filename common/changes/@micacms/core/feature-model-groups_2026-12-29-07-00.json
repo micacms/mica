@@ -1,7 +1,7 @@
 {
   "changes": [
     {
-      "comment": "A collection and a singleton can have an `icon` for the editor's menu. Blocks have the same, larger set of icons.",
+      "comment": "`groups` of `defineSite()` groups and orders the collections and the singletons in the editor's menu.",
       "type": "minor",
       "packageName": "@micacms/core"
     }

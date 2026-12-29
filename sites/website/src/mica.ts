@@ -561,6 +561,28 @@ export const site = defineSite({
         }),
       },
     }),
+    appPrivacy: singleton({
+      label: "Privacy of the app",
+      icon: "file",
+      url: "/app/privacy/",
+      description: "What the Mica app for the iPhone does with data. No page links to it: the App Store and TestFlight do.",
+      fields: {
+        eyebrow: text({ label: "Eyebrow", required: true }),
+        title: text({ label: "Title", required: true }),
+        lead: textarea({ label: "Lead", required: true, rows: 2 }),
+        updated: date({ label: "Last change", required: true }),
+        email: email({ label: "Contact", required: true, description: "For questions about the app and about privacy." }),
+        sections: repeater({
+          label: "Sections",
+          itemLabel: "title",
+          addLabel: "Add section",
+          fields: {
+            title: text({ label: "Title", required: true }),
+            body: richText({ label: "Text", required: true, toolbar: ["bold", "italic", "bulletList", "link"] }),
+          },
+        }),
+      },
+    }),
   },
 });
 

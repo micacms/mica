@@ -6,8 +6,8 @@ Add `micaPreview()` to the integrations in `astro.config.*`. It marks the
 page only in `MICA_PREVIEW=1 astro dev`, which `mica start --preview`
 starts: then the editor shows the page beside the form, and a click on a text
 in the page opens its field. The pages of a build do not change. A build also
-gets the file `mica.json` with the commit of its content, so that the iPhone
-app can tell when a published change is on the website.
+gets the file `mica.json` with the commit of its content. It says which
+published state the website shows.
 
 ```js
 import { micaPreview } from "@micacms/astro/preview";

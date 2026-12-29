@@ -1,6 +1,6 @@
 /**
  * Writes `mica.json` into a build: the commit of the content that the build
- * has. An editor, such as the iPhone app, compares it with what it published,
+ * has. An editor can compare it with what it published,
  * so a person sees when a change is on the website. See docs/adr/0059.
  */
 

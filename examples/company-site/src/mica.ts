@@ -102,6 +102,13 @@ export const site = defineSite({
   // The website's name at the top of the editor's menu.
   label: "Harbor Lane",
 
+  // The headings of the editor's menu, and what is below each.
+  groups: [
+    { label: "Pages", items: ["homePage", "pages"] },
+    { label: "Content", items: ["news", "events", "projects", "team"] },
+    { label: "General", items: ["general", "navigation", "labels", "theme"] },
+  ],
+
   /**
    * The languages of the website, the same as `i18n` in `astro.config.mjs`.
    * A field with `localized: true` has a value for each. A missing value takes

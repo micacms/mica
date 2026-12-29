@@ -1,6 +1,6 @@
 /**
  * The analysis of a pending change set: owners, groups, needs and problems. It
- * only reads content, so the runtime and the iPhone app use the same rules.
+ * only reads content, so each editor uses the same rules.
  */
 
 import { entryTitle } from "./define.js";

@@ -35,11 +35,12 @@ export function toId(input: string, maxLength = 96): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    // Each hyphen now stands alone.
+    .replace(/^-|-$/g, "");
 
   if (id.length <= maxLength) return id;
   // Trim at a separator so the ID never ends mid-word.
-  return id.slice(0, maxLength).replace(/-+[^-]*$/, "").replace(/-+$/, "");
+  return id.slice(0, maxLength).replace(/-[^-]*$/, "");
 }
 
 /** `true` when the string is already a well-formed ID. */

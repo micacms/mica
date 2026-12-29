@@ -1,4 +1,4 @@
-/** The drawing of each icon name of the model (docs/adr/0051-blocks-in-the-model.md). The iPhone app reads this list too. */
+/** The drawing of each icon name of the model (docs/adr/0051-blocks-in-the-model.md). */
 
 import {
   Award,

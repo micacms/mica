@@ -1,5 +1,7 @@
 /** The choices of relation fields: one request per target, shared by every field on the page. */
 
+import { ref } from "vue";
+
 import { api } from "@/api";
 import { pageHref } from "@/lib/pages";
 
@@ -41,4 +43,12 @@ export function toOptions(items: ReadonlyArray<{ id: string; title: string; data
 /** Called at each page change, so that a new or renamed entry appears. */
 export function forgetEntryOptions(): void {
   cache.clear();
+}
+
+/** Changes when a field of the page made an entry: each field that shows choices then loads them again. */
+export const entriesMade = ref(0);
+
+export function entryMade(): void {
+  cache.clear();
+  entriesMade.value++;
 }

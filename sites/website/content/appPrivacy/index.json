@@ -1,0 +1,45 @@
+{
+  "eyebrow": "Mica for iPhone",
+  "title": "Privacy of the app",
+  "lead": "The app talks to your Git host and to your website. It has no server of its own, and it sends us nothing.",
+  "updated": "2026-12-28",
+  "email": "app@mica.build",
+  "sections": [
+    {
+      "_key": "gdgxjz",
+      "title": "Who is responsible"
+    },
+    {
+      "_key": "bxflgc",
+      "title": "What we collect"
+    },
+    {
+      "_key": "jxu6ln",
+      "title": "What stays on your iPhone"
+    },
+    {
+      "_key": "vzbkmb",
+      "title": "Who the app talks to"
+    },
+    {
+      "_key": "jx7nde",
+      "title": "When you sign in with GitHub"
+    },
+    {
+      "_key": "fd817p",
+      "title": "Photos, camera and location"
+    },
+    {
+      "_key": "lut67i",
+      "title": "Suggestions"
+    },
+    {
+      "_key": "opbvph",
+      "title": "When you test the app"
+    },
+    {
+      "_key": "pgl07p",
+      "title": "When you write to us"
+    }
+  ]
+}

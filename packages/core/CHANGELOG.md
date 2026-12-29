@@ -1,6 +1,20 @@
 # Change Log - @micacms/core
 
-This log was last generated on Fri, 25 Dec 2026 14:30:05 GMT and should not be manually modified.
+This log was last generated on Mon, 28 Dec 2026 10:17:12 GMT and should not be manually modified.
+
+## 0.18.0
+Mon, 28 Dec 2026 10:17:12 GMT
+
+### Minor changes
+
+- `.mica/schema.json` has `contentVersion`, the version of the content format. A Mica with another version opens the website read-only. The next build changes the committed file one time.
+- A collection and a singleton can have an `icon` for the editor's menu. Blocks have the same, larger set of icons.
+
+### Updates
+
+- The comparison of two versions and the names of new entries and files are in the internal entry point, for the runtime and the editor.
+- The rules for links, renames and pending changes are in the internal entry point, for the runtime.
+- A text with many hyphens becomes an ID without a slow search. The IDs stay the same.
 
 ## 0.17.0
 Fri, 25 Dec 2026 14:30:05 GMT

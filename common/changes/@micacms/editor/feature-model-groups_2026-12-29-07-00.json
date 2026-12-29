@@ -1,7 +1,7 @@
 {
   "changes": [
     {
-      "comment": "The editor speaks English and German. It follows the browser, or the choice under Language at the end of the menu.",
+      "comment": "The menu shows the groups of the model: collections and singletons together, in the order that the website's developer chose.",
       "type": "minor",
       "packageName": "@micacms/editor"
     }

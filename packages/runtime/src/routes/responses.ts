@@ -89,6 +89,8 @@ export interface Schema {
   site: SchemaSite;
   collections: SchemaCollection[];
   singletons: SchemaSingleton[];
+  /** The groups of the menu, by the names of collections and singletons; the last one has no label when it holds the rest. Null without `groups` in the model. */
+  groups: Array<{ label: string | null; items: string[] }> | null;
   references: SchemaReferenceSet[];
   /** Whether a plugin gives advice about a saved document: without one, the editor does not ask for it. */
   advice: boolean;

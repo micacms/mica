@@ -61,6 +61,12 @@ editor lists the entries by position: the manual order, or the IDs in
 alphabetical order before anybody ordered them. Singleton options: `label`,
 `description`, `icon`, `fields`, `url` (such as `/about`).
 
+The editor's menu shows the collections and then the singletons. `groups` of
+`defineSite` gives it headings and an order of your own, with both kinds in one
+group: `groups: [{ label: "Pages", items: ["home", "pages"] }, { label:
+"General", items: ["settings"] }]`. `items` are names from the model, each one
+time at most. What is in no group comes last, below "Other".
+
 Icons, for a collection, a singleton and a block: `audio`, `award`, `bed`,
 `book`, `building`, `button`, `calendar`, `camera`, `car`, `chart`, `clock`,
 `code`, `columns`, `file`, `food`, `form`, `gallery`, `globe`, `heart`, `home`,

@@ -32,6 +32,24 @@ export const site = defineSite({
 
 A collection has one `id()` field. Mica reads the ID from the name of the entry's folder or file, so the ID is never empty. [Field reference](/docs/reference-fields/) lists the options of `collection()` and `singleton()`, such as `labelSingular`, `defaultSort`, `sortable` and `url`. With `url` and the address of the website, an entry shows "Open on website": see [Preview changes](/docs/previews/).
 
+## Groups in the menu
+
+The editor's menu shows the collections first, and then the singletons. `groups` gives the menu headings and an order of your own. A group can contain both kinds:
+
+```ts
+export const site = defineSite({
+  groups: [
+    { label: "Pages", items: ["homePage", "pages"] },
+    { label: "Content", items: ["news", "team"] },
+    { label: "General", items: ["contact", "navigation"] },
+  ],
+  collections: { /* pages, news, team */ },
+  singletons: { /* homePage, contact, navigation */ },
+});
+```
+
+`items` are the names of collections and singletons. A name can be in one group only. What is in no group comes last, below "Other". The groups change only the menu, not the content or the website.
+
 ## Becoming Astro collections
 
 ```ts

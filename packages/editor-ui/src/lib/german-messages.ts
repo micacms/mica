@@ -1,7 +1,7 @@
 /**
  * The messages of the core, the server and the spell check in German. They come in English; a message that is not here
- * stays as it is. Only what an editor can cause or wait for is here, not what a damaged file or a wrong setup causes. The
- * iPhone app uses them too, so nothing here needs a browser.
+ * stays as it is. Only what an editor can cause or wait for is here, not what a damaged file or a wrong setup causes.
+ * Nothing here needs a browser.
  */
 
 type German = string | ((parts: string[]) => string);
