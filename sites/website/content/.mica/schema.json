@@ -1650,13 +1650,151 @@
         }
       }
     },
+    "app": {
+      "type": "singleton",
+      "name": "app",
+      "label": "iPhone app",
+      "icon": "phone",
+      "url": "/app/",
+      "description": "The page that presents the iPhone app and looks for testers.",
+      "fields": {
+        "eyebrow": {
+          "kind": "text",
+          "label": "Eyebrow",
+          "required": true
+        },
+        "title": {
+          "kind": "text",
+          "label": "Title",
+          "required": true
+        },
+        "lead": {
+          "kind": "textarea",
+          "label": "Lead",
+          "required": true,
+          "rows": 3
+        },
+        "contact": {
+          "kind": "object",
+          "label": "Contact",
+          "required": true,
+          "fields": {
+            "button": {
+              "kind": "text",
+              "label": "Text on the button",
+              "required": true,
+              "width": "half"
+            },
+            "email": {
+              "kind": "email",
+              "label": "Email",
+              "required": true,
+              "width": "half"
+            },
+            "subject": {
+              "kind": "text",
+              "label": "Subject of the email",
+              "required": true
+            }
+          }
+        },
+        "images": {
+          "kind": "media",
+          "label": "Pictures of the app",
+          "description": "Three pictures in portrait format, from the demo of the app.",
+          "accept": "image",
+          "alt": "required",
+          "multiple": true,
+          "max": 3,
+          "required": true
+        },
+        "benefitsTitle": {
+          "kind": "text",
+          "label": "Title of the benefits",
+          "required": true
+        },
+        "benefits": {
+          "kind": "repeater",
+          "label": "Benefits",
+          "itemLabel": "title",
+          "addLabel": "Add benefit",
+          "fields": {
+            "title": {
+              "kind": "text",
+              "label": "Title",
+              "required": true
+            },
+            "text": {
+              "kind": "textarea",
+              "label": "Text",
+              "required": true,
+              "rows": 2
+            }
+          }
+        },
+        "needsTitle": {
+          "kind": "text",
+          "label": "Title of what testers need",
+          "required": true
+        },
+        "needs": {
+          "kind": "repeater",
+          "label": "What testers need",
+          "itemLabel": "text",
+          "addLabel": "Add line",
+          "fields": {
+            "text": {
+              "kind": "text",
+              "label": "Text",
+              "required": true
+            }
+          }
+        },
+        "stepsTitle": {
+          "kind": "text",
+          "label": "Title of the steps",
+          "required": true
+        },
+        "steps": {
+          "kind": "repeater",
+          "label": "Steps",
+          "itemLabel": "title",
+          "addLabel": "Add step",
+          "fields": {
+            "title": {
+              "kind": "text",
+              "label": "Title",
+              "required": true
+            },
+            "text": {
+              "kind": "textarea",
+              "label": "Text",
+              "required": true,
+              "rows": 2
+            }
+          }
+        },
+        "note": {
+          "kind": "textarea",
+          "label": "Note",
+          "description": "Below the steps.",
+          "required": true,
+          "rows": 2
+        },
+        "privacyLabel": {
+          "kind": "text",
+          "label": "Text of the link to the privacy page",
+          "required": true
+        }
+      }
+    },
     "appPrivacy": {
       "type": "singleton",
       "name": "appPrivacy",
       "label": "Privacy of the app",
       "icon": "file",
       "url": "/app/privacy/",
-      "description": "What the Mica app for the iPhone does with data. No page links to it: the App Store and TestFlight do.",
+      "description": "What the Mica app for the iPhone does with data. The page of the app, the App Store and TestFlight link to it.",
       "fields": {
         "eyebrow": {
           "kind": "text",

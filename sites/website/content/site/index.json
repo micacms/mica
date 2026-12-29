@@ -6,8 +6,8 @@
   "githubUrl": "https://github.com/micacms/mica",
   "npmUrl": "https://www.npmjs.com/package/@micacms/editor",
   "announcement": {
-    "text": "Mica 0.18: the editor speaks English and German",
-    "href": "https://github.com/micacms/mica/releases/tag/v0.18.0"
+    "text": "Testers wanted: Mica for iPhone",
+    "href": "/app/"
   },
   "status": {
     "label": "experimental",
