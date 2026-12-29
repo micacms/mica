@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The setup guide describes the groups of the editor's menu.",
+      "type": "none",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

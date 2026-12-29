@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 
-import { collection, createManifest, defineSite, location, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, select, serializeReferenceIndex, id, singleton, text, type FieldMap } from "@micacms/core/internal";
+import { collection, createManifest, defineSite, location, MANIFEST_PATH, number, object, PROTOCOL_VERSION, referenceIndexPath, referenceSet, repeater, select, serializeReferenceIndex, id, singleton, text, type FieldMap, type MenuGroup } from "@micacms/core/internal";
 import { Hono } from "hono";
 
 import { clientIp, type Env } from "../src/http.js";
@@ -379,6 +379,21 @@ describe("content", () => {
     };
     assert.deepEqual(await schema({ MICA_SITE_URL: "https://harborlane.example" }, "Harbor Lane"), { label: "Harbor Lane", url: "https://harborlane.example", locales: null });
     assert.deepEqual(await schema({}), { label: null, url: null, locales: null });
+  });
+
+  it("gives the groups of the menu, and null without them", async () => {
+    const [first, ...others] = [...Object.keys(testSite.collections), ...Object.keys(testSite.singletons)];
+    const groups = async (options: { groups?: MenuGroup[] }) => {
+      const site = defineSite({ ...options, collections: testSite.collections, singletons: testSite.singletons });
+      const other = await createHarness({}, { site });
+      try {
+        return ((await (await other.request("/api/admin/schema")).json()) as { groups: unknown }).groups;
+      } finally {
+        other.close();
+      }
+    };
+    assert.equal(await groups({}), null);
+    assert.deepEqual(await groups({ groups: [{ label: "Pages", items: [first!] }] }), [{ label: "Pages", items: [first] }, { label: null, items: others }]);
   });
 
   it("gives the site's locales, the default locale first, for the editor's language switcher", async () => {

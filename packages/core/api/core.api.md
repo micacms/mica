@@ -499,6 +499,13 @@ export type MediaValue = MediaFileValue | ExternalMediaValue;
 // @public
 export function memorySource(files: Record<string, string>, origin?: string): ContentSource;
 
+// @public
+export interface MenuGroup {
+    items: string[];
+    // (undocumented)
+    label: string;
+}
+
 // @public (undocumented)
 export class ModelError extends Error {
     // (undocumented)
@@ -626,6 +633,7 @@ export interface ProtocolManifest {
     defaultLocale?: string;
     fallback?: Record<string, string>;
     generatedBy: string;
+    groups?: MenuGroup[];
     label?: string;
     locales?: string[];
     // @beta
@@ -808,6 +816,7 @@ export interface Site<C extends Record<string, Collection> = Record<string, Coll
     collections: C;
     defaultLocale?: string;
     fallback?: Record<string, string>;
+    groups?: MenuGroup[];
     label?: string;
     locales?: string[];
     // @beta
@@ -829,6 +838,7 @@ export interface SiteOptions {
     collections: Record<string, Collection>;
     defaultLocale?: string;
     fallback?: Record<string, string>;
+    groups?: MenuGroup[];
     label?: string;
     locales?: string[];
     // @beta

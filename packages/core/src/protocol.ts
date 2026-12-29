@@ -15,7 +15,7 @@
  */
 
 import { withoutDefinitions } from "./block.js";
-import type { Block, Collection, Plugin, ReferenceSet, Singleton, Site } from "./types.js";
+import type { Block, Collection, MenuGroup, Plugin, ReferenceSet, Singleton, Site } from "./types.js";
 
 /**
  * Bumped only when an older reader would *misinterpret* a newer manifest.
@@ -57,6 +57,8 @@ export interface ProtocolManifest {
   fallback?: Record<string, string>;
   /** Only when it is `true`. */
   prefixDefaultLocale?: boolean;
+  /** Only when the model groups the menu. */
+  groups?: MenuGroup[];
   collections: Record<string, Collection>;
   singletons: Record<string, Singleton>;
   /** Only when the model has reference sets. */
@@ -86,6 +88,7 @@ export function createManifest(site: Site, generatedBy: string): ProtocolManifes
     ...(site.prefixDefaultLocale ? { prefixDefaultLocale: true } : {}),
     collections: plain(site.collections),
     singletons: plain(site.singletons),
+    ...(site.groups ? { groups: site.groups } : {}),
     ...(site.references ? { references: site.references } : {}),
     ...(site.blocks ? { blocks: site.blocks } : {}),
     ...(site.plugins ? { plugins: site.plugins } : {}),

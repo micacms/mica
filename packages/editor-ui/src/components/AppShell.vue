@@ -2,9 +2,9 @@
 /**
  * Navigation frame.
  *
- * The sidebar is generated from the content model: collections first, then
- * media, then singletons, then the system page. Nothing here is hard-coded per
- * customer.
+ * The sidebar is generated from the content model: its groups, else the
+ * collections, media and singletons, and then the system page. Nothing here is
+ * hard-coded per customer.
  *
  * The identity block at the foot is the one part that is not the editor. It
  * appears only where a provider said who somebody is, which means it is absent
@@ -43,6 +43,7 @@ import { useColorScheme, type ColorScheme } from "@/composables/useColorScheme";
 import { usePreviewPane } from "@/composables/usePreviewPane";
 import { drawingOf } from "@/lib/icons";
 import { chooseLanguage, languageChoice, LANGUAGES, plural, t, type LanguageChoice } from "@/lib/language";
+import { menuSections } from "@/lib/menu";
 
 const route = useRoute();
 
@@ -63,7 +64,8 @@ const router = useRouter();
 const session = useSession();
 const pane = usePreviewPane();
 const staging = useStaging();
-const { collections, singletons, schema, siteName } = useSchema();
+const { schema, siteName } = useSchema();
+const sections = computed(() => menuSections(schema.value));
 
 function reloadPage(): void {
   // The unsaved-changes guard asks first when a form has edits.
@@ -212,35 +214,21 @@ async function signOut(): Promise<void> {
               {{ staging.editCount.value }}
             </span>
           </RouterLink>
-        </div>
-
-        <div v-if="collections.length">
-          <p class="nav-heading">{{ t("Content") }}</p>
-          <RouterLink
-            v-for="collection in collections"
-            :key="collection.name"
-            :to="{ name: 'collection', params: { collection: collection.name } }"
-            class="nav-link"
-          >
-            <component :is="drawingOf(collection.icon, Files)" :size="14" aria-hidden="true" />
-            {{ collection.label }}
-          </RouterLink>
-          <RouterLink :to="{ name: 'media' }" class="nav-link">
+          <RouterLink v-if="schema?.groups" :to="{ name: 'media' }" class="nav-link">
             <ImageIcon :size="14" aria-hidden="true" />
             {{ t("Media") }}
           </RouterLink>
         </div>
 
-        <div v-if="singletons.length">
-          <p class="nav-heading">{{ t("Settings") }}</p>
-          <RouterLink
-            v-for="singleton in singletons"
-            :key="singleton.name"
-            :to="{ name: 'singleton', params: { name: singleton.name } }"
-            class="nav-link"
-          >
-            <component :is="drawingOf(singleton.icon, SlidersHorizontal)" :size="14" aria-hidden="true" />
-            {{ singleton.label }}
+        <div v-for="(section, index) in sections" :key="index">
+          <p class="nav-heading">{{ section.heading }}</p>
+          <RouterLink v-for="item in section.items" :key="item.name" :to="item.to" class="nav-link">
+            <component :is="drawingOf(item.icon, item.kind === 'collection' ? Files : SlidersHorizontal)" :size="14" aria-hidden="true" />
+            {{ item.label }}
+          </RouterLink>
+          <RouterLink v-if="section.media" :to="{ name: 'media' }" class="nav-link">
+            <ImageIcon :size="14" aria-hidden="true" />
+            {{ t("Media") }}
           </RouterLink>
         </div>
 

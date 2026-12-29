@@ -24,6 +24,7 @@ import { cardProblems, MARKDOC_TAGS, textBlockProblem, withDefinitions } from ".
 import { MEDIA_DIR } from "./layout.js";
 import { expandLocalized, isLocalizedObject, localesProblem, singleValue, siteLocales } from "./locale.js";
 import { mapProblem } from "./map.js";
+import { groupsProblem } from "./menu.js";
 import { isMediaFileType, MEDIA_FILE_TYPE_NAMES } from "./media-types.js";
 import { iconProblem } from "./icons.js";
 import { pageUrlProblem } from "./page-url.js";
@@ -100,6 +101,11 @@ export function defineSite<
     site.defaultLocale = locales.defaultLocale;
     if (Object.keys(locales.fallback).length > 0) site.fallback = locales.fallback;
     if (options.prefixDefaultLocale) site.prefixDefaultLocale = true;
+  }
+  if (options.groups !== undefined) {
+    const problem = groupsProblem(options.groups, [...Object.keys(collections), ...Object.keys(singletons)]);
+    if (problem) throw new ModelError(`The site's groups ${problem}.`);
+    if (options.groups.length > 0) site.groups = options.groups.map(({ label, items }) => ({ label, items: [...items] }));
   }
   if (options.references && Object.keys(options.references).length > 0) {
     site.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]));
