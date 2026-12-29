@@ -33,7 +33,6 @@ cat > "$out/options.plist" <<PLIST
 	<key>signingStyle</key><string>automatic</string>
 	<key>teamID</key><string>$team</string>
 	<key>manageAppVersionAndBuildNumber</key><false/>
-	<key>testFlightInternalTestingOnly</key><true/>
 </dict>
 </plist>
 PLIST

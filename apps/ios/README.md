@@ -107,7 +107,7 @@ Build the app and send it to TestFlight. `--local` signs the app and sends nothi
 
     scripts/testflight.sh [--local]
 
-The script uses the Apple account of Xcode. To use it when nobody is at the Mac, set `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_ID` for an App Store Connect key. Do not keep the key in this folder. The builds are for internal testers only.
+The script uses the Apple account of Xcode. To use it when nobody is at the Mac, set `ASC_KEY_PATH`, `ASC_KEY_ID` and `ASC_ISSUER_ID` for an App Store Connect key. Do not keep the key in this folder. Internal testers get each build at once. Testers outside the team get a build only after somebody submits it in App Store Connect and Apple has checked it. The texts for this are in `TestFlight.md`.
 
 ## The registration at GitHub
 

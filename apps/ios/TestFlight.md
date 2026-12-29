@@ -1,0 +1,66 @@
+# Texts for TestFlight
+
+App Store Connect needs these texts before Apple checks a version for testers outside the team. Each language of the test information has its own description. The name and the phone number of the contact for Apple are not in this repository.
+
+| Field | Value |
+| --- | --- |
+| Feedback email | app@mica.build |
+| Marketing URL | https://mica.build/app/ |
+| Privacy policy URL | https://mica.build/app/privacy/ |
+| Sign-in required | No |
+
+## Description
+
+### English
+
+> Mica is the editor for websites built with Astro. This app puts it in your pocket: change texts, photos and entries on your iPhone, also without a network, and publish them to your project on GitHub or GitLab.
+>
+> No website with Mica yet? Choose "Try the demo" on the first screen. The demo needs no account and no network, and everything stays on your iPhone.
+>
+> The app is experimental. What you publish from your own project goes to your real website.
+
+### German
+
+> Mica ist der Editor für Websites mit Astro. Mit dieser App hast du ihn in der Tasche: Ändere Texte, Fotos und Einträge auf dem iPhone, auch ohne Netz, und veröffentliche sie in deinem Projekt auf GitHub oder GitLab.
+>
+> Noch keine Website mit Mica? Wähle auf dem ersten Bildschirm «Demo ausprobieren». Die Demo braucht kein Konto und kein Netz, und alles bleibt auf deinem iPhone.
+>
+> Die App ist experimentell. Was du aus deinem eigenen Projekt veröffentlichst, kommt auf deine echte Website.
+
+## What to test
+
+### English
+
+> Start with the demo, or connect your own website.
+>
+> - Change a text and a photo, and publish them.
+> - Add a new entry, also from a photo in the share menu.
+> - Turn on airplane mode, change something, and publish it later.
+> - Do you find everything? Which step takes too many taps?
+>
+> Send your feedback with a screenshot in TestFlight, or write to app@mica.build.
+
+### German
+
+> Beginne mit der Demo, oder verbinde deine eigene Website.
+>
+> - Ändere einen Text und ein Foto, und veröffentliche beides.
+> - Erstelle einen neuen Eintrag, auch aus einem Foto über das Teilen-Menü.
+> - Schalte den Flugmodus ein, ändere etwas, und veröffentliche es später.
+> - Findest du alles? Wo brauchst du zu viele Schritte?
+>
+> Schick deine Rückmeldung mit einem Bildschirmfoto in TestFlight, oder schreib an app@mica.build.
+
+## Notes for the review
+
+> You need no account to check the app. Choose "Try the demo" on the first screen. The demo is a complete website with pages, projects, posts, translations and images. You can use all functions for editing with it, and also Publish. The demo sends nothing to a server.
+>
+> What the app is: an editor for people who have a website built with Astro and the open-source software Mica (https://mica.build). The content of such a website is in the person's own project on GitHub or GitLab. The app downloads this content, shows forms for it, and sends the changes back.
+>
+> Sign-in: the app has no accounts of its own. To connect a website, a person signs in to GitHub on GitHub's own page, or adds a key that the app makes to the project on GitHub or GitLab. The app uses this access only to read and change the content of the projects that the person chose. It is not a sign-in to Mica.
+>
+> Code: all code that runs is in the app. It includes a JavaScript file that contains the rules for the forms. The app does not download or run code from a website.
+>
+> Data: we collect no data, and there is no tracking. The camera and the location are used only when a person takes a photo, looks for entries nearby or chooses a place. Translations and descriptions of images come from the models of iOS on the device.
+>
+> Encryption: the app uses only the encryption of iOS for HTTPS and SSH connections.
