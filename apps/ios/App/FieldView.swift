@@ -9,6 +9,7 @@ struct FieldView: View {
     let label: String
     let help: String?
     @Environment(\.isTitled) private var isTitled
+    @Environment(\.mostLines) private var mostLines
 
     // A person can still open a file that they cannot change.
     var body: some View { control.disabled(node.locked && node.kind != "media") }
@@ -19,7 +20,7 @@ struct FieldView: View {
         case "email": input().keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "url": input().keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
         case "id": input(.subheadline.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
-        case "textarea": input(lines: 1...max(12, node.lines ?? 0), isLine: false)
+        case "textarea": input(lines: 1...(mostLines ?? max(12, node.lines ?? 0)), isLine: false)
         case "richText":
             if let (text, blocks) = editor.richText(node) {
                 NavigationLink {

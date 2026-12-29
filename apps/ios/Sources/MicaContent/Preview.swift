@@ -128,7 +128,8 @@ public final class PreviewSource: Sendable {
         }
         return try JSONSerialization.data(
             withJSONObject: [
-                "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths, "sizes": known, "others": String(decoding: others, as: UTF8.self),
+                "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths, "sizes": known,
+                "others": String(decoding: others, as: UTF8.self),
             ] as [String: Any])
     }
 
@@ -159,7 +160,9 @@ public final class PreviewSource: Sendable {
 
     /// A picture of the content as a page needs it. It stays in the cache of the phone.
     public func picture(_ path: String, _ change: PreviewPicture) async -> (data: Data, type: String)? {
-        guard await load(path), path.hasPrefix(bundle.manifest.root + "/"), let file = file(String(path.dropFirst(bundle.manifest.root.count + 1))) else { return nil }
+        guard await load(path), path.hasPrefix(bundle.manifest.root + "/"), let file = file(String(path.dropFirst(bundle.manifest.root.count + 1))) else {
+            return nil
+        }
         if path.lowercased().hasSuffix(".svg") { return (try? Data(contentsOf: file)).map { ($0, "image/svg+xml") } }
         let date = (try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
         let name = SHA256.hash(data: Data("\(file.path) \(date) \(change)".utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()

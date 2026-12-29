@@ -59,7 +59,11 @@ private struct PreviewBody: View {
         .overlay(alignment: .bottom) {
             if let selection = pages.selection, selection.isSmall {
                 PreviewLine(workspace: workspace, selection: selection) { pages.close() }.id(selection.id)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { pages.covered(from: $0) }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .global).minY
+                    } action: {
+                        pages.covered(from: $0)
+                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -87,8 +91,8 @@ private struct PreviewBody: View {
             if let url { openURL(url) }
             pages.outside = nil
         }
-        .sheet(item: Binding(get: { pages.selection.flatMap { $0.isSmall ? nil : $0 } }, set: { if $0 == nil { pages.close() } })) { selection in
-            PreviewFields(workspace: workspace, selection: selection).id(selection.id)
+        .sheet(isPresented: Binding(get: { pages.selection?.isSmall == false }, set: { if !$0 { pages.close() } })) {
+            PreviewSheet(pages: pages, workspace: workspace)
         }
     }
 
@@ -112,7 +116,7 @@ private struct PreviewBody: View {
     }
 }
 
-/// A field with one line, on the page itself. A sheet of iOS would cover the page or make it dark as soon as the keyboard comes.
+/// One plain field, on the page itself. A sheet of iOS would cover the page or make it dark as soon as the keyboard comes.
 private struct PreviewLine: View {
     let workspace: Workspace
     let selection: PreviewPages.Selection
@@ -132,6 +136,7 @@ private struct PreviewLine: View {
             }
             if let node = editor.node(selection.fields[0]) {
                 FieldView(workspace: workspace, editor: editor, node: node, label: node.label, help: node.help)
+                    .environment(\.mostLines, 5)
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .background(Color.surface, in: .rect(cornerRadius: 20))
             }
@@ -161,15 +166,30 @@ private struct WholeForm: View {
     }
 }
 
+/// The sheet stays for the next field: a new one would jump to its full height first.
+private struct PreviewSheet: View {
+    let pages: PreviewPages
+    let workspace: Workspace
+    @State private var detent = half
+    private static let half = PresentationDetent.fraction(0.45)
+
+    var body: some View {
+        Group {
+            if let selection = pages.selection { PreviewFields(workspace: workspace, selection: selection).id(selection.id) } else { Color.ground }
+        }
+        .presentationDetents([Self.half, .large], selection: $detent)
+        .presentationBackgroundInteraction(.enabled(upThrough: Self.half))
+        .presentationContentInteraction(.scrolls)
+    }
+}
+
 /// The fields that a tap on the page chose, when they need more space. The page above shows each change.
 private struct PreviewFields: View {
     let workspace: Workspace
     let selection: PreviewPages.Selection
-    @State private var detent = half
     @State private var language: String?
     @State private var showsAll = false
     @Environment(\.dismiss) private var dismiss
-    private static let half = PresentationDetent.fraction(0.45)
 
     var body: some View {
         let editor = selection.editor
@@ -192,9 +212,6 @@ private struct PreviewFields: View {
             }
         }
         .environment(\.isInPreview, true)
-        .presentationDetents([Self.half, .large], selection: $detent)
-        .presentationBackgroundInteraction(.enabled(upThrough: Self.half))
-        .presentationContentInteraction(.scrolls)
         .sheet(isPresented: $showsAll) { WholeForm(workspace: workspace, editor: editor) }
         .onDisappear { editor.save() }
     }
@@ -203,6 +220,8 @@ private struct PreviewFields: View {
 extension EnvironmentValues {
     /// The form is on top of the preview, which it does not open again.
     @Entry var isInPreview = false
+    /// A field on the preview leaves space for the page.
+    @Entry var mostLines: Int?
 }
 
 /// The pages on the screen.
@@ -215,8 +234,10 @@ final class PreviewPages: NSObject {
         /// The mark of the first field on the page.
         let mark: [String: Any]
         let id: String
-        /// One line of text or a number: the form needs little space.
-        @MainActor var isSmall: Bool { fields.count == 1 && ["text", "number", "email", "url", "date", "boolean"].contains(editor.node(fields[0])?.kind ?? "") }
+        /// A plain text or a number: the form needs little space.
+        @MainActor var isSmall: Bool {
+            fields.count == 1 && ["text", "textarea", "number", "email", "url", "date", "boolean"].contains(editor.node(fields[0])?.kind ?? "")
+        }
 
         @MainActor init(editor: Editor, fields: [String], block: Int?, mark: [String: Any]) {
             (self.editor, self.fields, self.block, self.mark) = (editor, fields, block, mark)
@@ -242,6 +263,7 @@ final class PreviewPages: NSObject {
     @ObservationIgnored private let server: PageServer
     @ObservationIgnored private var documents: [PreviewRenderer.Document] = []
     @ObservationIgnored private var top: CGFloat?
+    @ObservationIgnored private var path: String?
     /// The part of the page above the form and the keyboard.
     @ObservationIgnored private var visible = 400.0
     @ObservationIgnored private var watches: [NSKeyValueObservation] = []
@@ -360,7 +382,9 @@ final class PreviewPages: NSObject {
         tellState()
         if let top { call("scrollTo(0, top)", ["top": top]) }
         top = nil
-        if let selection { focus(selection.mark, smooth: false) } else if let place = start.place, let part = start.part {
+        if let selection {
+            focus(selection.mark, smooth: false)
+        } else if let place = start.place, let part = start.part {
             focus(["document": part.name, "id": start.entry ?? part.name, "path": place])
         }
         start.place = nil
@@ -368,7 +392,9 @@ final class PreviewPages: NSObject {
 
     private func tellState() {
         let main = documents.first.map { ["document": $0.document, "id": $0.id ?? $0.document] }
-        call("micaPage.state(state)", ["state": ["models": engine.models, "main": main ?? NSNull(), "isEditing": isEditing, "colour": Color.malachite.css] as [String: Any]])
+        call(
+            "micaPage.state(state)",
+            ["state": ["models": engine.models, "main": main ?? NSNull(), "isEditing": isEditing, "colour": Color.malachite.css] as [String: Any]])
     }
 
     private func select(_ marks: [[String: Any]]) {
@@ -433,7 +459,12 @@ extension PreviewPages: WKNavigationDelegate {
         return .cancel
     }
 
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { isShown = true }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        isShown = true
+        // Another page has other fields.
+        if let path, path != webView.url?.path() { close() }
+        path = webView.url?.path()
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         engine.prepare()
         Task { await getMissing() }

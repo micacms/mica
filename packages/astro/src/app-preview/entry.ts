@@ -27,6 +27,7 @@ const IMAGE = "__ASTRO_IMAGE_";
 const files = new Map<string, string>();
 const folders = new Map<string, Map<string, "file" | "directory">>();
 const log: string[] = [];
+let marked = true;
 
 function note(path: string): void {
   const parts = path.split("/");
@@ -78,7 +79,7 @@ async function load(name: string): Promise<void> {
       delete: (id: string) => entries.delete(id),
       set: ({ id, data }: Entry) => {
         const file = `${ROOT}${name in site.collections ? `${name}/${id}` : name}/index.json`;
-        entries.set(id, { id, data: markFields(fieldsOf(name), data, name, id), filePath: file, imageImports: imagePaths(data), collection: name });
+        entries.set(id, { id, data: marked ? markFields(fieldsOf(name), data, name, id) : data, filePath: file, imageImports: imagePaths(data), collection: name });
         return true;
       },
     },
@@ -99,10 +100,13 @@ export interface Content {
   sizes: Record<string, [number, number, string]>;
   /** The collections that Mica does not edit. */
   others: string;
+  /** Without the marks for a tap on the page: the page is then as in a build. */
+  plain?: boolean;
 }
 
 /** Takes the whole content, once. A renderer lives until the next change: a template can keep what it read. */
 export async function open(content: Content): Promise<string[]> {
+  marked = !content.plain;
   for (const [path, text] of Object.entries(content.files)) files.set(path, text);
   for (const path of content.list) note(path);
   for (const [path, [width, height, format]] of Object.entries(content.sizes)) sizes.set(ROOT + path, { width, height, format: format === "jpeg" ? "jpg" : format } satisfies Size);
@@ -149,6 +153,15 @@ async function has(route: Route, path: string): Promise<boolean> {
   return paths.has(trim(path));
 }
 
+/** The address of a page as the build gives it to the templates: with a slash at its end. */
+function addressIn(route: Route, path: string): string {
+  const { buildFormat, trailingSlash } = app.manifest;
+  return route.type === "page" && buildFormat === "directory" && trailingSlash !== "never" && !path.endsWith("/") ? `${path}/` : path;
+}
+
+/** A marker in an address that a template made with `encodeURIComponent`: the link must work. */
+const ENCODED_MARKER = /%E2%81%A4(?:%EF%B8%8[0-9A-F])+/g;
+
 export interface Page {
   status: number;
   type: string;
@@ -158,20 +171,22 @@ export interface Page {
 }
 
 export async function render(path: string): Promise<Page> {
-  const request = new Request(new URL(path, app.manifest.site ?? "https://preview.invalid"));
-  const pathname = decodeURI(new URL(request.url).pathname);
+  const url = new URL(path, app.manifest.site ?? "https://preview.invalid");
+  const asked = decodeURI(url.pathname);
   // Several routes can fit an address: the page is of the first one that has it.
   let routeData: Route | undefined;
   for (const route of routes()) {
+    const pathname = addressIn(route, asked);
     if (!route.pattern.test(pathname) || !(route.pathname || (await has(route, pathname)))) continue;
     routeData = route;
+    url.pathname = pathname;
     break;
   }
   if (!routeData) return { status: 404, type: "text/html", text: "" };
   getRouteCache(app.manifest).clearAll();
-  const response = await app.render(request, { routeData });
+  const response = await app.render(new Request(url), { routeData });
   const type = response.headers.get("content-type") ?? "text/html";
-  if (/text|json|xml|svg/.test(type)) return { status: response.status, type, text: await response.text() };
+  if (/text|json|xml|svg/.test(type)) return { status: response.status, type, text: (await response.text()).replace(ENCODED_MARKER, "") };
   const bytes = new Uint8Array(await response.arrayBuffer());
   let raw = "";
   for (let at = 0; at < bytes.length; at += 8192) raw += String.fromCharCode(...bytes.subarray(at, at + 8192));

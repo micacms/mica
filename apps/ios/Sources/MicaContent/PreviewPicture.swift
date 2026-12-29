@@ -37,7 +37,8 @@ public struct PreviewPicture: Sendable, CustomStringConvertible {
 
     /// The picture in this size: a JPEG, or a PNG when something shows through it.
     func make(from file: URL) -> Data? {
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let all = Self.size(of: file), let w = all[0] as? Int, let h = all[1] as? Int, w > 0, h > 0
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let all = Self.size(of: file), let w = all[0] as? Int, let h = all[1] as? Int, w > 0,
+            h > 0
         else { return nil }
         let own = CGSize(width: w, height: h)
         var goal = CGSize(width: CGFloat(width ?? 0), height: CGFloat(height ?? 0))

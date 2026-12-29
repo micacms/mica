@@ -36,8 +36,10 @@ class LocalServer: NSObject, WKURLSchemeHandler {
     nonisolated static func type(of path: String) -> String {
         let types = [
             "html": "text/html", "js": "text/javascript", "mjs": "text/javascript", "css": "text/css", "json": "application/json", "svg": "image/svg+xml",
-            "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "avif": "image/avif", "gif": "image/gif", "ico": "image/x-icon",
-            "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "txt": "text/plain", "xml": "application/xml", "mp4": "video/mp4", "mp3": "audio/mpeg",
+            "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "avif": "image/avif", "gif": "image/gif",
+            "ico": "image/x-icon",
+            "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "txt": "text/plain", "xml": "application/xml", "mp4": "video/mp4",
+            "mp3": "audio/mpeg",
             "m4a": "audio/mp4", "pdf": "application/pdf", "wasm": "application/wasm", "webmanifest": "application/manifest+json",
         ]
         return types[(path as NSString).pathExtension.lowercased()] ?? "application/octet-stream"
@@ -135,13 +137,18 @@ final class PageServer: LocalServer {
     override func answer(_ path: String, _ query: [String: String]) async -> Answer {
         guard let engine, let source = engine.source else { return .missing }
         if path.hasPrefix("/_media/") {
-            let change = PreviewPicture(width: query["w"].flatMap { Int($0) }, height: query["h"].flatMap { Int($0) }, fit: query["fit"], position: query["pos"])
+            let change = PreviewPicture(
+                width: query["w"].flatMap { Int($0) }, height: query["h"].flatMap { Int($0) }, fit: query["fit"], position: query["pos"])
             let name = String(path.dropFirst(8))
-            if let picture = await Task.detached(operation: { await source.picture(name, change) }).value { return Answer(type: picture.type, data: picture.data) }
+            if let picture = await Task.detached(operation: { await source.picture(name, change) }).value {
+                return Answer(type: picture.type, data: picture.data)
+            }
             return Answer(type: "image/svg+xml", data: Data(Self.noPicture(change).utf8))
         }
         let isFile = !(path as NSString).pathExtension.isEmpty
-        if isFile, let data = await Task.detached(operation: { source.bundle.file("client" + path) }).value { return Answer(type: Self.type(of: path), data: data) }
+        if isFile, let data = await Task.detached(operation: { source.bundle.file("client" + path) }).value {
+            return Answer(type: Self.type(of: path), data: data)
+        }
         do {
             var page = try await engine.page(path)
             if page.status == 404, !isFile, let own = try? await engine.page("/404"), own.status != 404 || !own.data.isEmpty { page = own }
