@@ -5,14 +5,16 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import { getApp } from "@/lib/content";
 const app = await getApp();
-const { contact } = app;
+const { contact, testFlight } = app;
 const mail = `mailto:${contact.email}?subject=${encodeURIComponent(contact.subject)}`;
 ---
 
 <BaseLayout title={app.eyebrow} description={app.lead}>
   <PageHeader eyebrow={app.eyebrow} title={app.title} lead={app.lead}>
     <div class="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <a class="btn-primary" href={mail}><Mail size={16} aria-hidden="true" />{contact.button}</a>
+      {testFlight?.url && testFlight.button
+        ? <a class="btn-primary" href={testFlight.url}>{testFlight.button}<ArrowRight size={16} aria-hidden="true" /></a>
+        : <a class="btn-primary" href={mail}><Mail size={16} aria-hidden="true" />{contact.button}</a>}
       <a class="link" href={mail}>{contact.email}</a>
     </div>
   </PageHeader>

@@ -584,6 +584,14 @@ export const site = defineSite({
             subject: text({ label: "Subject of the email", required: true }),
           },
         }),
+        testFlight: object({
+          label: "TestFlight",
+          description: "The public link of the test. Without a link, the page shows the email button.",
+          fields: {
+            button: text({ label: "Text on the button", width: "half" }),
+            url: url({ label: "Public link", width: "half" }),
+          },
+        }),
         images: media({ label: "Pictures of the app", description: "Three pictures in portrait format, from the demo of the app.", accept: "image", alt: "required", multiple: true, max: 3, required: true }),
         benefitsTitle: text({ label: "Title of the benefits", required: true }),
         benefits: repeater({
