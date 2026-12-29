@@ -1849,5 +1849,33 @@
         }
       }
     }
-  }
+  },
+  "groups": [
+    {
+      "label": "Pages",
+      "items": [
+        "home",
+        "app",
+        "compare",
+        "pages",
+        "imprint",
+        "appPrivacy"
+      ]
+    },
+    {
+      "label": "Content",
+      "items": [
+        "docs",
+        "comparisons",
+        "releases"
+      ]
+    },
+    {
+      "label": "General",
+      "items": [
+        "site",
+        "navigation"
+      ]
+    }
+  ]
 }

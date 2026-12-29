@@ -28,6 +28,11 @@ const linkFields = {
 export const site = defineSite({
   root: "./content",
   label: "mica.build",
+  groups: [
+    { label: "Pages", items: ["home", "app", "compare", "pages", "imprint", "appPrivacy"] },
+    { label: "Content", items: ["docs", "comparisons", "releases"] },
+    { label: "General", items: ["site", "navigation"] },
+  ],
   collections: {
     docs: collection({
       label: "Documentation",
