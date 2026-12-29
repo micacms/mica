@@ -15,6 +15,7 @@ declare module "astro/app/entrypoint" {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     getComponentByRoute?: any;
     render(request: Request, options: { routeData: unknown }): Promise<Response>;
+    renderError(request: Request, options: { status: number; error?: unknown }): Promise<Response>;
   };
 }
 declare module "astro:static-paths" {

@@ -17,6 +17,12 @@ import { sizes, store, type Size } from "./content.js";
 export { sizes };
 
 const app = createApp({ streaming: false });
+// Astro answers an error of a template with an empty page. The app shows what the template said, as a build does.
+const errorPage = app.renderError.bind(app);
+app.renderError = (request, options) => {
+  if (options.error) throw options.error;
+  return errorPage(request, options);
+};
 /** The content root, from the project. */
 export const root = (site.root ?? "content").replace(/^\.\//, "").replace(/\/$/, "");
 const ROOT = `${root}/`;

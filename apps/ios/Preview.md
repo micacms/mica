@@ -22,7 +22,7 @@ A tap on a text opens its field. The marks are the ones of the live preview (`pa
 
 ## Results
 
-Measured on 29 December 2026 with two websites: the example website of this repository (101 pages, three languages), and a real one with about 2000 pages and photos in Git LFS. The times are from the release version in a simulator on a Mac. A phone is not measured yet: the menu of the preview shows the times.
+Measured on 29 December 2026 with two websites: the example website of this repository (101 pages, three languages), and a real one with about 2000 pages and photos in Git LFS. The times are from the release version in a simulator on a Mac. On an iPhone, only the start of the large website is measured: 5.5 s, about twice the time of the simulator. The menu of the preview shows the times.
 
 | | Example website | Large website |
 | --- | --- | --- |
@@ -65,6 +65,11 @@ The one other page differs only in the name of a picture: the name has a hash of
 14. A sheet of iOS covers the page as soon as the keyboard comes. A bar above the keyboard keeps the page visible, and is right for plain texts. Formatted text and lists need the sheet.
 15. The frame around the chosen text needs a colour that shows on dark pages too.
 
+**The tests**
+
+16. A simulator is not a phone. On a phone, the folder of the app has two paths, `/var/…` and `/private/var/…`. The first version for a phone therefore gave the templates all content with wrong paths, and each page was "not found". A check now reads the content from such a folder.
+17. Astro answers an error of a template with an empty page. The renderer passes the error on, so that the page says what the template needs.
+
 ## What a website must do
 
 - Read files only with `readFileSync`, `existsSync` and `readdirSync`, and write none.
@@ -77,7 +82,7 @@ The build of the bundle runs one page of each route with these limits and prints
 
 - Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
 - Does GitHub accept the push to `refs/mica/preview`? GitLab does: it starts no pipeline, and the content does not change.
-- How fast is it on a phone, and does iOS stop a renderer with 250 MB?
+- How fast is a page on a phone, and does iOS stop a renderer with 250 MB?
 - The website and the app must agree on the format of the bundle. `format` in its `manifest.json` has the number, but there is no rule yet for an old app with a new bundle.
 
 ## Recommendation

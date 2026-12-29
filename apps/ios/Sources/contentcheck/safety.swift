@@ -19,6 +19,11 @@ import MicaGit
     }
     var site: Workspace! = try await open()
     func part(_ name: String) -> Part { site.parts.first { $0.name == name }! }
+    // The temporary folder is below `/var` and `/private/var`, as the folders of a phone are
+    let read = PreviewContent(of: folder.appending(path: "content"))
+    expect(
+        "the preview reads the content by its paths from the root", read.texts["projects/herbs/index.json"]?.isEmpty == false,
+        read.texts.keys.sorted().prefix(3).joined(separator: ", "))
     do {
         let editor = try site.editor(part("projects"), "herbs")
         let story = all(editor.form.nodes).first { $0.kind == "richText" && $0.text?.isEmpty == false }!

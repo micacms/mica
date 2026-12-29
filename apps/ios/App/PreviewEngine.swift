@@ -206,6 +206,7 @@ final class PreviewRenderer: NSObject, WKNavigationDelegate {
         guard let all = answer as? [Any], all.count == 4, let status = all[0] as? Int, let type = all[1] as? String, let text = all[2] as? String else {
             throw PreviewProblem.broken(path)
         }
+        if status >= 500, text.isEmpty { throw PreviewProblem.broken(path) }
         return PreviewPage(status: status, type: type, data: (all[3] as? String).flatMap { Data(base64Encoded: $0) } ?? Data(text.utf8))
     }
 

@@ -71,11 +71,11 @@ public struct PreviewContent: Sendable {
     /// Reads what is new since `old`, so that a save costs little.
     public init(of folder: URL, after old: PreviewContent? = nil) {
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
-        let base = folder.resolvingSymlinksInPath().path + "/"
-        let all = FileManager.default.enumerator(at: URL(filePath: base), includingPropertiesForKeys: keys)
+        // On a phone, the same folder is below `/var` and below `/private/var`, so only the paths from the folder count.
+        let all = FileManager.default.enumerator(at: folder.resolvingSymlinksInPath(), includingPropertiesForKeys: keys, options: .producesRelativePathURLs)
         for case let file as URL in all ?? .init() {
             guard let facts = try? file.resourceValues(forKeys: Set(keys)), facts.isRegularFile == true else { continue }
-            let path = String(file.path.dropFirst(base.count))
+            let path = file.relativePath
             let stamp = Stamp(date: facts.contentModificationDate, size: facts.fileSize)
             stamps[path] = stamp
             if Self.pointer.contains(facts.fileSize ?? 0), !path.hasSuffix(".json"), !path.hasSuffix(".mdoc") {
