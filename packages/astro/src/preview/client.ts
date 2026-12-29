@@ -54,7 +54,7 @@ function isMarker(value: unknown): value is FieldMarker {
 }
 
 /** Whether a marker names a field or a part of it, such as a row of a list or a value of a block in a rich text. An empty path has every field of the document. */
-const isIn = (marker: FieldMarker | null, field: FieldMarker): boolean =>
+export const isIn = (marker: FieldMarker | null, field: FieldMarker): boolean =>
   !!marker && marker.document === field.document && marker.id === field.id && (field.path === "" || `${marker.path}.`.startsWith(`${field.path}.`));
 
 /** Whether the field of an element, or a field around it, has its frame already: one field has one frame, also a rich text with many blocks. */

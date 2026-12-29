@@ -456,7 +456,7 @@ final class PreviewPages: NSObject {
 
     private func pageCame() async {
         documents = await engine.documents(at: web.url?.path(percentEncoded: true) ?? "/")
-        tellState()
+        tellState(hint: top == nil)
         if let top { call("scrollTo(0, top)", ["top": top]) }
         top = nil
         if let selection {
@@ -467,11 +467,14 @@ final class PreviewPages: NSObject {
         start.place = nil
     }
 
-    private func tellState() {
+    private func tellState(hint: Bool = true) {
         let main = documents.first.map { ["document": $0.document, "id": $0.id ?? $0.document] }
         call(
             "micaPage.state(state)",
-            ["state": ["models": engine.models, "main": main ?? NSNull(), "isEditing": isEditing, "colour": Color.malachite.css] as [String: Any]])
+            [
+                "state": ["models": engine.models, "main": main ?? NSNull(), "isEditing": isEditing, "hint": hint, "colour": Color.malachite.css]
+                    as [String: Any]
+            ])
     }
 
     private func select(_ marks: [[String: Any]]) {
