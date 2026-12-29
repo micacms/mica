@@ -31,6 +31,10 @@
           "href": "/docs/recipes/"
         },
         {
+          "label": "iPhone app",
+          "href": "/app/"
+        },
+        {
           "label": "All guides",
           "href": "/docs/"
         }

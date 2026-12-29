@@ -6,7 +6,7 @@ import { formatDate, getAppPrivacy } from "@/lib/content";
 const privacy = await getAppPrivacy();
 ---
 
-<BaseLayout title={privacy.title} description={privacy.lead} noindex>
+<BaseLayout title={privacy.title} description={privacy.lead}>
   <PageHeader eyebrow={privacy.eyebrow} title={privacy.title} lead={privacy.lead} />
 
   <section class="section">

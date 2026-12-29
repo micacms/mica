@@ -27,12 +27,12 @@ import { ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, RotateCw, Triang
 import { chooseFormLocale } from "@/composables/useFormLocale";
 import { usePreview } from "@/composables/usePreview";
 import { usePreviewPane, type PreviewMode } from "@/composables/usePreviewPane";
-import { fieldAt, fieldLabel, fieldPaths } from "@/lib/field-labels";
+import { fieldLabel, fieldPaths } from "@/lib/field-labels";
 import { FIELD_BLOCK, focusField } from "@/lib/focus";
 import { withoutOverlay } from "@/lib/overlay-address";
 import { previewParking, type PreviewParking } from "@/lib/preview-parking";
 import { documentsAtPath } from "@/lib/pages";
-import { changedMarkers, isPreviewMarker, type ChangedMarker, type PreviewMarker } from "@/lib/preview-changes";
+import { changedMarkers, isPreviewMarker, type PreviewMarker } from "@/lib/preview-changes";
 import { linkKey, linkTarget, relationLinks, type RelationLink } from "@/lib/preview-relations";
 import { useSchema } from "@/stores/schema";
 import { api } from "@/api";
@@ -54,7 +54,7 @@ const origin = computed(() => (pane.frame.value ? new URL(pane.frame.value).orig
 const shown = ref<string | null>(null);
 /** The fields in the page, as its script last named them. */
 const markers = ref<PreviewMarker[]>([]);
-const changed = ref<ChangedMarker[]>([]);
+const changed = ref<PreviewMarker[]>([]);
 /** The frame is unloaded while nobody sees it: the dev server loads each open page again after a save. */
 const parked = ref(!pane.open.value);
 
@@ -244,12 +244,7 @@ function sendFocus(): void {
 watch(focused, sendFocus);
 
 async function findChanges(): Promise<void> {
-  const richTextOf = (marker: PreviewMarker) => {
-    const fields = schema.collection(marker.document)?.fields ?? schema.singleton(marker.document)?.fields;
-    const field = fields ? fieldAt(fields, marker.path) : null;
-    return field?.kind === "richText" ? field : null;
-  };
-  changed.value = markers.value.length === 0 ? [] : await changedMarkers(markers.value, staging.edits.value, richTextOf);
+  changed.value = markers.value.length === 0 ? [] : await changedMarkers(markers.value, staging.edits.value);
 }
 
 /** Goes to the field that a click in the page names; for a block of rich text, to that block. */

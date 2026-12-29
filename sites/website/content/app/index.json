@@ -1,0 +1,79 @@
+{
+  "eyebrow": "Mica for iPhone",
+  "title": "Your website, from your pocket. Testers wanted.",
+  "lead": "Fix a text, add a photo or write a post on your iPhone, and publish it to your Git repository. The app is experimental, and we are looking for a small group of people who try it on their own website.",
+  "contact": {
+    "button": "Become a tester",
+    "email": "app@mica.build",
+    "subject": "Testing Mica for iPhone"
+  },
+  "testFlight": {
+    "button": "Test it with TestFlight",
+    "url": "https://testflight.apple.com/join/m7e7MUM3"
+  },
+  "images": [
+    {
+      "path": "/media/app/iphone-app-content.webp",
+      "alt": "The start page of a website in the app, with the groups Pages, Content and General and an icon for each part."
+    },
+    {
+      "path": "/media/app/iphone-app-projects.webp",
+      "alt": "The list of projects in the app, with a small picture, the title, the kind and the year of each project."
+    },
+    {
+      "path": "/media/app/iphone-app-form.webp",
+      "alt": "The form of a project in the app, in English and German, with its general fields, the cover, the story and a gallery."
+    }
+  ],
+  "benefitsTitle": "The editor, made for the phone.",
+  "benefits": [
+    {
+      "title": "Your forms, already there",
+      "text": "The app reads your content model and shows the same fields as the editor on your computer. You set up nothing twice."
+    },
+    {
+      "title": "Works without a network",
+      "text": "Your texts are on the phone. Write on the train or on top of a mountain, and publish when you have a signal again."
+    },
+    {
+      "title": "Straight to Git",
+      "text": "The app talks to GitHub or GitLab directly. There is no Mica server between them, and no account with us."
+    },
+    {
+      "title": "At home on the iPhone",
+      "text": "Take a photo for an entry, send one from the share menu, or find the entries near you."
+    }
+  ],
+  "needsTitle": "What you need",
+  "needs": [
+    {
+      "text": "An iPhone with iOS 26 or newer"
+    },
+    {
+      "text": "An Astro website with Mica 0.17 or newer"
+    },
+    {
+      "text": "Its repository on github.com or gitlab.com, and the right to change it"
+    },
+    {
+      "text": "No website with Mica yet? The app contains a demo, and your first impression helps too"
+    }
+  ],
+  "stepsTitle": "How the test works",
+  "steps": [
+    {
+      "title": "Install the app",
+      "text": "The test runs through TestFlight, Apple's app for test versions. The link opens it, or shows you where to get it."
+    },
+    {
+      "title": "Add your website",
+      "text": "Sign in with GitHub, or add a key for GitLab. The demo in the app needs neither."
+    },
+    {
+      "title": "Tell us what you think",
+      "text": "Use the app as you like. Write to app@mica.build when something does not work or takes too many taps."
+    }
+  ],
+  "note": "The app is experimental, as Mica is. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.",
+  "privacyLabel": "What the app does with your data"
+}

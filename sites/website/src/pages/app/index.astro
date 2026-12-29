@@ -1,0 +1,65 @@
+---
+import { ArrowRight, Check, Mail } from "@lucide/astro";
+import { Image } from "astro:assets";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import PageHeader from "@/components/PageHeader.astro";
+import { getApp } from "@/lib/content";
+const app = await getApp();
+const { contact, testFlight } = app;
+const mail = `mailto:${contact.email}?subject=${encodeURIComponent(contact.subject)}`;
+---
+
+<BaseLayout title={app.eyebrow} description={app.lead}>
+  <PageHeader eyebrow={app.eyebrow} title={app.title} lead={app.lead}>
+    <div class="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+      {testFlight?.url && testFlight.button
+        ? <a class="btn-primary" href={testFlight.url}>{testFlight.button}<ArrowRight size={16} aria-hidden="true" /></a>
+        : <a class="btn-primary" href={mail}><Mail size={16} aria-hidden="true" />{contact.button}</a>}
+      <a class="link" href={mail}>{contact.email}</a>
+    </div>
+  </PageHeader>
+
+  <section class="section border-b border-line bg-surface">
+    <div class="wrap">
+      <div class="mx-auto grid max-w-4xl grid-cols-3 gap-2 sm:gap-6">
+        {app.images.map((image) => (
+          <Image {...image} widths={[240, 480, 720, 1206]} sizes="(min-width: 960px) 283px, 31vw" class="h-auto w-full rounded-lg border border-line" />
+        ))}
+      </div>
+      <h2 class="title-1 mt-16 mb-0 max-w-2xl md:mt-20">{app.benefitsTitle}</h2>
+      <ul class="m-0 mt-12 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        {app.benefits.map((item) => (
+          <li class="flex min-w-0 flex-col gap-3 border-t-2 border-primary pt-5">
+            <h3 class="title-3 m-0">{item.title}</h3>
+            <p class="m-0 text-ink-muted">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap grid gap-12 md:grid-cols-2 md:gap-14">
+      <div>
+        <h2 class="title-2 m-0">{app.needsTitle}</h2>
+        <ul class="m-0 mt-6 flex list-none flex-col gap-3 p-0">
+          {app.needs.map((item) => (
+            <li class="flex gap-2.5"><Check size={20} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{item.text}</li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2 class="title-2 m-0">{app.stepsTitle}</h2>
+        <ol class="m-0 mt-6 flex list-decimal flex-col gap-4 pl-5 marker:font-semibold marker:text-primary">
+          {app.steps.map((item) => (
+            <li class="pl-1.5"><h3 class="m-0 text-[17px] font-semibold text-ink">{item.title}</h3><p class="m-0 mt-1 text-ink-muted">{item.text}</p></li>
+          ))}
+        </ol>
+      </div>
+      <div class="md:col-span-2">
+        <p class="m-0 max-w-3xl rounded-md bg-strata-soft p-5 text-[15px] text-ink">{app.note}</p>
+        <a class="link mt-8 inline-flex items-center gap-1.5" href="/app/privacy/">{app.privacyLabel}<ArrowRight size={16} aria-hidden="true" /></a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
