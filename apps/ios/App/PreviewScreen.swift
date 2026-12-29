@@ -121,7 +121,6 @@ extension PreviewEngine.Step {
         case .starting: "Starting the design"
         case .making: "Making the page"
         case .changing: "Applying the change"
-        case .photos: "Loading photos"
         }
     }
 }
@@ -332,6 +331,8 @@ final class PreviewPages: NSObject {
     @ObservationIgnored private var documents: [PreviewRenderer.Document] = []
     @ObservationIgnored private var top: CGFloat?
     @ObservationIgnored private var path: String?
+    /// Another page is on its way.
+    @ObservationIgnored private var isLeaving = false
     /// The part of the page above the form and the keyboard.
     @ObservationIgnored private var visible = 400.0
     @ObservationIgnored private var watches: [NSKeyValueObservation] = []
@@ -385,6 +386,7 @@ final class PreviewPages: NSObject {
             }
             guard let source else { throw PreviewProblem.missing }
             if engine.state != .ready || engine.source?.bundle.commit != source.bundle.commit {
+                engine.stop()
                 await engine.start(source, schema: workspace.schema)
             } else {
                 _ = await engine.refresh()
@@ -415,10 +417,15 @@ final class PreviewPages: NSObject {
         Self.asked[workspace.folder] = .now
         guard (try? await workspace.updatePreview()) == true, let source = try? workspace.preview() else { return }
         await engine.start(source, schema: workspace.schema)
-        loadAgain()
+        // A change can have come in the meantime.
+        _ = await engine.refresh()
+        loadAgain(quietly: true)
     }
 
-    func loadAgain() {
+    /// `quietly`: the person did not ask for it, and can use the page that is there.
+    func loadAgain(quietly: Bool = false) {
+        if quietly, isLeaving { return }
+        engine.quiet = quietly ? web.url?.path(percentEncoded: false) : nil
         top = web.scrollView.contentOffset.y
         web.reload()
     }
@@ -431,10 +438,8 @@ final class PreviewPages: NSObject {
         let missing = await engine.missing()
         guard (1...12).contains(missing.count), let source = engine.source else { return }
         var came = false
-        engine.step = .photos
         for path in missing where await source.load(path) { came = true }
-        engine.step = nil
-        if came, await engine.refresh(all: true) { loadAgain() }
+        if came, await engine.refresh(all: true) { loadAgain(quietly: true) }
     }
 
     // MARK: Fields
@@ -531,7 +536,10 @@ extension PreviewPages: WKNavigationDelegate {
         return .cancel
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { isLeaving = true }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) { isLeaving = false }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        isLeaving = false
         // Another page has other fields.
         if let path, path != webView.url?.path() { close() }
         path = webView.url?.path()

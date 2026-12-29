@@ -22,7 +22,7 @@ A tap on a text opens its field. The marks are the ones of the live preview (`pa
 
 ## Results
 
-Measured on 29 December 2026 with two websites: the example website of this repository (101 pages, three languages), and a real one with about 2000 pages and photos in Git LFS. The times are from the release version in a simulator on a Mac. On an iPhone, only the start of the large website is measured: 5.5 s, about twice the time of the simulator. The menu of the preview shows the times.
+Measured on 29 December 2026 with two websites: the example website of this repository (101 pages, three languages), and a real one with about 2000 pages and photos in Git LFS. The times are from the release version in a simulator on a Mac. The menu of the preview shows the times.
 
 | | Example website | Large website |
 | --- | --- | --- |
@@ -33,6 +33,8 @@ Measured on 29 December 2026 with two websites: the example website of this repo
 | Start of the preview | 1.2 s | 2.8 s |
 | One page | 20 ms | 1.2 s, and the same after a change |
 | Memory of each renderer | 60 MB | 250 MB |
+
+On an iPhone, the large website starts in 5.5 s. A page of a tour takes 0.35 s, and 1 s after a change. The slowest pages, with a waypoint, take 1 s, and 2.8 s after a change. The pages are as fast as in the simulator, the start takes twice as long.
 
 The one other page differs only in the name of a picture: the name has a hash of a smaller image, which the app makes with another tool. The route that does not work makes share images with `sharp`, which nobody needs in a preview.
 
@@ -64,7 +66,7 @@ The one other page differs only in the name of a picture: the name has a hash of
 
 14. A sheet of iOS covers the page as soon as the keyboard comes. A bar above the keyboard keeps the page visible, and is right for plain texts. Formatted text and lists need the sheet.
 15. The frame around the chosen text needs a colour that shows on dark pages too.
-16. A page of a large website takes seconds on a phone. The app shows the steps to the first page, and later a small sign on the page with what it does now.
+16. A page of a large website takes seconds on a phone. The app shows the steps to the first page, and later a small sign on the page with what it does now. Work that nobody asked for has no sign, such as the second pass of a page when a file for a template came from the host.
 
 **The tests**
 
@@ -83,7 +85,7 @@ The build of the bundle runs one page of each route with these limits and prints
 
 - Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
 - Does GitHub accept the push to `refs/mica/preview`? GitLab does: it starts no pipeline, and the content does not change.
-- How fast is a page on a phone, and does iOS stop a renderer with 250 MB?
+- Does iOS stop a renderer with 250 MB after a long time or on an older phone?
 - The website and the app must agree on the format of the bundle. `format` in its `manifest.json` has the number, but there is no rule yet for an old app with a new bundle.
 
 ## Recommendation

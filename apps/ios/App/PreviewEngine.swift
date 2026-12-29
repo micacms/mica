@@ -12,10 +12,12 @@ final class PreviewEngine {
         case ready
         case failed(String)
     }
-    /// What a person waits for.
-    enum Step { case reading, starting, making, changing, photos }
+    /// What a person waits for. Work that nobody asked for has no step.
+    enum Step { case reading, starting, making, changing }
     private(set) var state = State.starting
     var step: Step?
+    /// The page with this path comes again without a sign.
+    @ObservationIgnored var quiet: String?
     /// Counts the changes of the content that the pages show.
     private(set) var version = 0
     /// The templates are for another model than the one of the website.
@@ -36,22 +38,24 @@ final class PreviewEngine {
     @ObservationIgnored private var pages: [String: Task<PreviewPage, Error>] = [:]
     @ObservationIgnored private var refreshing: Task<Bool, Never>?
 
-    /// Starts with the templates that are on this phone.
+    /// Starts with the templates that are on this phone. When others run already, they make the pages until the new ones are ready.
     func start(_ source: PreviewSource, schema: String) async {
-        stop()
-        (self.source, state, step, isOld) = (source, .starting, .reading, !source.bundle.fits(schema))
+        let isFirst = now == nil
+        if isFirst { (self.source, state, step) = (source, .starting, .reading) }
         do {
             let begin = Date.now
             let content = await Task.detached { source.read(after: nil) }.value
-            step = .starting
+            if isFirst { step = .starting }
             let renderer = try await PreviewRenderer.open(source, content, on: stage)
             models = try await renderer.models()
-            (self.content, now) = (content, renderer)
+            stop()
+            (self.source, self.content, now, isOld) = (source, content, renderer, !source.bundle.fits(schema))
             note("Start", begin)
             // Somebody asks for a page next.
-            (state, step) = (.ready, .making)
+            state = .ready
+            if isFirst { step = .making }
             version += 1
-        } catch { (state, step) = (.failed(error.localizedDescription), nil) }
+        } catch { if isFirst { (state, step) = (.failed(error.localizedDescription), nil) } }
     }
 
     func stop() {
@@ -78,7 +82,7 @@ final class PreviewEngine {
         let fresh = await Task.detached { source.read(after: old) }.value
         let begin = Date.now
         guard all || !fresh.changes(since: old).isEmpty || fresh.hasOtherFiles(than: old) else { return false }
-        step = .changing
+        if !all { step = .changing }
         await preparing?.value
         do {
             var renderer: PreviewRenderer
@@ -95,7 +99,7 @@ final class PreviewEngine {
             (now, content, pages) = (renderer, fresh, [:])
             last?.close()
             note("Change", begin)
-            step = .making
+            if !all { step = .making }
             version += 1
             return true
         } catch {
@@ -121,8 +125,13 @@ final class PreviewEngine {
         guard let now else { throw PreviewProblem.missing }
         let task = Task {
             let begin = Date.now
-            step = .making
-            defer { step = nil }
+            // A file that a page needs, such as a picture that a template draws, is no page.
+            let isPage = (path as NSString).pathExtension.isEmpty
+            if isPage {
+                if quiet != path { step = .making }
+                quiet = nil
+            }
+            defer { if isPage { step = nil } }
             let page = try await now.page(path)
             note(path, begin)
             return page

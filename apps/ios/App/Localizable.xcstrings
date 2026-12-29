@@ -2122,16 +2122,6 @@
         }
       }
     },
-    "Loading photos": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fotos werden geladen"
-          }
-        }
-      }
-    },
     "Loading…": {
       "localizations": {
         "de": {
