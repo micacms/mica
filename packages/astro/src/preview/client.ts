@@ -17,8 +17,7 @@
  * belongs to the form's document; the others become buttons in its label.
  *
  * Messages, both ways with `postMessage`:
- * - editor → page: `hello` with the colours and the corner radii; `state` with the mode, the changed markers (a rich text
- *   with its changed blocks, `blocks`), the labels,
+ * - editor → page: `hello` with the colours and the corner radii; `state` with the mode, the changed markers, the labels,
  *   the field paths of each model and the form's document; `focus` with the marker of the form's
  *   focused field, or null; and `reload`;
  * - page → editor: `fields` with the page's path and its markers, `select` with one, and
@@ -52,6 +51,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 function isMarker(value: unknown): value is FieldMarker {
   return isRecord(value) && typeof value["document"] === "string" && typeof value["id"] === "string" && typeof value["path"] === "string";
+}
+
+/** Whether a marker names a field or a part of it, such as a row of a list or a value of a block in a rich text. An empty path has every field of the document. */
+const isIn = (marker: FieldMarker | null, field: FieldMarker): boolean =>
+  !!marker && marker.document === field.document && marker.id === field.id && (field.path === "" || `${marker.path}.`.startsWith(`${field.path}.`));
+
+/** Whether the field of an element, or a field around it, has its frame already: one field has one frame, also a rich text with many blocks. */
+export function isPart(element: Element, selector: string): boolean {
+  const marker = markerOfKey(element.getAttribute(ATTRIBUTE));
+  for (let outer = element.parentElement?.closest(selector); outer; outer = outer.parentElement?.closest(selector)) {
+    const field = markerOfKey(outer.getAttribute(ATTRIBUTE));
+    if (field && isIn(marker, field)) return true;
+  }
+  return false;
 }
 
 /** What the editor tells about the models: the field paths of each collection or singleton, and the form's document. */
@@ -255,8 +268,7 @@ const smooth = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion
 function start(editors: readonly string[]): void {
   let editor: string | null = null;
   let browsing = false;
-  /** The changed fields; for a rich text, the places of its changed blocks, when the editor knows them. */
-  let changed = new Map<string, number[]>();
+  let changed = new Set<string>();
   /**
    * The hover label of each field. `opens` says what a click does: go to a field
    * of the form, open another form, or open the overlay form (shown with ↗).
@@ -283,16 +295,9 @@ function start(editors: readonly string[]): void {
     return box.width > 0 && box.height > 0 && (element.checkVisibility?.() ?? true);
   };
 
-  /** A dashed frame around each shown element with unpublished changes; in a rich text, around each changed block. */
+  /** A dashed frame around each shown element with unpublished changes: one for a whole rich text. */
   const placeChanges = () => {
-    const elements = [...document.querySelectorAll(`[${CHANGED}]`)]
-      .flatMap((element) => {
-        const blocks = (changed.get(element.getAttribute(ATTRIBUTE) ?? "") ?? []).flatMap((block) => [
-          ...element.querySelectorAll(`:scope > [${BLOCK}="${block}"]`),
-        ]);
-        return blocks.length > 0 ? blocks : [element];
-      })
-      .filter(shown);
+    const elements = [...document.querySelectorAll(`[${CHANGED}]`)].filter((element) => shown(element) && !isPart(element, `[${CHANGED}]`));
     while (changes.children.length > elements.length) changes.lastElementChild?.remove();
     while (changes.children.length < elements.length) changes.append(document.createElement("div"));
     elements.forEach((element, index) => Object.assign((changes.children[index] as HTMLElement).style, frameOf(element)));
@@ -438,11 +443,7 @@ function start(editors: readonly string[]): void {
       placeSpot();
       return;
     }
-    let found = [...document.querySelectorAll(`[${ATTRIBUTE}]`)].filter((element) => {
-      const other = markerOfKey(element.getAttribute(ATTRIBUTE));
-      const inField = marker.path === "" || other?.path === marker.path || !!other?.path.startsWith(`${marker.path}.`);
-      return !!other && other.document === marker.document && other.id === marker.id && inField;
-    });
+    let found = [...document.querySelectorAll(`[${ATTRIBUTE}]`)].filter((element) => isIn(markerOfKey(element.getAttribute(ATTRIBUTE)), marker));
     let target: Element | undefined = found[0];
     if (block !== null) {
       const exact = found.find((element) => element.getAttribute(BLOCK) === String(block));
@@ -493,12 +494,7 @@ function start(editors: readonly string[]): void {
       browsing = data["mode"] === "browse";
       document.documentElement.toggleAttribute(BROWSE, browsing);
       if (Array.isArray(data["changed"])) {
-        changed = new Map(
-          data["changed"].filter(isMarker).map((marker) => {
-            const blocks: unknown = (marker as unknown as Record<string, unknown>)["blocks"];
-            return [keyOf(marker), Array.isArray(blocks) ? blocks.filter((block) => Number.isInteger(block)) : []] as const;
-          }),
-        );
+        changed = new Set(data["changed"].filter(isMarker).map(keyOf));
       }
       if (Array.isArray(data["labels"])) {
         labels = new Map(

@@ -80,7 +80,7 @@ test("a click in the preview opens the field, and a save shows on the page", asy
   await preview.getByText(/^From a two-day process review/).click();
   await expect(page.getByRole("textbox", { name: "Content", exact: true })).toBeFocused();
 
-  // In a rich text, the frame of a change goes around the changed paragraph, not around the whole text.
+  // A rich text has one frame, also when only one paragraph changed.
   const paragraph = "Typed into the first paragraph.";
   await page.getByRole("textbox", { name: "Content", exact: true }).getByText(/^From a two-day process review/).click();
   await page.keyboard.press("End");
@@ -89,10 +89,10 @@ test("a click in the preview opens the field, and a save shows on the page", asy
   await expect(text).toBeVisible({ timeout: 15_000 });
   const whole = (await text.boundingBox())!.height;
   const frames = preview.locator("#mica-preview-changes > div");
-  // One frame for the introduction, one for the paragraph.
+  // One frame for the introduction, one for the text.
   await expect(frames).toHaveCount(2);
   const heights = await frames.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
-  expect(Math.max(...heights)).toBeLessThan(whole / 2);
+  expect(Math.max(...heights)).toBeGreaterThan(whole);
 
   // Browse mode: a link goes to its page, and back in Edit mode the form follows it.
   const modes = page.getByRole("group", { name: "What a click does" });
