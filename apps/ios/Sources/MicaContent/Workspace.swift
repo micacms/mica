@@ -16,6 +16,8 @@ public typealias Pointer = MicaGit.Pointer
 @MainActor @Observable
 public final class Workspace {
     public let parts: [Part]
+    /// Nil when the model has none.
+    public let groups: [PartGroup]?
     public let label: String?
     /// Nil when this app can change the website.
     public let age: Age?
@@ -162,6 +164,7 @@ public final class Workspace {
         schema = try String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)
         let model: Model = try engine.call("open", [schema, language])
         parts = model.parts
+        groups = model.groups
         label = model.label
         age = model.age
         targets = model.targets

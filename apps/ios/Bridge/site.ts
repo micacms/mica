@@ -1,6 +1,6 @@
 /** The model of the website. */
 import {
-  acceptedFileTypes, type AnyField, type Collection, type FieldMap, isLocalizedObject, type MediaField, readManifest, type Singleton, type Site,
+  acceptedFileTypes, type AnyField, type Collection, type FieldMap, isLocalizedObject, type MediaField, menuGroups, readManifest, type Singleton, type Site,
 } from "@micacms/core/internal";
 
 import { speak } from "@/lib/language";
@@ -41,7 +41,7 @@ export function open(manifest: string, appLanguage: string) {
   const targets = targetsOf({});
   for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
   const locales = site.locales ? [...new Set([site.defaultLocale ?? site.locales[0]!, ...site.locales])] : [];
-  return { label: site.label, age, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+  return { label: site.label, age, locales, targets: [...targets], groups: menuGroups(site), parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
 }
 
 const takesImage = (field: AnyField) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");

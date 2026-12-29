@@ -103,8 +103,14 @@ struct WebsiteView: View {
                 }
             }
             if !favourites.isEmpty { list(of: favourites) }
-            section("Content", others.filter(\.collection))
-            section("Pages and details", others.filter { !$0.collection })
+            if let groups = workspace.groups {
+                ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                    section(group.label.map { Text(verbatim: $0) } ?? Text("Other"), group.items.compactMap { name in others.first { $0.name == name } })
+                }
+            } else {
+                section(Text("Content"), others.filter(\.collection))
+                section(Text("Pages and details"), others.filter { !$0.collection })
+            }
             Section {
                 if let link = app.link() { Link(destination: link) { Label("Open the website", systemImage: "safari") }.accessibilityHint("Opens the browser") }
             } footer: {
@@ -147,14 +153,16 @@ struct WebsiteView: View {
         app.setFavourites(new)
     }
 
-    @ViewBuilder private func section(_ name: LocalizedStringKey, _ parts: [Part]) -> some View {
+    @ViewBuilder private func section(_ name: Text, _ parts: [Part]) -> some View {
         if !parts.isEmpty {
-            Section(name) {
+            Section {
                 ForEach(parts) { part in
                     NavigationLink(value: Route.part(part.name)) { row(part) }
                         .swipeActions(edge: .leading) { add(part, "Favourite").tint(.malachite) }
                         .contextMenu { add(part, "Add to favourites") }
                 }
+            } header: {
+                name
             }
         }
     }

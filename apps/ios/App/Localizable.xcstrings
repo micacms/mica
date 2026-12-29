@@ -2872,6 +2872,16 @@
         }
       }
     },
+    "Other": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiteres"
+          }
+        }
+      }
+    },
     "Other version": {
       "localizations": {
         "de": {

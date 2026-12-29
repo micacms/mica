@@ -79,6 +79,10 @@ import MicaContent
         let projects = site.parts.first { $0.name == "projects" }!
         expect("the demo speaks \(language)", projects.label == (language == "de" ? "Projekte" : "Projects"))
         expect("each part has an icon", site.parts.allSatisfy { $0.icon != nil } && projects.icon == "gallery", "\(site.parts.map { $0.icon ?? "-" })")
+        expect(
+            "the groups of the model hold each part once",
+            site.groups?.flatMap(\.items).sorted() == site.parts.map(\.name).sorted() && site.groups?.first?.items == ["home", "pages"],
+            "\(site.groups?.map(\.items) ?? [])")
         expect("its model names its parts", Workspace.parts(in: site.schema) == Set(site.parts.map(\.name)) && Workspace.parts(in: "{").isEmpty)
         let list = try await site.entries(of: projects)
         let uses = try await site.uses()

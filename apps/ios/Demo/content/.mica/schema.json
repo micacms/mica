@@ -649,6 +649,30 @@
       }
     }
   },
+  "groups": [
+    {
+      "label": "Pages",
+      "items": [
+        "home",
+        "pages"
+      ]
+    },
+    {
+      "label": "Content",
+      "items": [
+        "projects",
+        "posts",
+        "talks",
+        "people"
+      ]
+    },
+    {
+      "label": "General",
+      "items": [
+        "settings"
+      ]
+    }
+  ],
   "blocks": {
     "opening": {
       "type": "block",

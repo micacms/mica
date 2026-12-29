@@ -20,6 +20,13 @@ public struct Part: Decodable, Identifiable, Hashable, Sendable {
     public var id: String { name }
 }
 
+/// A heading on the first page of a website, as the model names it, with the names of its parts.
+public struct PartGroup: Decodable, Sendable {
+    /// Nil for the parts that are in no group.
+    public let label: String?
+    public let items: [String]
+}
+
 /// The website stores its content in another form than this app: nobody can change it here.
 public enum Age: String, Decodable, Sendable {
     case old, new
@@ -38,6 +45,7 @@ struct Model: Decodable, Sendable {
     /// The languages of the website, the first one first; none when it has no translations.
     let locales: [String]
     let parts: [Part]
+    let groups: [PartGroup]?
     /// The collections that a relation points to.
     let targets: [String]
 }

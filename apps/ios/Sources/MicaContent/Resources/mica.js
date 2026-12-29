@@ -5,7 +5,7 @@
       __defProp(target, name, { get: all[name], enumerable: !0 });
   };
 
-  // ../../packages/core/dist/fields.js
+  // packages/core/dist/fields.js
   var FIELD_KINDS = [
     "text",
     "textarea",
@@ -50,7 +50,7 @@
     return typeof value == "string" && FIELD_KINDS.includes(value);
   }
 
-  // ../../packages/core/dist/icons.js
+  // packages/core/dist/icons.js
   var NAMES = {
     audio: !0,
     award: !0,
@@ -102,7 +102,7 @@
     work: !0
   }, ICONS = Object.keys(NAMES), iconProblem = (icon) => icon === void 0 || ICONS.includes(icon) ? null : `has the unknown icon ${JSON.stringify(icon)}. Use one of: ${ICONS.join(", ")}`;
 
-  // ../../packages/core/dist/walk.js
+  // packages/core/dist/walk.js
   var BLOCK_KEY = "_block";
   var hasRows = (field) => field.kind === "repeater" || field.kind === "blocks";
   function rowFields(field, row) {
@@ -124,7 +124,7 @@
     return value !== null && typeof value == "object" && !Array.isArray(value);
   }
 
-  // ../../packages/core/dist/locale.js
+  // packages/core/dist/locale.js
   var LOCALE_PATTERN = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
   function localesProblem(locales, defaultLocale, fallback) {
     if (!Array.isArray(locales) || locales.length === 0)
@@ -252,7 +252,7 @@
     return value == null || value === "" || Array.isArray(value) && value.length === 0;
   }
 
-  // ../../packages/core/dist/block.js
+  // packages/core/dist/block.js
   var permitsBlocks = (field) => field.kind === "blocks" || field.kind === "richText" && field.blocks !== void 0;
   function mapBlocksFields(fields, change) {
     return Object.fromEntries(Object.entries(fields).map(([key, field]) => permitsBlocks(field) ? [key, change(field)] : [key, field.kind === "object" ? { ...field, fields: mapBlocksFields(field.fields, change) } : field]));
@@ -305,7 +305,7 @@
     return field.kind === "object" && isLocalizedObject(field) ? Object.values(field.fields)[0] : field;
   }
 
-  // ../../packages/core/dist/source.js
+  // packages/core/dist/source.js
   var ContentSourceError = class extends Error {
     name = "ContentSourceError";
   }, ContentPathError = class extends ContentSourceError {
@@ -333,7 +333,7 @@
     return clean;
   }
 
-  // ../../packages/core/dist/layout.js
+  // packages/core/dist/layout.js
   var FormatError = class extends Error {
     name = "FormatError";
   }, INDEX_FILE = "index.json", MEDIA_DIR = "media";
@@ -397,7 +397,7 @@
     return files;
   }
 
-  // ../../packages/core/dist/map.js
+  // packages/core/dist/map.js
   var MAP_PRESETS = ["liberty", "bright", "positron"];
   var httpsUrl = (value) => {
     try {
@@ -429,7 +429,35 @@
     return null;
   }
 
-  // ../../packages/core/dist/media-types.js
+  // packages/core/dist/menu.js
+  function groupsProblem(groups, names) {
+    if (!Array.isArray(groups))
+      return "must be a list";
+    let seen = /* @__PURE__ */ new Set();
+    for (let [index, group] of groups.entries()) {
+      let label2 = labelProblem(group?.label);
+      if (label2)
+        return `have a label at position ${index + 1} that ${label2}`;
+      if (!Array.isArray(group?.items) || group.items.length === 0)
+        return `have no items in "${group?.label}"`;
+      for (let name of group.items) {
+        if (!names.includes(name))
+          return `name "${String(name)}", which is not a collection or a singleton`;
+        if (seen.has(name))
+          return `name "${name}" twice`;
+        seen.add(name);
+      }
+    }
+    return null;
+  }
+  function menuGroups(site2) {
+    if (!site2.groups)
+      return null;
+    let grouped = new Set(site2.groups.flatMap((group) => group.items)), others = [...Object.keys(site2.collections), ...Object.keys(site2.singletons)].filter((name) => !grouped.has(name));
+    return others.length > 0 ? [...site2.groups, { label: null, items: others }] : site2.groups;
+  }
+
+  // packages/core/dist/media-types.js
   var MEDIA_FILE_TYPES = {
     image: {
       label: "Images",
@@ -450,7 +478,7 @@
     return MEDIA_FILE_TYPE_NAMES.find((name) => MEDIA_FILE_TYPES[name].mimeTypes.includes(mimeType));
   }
 
-  // ../../packages/core/dist/page-url.js
+  // packages/core/dist/page-url.js
   var PLACEHOLDER = /\{([^{}]*)\}/g;
   function addressLocale(site2, locale) {
     if (!site2?.locales)
@@ -510,7 +538,7 @@
     return empty ? null : page2;
   }
 
-  // ../../packages/core/dist/plugin.js
+  // packages/core/dist/plugin.js
   var NAME = /^[a-z][a-z0-9-]*$/, PACKAGE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/, ITEM_KEYS = /* @__PURE__ */ new Set(["name", "package", "options", "collections"]);
   function pluginProblem(value) {
     if (!isPlainObject(value))
@@ -562,7 +590,7 @@
     return open3.delete(value), valid;
   }
 
-  // ../../packages/core/dist/pattern.js
+  // packages/core/dist/pattern.js
   function textPattern(pattern) {
     return new RegExp(`^(?:${pattern})$`, "u");
   }
@@ -588,7 +616,7 @@
     return null;
   }
 
-  // ../../packages/core/dist/rich-text.js
+  // packages/core/dist/rich-text.js
   var RICH_TEXT_TOOLBARS = {
     minimal: ["bold", "italic", "link"],
     default: ["bold", "italic", "heading", "bulletList", "orderedList", "link"],
@@ -625,7 +653,7 @@
     return isMediaPath(decoded) ? decoded.slice(1) : null;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
   var external_exports = {};
   __export(external_exports, {
     $brand: () => $brand,
@@ -888,7 +916,7 @@
     xor: () => xor
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/index.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/index.js
   var core_exports2 = {};
   __export(core_exports2, {
     $ZodAny: () => $ZodAny,
@@ -1205,7 +1233,7 @@
     withParser: () => withParser
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js
   var util_exports = {};
   __export(util_exports, {
     BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -1855,7 +1883,7 @@
     return fn[CONSTANT_CATCH] = !0, fn;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/core.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/core.js
   var _a, NEVER = /* @__PURE__ */ Object.freeze({
     status: "aborted"
   }), _zodDesc = { value: void 0, enumerable: !1 }, _E = "captureStackTrace" in Error ? Error : null;
@@ -1944,7 +1972,7 @@
     return newConfig && Object.assign(globalConfig, newConfig), globalConfig;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/errors.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/errors.js
   function _getMessage() {
     let internals = this._zod;
     return internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2)), internals.message;
@@ -2062,7 +2090,7 @@
 `);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/parse.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/parse.js
   function finalizeParams(callee, params) {
     return { callee: params?.callee ?? callee, Err: params?.Err };
   }
@@ -2154,7 +2182,7 @@
     return _safeParseAsync(_Err)(schema, value, ctx);
   }, safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync($ZodRealError), _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => _safeParseAsync(_Err)(schema, value, _ctx), safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js
   var regexes_exports = {};
   __export(regexes_exports, {
     anyString: () => anyString,
@@ -2265,7 +2293,7 @@
   }
   var md5_hex = /^[0-9a-fA-F]{32}$/, md5_base64 = /* @__PURE__ */ fixedBase64(22, "=="), md5_base64url = /* @__PURE__ */ fixedBase64url(22), sha1_hex = /^[0-9a-fA-F]{40}$/, sha1_base64 = /* @__PURE__ */ fixedBase64(27, "="), sha1_base64url = /* @__PURE__ */ fixedBase64url(27), sha256_hex = /^[0-9a-fA-F]{64}$/, sha256_base64 = /* @__PURE__ */ fixedBase64(43, "="), sha256_base64url = /* @__PURE__ */ fixedBase64url(43), sha384_hex = /^[0-9a-fA-F]{96}$/, sha384_base64 = /* @__PURE__ */ fixedBase64(64, ""), sha384_base64url = /* @__PURE__ */ fixedBase64url(64), sha512_hex = /^[0-9a-fA-F]{128}$/, sha512_base64 = /* @__PURE__ */ fixedBase64(86, "=="), sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/checks.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/checks.js
   var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
     var _a3;
     inst._zod ?? (inst._zod = {}), inst._zod.def = def, (_a3 = inst._zod).onattach ?? (_a3.onattach = []);
@@ -2624,7 +2652,7 @@
     };
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/doc.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/doc.js
   var Doc = class {
     constructor(args = [], closed = {}) {
       this.content = [], this.indent = 0, this.args = args, this.closed = closed;
@@ -2657,14 +2685,14 @@ ${content.join(`
     }
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/versions.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/versions.js
   var version = {
     major: 4,
     minor: 6,
     patch: 7
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js
   var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
     var _a3;
     inst ?? (inst = {}), inst._zod.def = def, inst._zod.bag = inst._zod.bag || {}, inst._zod.version = version;
@@ -4247,7 +4275,7 @@ ${content.join(`
     }
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/memoizer.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/memoizer.js
   var $ZodCyclicError = class extends Error {
     constructor() {
       super("Cannot parse a reference cycle that closes through a transform"), this.name = "ZodCyclicError";
@@ -4445,7 +4473,7 @@ ${content.join(`
     return backEdges !== void 0 && isRef(value) && backEdges.has(value);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/index.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/index.js
   var locales_exports = {};
   __export(locales_exports, {
     ar: () => ar_default,
@@ -4513,7 +4541,7 @@ ${content.join(`
     zhTW: () => zh_TW_default
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ar.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ar.js
   var error = () => {
     let Sizable = {
       string: { unit: "حرف", verb: "أن يحوي" },
@@ -4602,7 +4630,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/az.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/az.js
   var error2 = () => {
     let Sizable = {
       string: { unit: "simvol", verb: "olmalıdır" },
@@ -4691,7 +4719,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/be.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/be.js
   function getBelarusianPlural(count2, one, few, many) {
     let absCount = Math.abs(count2), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
     return lastTwoDigits >= 11 && lastTwoDigits <= 19 ? many : lastDigit === 1 ? one : lastDigit >= 2 && lastDigit <= 4 ? few : many;
@@ -4829,7 +4857,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bg.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bg.js
   var error4 = () => {
     let Sizable = {
       string: { unit: "символа", verb: "да съдържа" },
@@ -4929,7 +4957,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bn.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/bn.js
   var error5 = () => {
     let Sizable = {
       string: { unit: "অক্ষর", verb: "থাকতে হবে" },
@@ -5018,7 +5046,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ca.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ca.js
   var error6 = () => {
     let Sizable = {
       string: { unit: "caràcters", verb: "contenir" },
@@ -5108,7 +5136,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ckb.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ckb.js
   var error7 = () => {
     let Sizable = {
       string: { unit: "پیت", verb: "بێت" },
@@ -5215,7 +5243,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/cs.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/cs.js
   var error8 = () => {
     let Sizable = {
       string: { unit: "znaků", verb: "mít" },
@@ -5308,7 +5336,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/da.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/da.js
   var error9 = () => {
     let Sizable = {
       string: { unit: "tegn", verb: "havde" },
@@ -5404,7 +5432,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/de.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/de.js
   var error10 = () => {
     let Sizable = {
       string: { unit: "Zeichen", verb: "zu haben" },
@@ -5495,7 +5523,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/el.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/el.js
   var error11 = () => {
     let Sizable = {
       string: { unit: "χαρακτήρες", verb: "να έχει" },
@@ -5584,7 +5612,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/en.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/en.js
   var error12 = () => {
     let Sizable = {
       string: { unit: "characters", verb: "to have" },
@@ -5678,7 +5706,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/eo.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/eo.js
   var error13 = () => {
     let Sizable = {
       string: { unit: "karaktrojn", verb: "havi" },
@@ -5770,7 +5798,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/es.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/es.js
   var error14 = () => {
     let Sizable = {
       string: { unit: "caracteres", verb: "tener" },
@@ -5882,7 +5910,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fa.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fa.js
   var error15 = () => {
     let Sizable = {
       string: { unit: "کاراکتر", verb: "داشته باشد" },
@@ -5973,7 +6001,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fi.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fi.js
   var error16 = () => {
     let Sizable = {
       string: { unit: "merkkiä", subject: "merkkijonon" },
@@ -6066,7 +6094,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr.js
   var error17 = () => {
     let Sizable = {
       string: { unit: "caractères", verb: "avoir" },
@@ -6174,7 +6202,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr-CA.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/fr-CA.js
   var error18 = () => {
     let Sizable = {
       string: { unit: "caractères", verb: "avoir" },
@@ -6263,7 +6291,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/gu.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/gu.js
   var error19 = () => {
     let Sizable = {
       string: { unit: "અક્ષર", verb: "હોવા જોઈએ" },
@@ -6352,7 +6380,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/he.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/he.js
   var error20 = () => {
     let TypeNames = {
       string: { label: "מחרוזת", gender: "f" },
@@ -6508,7 +6536,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hi.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hi.js
   var error21 = () => {
     let Sizable = {
       string: { unit: "अक्षर", verb: "रखने के लिए" },
@@ -6597,7 +6625,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hr.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hr.js
   var error22 = () => {
     let Sizable = {
       string: { unit: "znakova", verb: "imati" },
@@ -6699,7 +6727,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hu.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hu.js
   var error23 = () => {
     let Sizable = {
       string: { unit: "karakter", verb: "legyen" },
@@ -6790,7 +6818,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hy.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/hy.js
   function getArmenianPlural(count2, one, many) {
     return Math.abs(count2) === 1 ? one : many;
   }
@@ -6928,7 +6956,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/id.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/id.js
   var error25 = () => {
     let Sizable = {
       string: { unit: "karakter", verb: "memiliki" },
@@ -7017,7 +7045,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/is.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/is.js
   var error26 = () => {
     let Sizable = {
       string: { unit: "stafi", verb: "að hafa" },
@@ -7108,7 +7136,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/it.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/it.js
   var error27 = () => {
     let Sizable = {
       string: { unit: "caratteri", verb: "avere" },
@@ -7199,7 +7227,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ja.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ja.js
   var error28 = () => {
     let Sizable = {
       string: { unit: "文字", verb: "である" },
@@ -7290,7 +7318,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ka.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ka.js
   var error29 = () => {
     let Sizable = {
       string: { unit: "სიმბოლო", verb: "უნდა შეიცავდეს" },
@@ -7384,7 +7412,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/km.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/km.js
   var error30 = () => {
     let Sizable = {
       string: { unit: "តួអក្សរ", verb: "គួរមាន" },
@@ -7476,12 +7504,12 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kh.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kh.js
   function kh_default() {
     return km_default();
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kn.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/kn.js
   var error31 = () => {
     let Sizable = {
       string: { unit: "ಅಕ್ಷರಗಳು", verb: "ಹೊಂದಲು" },
@@ -7572,7 +7600,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ko.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ko.js
   var error32 = () => {
     let Sizable = {
       string: { unit: "문자", verb: "to have" },
@@ -7661,7 +7689,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/lt.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/lt.js
   var capitalizeFirstCharacter = (text3) => text3.charAt(0).toUpperCase() + text3.slice(1);
   function getUnitTypeFromNumber(number4) {
     let abs = Math.abs(number4), last = abs % 10, last2 = abs % 100;
@@ -7840,7 +7868,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/mk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/mk.js
   var error34 = () => {
     let Sizable = {
       string: { unit: "знаци", verb: "да имаат" },
@@ -7931,7 +7959,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ms.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ms.js
   var error35 = () => {
     let Sizable = {
       string: { unit: "aksara", verb: "mempunyai" },
@@ -8021,7 +8049,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ne.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ne.js
   var error36 = () => {
     let Sizable = {
       string: { unit: "अक्षर", verb: "हुनुपर्छ" },
@@ -8110,7 +8138,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nl.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nl.js
   var error37 = () => {
     let Sizable = {
       string: { unit: "tekens", verb: "heeft" },
@@ -8200,7 +8228,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nn.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/nn.js
   var error38 = () => {
     let Sizable = {
       string: { unit: "teikn", verb: "å ha" },
@@ -8291,7 +8319,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/no.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/no.js
   var error39 = () => {
     let Sizable = {
       string: { unit: "tegn", verb: "å ha" },
@@ -8382,7 +8410,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ota.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ota.js
   var error40 = () => {
     let Sizable = {
       string: { unit: "harf", verb: "olmalıdır" },
@@ -8474,7 +8502,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ps.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ps.js
   var error41 = () => {
     let Sizable = {
       string: { unit: "توکي", verb: "ولري" },
@@ -8565,7 +8593,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pl.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pl.js
   var error42 = () => {
     let Sizable = {
       string: { unit: "znaków", verb: "mieć" },
@@ -8656,7 +8684,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt.js
   var error43 = () => {
     let Sizable = {
       string: { unit: "caracteres" },
@@ -8775,7 +8803,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt-BR.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/pt-BR.js
   var error44 = () => {
     let Sizable = {
       string: { unit: "caracteres" },
@@ -8894,7 +8922,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ro.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ro.js
   var error45 = () => {
     let Sizable = {
       string: { unit: "caractere", verb: "să aibă" },
@@ -8996,7 +9024,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ru.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ru.js
   function getRussianPlural(count2, one, few, many) {
     let absCount = Math.abs(count2), lastDigit = absCount % 10, lastTwoDigits = absCount % 100;
     return lastTwoDigits >= 11 && lastTwoDigits <= 19 ? many : lastDigit === 1 ? one : lastDigit >= 2 && lastDigit <= 4 ? few : many;
@@ -9134,7 +9162,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sk.js
   var error47 = () => {
     let Sizable = {
       string: { unit: "znakov", verb: "mať" },
@@ -9227,7 +9255,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sl.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sl.js
   var error48 = () => {
     let Sizable = {
       string: { unit: "znakov", verb: "imeti" },
@@ -9318,7 +9346,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sv.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/sv.js
   var error49 = () => {
     let Sizable = {
       string: { unit: "tecken", verb: "att ha" },
@@ -9409,7 +9437,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ta.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ta.js
   var error50 = () => {
     let Sizable = {
       string: { unit: "எழுத்துக்கள்", verb: "கொண்டிருக்க வேண்டும்" },
@@ -9501,7 +9529,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tg.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tg.js
   var error51 = () => {
     let Sizable = {
       string: { unit: "аломат", verb: "дошта бошад" },
@@ -9595,7 +9623,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/th.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/th.js
   var error52 = () => {
     let Sizable = {
       string: { unit: "ตัวอักษร", verb: "ควรมี" },
@@ -9687,7 +9715,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tk.js
   var error53 = () => {
     let Sizable = {
       string: { unit: "simwol", verb: "bolmaly" },
@@ -9776,7 +9804,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tr.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/tr.js
   var error54 = () => {
     let Sizable = {
       string: { unit: "karakter", verb: "olmalı" },
@@ -9865,7 +9893,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uk.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uk.js
   var error55 = () => {
     let Sizable = {
       string: { unit: "символів", verb: "матиме" },
@@ -9956,12 +9984,12 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ua.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ua.js
   function ua_default() {
     return uk_default();
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ur.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/ur.js
   var error56 = () => {
     let Sizable = {
       string: { unit: "حروف", verb: "ہونا" },
@@ -10053,7 +10081,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uz.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/uz.js
   var error57 = () => {
     let Sizable = {
       string: { unit: "belgi", verb: "bo‘lishi kerak" },
@@ -10144,7 +10172,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/vi.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/vi.js
   var error58 = () => {
     let Sizable = {
       string: { unit: "ký tự", verb: "có" },
@@ -10235,7 +10263,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-CN.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-CN.js
   var error59 = () => {
     let Sizable = {
       string: { unit: "字符", verb: "包含" },
@@ -10327,7 +10355,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-TW.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/zh-TW.js
   var error60 = () => {
     let Sizable = {
       string: { unit: "字元", verb: "擁有" },
@@ -10416,7 +10444,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/yo.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/locales/yo.js
   var error61 = () => {
     let Sizable = {
       string: { unit: "àmi", verb: "ní" },
@@ -10507,7 +10535,7 @@ ${content.join(`
     };
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/registries.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/registries.js
   var _a2, $output = /* @__PURE__ */ Symbol("ZodOutput"), $input = /* @__PURE__ */ Symbol("ZodInput"), $ZodRegistry = class {
     constructor() {
       this._map = /* @__PURE__ */ new WeakMap(), this._idmap = /* @__PURE__ */ new Map();
@@ -10543,7 +10571,7 @@ ${content.join(`
   (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
   var globalRegistry = globalThis.__zod_globalRegistry;
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/compile.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/compile.js
   var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid"), FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback"), ZodCompileAsyncError = class extends Error {
     constructor(message = "z.compile does not support async refinements, transforms, or checks") {
       super(message), this.name = "ZodCompileAsyncError";
@@ -11727,7 +11755,7 @@ ${code3}
     return accessor;
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/api.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/api.js
   function snapshotChecks(def) {
     return def.checks && (def.checks = [...def.checks]), def;
   }
@@ -12728,7 +12756,7 @@ ${code3}
     return fnOrRegex instanceof RegExp && (def.pattern = fnOrRegex), new Class3(def);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/to-json-schema.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/to-json-schema.js
   function assignProps(target, ...sources) {
     for (let source2 of sources)
       for (let key of Reflect.ownKeys(source2))
@@ -13096,7 +13124,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return processSchema(schema, ctx), extractDefs(ctx, schema), finalize(ctx, schema);
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-processors.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-processors.js
   var narrowMin = (agg, key, value) => {
     (agg[key] === void 0 || value > agg[key]) && (agg[key] = value);
   }, narrowMax = (agg, key, value) => {
@@ -13530,7 +13558,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return processSchema(input2, ctx), extractDefs(ctx, input2), finalize(ctx, input2);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-generator.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema-generator.js
   var JSONSchemaGenerator = class {
     /** @deprecated Access via ctx instead */
     get metadataRegistry() {
@@ -13593,10 +13621,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   };
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/json-schema.js
   var json_schema_exports = {};
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
   var schemas_exports2 = {};
   __export(schemas_exports2, {
     ZodAny: () => ZodAny,
@@ -13777,7 +13805,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     xor: () => xor
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/checks.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/checks.js
   var checks_exports2 = {};
   __export(checks_exports2, {
     endsWith: () => _endsWith,
@@ -13812,7 +13840,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uppercase: () => _uppercase
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/errors.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/errors.js
   var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
   function _lazyMethod(proto, key, make) {
     Object.defineProperty(proto, key, {
@@ -13845,10 +13873,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     Parent: Error
   });
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/parse.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/parse.js
   var parse2 = /* @__PURE__ */ _parse(ZodRealError), parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError), safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError), safeParseAsync2 = /* @__PURE__ */ _safeParseAsync(ZodRealError), encode2 = /* @__PURE__ */ _encode(ZodRealError), decode2 = /* @__PURE__ */ _decode(ZodRealError), encodeAsync2 = /* @__PURE__ */ _encodeAsync(ZodRealError), decodeAsync2 = /* @__PURE__ */ _decodeAsync(ZodRealError), safeEncode2 = /* @__PURE__ */ _safeEncode(ZodRealError), safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError), safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError), safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/schemas.js
   function _ensureDefaultLocale() {
     globalConfig.localeError || config(en_default());
   }
@@ -15095,7 +15123,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/compat.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/compat.js
   var ZodIssueCode = {
     invalid_type: "invalid_type",
     too_big: "too_big",
@@ -15120,7 +15148,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var ZodFirstPartyTypeKind;
   ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {});
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/iso.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/iso.js
   var iso_exports = {};
   __export(iso_exports, {
     ZodISODate: () => ZodISODate,
@@ -15145,7 +15173,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return _isoDuration(ZodISODuration, params);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/from-json-schema.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/from-json-schema.js
   var z = {
     ...schemas_exports2,
     ...checks_exports2,
@@ -15620,7 +15648,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return convertSchema(normalized, ctx);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/visit.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/visit.js
   var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
   function visit(schema, fnOrHandlers) {
     let fn = typeof fnOrHandlers == "function" ? fnOrHandlers : (node4, rewritten) => {
@@ -15740,7 +15768,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return run(schema);
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/deep-partial.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/deep-partial.js
   function deepPartial(schema) {
     return visit(schema, {
       object: (s2) => s2.partial(),
@@ -15752,7 +15780,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/in-out.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/in-out.js
   function withChecks(side, checks) {
     if (!checks?.length)
       return side;
@@ -15782,7 +15810,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     });
   }
 
-  // ../../common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/coerce.js
+  // common/temp/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/coerce.js
   var coerce_exports = {};
   __export(coerce_exports, {
     bigint: () => bigint3,
@@ -15807,7 +15835,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return _coercedDate(ZodDate, params);
   }
 
-  // ../../packages/core/dist/to-id.js
+  // packages/core/dist/to-id.js
   var TRANSLITERATE = {
     ä: "ae",
     ö: "oe",
@@ -15827,14 +15855,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     ð: "d"
   };
   function toId(input2, maxLength = 96) {
-    let id = Array.from(input2).map((char) => TRANSLITERATE[char] ?? char).join("").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return id.length <= maxLength ? id : id.slice(0, maxLength).replace(/-+[^-]*$/, "").replace(/-+$/, "");
+    let id = Array.from(input2).map((char) => TRANSLITERATE[char] ?? char).join("").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return id.length <= maxLength ? id : id.slice(0, maxLength).replace(/-[^-]*$/, "");
   }
   function isValidId(value) {
     return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
   }
 
-  // ../../packages/core/dist/row-key.js
+  // packages/core/dist/row-key.js
   var ROW_KEY = "_key", KEY_PATTERN = /^[a-z][a-z0-9]{3,15}$/;
   function isRowKey(value) {
     return typeof value == "string" && KEY_PATTERN.test(value);
@@ -15861,7 +15889,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return rows.flatMap((row) => isRecord(row) && isRowKey(row[ROW_KEY]) ? [row[ROW_KEY]] : []);
   }
 
-  // ../../packages/core/node_modules/@markdoc/markdoc/dist/index.mjs
+  // common/temp/node_modules/.pnpm/@markdoc+markdoc@0.5.14/node_modules/@markdoc/markdoc/dist/index.mjs
   var __create = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc = Object.getOwnPropertyDescriptor, __getOwnPropNames = Object.getOwnPropertyNames, __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwnProperty, __commonJS = (cb, mod) => function() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -21827,7 +21855,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     (*! markdown-it 15.0.1 https://github.com/markdown-it/markdown-it @license MIT *)
   */
 
-  // ../../packages/core/dist/serialize.js
+  // packages/core/dist/serialize.js
   function serializeEntry(fields, data, stored = {}) {
     let documents = {}, structured = project(fields, data, [], documents, stored);
     return { data: `${JSON.stringify(structured, null, 2)}
@@ -21899,7 +21927,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return value !== null && typeof value == "object" && !Array.isArray(value) ? value : {};
   }
 
-  // ../../packages/core/dist/text-blocks.js
+  // packages/core/dist/text-blocks.js
   var bodyField = (fields) => Object.keys(fields).find((key) => fields[key].kind === "richText");
   function tagSources(text3) {
     let lines = [...text3.matchAll(/([^\r\n]*)(\r\n?|\n|$)/g)].map(({ index, 1: line }) => ({ line, start: index, end: index + line.length }));
@@ -21973,7 +22001,7 @@ ${body}
     return typeof value == "string" ? JSON.stringify(value.replace(NOT_TEXT, "")) : typeof value == "number" && String(value).includes("e") ? value.toLocaleString("en-US", { useGrouping: !1, maximumFractionDigits: 20 }) : Array.isArray(value) ? `[${value.map(writeValue).join(", ")}]` : isRecord(value) ? `{${Object.entries(value).filter(([, one]) => one !== void 0).map(([key, one]) => `${/^[a-zA-Z][\w-]*$/.test(key) ? key : writeValue(key)}: ${writeValue(one)}`).join(", ")}}` : JSON.stringify(value ?? null);
   }
 
-  // ../../packages/core/dist/validation.js
+  // packages/core/dist/validation.js
   var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
   function neverNull(field) {
     return field.kind === "boolean" || field.kind === "object" || field.kind === "repeater" || field.kind === "blocks" || field.kind === "tags" ? !0 : "multiple" in field && field.multiple === !0;
@@ -22186,7 +22214,7 @@ ${body}
     return result.success ? { ok: !0, data: result.data } : { ok: !1, issues: toIssues(result.error) };
   }
 
-  // ../../packages/core/dist/define.js
+  // packages/core/dist/define.js
   var ModelError = class extends Error {
     name = "ModelError";
   };
@@ -22213,7 +22241,13 @@ ${body}
     for (let [name, def] of Object.entries(options.singletons ?? {}))
       singletons[name] = { ...def, name, fields: siteFields(def.fields, `singletons.${name}`) };
     let site2 = options.root === void 0 ? { collections, singletons } : { root: options.root, collections, singletons };
-    return options.label !== void 0 && (site2.label = options.label), locales && (site2.locales = locales.locales, site2.defaultLocale = locales.defaultLocale, Object.keys(locales.fallback).length > 0 && (site2.fallback = locales.fallback), options.prefixDefaultLocale && (site2.prefixDefaultLocale = !0)), options.references && Object.keys(options.references).length > 0 && (site2.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]))), Object.keys(blocks2).length > 0 && (site2.blocks = blocks2), options.plugins && options.plugins.length > 0 && (site2.plugins = options.plugins.map((plugin5) => ({ ...plugin5 }))), assertValidSite(site2), site2;
+    if (options.label !== void 0 && (site2.label = options.label), locales && (site2.locales = locales.locales, site2.defaultLocale = locales.defaultLocale, Object.keys(locales.fallback).length > 0 && (site2.fallback = locales.fallback), options.prefixDefaultLocale && (site2.prefixDefaultLocale = !0)), options.groups !== void 0) {
+      let problem2 = groupsProblem(options.groups, [...Object.keys(collections), ...Object.keys(singletons)]);
+      if (problem2)
+        throw new ModelError(`The site's groups ${problem2}.`);
+      options.groups.length > 0 && (site2.groups = options.groups.map(({ label: label2, items }) => ({ label: label2, items: [...items] })));
+    }
+    return options.references && Object.keys(options.references).length > 0 && (site2.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]))), Object.keys(blocks2).length > 0 && (site2.blocks = blocks2), options.plugins && options.plugins.length > 0 && (site2.plugins = options.plugins.map((plugin5) => ({ ...plugin5 }))), assertValidSite(site2), site2;
   }
   function localizedFields(fields, locales, at) {
     try {
@@ -22413,7 +22447,7 @@ ${body}
     return typeof label2 != "string" || label2.trim() === "" ? "must be a text that is not empty" : label2.length > SITE_LABEL_MAX ? `must have ${SITE_LABEL_MAX} characters at most` : null;
   }
 
-  // ../../packages/core/dist/defaults.js
+  // packages/core/dist/defaults.js
   function emptyValue(field) {
     switch (field.kind) {
       case "boolean":
@@ -22493,7 +22527,7 @@ ${body}
     return result;
   }
 
-  // ../../packages/core/dist/parse.js
+  // packages/core/dist/parse.js
   function parseEntry(fields, files) {
     let data = withEmptyValues(fields, parseJson(files.data));
     for (let [name, contents] of Object.entries(files.documents ?? {}))
@@ -22538,7 +22572,7 @@ ${body}
     }
   }
 
-  // ../../packages/core/dist/references.js
+  // packages/core/dist/references.js
   var REFERENCES_DIR = ".mica/references", referenceIndexPath = (name) => `${REFERENCES_DIR}/${name}.json`;
   function parseReferenceIndex(text3) {
     let raw = JSON.parse(text3);
@@ -22556,7 +22590,7 @@ ${body}
     return text3 === null ? null : parseReferenceIndex(text3);
   }
 
-  // ../../packages/core/dist/links.js
+  // packages/core/dist/links.js
   function documentLinks(fields, data) {
     let found = [];
     return walkFields(fields, data, (field, value, at) => {
@@ -22587,7 +22621,7 @@ ${body}
     return found;
   }
 
-  // ../../packages/core/dist/read.js
+  // packages/core/dist/read.js
   var ORDER_FILE = "_order.json", ContentReadError = class extends Error {
     path;
     name = "ContentReadError";
@@ -22751,7 +22785,7 @@ ${body}
     };
   }
 
-  // ../../packages/core/dist/protocol.js
+  // packages/core/dist/protocol.js
   var PROTOCOL_VERSION = 1, CONTENT_VERSION = 1;
   function checkCompatibility(manifest) {
     return manifest.protocolVersion === PROTOCOL_VERSION ? { ok: !0 } : {
@@ -22770,7 +22804,7 @@ ${body}
     return value !== null && typeof value == "object" && !Array.isArray(value);
   }
 
-  // ../../packages/core/dist/manifest.js
+  // packages/core/dist/manifest.js
   var ManifestError = class extends Error {
     name = "ManifestError";
   };
@@ -22821,6 +22855,11 @@ ${body}
       let problem = labelProblem(raw.label);
       problem ? warnings.push(`The site's label ${problem}. The editor shows no name for the site.`) : label2 = raw.label;
     }
+    let groups;
+    if (raw.groups !== void 0) {
+      let problem = groupsProblem(raw.groups, [...Object.keys(collections), ...Object.keys(singletons)]);
+      problem ? warnings.push(`The site's groups ${problem}. The editor shows its menu without groups.`) : groups = raw.groups;
+    }
     let plugins = [];
     raw.plugins !== void 0 && !Array.isArray(raw.plugins) && warnings.push("The model's plugins are not a list. Mica loads no plugin.");
     for (let [index, item2] of (Array.isArray(raw.plugins) ? raw.plugins : []).entries()) {
@@ -22840,6 +22879,7 @@ ${body}
         ...locales,
         collections,
         singletons,
+        ...groups ? { groups } : {},
         ...references ? { references } : {},
         blocks: blocks2,
         ...plugins.length > 0 ? { plugins } : {}
@@ -22933,7 +22973,7 @@ ${body}
     return found;
   }
 
-  // ../../packages/core/dist/owner.js
+  // packages/core/dist/owner.js
   function ownerOfPath(model, path) {
     let segments = path.split("/"), head = segments[0] ?? "", collection = Object.hasOwn(model.collections, head) ? model.collections[head] : void 0;
     if (collection && segments.length > 1) {
@@ -22947,7 +22987,7 @@ ${body}
     return singleton && segments.length > 1 ? { kind: "singleton", name: head, label: singleton.label } : head === MEDIA_DIR ? { kind: "media", label: "Media" } : { kind: "other", label: path };
   }
 
-  // ../../packages/core/dist/site-links.js
+  // packages/core/dist/site-links.js
   async function scanSite(model, source2, visit2, options = {}) {
     let readable2 = async (def, read) => {
       if (!options.unreadable)
@@ -23037,7 +23077,7 @@ ${body}
     return `${def.labelSingular ?? def.label}: ${title ?? id}`;
   }
 
-  // ../../packages/core/dist/compare.js
+  // packages/core/dist/compare.js
   function compareDocuments(fields, before, after, nameOf2) {
     return compareFields(fields, before ?? {}, after ?? {}, [], [], nameOf2);
   }
@@ -23090,7 +23130,7 @@ ${body}
     return JSON.stringify(value ?? null, (_key, entry) => isRecord(entry) ? Object.fromEntries(Object.entries(entry).sort(([a], [b]) => a < b ? -1 : 1)) : entry);
   }
 
-  // ../../packages/core/dist/renames.js
+  // packages/core/dist/renames.js
   var RENAME_SIMILARITY = 0.5;
   async function detectRenames(model, published, source2, changes, owners, staged) {
     let kinds = /* @__PURE__ */ new Map();
@@ -23182,7 +23222,7 @@ ${body}
     return value == null || value === "" || Array.isArray(value) && value.length === 0;
   }
 
-  // ../../packages/core/dist/changes.js
+  // packages/core/dist/changes.js
   async function analyseChanges(model, source2, changes, published, options = {}) {
     let owners = changes.map((change) => ownerOfPath(model, change.path)), problems = [], titles = /* @__PURE__ */ new Map(), entriesByCollection = /* @__PURE__ */ new Map(), ordersChanged = /* @__PURE__ */ new Set();
     for (let owner of owners)
@@ -23308,7 +23348,7 @@ ${body}
     return owner.kind === "entry" ? `entry:${owner.collection}/${owner.id}` : owner.kind === "singleton" ? `singleton:${owner.name}` : owner.kind === "order" ? `order:${owner.collection}` : `file:${path}`;
   }
 
-  // ../../packages/core/dist/names.js
+  // packages/core/dist/names.js
   function wantedId(def, data) {
     let own2 = data[resolveIdField(def)];
     if (typeof own2 == "string" && own2.trim())
@@ -23327,7 +23367,7 @@ ${body}
     }
   }
 
-  // ../../packages/editor-ui/src/lib/german-messages.ts
+  // packages/editor-ui/src/lib/german-messages.ts
   var FIELD = "(.+?)", count = (one, many) => (parts) => parts[2] === "1" ? one : many, LABELS = [
     ["^(.+): order$", "$1: Reihenfolge"],
     ["^Media$", "Medien"],
@@ -23441,20 +23481,20 @@ ${body}
     return message;
   }
 
-  // Bridge/language.ts
+  // apps/ios/Bridge/language.ts
   var language = "en", speak = (appLanguage) => {
     language = appLanguage;
   }, formatLocale = { get value() {
     return language;
   } }, GERMAN = { copy: "Kopie", empty: "leer", Image: "Bild", No: "Nein", Order: "Reihenfolge", "What the image shows": "Was das Bild zeigt", Yes: "Ja" }, t = (text3, values = {}) => (language === "de" && GERMAN[text3] || text3).replace(/\{(\w+)\}/g, (mark, name) => String(values[name] ?? mark)), inLanguage = (message) => language === "de" ? messageInGerman(message) : message, byName = (a, b) => a.localeCompare(b, language);
 
-  // ../../packages/editor-ui/src/lib/links.ts
+  // packages/editor-ui/src/lib/links.ts
   var ALLOWED = /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/\S*)$/i;
   function linkProblem(href) {
     return ALLOWED.test(href.trim()) ? null : t("Start the address with https://, http://, mailto:, tel: or /.");
   }
 
-  // ../../packages/editor-ui/src/lib/location.ts
+  // packages/editor-ui/src/lib/location.ts
   var numberOf = (value) => typeof value == "number" ? value : null, recordOf = (value) => isRecord(value) ? value : {};
   function locationParts(value) {
     let { geometry, properties } = recordOf(value), { coordinates } = recordOf(geometry), [longitude, latitude] = Array.isArray(coordinates) ? coordinates : [];
@@ -23465,7 +23505,7 @@ ${body}
     return latitude === null || longitude === null ? null : { latitude, longitude, zoom };
   }
 
-  // ../../packages/editor-ui/src/lib/list-view.ts
+  // packages/editor-ui/src/lib/list-view.ts
   function valueField(field) {
     return field?.kind === "object" && isLocalizedObject(field) ? Object.values(field.fields)[0] : field;
   }
@@ -23494,7 +23534,7 @@ ${body}
     return active.length === 0 ? [...entries2] : entries2.filter((entry) => active.every(([key, wanted]) => filterValues(entry, key, fields[key]).includes(wanted)));
   }
 
-  // Bridge/age.ts
+  // apps/ios/Bridge/age.ts
   var SAMPLE = 20;
   function ageOf(manifest, site2) {
     let version3 = manifest.contentVersion;
@@ -23518,7 +23558,7 @@ ${body}
     });
   }
 
-  // Bridge/site.ts
+  // apps/ios/Bridge/site.ts
   var site, readOnly, age, definition = (name) => {
     let def = site.collections[name] ?? site.singletons[name];
     if (!def) throw new Error(`The model has no "${name}".`);
@@ -23545,7 +23585,7 @@ ${body}
     }), targets = targetsOf({});
     for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
     let locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
-    return { label: site.label, age, locales, targets: [...targets], parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+    return { label: site.label, age, locales, targets: [...targets], groups: menuGroups(site), parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
   }
   var takesImage = (field) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
   function firstField(fields, fits) {
@@ -23562,7 +23602,7 @@ ${body}
     return found;
   }
 
-  // ../../packages/editor-ui/src/lib/markdoc.ts
+  // packages/editor-ui/src/lib/markdoc.ts
   var TEXT_BLOCK = "textBlock";
   function escapeText(text3, inCell = !1) {
     let inline6 = text3.replace(/([\\`*_[\]<]|\{(?=%))/g, "\\$1");
@@ -23858,7 +23898,7 @@ ${text3}
     return { unsupported: unsupportedIn(source2, ast, siteBlocks), doc: docFrom(ast, siteBlocks) };
   }
 
-  // Bridge/words.ts
+  // apps/ios/Bridge/words.ts
   function pointOf(value) {
     let place2 = placeOf(value);
     return place2 ? [place2.latitude, place2.longitude] : void 0;
@@ -23906,7 +23946,7 @@ ${lead}`);
   }
   var nameOf = (one) => one.kind === "entry" ? labelEntry(site.collections[one.collection], one.id, one.title) : one.title, isImage = new RegExp(`\\.(?:${MEDIA_FILE_TYPES.image.extensions.join("|")})$`, "i");
 
-  // Bridge/lists.ts
+  // apps/ios/Bridge/lists.ts
   async function entries(name) {
     let def = site.collections[name], { entries: entries2, unreadable } = await readable(def), titles = await titlesFor(def.fields), title = resolveTitleField(def), offered = Object.entries(def.fields).filter(([key, field]) => key !== title && field.listed && !field.hidden), shown = offered.filter(([, field]) => field.listed === !0), place2 = firstField(def.fields, (field) => field.kind === "location"), heading3 = headingOf(def), all = entries2.sort(compareEntries(def)).map((entry) => ({ ...entry, title: entryTitle(def, entry.data) }));
     return {
@@ -23968,7 +24008,7 @@ ${lead}`);
 ` };
   }
 
-  // Bridge/files.ts
+  // apps/ios/Bridge/files.ts
   var memory = null;
   function look() {
     let names = [...Object.keys(site.collections), ...Object.keys(site.singletons)], next = { stamps: /* @__PURE__ */ new Map(), folders: new Map(names.map((name) => [name, []])), texts: memory?.texts ?? /* @__PURE__ */ new Map(), entries: memory?.entries ?? /* @__PURE__ */ new Map() }, found = native.look(names).split("\0");
@@ -24013,7 +24053,7 @@ ${lead}`);
     }), unreadable: fresh.unreadable };
   }
 
-  // Bridge/form.ts
+  // apps/ios/Bridge/form.ts
   var drafts = /* @__PURE__ */ new Map(), lastDraft = 0;
   function openDraft(draft) {
     return drafts.set(++lastDraft, draft), lastDraft;
@@ -24155,7 +24195,7 @@ ${lead}`);
     return { issue: issues.find((one) => one.path === id || ["select", "relation", "tags", "location", "richText"].includes(field.kind) && one.path.startsWith(`${id}.`))?.message };
   }
 
-  // Bridge/changes.ts
+  // apps/ios/Bridge/changes.ts
   function find(draft, id) {
     let fields = draft.fields, holder = draft.data, path = id.split(".");
     for (; ; ) {
@@ -24221,7 +24261,7 @@ ${lead}`);
     holder[key] = field.multiple ? files : files[0];
   }
 
-  // ../../packages/runtime/src/lib/file-type.ts
+  // packages/runtime/src/lib/file-type.ts
   var startsWith = (bytes, signature, offset = 0) => signature.every((byte, index) => bytes[offset + index] === byte), ascii = (bytes, offset, length) => Array.from(bytes.slice(offset, offset + length), (byte) => String.fromCharCode(byte)).join("");
   function detectFileType(bytes, name = "") {
     if (bytes.length < 12) return textType(bytes, name);
@@ -24271,7 +24311,7 @@ ${lead}`);
   }
   var VIDEO_TYPE = "video/mp4", SVG_TYPE = "image/svg+xml";
 
-  // Bridge/library.ts
+  // apps/ios/Bridge/library.ts
   async function newPhotoPath(number4, removed) {
     let { name, data } = drafts.get(number4), def = definition(name);
     return freePath(number4, uploadName(def.type === "collection" ? entryTitle(def, data) : def.name), "jpg", removed);
@@ -24327,7 +24367,7 @@ ${lead}`);
     return `/${uploadFolder(name, id ?? void 0)}/`;
   }
 
-  // Bridge/publish.ts
+  // apps/ios/Bridge/publish.ts
   async function save(number4, published = {}) {
     let draft = drafts.get(number4), def = definition(draft.name);
     if (lockOf(draft.name)) throw new Error("This part is read-only.");
@@ -24438,7 +24478,7 @@ ${lead}`);
     return { names: names.join(" › "), place: place2 };
   }
 
-  // Bridge/search.ts
+  // apps/ios/Bridge/search.ts
   var sent = /* @__PURE__ */ new Map();
   async function texts() {
     let all = [], fresh = [], add = (def, id, title, data) => {
@@ -24487,7 +24527,7 @@ ${lead}`);
   }
   var wordsOf = (source2) => source2.replace(/\{%([\s\S]*?)%\}/g, (_, inside) => [...inside.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((one) => one[1]).filter((one) => !one.startsWith("/")).join(" ")).replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[ \t]*(?:#{1,6}|>|[-*+]|\d+\.)[ \t]+/gm, "").replace(/^[|:\- \t]{3,}$/gm, "").replaceAll("|", " ").replace(/\*\*|~~|`|\\(?=[^\w\s])/g, "").replace(/(^|[\s(])[*_]|[*_](?=[\s).,;:!?]|$)/gm, "$1").replace(/\s+/g, " ");
 
-  // Bridge/text.ts
+  // apps/ios/Bridge/text.ts
   function richText(number4, id) {
     let { field, holder, key } = find(drafts.get(number4), id), { unsupported, doc } = readMarkdoc(holder[key], field), blocks2 = Object.entries(field.definitions ?? {}).map(([value, block6]) => ({ value, label: block6.label }));
     return { doc, locked: unsupported, blocks: blocks2 };
@@ -24522,8 +24562,8 @@ ${lead}`);
     return result.ok && alt ? { type: "image", attrs: { src: image3.path, alt } } : null;
   }
 
-  // Bridge/bridge.ts
-  var version2 = () => "0.17.0";
+  // apps/ios/Bridge/bridge.ts
+  var version2 = () => "0.18.0";
   async function page(name, id, locale, isDraft) {
     let { url: url2 } = definition(name);
     if (url2 && isDraft && pagePlaceholders(url2).some((part) => part !== "id" && !(part === "locale" && site.locales))) return null;

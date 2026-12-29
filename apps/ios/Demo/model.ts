@@ -18,6 +18,11 @@ export default defineSite({
   label: "Mira Solberg",
   locales: LANGUAGE === "de" ? ["de", "en"] : ["en", "de"],
   defaultLocale: LANGUAGE,
+  groups: [
+    { label: t("Pages", "Seiten"), items: ["home", "pages"] },
+    { label: t("Content", "Inhalt"), items: ["projects", "posts", "talks", "people"] },
+    { label: t("General", "Allgemein"), items: ["settings"] },
+  ],
   blocks: {
     opening: block({
       label: t("Opening", "Einstieg"), icon: "star", titleField: "heading", thumbnailField: "image",

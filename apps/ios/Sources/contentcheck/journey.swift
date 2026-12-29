@@ -44,7 +44,9 @@ import MicaGit
 
     let prices = "pricing/men/index.json"
     let firstPrice = #""price": [0-9.]+"#
-    expect("the model gives the parts", site.parts.map(\.name) == ["team", "pricing", "home", "settings"], "\(site.parts.map(\.name))")
+    expect(
+        "the model gives the parts, and no groups", site.groups == nil && site.parts.map(\.name) == ["team", "pricing", "home", "settings"],
+        "\(site.parts.map(\.name))")
     expect(
         "a list has titles and the listed fields",
         try await site.entries(of: part("team")).entries.contains { $0.title == "Anna Example" && $0.summary == "Owner" && $0.thumbnail == "/media/anna.jpg" })
