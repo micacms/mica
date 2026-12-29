@@ -12,7 +12,10 @@ final class PreviewEngine {
         case ready
         case failed(String)
     }
+    /// What a person waits for.
+    enum Step { case reading, starting, making, changing, photos }
     private(set) var state = State.starting
+    var step: Step?
     /// Counts the changes of the content that the pages show.
     private(set) var version = 0
     /// The templates are for another model than the one of the website.
@@ -36,17 +39,19 @@ final class PreviewEngine {
     /// Starts with the templates that are on this phone.
     func start(_ source: PreviewSource, schema: String) async {
         stop()
-        (self.source, state, isOld) = (source, .starting, !source.bundle.fits(schema))
+        (self.source, state, step, isOld) = (source, .starting, .reading, !source.bundle.fits(schema))
         do {
             let begin = Date.now
             let content = await Task.detached { source.read(after: nil) }.value
+            step = .starting
             let renderer = try await PreviewRenderer.open(source, content, on: stage)
             models = try await renderer.models()
             (self.content, now) = (content, renderer)
             note("Start", begin)
-            state = .ready
+            // Somebody asks for a page next.
+            (state, step) = (.ready, .making)
             version += 1
-        } catch { state = .failed(error.localizedDescription) }
+        } catch { (state, step) = (.failed(error.localizedDescription), nil) }
     }
 
     func stop() {
@@ -73,6 +78,7 @@ final class PreviewEngine {
         let fresh = await Task.detached { source.read(after: old) }.value
         let begin = Date.now
         guard all || !fresh.changes(since: old).isEmpty || fresh.hasOtherFiles(than: old) else { return false }
+        step = .changing
         await preparing?.value
         do {
             var renderer: PreviewRenderer
@@ -89,10 +95,11 @@ final class PreviewEngine {
             (now, content, pages) = (renderer, fresh, [:])
             last?.close()
             note("Change", begin)
+            step = .making
             version += 1
             return true
         } catch {
-            state = .failed(error.localizedDescription)
+            (state, step) = (.failed(error.localizedDescription), nil)
             return false
         }
     }
@@ -114,6 +121,8 @@ final class PreviewEngine {
         guard let now else { throw PreviewProblem.missing }
         let task = Task {
             let begin = Date.now
+            step = .making
+            defer { step = nil }
             let page = try await now.page(path)
             note(path, begin)
             return page

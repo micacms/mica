@@ -662,6 +662,16 @@
         }
       }
     },
+    "Applying the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung wird übernommen"
+          }
+        }
+      }
+    },
     "Around the map": {
       "localizations": {
         "de": {
@@ -2112,6 +2122,16 @@
         }
       }
     },
+    "Loading photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos werden geladen"
+          }
+        }
+      }
+    },
     "Loading…": {
       "localizations": {
         "de": {
@@ -2142,12 +2162,12 @@
         }
       }
     },
-    "Making the page on this phone…": {
+    "Making the page": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Seite entsteht auf diesem iPhone …"
+            "value": "Seite wird erstellt"
           }
         }
       }
@@ -3252,6 +3272,16 @@
         }
       }
     },
+    "Reading the content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalte werden gelesen"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "de": {
@@ -3842,6 +3872,16 @@
         }
       }
     },
+    "Starting the design": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestaltung wird gestartet"
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "de": {
@@ -4278,6 +4318,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Standort kann um %@ danebenliegen. Tippe auf die Karte, um ihn zu korrigieren."
+          }
+        }
+      }
+    },
+    "The page is made on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seite entsteht auf diesem iPhone"
           }
         }
       }

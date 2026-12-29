@@ -56,6 +56,7 @@ private struct PreviewBody: View {
             if !pages.isShown { waiting }
         }
         .ignoresSafeArea(.keyboard)
+        .overlay(alignment: .top) { if pages.isShown { PreviewBusy(step: pages.engine.step) } }
         .overlay(alignment: .bottom) {
             if let selection = pages.selection, selection.isSmall {
                 PreviewLine(workspace: workspace, selection: selection) { pages.close() }.id(selection.id)
@@ -108,10 +109,77 @@ private struct PreviewBody: View {
         } else if let work = pages.work, work.isLong {
             WorkPanel(work: work, host: nil).padding(24)
         } else {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("Making the page on this phone…").font(.subheadline).foregroundStyle(.secondary)
+            PreviewSteps(step: pages.engine.step ?? (pages.engine.state == .ready ? .making : .reading))
+        }
+    }
+}
+
+extension PreviewEngine.Step {
+    fileprivate var text: LocalizedStringKey {
+        switch self {
+        case .reading: "Reading the content"
+        case .starting: "Starting the design"
+        case .making: "Making the page"
+        case .changing: "Applying the change"
+        case .photos: "Loading photos"
+        }
+    }
+}
+
+/// The way to the first page, step by step: with a large website it takes some seconds.
+private struct PreviewSteps: View {
+    let step: PreviewEngine.Step
+    private static let all: [PreviewEngine.Step] = [.reading, .starting, .making]
+
+    var body: some View {
+        let now = Self.all.firstIndex(of: step) ?? 0
+        VStack(alignment: .leading, spacing: 14) {
+            Text("The page is made on this phone").font(.headline).foregroundStyle(Color.ink)
+            ForEach(Array(Self.all.enumerated()), id: \.offset) { place, one in
+                HStack(spacing: 12) {
+                    Group {
+                        if place < now {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.malachite)
+                        } else if place == now {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "circle").foregroundStyle(Color.line)
+                        }
+                    }
+                    .frame(width: 24, height: 24)
+                    Text(one.text).foregroundStyle(place == now ? Color.ink : Color.inkMuted)
+                }
             }
+        }
+        .padding(24)
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(step.text)).accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// What the app does while the last page is still on the screen. A quick step has no sign.
+private struct PreviewBusy: View {
+    let step: PreviewEngine.Step?
+    @State private var shown: PreviewEngine.Step?
+
+    var body: some View {
+        ZStack {
+            if let shown {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small).tint(Color.malachite)
+                    Text(shown.text).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .glassEffect(.regular.tint(Color.ground.opacity(0.85)), in: .capsule)
+                .padding(.top, 8)
+                .transition(.opacity)
+                .accessibilityElement(children: .combine).accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: shown)
+        .allowsHitTesting(false)
+        .task(id: step) {
+            if shown == nil || step == nil { try? await Task.sleep(for: .milliseconds(step == nil ? 150 : 300)) }
+            if !Task.isCancelled { shown = step }
         }
     }
 }
@@ -363,7 +431,9 @@ final class PreviewPages: NSObject {
         let missing = await engine.missing()
         guard (1...12).contains(missing.count), let source = engine.source else { return }
         var came = false
+        engine.step = .photos
         for path in missing where await source.load(path) { came = true }
+        engine.step = nil
         if came, await engine.refresh(all: true) { loadAgain() }
     }
 
@@ -371,7 +441,9 @@ final class PreviewPages: NSObject {
 
     private func hear(_ message: [String: Any]) {
         switch message["type"] as? String {
-        case "ready": Task { await pageCame() }
+        case "ready":
+            isShown = true
+            Task { await pageCame() }
         case "select": select((message["fields"] as? [Any] ?? []).compactMap { $0 as? [String: Any] })
         default: break
         }
@@ -460,12 +532,14 @@ extension PreviewPages: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        isShown = true
         // Another page has other fields.
         if let path, path != webView.url?.path() { close() }
         path = webView.url?.path()
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // A page of the app itself, such as for an error, does not say that it is ready.
+        isShown = true
+        engine.step = nil
         engine.prepare()
         Task { await getMissing() }
     }

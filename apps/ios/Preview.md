@@ -64,11 +64,12 @@ The one other page differs only in the name of a picture: the name has a hash of
 
 14. A sheet of iOS covers the page as soon as the keyboard comes. A bar above the keyboard keeps the page visible, and is right for plain texts. Formatted text and lists need the sheet.
 15. The frame around the chosen text needs a colour that shows on dark pages too.
+16. A page of a large website takes seconds on a phone. The app shows the steps to the first page, and later a small sign on the page with what it does now.
 
 **The tests**
 
-16. A simulator is not a phone. On a phone, the folder of the app has two paths, `/var/…` and `/private/var/…`. The first version for a phone therefore gave the templates all content with wrong paths, and each page was "not found". A check now reads the content from such a folder.
-17. Astro answers an error of a template with an empty page. The renderer passes the error on, so that the page says what the template needs.
+17. A simulator is not a phone. On a phone, the folder of the app has two paths, `/var/…` and `/private/var/…`. The first version for a phone therefore gave the templates all content with wrong paths, and each page was "not found". A check now reads the content from such a folder.
+18. Astro answers an error of a template with an empty page. The renderer passes the error on, so that the page says what the template needs.
 
 ## What a website must do
 
