@@ -40,6 +40,7 @@ import {
   headSource,
   overlaySource,
   listTreeChanges,
+  lastContentChange,
   listTreeState,
   locateTree,
   publicationMessage,
@@ -401,6 +402,11 @@ export function createWorkingTreeStagingService(
     async resolve(group: string, choice: "mine" | "website", editor?: string): Promise<void> {
       await managedOnly(policy.resolve)(group, choice);
       logger.info("Conflict resolved", { group, choice, editor });
+    },
+
+    async lastChange(): Promise<string | null> {
+      const tree = await locate();
+      return "reason" in tree ? null : lastContentChange(tree);
     },
 
     async repository(): Promise<RepositoryInfo> {

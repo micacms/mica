@@ -167,6 +167,8 @@ export const german = {
   "Good morning, {name}": "Guten Morgen, {name}",
   "Good afternoon, {name}": "Guten Tag, {name}",
   "Good evening, {name}": "Guten Abend, {name}",
+  "Last change: {time}": "Letzte Änderung: {time}",
+  "See details": "Details ansehen",
   "The overview could not be loaded": "Die Übersicht konnte nicht geladen werden",
   "Changed on the website while you edited": "Auf der Website geändert, während du daran gearbeitet hast",
   "Choose a version for each. Until then, nothing can be published.": "Wähle für jeden Eintrag eine Version. Bis dahin lässt sich nichts veröffentlichen.",

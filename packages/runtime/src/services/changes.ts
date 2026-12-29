@@ -80,6 +80,8 @@ export interface ContentStagingService {
   sync(): Promise<void>;
   resolve(group: string, choice: "mine" | "website", editor?: string): Promise<void>;
   repository(): Promise<RepositoryInfo>;
+  /** When the published content changed last, as an ISO date; null when the history does not say it. */
+  lastChange(): Promise<string | null>;
 }
 
 /** What to compare on the Publish page. */
