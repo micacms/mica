@@ -76,7 +76,7 @@ The build of the bundle runs one page of each route with these limits and prints
 ## Open questions
 
 - Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
-- Do GitHub and GitLab accept the push to `refs/mica/preview`? This is tested only with Git on a computer.
+- Does GitHub accept the push to `refs/mica/preview`? GitLab does: it starts no pipeline, and the content does not change.
 - How fast is it on a phone, and does iOS stop a renderer with 250 MB?
 - The website and the app must agree on the format of the bundle. `format` in its `manifest.json` has the number, but there is no rule yet for an old app with a new bundle.
 

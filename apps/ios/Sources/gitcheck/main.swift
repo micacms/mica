@@ -105,6 +105,17 @@ expect("the clone has only the newest state", site.isShallow)
 expect("so it does not know when the content changed", try site.lastChange(in: "content") == nil)
 print("      \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
 
+// The templates of the website, at a ref that is no branch
+expect("a host without templates is no error", try !site.fetchBundle() && site.bundleCommit() == nil)
+for folder in ["content", "content/pricing"] {
+    let made = git(["-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit-tree", "main:\(folder)", "-m", "Preview"], in: URL(filePath: bare))
+    git(["update-ref", "refs/mica/preview", made], in: URL(filePath: bare))
+    expect("the templates come with a question of their own: \(folder)", try site.fetchBundle() && site.bundleCommit() == made, made)
+    let file = folder == "content" ? "pricing/men/index.json" : "men/index.json"
+    expect("and their files are there", site.bundleFile(file, of: made) == (try Data(contentsOf: site.folder.appending(path: price))))
+}
+expect("the website does not change with them", try site.waiting() == 0 && git(["status", "--porcelain"], in: folder).isEmpty && site.isShallow)
+
 // Change a price
 try replaceFirst(price, folder, anyPrice, #""price": 41"#)
 try site.commit([price], message: "Change a price", author: me)
