@@ -34,7 +34,7 @@ Measured on 29 December 2026 with two websites: the example website of this repo
 | One page | 20 ms | 1.2 s, and the same after a change |
 | Memory of each renderer | 60 MB | 250 MB |
 
-The one other page has a random part. The route that does not work makes share images with `sharp`, which nobody needs in a preview.
+The one other page differs only in the name of a picture: the name has a hash of a smaller image, which the app makes with another tool. The route that does not work makes share images with `sharp`, which nobody needs in a preview.
 
 ## What we learned
 
