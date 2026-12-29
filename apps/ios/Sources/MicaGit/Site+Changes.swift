@@ -90,6 +90,48 @@ extension Site {
     /// The newest commits of the host's branch. A lean clone knows them from the day of the clone.
     public func published(_ limit: Int) throws -> [Publication] { try log(from: id(of: upstreamName()), limit: limit) }
 
+    /// The newest change of the content in `folder` that the host has. Code and the model do not count: a person knows the website by its content.
+    /// Nil when this device does not know it: a lean clone starts with one state.
+    public func lastChange(in folder: String) throws -> Publication? {
+        var id = try id(of: upstreamName())
+        for _ in 0..<500 {
+            let commit = try lookup(id)
+            defer { git_commit_free(commit) }
+            var parent: OpaquePointer?
+            guard git_commit_parent(&parent, commit, 0) == 0 else { return nil }
+            defer { git_commit_free(parent) }
+            if try documents(of: commit, in: folder) != documents(of: parent!, in: folder) { return try publication(id) }
+            id = git_commit_id(parent).pointee
+        }
+        return nil
+    }
+
+    /// The files and folders directly in `folder`, each with the ID of what is in it.
+    private func documents(of commit: OpaquePointer, in folder: String) throws -> [String: String] {
+        var tree: OpaquePointer?
+        try check(git_commit_tree(&tree, commit))
+        defer { git_tree_free(tree) }
+        if !folder.isEmpty {
+            var entry: OpaquePointer?
+            let code = git_tree_entry_bypath(&entry, tree, folder)
+            if code == GIT_ENOTFOUND.rawValue { return [:] }
+            try check(code)
+            defer { git_tree_entry_free(entry) }
+            guard git_tree_entry_type(entry) == GIT_OBJECT_TREE else { return [:] }
+            var inner: OpaquePointer?
+            try check(git_tree_lookup(&inner, repo, git_tree_entry_id(entry)))
+            git_tree_free(tree)
+            tree = inner
+        }
+        var found: [String: String] = [:]
+        for index in 0..<git_tree_entrycount(tree) {
+            guard let entry = git_tree_entry_byindex(tree, index), let name = git_tree_entry_name(entry).map({ String(cString: $0) }), name != ".mica"
+            else { continue }
+            found[name] = Self.text(git_tree_entry_id(entry).pointee)
+        }
+        return found
+    }
+
     /// The commits that the host does not have yet, the newest first.
     public func unsent(_ limit: Int) throws -> [Publication] { try ownCommits().prefix(limit).map(publication) }
 

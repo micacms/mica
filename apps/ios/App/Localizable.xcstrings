@@ -322,6 +322,46 @@
         }
       }
     },
+    "%lld unpublished changes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unpublished change"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unpublished changes"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unveröffentlichte Änderung"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unveröffentlichte Änderungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "A document has a value that is not correct yet.": {
       "localizations": {
         "de": {
@@ -3048,6 +3088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Veröffentliche oder verwirf zuerst die offene Änderung."
+          }
+        }
+      }
+    },
+    "Published %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht %@"
           }
         }
       }

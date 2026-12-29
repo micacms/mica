@@ -68,6 +68,9 @@ extension Workspace {
             knowsDrafts = true
         }
         waiting = (try? await repository.waiting()) ?? 0
+        if let host = try? await repository.hostCommit(), host != datedCommit {
+            (lastChange, datedCommit) = (try? await repository.lastChange(in: root), host)
+        }
         var files: [String: [FileChange]] = [:]
         var order: [String] = []
         for change in changes {

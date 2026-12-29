@@ -11,6 +11,7 @@ actor Repository {
     func catchUp() throws { try site.catchUp() }
     func waiting() throws -> Int { try site.waiting() }
     func hostCommit() throws -> String { try site.hostCommit() }
+    func lastChange(in folder: String) throws -> Date? { try site.lastChange(in: folder)?.date }
     func has(_ mine: String, in built: String) throws -> Bool? { try site.has(mine, in: built) }
     func changes(among paths: [String]?) throws -> [FileChange] { try site.changes(among: paths) }
     func committed(_ paths: [String]) throws -> [String: String] {

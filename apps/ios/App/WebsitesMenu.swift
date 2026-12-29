@@ -7,8 +7,11 @@ struct WebsitesMenu: View {
     @State private var adds = false
     @State private var showsSettings = false
     @State private var problem: String?
+    /// The menu says "today" and "yesterday", so it needs a new look when the app comes back.
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
+        let _ = phase
         Menu {
             Picker(
                 "Websites", selection: Binding(get: { app.current }, set: { id in if let one = app.websites.first(where: { $0.id == id }) { app.show(one) } })
@@ -44,10 +47,12 @@ struct WebsitesMenu: View {
         }
     }
 
-    private func state(of website: Website) -> Text {
-        if let summary = app.workspace(of: website)?.summary { return Text(summary.text) }
+    /// What matters most about it now. Nil when there is nothing to say.
+    private func state(of website: Website) -> Text? {
         if app.problems[website.id] != nil { return Text("Needs your attention") }
-        return website.address == nil ? Text("Demo, only on this phone") : Text(verbatim: website.id)
+        guard let workspace = app.workspace(of: website) else { return nil }
+        if website.address == nil, workspace.summary.kind == .success { return Text("Demo, only on this phone") }
+        return workspace.headline(hasNetwork: app.hasNetwork)
     }
 
     private func startDemo() { Task { do { try await app.startDemo() } catch { problem = AppModel.words(error) } } }

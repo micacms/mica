@@ -26,6 +26,10 @@ public final class Workspace {
     public internal(set) var knowsDrafts = false
     /// Publications that the website does not have yet.
     public internal(set) var waiting = 0
+    /// When the content on the host changed last, as far as this phone knows it.
+    public internal(set) var lastChange: Date?
+    /// The state of the host that `lastChange` comes from.
+    @ObservationIgnored var datedCommit: String?
     /// The files of the project change at this moment.
     public internal(set) var isBusy = false
     public internal(set) var isPublishing = false

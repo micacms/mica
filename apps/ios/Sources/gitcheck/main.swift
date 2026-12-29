@@ -102,6 +102,7 @@ expect(
     steps.contains { if case .receiving(1, let bytes) = $0 { bytes > 0 } else { false } } && steps.last == .writing(1), "\(steps.suffix(3))")
 expect("clone", FileManager.default.fileExists(atPath: folder.appending(path: price).path))
 expect("the clone has only the newest state", site.isShallow)
+expect("so it does not know when the content changed", try site.lastChange(in: "content") == nil)
 print("      \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
 
 // Change a price
@@ -153,6 +154,21 @@ try await site.publish()
 expect("both changes are on the host", onHost(home).contains("Changed by somebody else") && onHost(price).contains(#""price": 42"#))
 expect("the phone has the other change", try read(home).contains("Changed by somebody else"))
 expect("nothing waits", try site.waiting() == 0)
+
+// The last change of the content, for the list of the websites
+let newest = try site.lastChange(in: "content")
+expect("the phone knows the last change", newest?.author == me.name && abs(newest?.date.timeIntervalSinceNow ?? -99) < 60, "\(String(describing: newest))")
+git(["pull", "-q", "--rebase"], in: other)
+try "code".write(to: other.appending(path: "code.txt"), atomically: true, encoding: .utf8)
+git(["add", "-A"], in: other)
+git(["commit", "-qm", "Code"], in: other)
+git(["push", "-q"], in: other)
+try site.fetch()
+expect("a change of the code does not count", try site.hasNews() && site.lastChange(in: "content") == newest)
+try somebodyElse("content/.mica/schema.json", "\n$", "\n\n")
+try site.fetch()
+expect("a change of the model does not count", try site.lastChange(in: "content") == newest)
+try site.catchUp()
 
 // Somebody else changed the same price
 try replaceFirst(price, folder, anyPrice, #""price": 43"#)

@@ -6,21 +6,44 @@ enum Mood { case draft, success, error, busy }
 
 extension Workspace {
     /// How the website is, in one word with a dot: what needs a person comes first.
-    var summary: (kind: Mood, text: LocalizedStringKey) {
+    var summary: (kind: Mood, text: LocalizedStringKey) { summary(countsNetwork: true) }
+
+    private func summary(countsNetwork: Bool) -> (kind: Mood, text: LocalizedStringKey) {
         if isSignedOut { return (.error, "Sign in again") }
+        if isPublishing { return (.busy, "Publishing…") }
         switch outcome {
         case .conflict, .refused, .broken: return (.error, "Needs your attention")
         default: break
         }
         if waiting > 0 { return (.busy, "Waits for the network") }
-        if !drafts.isEmpty { return (.draft, "\(drafts.count) not published") }
-        if connection != nil { return (.busy, "No connection") }
+        if !drafts.isEmpty { return (.draft, "\(drafts.count) unpublished changes") }
+        if connection != nil, countsNetwork { return (.busy, "No connection") }
         switch live {
         case .building: return (.busy, "The website is being updated")
         case .late: return (.draft, "Not on the website yet")
         default: break
         }
         return (.success, "Everything is published")
+    }
+
+    /// One line in the list of the websites. When a website needs nothing, the line says when it got its last content: the same
+    /// "Everything is published" below each name would hide the one that needs something. Nil when this phone does not know it.
+    /// Without a network, "No connection" would be below each name too.
+    func headline(hasNetwork: Bool) -> Text? {
+        let now = summary(countsNetwork: hasNetwork)
+        guard now.kind == .success else { return Text(now.text) }
+        return lastChange.map { Text("Published \(Self.day($0))") }
+    }
+
+    /// "today", "3 days ago", and after a week the date. No hours: iOS keeps a menu for a while, and they would be wrong by then.
+    static func day(_ date: Date, now: Date = .now) -> String {
+        let calendar = Calendar.current
+        let locale = Speech.shared.locale
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        guard (0..<7).contains(days) else { return date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale)) }
+        let words = RelativeDateTimeFormatter()
+        (words.dateTimeStyle, words.locale) = (.named, locale)
+        return words.localizedString(from: DateComponents(day: -days))
     }
 }
 
