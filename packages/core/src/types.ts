@@ -518,6 +518,13 @@ export interface Block extends BlockOptions {
   name: string;
 }
 
+/** A heading in the editor's menu, with the collections and the singletons below it. */
+export interface MenuGroup {
+  label: string;
+  /** The names of collections and singletons, in their order in the menu. */
+  items: string[];
+}
+
 export interface SiteOptions {
   /**
    * Where this site's content lives, relative to the Astro project root.
@@ -545,6 +552,11 @@ export interface SiteOptions {
   prefixDefaultLocale?: boolean;
   collections: Record<string, Collection>;
   singletons?: Record<string, Singleton>;
+  /**
+   * The groups of the editor's menu, in their order. A collection or a singleton in no group comes after them.
+   * Without groups, the menu shows the collections and then the singletons.
+   */
+  groups?: MenuGroup[];
   references?: Record<string, ReferenceSet>;
   /** The blocks of the site, by name. A field names a block by its key here. */
   blocks?: Record<string, Block>;
@@ -578,6 +590,8 @@ export interface Site<
    */
   collections: C;
   singletons: S;
+  /** See `SiteOptions.groups`. Only when the model has any. */
+  groups?: MenuGroup[];
   /** The reference sets, when the model has any. */
   references?: Record<string, ReferenceSet>;
   /** The blocks, when the model has any. */

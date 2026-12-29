@@ -619,6 +619,11 @@ JSON object with:
 - `prefixDefaultLocale`: `true` only when the default locale has its prefix in
   an address with `{locale}`, as in Astro's `i18n.routing`. Absent means
   `false`.
+- `label`: only when the model names the site: the website's name in the
+  editor.
+- `groups`: only when the model groups the editor's menu. A list of objects,
+  each with `label` and `items`, the names of collections and singletons. No
+  name is there twice.
 - `references`: the reference sets, by name, only when the model has any. Each
   has `label`, `file` (the website's file, from the Astro project root), and
   optionally `id` and `title` (the keys of an item).
@@ -652,6 +657,7 @@ singleton that uses the block read-only. A reader MUST leave out a part of a blo
 use, such as an icon that it does not know, and still read the model.
 
 A reader MUST ignore a top-level key that it does not know. A reader MUST
+leave out `label` or `groups` that it cannot use, and still read the model. A reader MUST
 leave out a plugin item that it cannot read, such as an item with another key,
 and the second item with the same `name`, and still read the model. A plugin
 that the reader has not loaded makes only the parts that need it read-only: a

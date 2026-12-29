@@ -45,6 +45,7 @@ export const german = {
   "Open": "Öffnen",
   "or": "oder",
   "Order": "Reihenfolge",
+  "Other": "Weiteres",
   "Overview": "Übersicht",
   "Previous": "Zurück",
   "Publish": "Veröffentlichen",

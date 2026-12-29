@@ -2916,6 +2916,33 @@
       }
     }
   },
+  "groups": [
+    {
+      "label": "Pages",
+      "items": [
+        "homePage",
+        "pages"
+      ]
+    },
+    {
+      "label": "Content",
+      "items": [
+        "news",
+        "events",
+        "projects",
+        "team"
+      ]
+    },
+    {
+      "label": "General",
+      "items": [
+        "general",
+        "navigation",
+        "labels",
+        "theme"
+      ]
+    }
+  ],
   "references": {
     "sectors": {
       "type": "reference",

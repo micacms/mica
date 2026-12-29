@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`groups` of `defineSite()` groups and orders the collections and the singletons in the editor's menu.",
+      "type": "minor",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

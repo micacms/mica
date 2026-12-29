@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import {
   hasLocalizedFields,
   listedFields,
+  menuGroups,
   optionalListedFields,
   missingTranslations,
   readReferenceIndex,
@@ -91,6 +92,7 @@ export function adminSystemRoutes(): Hono<Env> {
         page: page(def.url),
         readOnly: site.readOnly.get(`singletons.${def.name}`) ?? null,
       })),
+      groups: menuGroups(site.model),
       /** Data that relations point to and Mica never edits; its items come from `/references/:name`. */
       references: Object.values(site.model.references ?? {}).map((def) => ({ name: def.name, label: def.label })),
       advice: givesAdvice(site.plugins),

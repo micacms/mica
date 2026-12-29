@@ -10,11 +10,12 @@ import { defineSite, labelProblem } from "./define.js";
 import { COMMON_OPTIONS, FIELD_OPTIONS, isFieldKind } from "./fields.js";
 import { iconProblem } from "./icons.js";
 import { isMediaFileType } from "./media-types.js";
+import { groupsProblem } from "./menu.js";
 import { pageUrlProblem } from "./page-url.js";
 import { pluginProblem } from "./plugin.js";
 import { checkCompatibility, CONTENT_VERSION, isProtocolManifest, PROTOCOL_VERSION } from "./protocol.js";
 import { RICH_TEXT_TOOLBARS } from "./rich-text.js";
-import type { Block, Collection, FieldMap, Plugin, Singleton, Site } from "./types.js";
+import type { Block, Collection, FieldMap, MenuGroup, Plugin, Singleton, Site } from "./types.js";
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -115,6 +116,14 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
     else label = raw.label;
   }
 
+  // Left out, not refused: only the order of the editor's menu depends on them.
+  let groups: MenuGroup[] | undefined;
+  if (raw.groups !== undefined) {
+    const problem = groupsProblem(raw.groups, [...Object.keys(collections), ...Object.keys(singletons)]);
+    if (problem) warnings.push(`The site's groups ${problem}. The editor shows its menu without groups.`);
+    else groups = raw.groups;
+  }
+
   // Left out, not refused: a plugin only advises, and a field kind that needs it is unknown, so read-only.
   const plugins: Plugin[] = [];
   if (raw.plugins !== undefined && !Array.isArray(raw.plugins)) warnings.push("The model's plugins are not a list. Mica loads no plugin.");
@@ -143,6 +152,7 @@ export function readManifest(raw: unknown, origin = "the manifest"): ReadManifes
       ...locales,
       collections,
       singletons,
+      ...(groups ? { groups } : {}),
       ...(references ? { references } : {}),
       blocks,
       ...(plugins.length > 0 ? { plugins } : {}),
