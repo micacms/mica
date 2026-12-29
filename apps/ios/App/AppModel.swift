@@ -51,6 +51,23 @@ final class AppModel {
         return new
     }
 
+    /// The preview of the website on the screen. It stays while the phone has the memory, so that the next look at a page is quick.
+    @ObservationIgnored private var shown: (workspace: ObjectIdentifier, engine: PreviewEngine)?
+    func preview(of workspace: Workspace) -> PreviewEngine {
+        if let shown, shown.workspace == ObjectIdentifier(workspace) { return shown.engine }
+        closePreview()
+        let engine = PreviewEngine()
+        shown = (ObjectIdentifier(workspace), engine)
+        return engine
+    }
+    /// Whether a preview is on the screen.
+    @ObservationIgnored var showsPreview = false
+    func freeMemory() { if !showsPreview { closePreview() } }
+    func closePreview() {
+        shown?.engine.stop()
+        shown = nil
+    }
+
     private static let settings = UserDefaults.standard, files = FileManager.default
     private static let support = URL.applicationSupportDirectory, folders = support.appending(path: "sites")
     /// In the folder of the website that has the one key from before.

@@ -42,6 +42,10 @@
       "default": "./dist/preview/index.js"
     },
     "./preview/client": "./dist/preview/client.js",
+    "./app-preview": {
+      "types": "./dist/app-preview/index.d.ts",
+      "default": "./dist/app-preview/index.js"
+    },
     "./components": "./components/index.ts",
     "./components/RichText.astro": "./components/RichText.astro"
   },

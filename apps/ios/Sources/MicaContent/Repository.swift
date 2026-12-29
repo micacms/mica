@@ -6,6 +6,8 @@ actor Repository {
     private let site: Site
     init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
     func fetch(_ work: Work? = nil) throws { try site.fetch(report: work?.report) }
+    func fetchBundle(_ work: Work? = nil) throws -> Bool { try site.fetchBundle(report: work?.report) }
+    func bundleCommit() -> String? { site.bundleCommit() }
     func hasNews() throws -> Bool { try site.hasNews() }
     func onHost(_ path: String) throws -> String? { try site.onHost(path) }
     func catchUp() throws { try site.catchUp() }

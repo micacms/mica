@@ -318,6 +318,9 @@ public final class Workspace {
         }
     }
 
+    var largeFiles: LargeFiles { site.largeFiles }
+    func reopened() throws -> Site { try site.reopened() }
+
     public func close() async { await site.largeFiles.close() }
 
     /// Puts a new file into the library.

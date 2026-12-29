@@ -402,6 +402,16 @@
         }
       }
     },
+    "A tap on a text opens its field.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tipp auf einen Text öffnet sein Feld."
+          }
+        }
+      }
+    },
     "A web address, or a page of this website, such as /contact/.": {
       "localizations": {
         "de": {
@@ -708,6 +718,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Höchstens %@"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
           }
         }
       }
@@ -1502,6 +1522,16 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        }
+      }
+    },
     "Entries": {
       "localizations": {
         "de": {
@@ -2072,6 +2102,16 @@
         }
       }
     },
+    "Load again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
     "Loading…": {
       "localizations": {
         "de": {
@@ -2098,6 +2138,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wieder zum Entwurf machen"
+          }
+        }
+      }
+    },
+    "Making the page on this phone…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seite entsteht auf diesem iPhone …"
           }
         }
       }
@@ -2572,6 +2622,16 @@
         }
       }
     },
+    "No preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vorschau"
+          }
+        }
+      }
+    },
     "No version yet": {
       "localizations": {
         "de": {
@@ -2978,6 +3038,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos von diesem iPhone"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
+    "Preview the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau der Website"
           }
         }
       }
@@ -4072,6 +4152,16 @@
         }
       }
     },
+    "The design of the preview is older than the fields of the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Design der Vorschau ist älter als die Felder der Website."
+          }
+        }
+      }
+    },
     "The file is empty.": {
       "localizations": {
         "de": {
@@ -4242,6 +4332,26 @@
         }
       }
     },
+    "The preview of this website is not complete: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau dieser Website ist nicht vollständig: %@"
+          }
+        }
+      }
+    },
+    "The preview of this website needs another version of this app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau dieser Website braucht eine andere Version dieser App."
+          }
+        }
+      }
+    },
     "The search looks at the titles, the texts, the linked entries and the names of the files.": {
       "localizations": {
         "de": {
@@ -4268,6 +4378,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Übersetzungen und die Beschreibungen von Fotos kommen von Modellen auf diesem iPhone. Dafür verlässt kein Text und kein Foto das Gerät."
+          }
+        }
+      }
+    },
+    "The website cannot make this page on the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website kann diese Seite auf dem iPhone nicht erstellen."
           }
         }
       }
@@ -4582,6 +4702,16 @@
         }
       }
     },
+    "This website has no preview for the app yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website hat noch keine Vorschau für die App."
+          }
+        }
+      }
+    },
     "This website needs an update to Mica 0.17 first. Until then, you can look at it here, but not change it.": {
       "localizations": {
         "de": {
@@ -4608,6 +4738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kacheln"
+          }
+        }
+      }
+    },
+    "Times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiten"
           }
         }
       }
@@ -4988,6 +5128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit wem die App spricht"
+          }
+        }
+      }
+    },
+    "Whole form": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Formular"
           }
         }
       }

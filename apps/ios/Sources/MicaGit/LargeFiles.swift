@@ -35,7 +35,7 @@ public struct Pointer: Hashable, Sendable {
         self.init(text)
     }
 
-    var text: String { "\(Self.version)\noid sha256:\(id)\nsize \(size)\n" }
+    public var text: String { "\(Self.version)\noid sha256:\(id)\nsize \(size)\n" }
 }
 
 /// The files of a project that are in Git LFS. The project folder has only their pointers, so that Git sees no difference.

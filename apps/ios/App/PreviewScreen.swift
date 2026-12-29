@@ -1,0 +1,462 @@
+import MicaContent
+import SwiftUI
+import WebKit
+
+/// The website as it will be with the drafts, made on this phone. A tap on a text opens its field below the page.
+struct PreviewScreen: View {
+    let workspace: Workspace
+    let start: PreviewStart
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
+    @State private var pages: PreviewPages?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let pages { PreviewBody(pages: pages, workspace: workspace) } else { Color.ground }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .task {
+            guard pages == nil else { return }
+            let new = PreviewPages(workspace: workspace, engine: app.preview(of: workspace))
+            pages = new
+            await new.open(start)
+        }
+        .onAppear { app.showsPreview = true }
+        .onDisappear {
+            app.showsPreview = false
+            workspace.saveAll()
+        }
+    }
+}
+
+/// Where a preview begins: a document, a row in it, or the first page of the website.
+struct PreviewStart: Identifiable {
+    var part: Part?
+    var entry: String?
+    var place: String?
+    var language: String?
+    var id: String { "\(part?.name ?? "")/\(entry ?? "")/\(place ?? "")" }
+}
+
+private struct PreviewBody: View {
+    @Bindable var pages: PreviewPages
+    let workspace: Workspace
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ZStack {
+            Stage(view: pages.engine.stage).accessibilityHidden(true)
+            Color.ground
+            WebPage(web: pages.web).ignoresSafeArea(edges: .bottom).opacity(pages.isShown ? 1 : 0)
+            if !pages.isShown { waiting }
+        }
+        .ignoresSafeArea(.keyboard)
+        .overlay(alignment: .bottom) {
+            if let selection = pages.selection, selection.isSmall {
+                PreviewLine(workspace: workspace, selection: selection) { pages.close() }.id(selection.id)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { pages.covered(from: $0) }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: pages.selection?.id)
+        .background(Color.ground)
+        .navigationTitle(pages.title)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Toggle("Edit", systemImage: "pencil", isOn: $pages.isEditing).disabled(!pages.isShown)
+                    .accessibilityHint("A tap on a text opens its field.")
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Load again", systemImage: "arrow.clockwise") { pages.loadAgain() }
+                    if pages.engine.isOld { Section { Text("The design of the preview is older than the fields of the website.") } }
+                    if !pages.engine.times.isEmpty { Section("Times") { ForEach(pages.engine.times.suffix(8), id: \.self) { Text(verbatim: $0) } } }
+                }
+            }
+            if pages.canGoBack {
+                ToolbarItem(placement: .bottomBar) { Button("Back", systemImage: "chevron.backward") { pages.web.goBack() } }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+            }
+        }
+        .onChange(of: workspace.version) { pages.contentChanged() }
+        .onChange(of: workspace.arrived) { pages.contentChanged() }
+        .onChange(of: pages.outside) { _, url in
+            if let url { openURL(url) }
+            pages.outside = nil
+        }
+        .sheet(item: Binding(get: { pages.selection.flatMap { $0.isSmall ? nil : $0 } }, set: { if $0 == nil { pages.close() } })) { selection in
+            PreviewFields(workspace: workspace, selection: selection).id(selection.id)
+        }
+    }
+
+    @ViewBuilder private var waiting: some View {
+        if let problem = pages.problem {
+            ContentUnavailableView {
+                Label("No preview", systemImage: "eye.slash")
+            } description: {
+                Text(verbatim: problem)
+            } actions: {
+                Button("Try again") { pages.tryAgain() }.mainButton()
+            }
+        } else if let work = pages.work, work.isLong {
+            WorkPanel(work: work, host: nil).padding(24)
+        } else {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("Making the page on this phone…").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// A field with one line, on the page itself. A sheet of iOS would cover the page or make it dark as soon as the keyboard comes.
+private struct PreviewLine: View {
+    let workspace: Workspace
+    let selection: PreviewPages.Selection
+    let close: () -> Void
+    @State private var showsAll = false
+
+    var body: some View {
+        let editor = selection.editor
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Button("Whole form", systemImage: "list.bullet.rectangle") { showsAll = true }.labelStyle(.iconOnly).frame(width: 44, height: 44)
+                Text(verbatim: editor.form.title).font(.headline).lineLimit(1).frame(maxWidth: .infinity)
+                Button("Done", systemImage: "checkmark") {
+                    hideKeyboard()
+                    close()
+                }.labelStyle(.iconOnly).fontWeight(.semibold).frame(width: 44, height: 44)
+            }
+            if let node = editor.node(selection.fields[0]) {
+                FieldView(workspace: workspace, editor: editor, node: node, label: node.label, help: node.help)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .background(Color.surface, in: .rect(cornerRadius: 20))
+            }
+        }
+        .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .padding(.horizontal, 8).padding(.bottom, 4)
+        .disabled(workspace.isLocked)
+        .onDisappear { editor.save() }
+        .sheet(isPresented: $showsAll) { WholeForm(workspace: workspace, editor: editor) }
+    }
+}
+
+/// The form of the document, over the page.
+private struct WholeForm: View {
+    let workspace: Workspace
+    let editor: Editor
+    @State private var language: String?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            FormScreen(workspace: workspace, editor: editor, place: nil, language: $language)
+                .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        }
+        .environment(\.isInPreview, true)
+    }
+}
+
+/// The fields that a tap on the page chose, when they need more space. The page above shows each change.
+private struct PreviewFields: View {
+    let workspace: Workspace
+    let selection: PreviewPages.Selection
+    @State private var detent = half
+    @State private var language: String?
+    @State private var showsAll = false
+    @Environment(\.dismiss) private var dismiss
+    private static let half = PresentationDetent.fraction(0.45)
+
+    var body: some View {
+        let editor = selection.editor
+        let nodes = selection.fields.compactMap { path in editor.node(path) }
+        NavigationStack {
+            Group {
+                if nodes.count == 1, nodes[0].kind == "richText", !nodes[0].locked, let (text, blocks) = editor.richText(nodes[0]) {
+                    RichTextScreen(workspace: workspace, editor: editor, node: nodes[0], label: nodes[0].label, text: text, blocks: blocks)
+                } else {
+                    ListPage(title: editor.form.title) {
+                        FieldSections(workspace: workspace, editor: editor, nodes: nodes, language: $language)
+                    }
+                    .opens(workspace, editor, $language)
+                    .disabled(workspace.isLocked)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Whole form", systemImage: "list.bullet.rectangle") { showsAll = true } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() } }
+            }
+        }
+        .environment(\.isInPreview, true)
+        .presentationDetents([Self.half, .large], selection: $detent)
+        .presentationBackgroundInteraction(.enabled(upThrough: Self.half))
+        .presentationContentInteraction(.scrolls)
+        .sheet(isPresented: $showsAll) { WholeForm(workspace: workspace, editor: editor) }
+        .onDisappear { editor.save() }
+    }
+}
+
+extension EnvironmentValues {
+    /// The form is on top of the preview, which it does not open again.
+    @Entry var isInPreview = false
+}
+
+/// The pages on the screen.
+@MainActor @Observable
+final class PreviewPages: NSObject {
+    struct Selection: Identifiable {
+        let editor: Editor
+        let fields: [String]
+        let block: Int?
+        /// The mark of the first field on the page.
+        let mark: [String: Any]
+        let id: String
+        /// One line of text or a number: the form needs little space.
+        @MainActor var isSmall: Bool { fields.count == 1 && ["text", "number", "email", "url", "date", "boolean"].contains(editor.node(fields[0])?.kind ?? "") }
+
+        @MainActor init(editor: Editor, fields: [String], block: Int?, mark: [String: Any]) {
+            (self.editor, self.fields, self.block, self.mark) = (editor, fields, block, mark)
+            id = "\(editor.part.name)/\(editor.id ?? "")/\(fields.joined(separator: " "))"
+        }
+    }
+
+    let engine: PreviewEngine
+    let web: WKWebView
+    private(set) var title = ""
+    private(set) var isShown = false
+    private(set) var canGoBack = false
+    private(set) var problem: String?
+    /// The templates are on their way from the host.
+    private(set) var work: Work?
+    var selection: Selection?
+    var isEditing = true { didSet { if oldValue != isEditing { tellState() } } }
+    /// A link that leaves the website.
+    var outside: URL?
+
+    @ObservationIgnored private let workspace: Workspace
+    @ObservationIgnored private var start = PreviewStart()
+    @ObservationIgnored private let server: PageServer
+    @ObservationIgnored private var documents: [PreviewRenderer.Document] = []
+    @ObservationIgnored private var top: CGFloat?
+    /// The part of the page above the form and the keyboard.
+    @ObservationIgnored private var visible = 400.0
+    @ObservationIgnored private var watches: [NSKeyValueObservation] = []
+    /// When the app asked the host for other templates.
+    @ObservationIgnored private static var asked: [URL: Date] = [:]
+
+    init(workspace: Workspace, engine: PreviewEngine) {
+        (self.workspace, self.engine) = (workspace, engine)
+        server = PageServer(engine)
+        let setup = WKWebViewConfiguration()
+        setup.setURLSchemeHandler(server, forURLScheme: PreviewAddress.scheme)
+        setup.websiteDataStore = .nonPersistent()
+        setup.allowsInlineMediaPlayback = true
+        web = WKWebView(frame: .zero, configuration: setup)
+        super.init()
+        web.navigationDelegate = self
+        web.allowsBackForwardNavigationGestures = true
+        web.isOpaque = false
+        // The app itself brings a field above the keyboard.
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.accessibilityIdentifier = "preview"
+        #if DEBUG
+            web.isInspectable = true
+        #endif
+        setup.userContentController.add(Ear { [weak self] in self?.hear($0) }, name: "mica")
+        watches = [
+            web.observe(\.title) { [weak self] web, _ in MainActor.assumeIsolated { self?.title = web.title ?? "" } },
+            web.observe(\.canGoBack) { [weak self] web, _ in MainActor.assumeIsolated { self?.canGoBack = web.canGoBack } },
+        ]
+    }
+
+    /// WebKit holds on to who listens.
+    private final class Ear: NSObject, WKScriptMessageHandler {
+        let hear: ([String: Any]) -> Void
+        init(_ hear: @escaping ([String: Any]) -> Void) { self.hear = hear }
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.frameInfo.isMainFrame, let body = message.body as? [String: Any] { hear(body) }
+        }
+    }
+
+    // MARK: Pages
+
+    func open(_ start: PreviewStart) async {
+        self.start = start
+        workspace.saveAll()
+        do {
+            var source = try workspace.preview()
+            if source == nil {
+                try await update()
+                source = try workspace.preview()
+            }
+            guard let source else { throw PreviewProblem.missing }
+            if engine.state != .ready || engine.source?.bundle.commit != source.bundle.commit {
+                await engine.start(source, schema: workspace.schema)
+            } else {
+                _ = await engine.refresh()
+            }
+            if case .failed(let text) = engine.state { throw PreviewProblem.broken(text) }
+            let path = start.part.flatMap { workspace.previewPath(of: $0, start.entry, language: start.language) } ?? "/"
+            web.load(URLRequest(url: PreviewAddress.url(path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path)))
+            await lookForTemplates()
+        } catch { problem = error.localizedDescription }
+    }
+
+    func tryAgain() {
+        problem = nil
+        engine.stop()
+        Task { await open(start) }
+    }
+
+    private func update() async throws {
+        let work = Work(.connect)
+        self.work = work
+        defer { self.work = nil }
+        _ = try await workspace.updatePreview(work)
+    }
+
+    /// The build of the website can have made other templates by now. The page on the screen does not wait for them.
+    private func lookForTemplates() async {
+        guard Self.asked[workspace.folder].map({ $0 < .now - 300 }) ?? true else { return }
+        Self.asked[workspace.folder] = .now
+        guard (try? await workspace.updatePreview()) == true, let source = try? workspace.preview() else { return }
+        await engine.start(source, schema: workspace.schema)
+        loadAgain()
+    }
+
+    func loadAgain() {
+        top = web.scrollView.contentOffset.y
+        web.reload()
+    }
+
+    /// Somebody changed a field, or a photo arrived.
+    func contentChanged() { Task { if await engine.refresh() { loadAgain() } } }
+
+    /// Photos and shades that a template reads itself, when there are only a few.
+    private func getMissing() async {
+        let missing = await engine.missing()
+        guard (1...12).contains(missing.count), let source = engine.source else { return }
+        var came = false
+        for path in missing where await source.load(path) { came = true }
+        if came, await engine.refresh(all: true) { loadAgain() }
+    }
+
+    // MARK: Fields
+
+    private func hear(_ message: [String: Any]) {
+        switch message["type"] as? String {
+        case "ready": Task { await pageCame() }
+        case "select": select((message["fields"] as? [Any] ?? []).compactMap { $0 as? [String: Any] })
+        default: break
+        }
+    }
+
+    private func pageCame() async {
+        documents = await engine.documents(at: web.url?.path(percentEncoded: true) ?? "/")
+        tellState()
+        if let top { call("scrollTo(0, top)", ["top": top]) }
+        top = nil
+        if let selection { focus(selection.mark, smooth: false) } else if let place = start.place, let part = start.part {
+            focus(["document": part.name, "id": start.entry ?? part.name, "path": place])
+        }
+        start.place = nil
+    }
+
+    private func tellState() {
+        let main = documents.first.map { ["document": $0.document, "id": $0.id ?? $0.document] }
+        call("micaPage.state(state)", ["state": ["models": engine.models, "main": main ?? NSNull(), "isEditing": isEditing, "colour": Color.malachite.css] as [String: Any]])
+    }
+
+    private func select(_ marks: [[String: Any]]) {
+        guard let first = marks.first, let name = first["document"] as? String, let id = first["id"] as? String,
+            let part = workspace.parts.first(where: { $0.name == name })
+        else { return }
+        Task {
+            await workspace.prepare()
+            guard let editor = try? workspace.editor(part, part.collection ? id : nil) else { return }
+            // The other fields of the same document come with it, such as the address of a button.
+            let paths = marks.filter { $0["document"] as? String == name && $0["id"] as? String == id }.compactMap { $0["path"] as? String }
+            let fields = paths.filter { editor.node($0) != nil }
+            guard !fields.isEmpty else { return }
+            selection?.editor.save()
+            let new = Selection(editor: editor, fields: fields, block: first["block"] as? Int, mark: first)
+            if !new.isSmall { visible = web.bounds.height * 0.5 }
+            selection = new
+            try? await Task.sleep(for: .milliseconds(350))
+            focus(first)
+        }
+    }
+
+    /// The form goes away.
+    func close() {
+        selection = nil
+        call("micaPage.focus(null, 0, false)")
+    }
+
+    /// The small form is at this place of the screen now: it moves with the keyboard.
+    func covered(from y: CGFloat) {
+        guard let selection, let window = web.window else { return }
+        let new = y - web.convert(web.bounds, to: window).minY
+        guard abs(new - visible) > 1 else { return }
+        visible = new
+        focus(selection.mark)
+    }
+
+    private func focus(_ mark: [String: Any], smooth: Bool = true) {
+        call("micaPage.focus(mark, visible, smooth)", ["mark": mark, "visible": selection == nil ? web.bounds.height : max(120, visible), "smooth": smooth])
+    }
+
+    private func call(_ script: String, _ values: [String: Any] = [:]) {
+        Task { _ = try? await web.callAsyncJavaScript("if (window.micaPage) { \(script) }", arguments: values, contentWorld: .page) }
+    }
+}
+
+extension PreviewPages: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        if url.scheme == PreviewAddress.scheme || url.scheme == "about" { return action.targetFrame == nil ? open(url) : .allow }
+        // The website itself, with its whole address.
+        if let own = engine.source.flatMap({ URL(string: $0.bundle.manifest.site) })?.host(), url.host() == own { return open(url) }
+        if action.targetFrame?.isMainFrame == false {
+            return engine.source?.bundle.manifest.hosts.contains { url.absoluteString.hasPrefix($0) } == true ? .allow : .cancel
+        }
+        outside = url
+        return .cancel
+    }
+
+    private func open(_ url: URL) -> WKNavigationActionPolicy {
+        web.load(URLRequest(url: PreviewAddress.url(url.path(percentEncoded: true) + (url.query().map { "?\($0)" } ?? ""))))
+        return .cancel
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { isShown = true }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        engine.prepare()
+        Task { await getMissing() }
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+}
+
+private struct WebPage: UIViewRepresentable {
+    let web: WKWebView
+    func makeUIView(context: Context) -> WKWebView { web }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+private struct Stage: UIViewRepresentable {
+    let view: UIView
+    func makeUIView(context: Context) -> UIView { view }
+    func updateUIView(_ view: UIView, context: Context) {}
+}
+
+extension Color {
+    /// For a style of a page.
+    fileprivate var css: String {
+        let colour = resolve(in: .init())
+        return "rgb(\(Int(colour.red * 255)) \(Int(colour.green * 255)) \(Int(colour.blue * 255)))"
+    }
+}
