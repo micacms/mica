@@ -7,6 +7,7 @@ Mica is experimental and not ready for production. The API and the content forma
 - A collection's URL can have more parts, such as `/{activity}/{id}`. A part can be a select, a relation to one entry, or a date without a time.
 - `@micacms/astro` turns the model into Astro collections. The build needs no server, no token and no network. Rich text is Markdoc, and images in it come out as optimised `srcset` images.
 - A collection, a singleton and a block can have an `icon`, and the editor shows it.
+- `groups` gives the editor's menu headings and an order of your own, with collections and singletons together. See [Groups in the menu](/docs/content-model/).
 - `.mica/schema.json` names the version of the content format. A Mica that writes another version opens the website read-only and says why.
 - With `micaPreview()`, each build has a small file, `mica.json`, with the commit of its content. It shows which published state the website has.
 
