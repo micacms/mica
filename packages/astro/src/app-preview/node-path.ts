@@ -8,10 +8,12 @@ export function normalize(path: string): string {
     if (part === ".." && out.length > 0 && out.at(-1) !== "..") out.pop();
     else if (part !== ".." || !isAbsolute) out.push(part);
   }
-  return (isAbsolute ? "/" : "") + out.join("/") || (isAbsolute ? "/" : ".");
+  const end = path.endsWith("/") && out.length > 0 ? "/" : "";
+  return (isAbsolute ? "/" : "") + out.join("/") + end || (path.endsWith("/") && path ? "./" : ".");
 }
 export const join = (...parts: string[]): string => normalize(parts.filter(Boolean).join("/"));
-export const resolve = (...parts: string[]): string => normalize(parts.reduce((all, part) => (part.startsWith("/") ? part : `${all}/${part}`), "/site"));
+export const resolve = (...parts: string[]): string =>
+  normalize(parts.reduce((all, part) => (part.startsWith("/") ? part : `${all}/${part}`), "/site")).replace(/(?<=.)\/$/, "");
 export function dirname(path: string): string {
   const at = path.lastIndexOf("/");
   return at < 0 ? "." : at === 0 ? "/" : path.slice(0, at);

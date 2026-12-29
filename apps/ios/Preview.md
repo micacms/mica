@@ -1,0 +1,85 @@
+# Preview of a page in the app
+
+This is a trial on a branch of its own (issue #468). The question: can the app show a page of the website with the drafts on the phone, with no server, no Node and no network?
+
+The answer is yes, for a website whose pages come from Astro and Mica only. The templates of the website run on the phone, in WebKit.
+
+## How it works
+
+| Step | Where | What |
+| --- | --- | --- |
+| 1 | CI or a computer | `astro build` with `appPreviewConfig()` (`@micacms/astro/app-preview`) makes a bundle and no pages: the templates as JavaScript, the styles, scripts and fonts, and the few other files that the templates read. The content is not in it. |
+| 2 | CI or a computer | `push.js` puts the bundle at `refs/mica/preview` of the repository with the content. It is one commit without a past, and no branch: a clone does not get it. |
+| 3 | The phone | The app gets this ref with the access that it has already, and reads the files from the Git objects. |
+| 4 | The phone | A web view that nobody sees, without a network, takes the content with the drafts and runs the templates. |
+| 5 | The phone | A second web view shows the page. The app answers each of its requests: pages, styles, images. Only the `hosts` of the bundle are open. |
+
+A tap on a text opens its field. The marks are the ones of the live preview (`packages/astro/src/preview`). After a change, the app makes the page again.
+
+- `packages/astro/src/app-preview`: the integration, the start of the renderer (`entry.ts`), and what stands in for `node:fs`, `node:path`, `node:crypto` and `sharp`.
+- `Sources/MicaGit/Site+Preview.swift`: the ref. `Sources/MicaContent/Preview.swift`: the bundle and the content for it. `PreviewPicture.swift`: an image in the size that the page asks for.
+- `App/PreviewEngine.swift`: the renderer. `App/PreviewServer.swift`: the answers. `App/PreviewScreen.swift`: the page with its fields.
+
+## Results
+
+Measured on 29 December 2026 with two websites: the example website of this repository (101 pages, three languages), and a real one with about 2000 pages and photos in Git LFS. The times are from the release version in a simulator on a Mac. A phone is not measured yet: the menu of the preview shows the times.
+
+| | Example website | Large website |
+| --- | --- | --- |
+| Pages equal to the ones of a normal build | all 97 | all but one |
+| Routes that work | 10 of 10 | 36 of 37 |
+| Build of the bundle | 1 s | 18 s |
+| Bundle to download | 0.8 MB | 6.4 MB |
+| Start of the preview | 1.2 s | 2.8 s |
+| One page | 20 ms | 1.2 s, and the same after a change |
+| Memory of each renderer | 60 MB | 250 MB |
+
+The one other page has a random part. The route that does not work makes share images with `sharp`, which nobody needs in a preview.
+
+## What we learned
+
+**The concept**
+
+1. The templates need no change. Vue islands, a map, an elevation profile and translated pages work.
+2. The bundle needs a new build only when the templates or the model change. A publish changes the content, and the app has the content.
+3. The time of a page is the time of its templates. The large website looks at all its entries for each page, and this is almost the whole time. Astro itself needs a few milliseconds.
+4. Templates keep results in variables of their module, because a build makes each page one time. So each change needs a renderer that has made no page yet. The app keeps one ready, which makes a change fast and doubles the memory.
+5. Synchronous requests from the web view to the app are slow in large numbers. The renderer therefore knows all paths and answers "does this file exist" itself.
+
+**The content**
+
+6. Images in Git LFS are often not on the phone. The page shows an empty area, and the app loads up to 12 missing files of a page. Templates that calculate from a photo or a track show another page until the file is there.
+7. A draft with an error, such as a text that is too long, does not show on the page: the file on the phone keeps the last correct text.
+8. The marks change texts a little. A template that measures a text, cuts it, or asks whether an image has a description gets another answer. The live preview of the editor has the same limit. An address with an encoded mark in it broke links: the renderer removes such marks.
+9. A tap finds texts and images of the content. It does not find a value that the template calculates.
+
+**The bundle**
+
+10. A ref that is no branch is the right place: nobody gets the bundle who does not ask for it. Each new bundle is a full download, because it has no past, and the old one stays in the clone. The app needs a way to remove it.
+11. An icon library as whole package was 85 % of the files of the large bundle. The bundle must have only what the templates use.
+12. A new host, such as the one of a map, must be in the list of the bundle. A forgotten one is missing in the preview only.
+13. A key for a map or another service that is limited to the address of the website probably does not work, because the preview has another address. Nobody tested this yet.
+
+**The interface**
+
+14. A sheet of iOS covers the page as soon as the keyboard comes. A bar above the keyboard keeps the page visible, and is right for plain texts. Formatted text and lists need the sheet.
+15. The frame around the chosen text needs a colour that shows on dark pages too.
+
+## What a website must do
+
+- Read files only with `readFileSync`, `existsSync` and `readdirSync`, and write none.
+- Use no package with native code except `sharp`, and of `sharp` only the change of a size and a format.
+- Get no data from the network during the build. The renderer has no network.
+
+The build of the bundle runs one page of each route with these limits and prints the routes that do not work.
+
+## Open questions
+
+- Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
+- Do GitHub and GitLab accept the push to `refs/mica/preview`? This is tested only with Git on a computer.
+- How fast is it on a phone, and does iOS stop a renderer with 250 MB?
+- The website and the app must agree on the format of the bundle. `format` in its `manifest.json` has the number, but there is no rule yet for an old app with a new bundle.
+
+## Recommendation
+
+Continue with it after the pilot. First measure it on a phone. Then keep the first version small: show the page and open plain fields, with a clear message when the website has no bundle.
