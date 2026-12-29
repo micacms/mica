@@ -10,6 +10,21 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.18.1] — 2026-12-29
+
+This version lets a website group its content in the editor's menu.
+
+An existing site needs no change. Update all `@micacms/*` packages and the image
+together: an image with an older version shows the menu without the groups.
+
+### Added
+
+- **Groups in the menu.** `groups` of `defineSite()` gives the menu headings and
+  an order of your own, with collections and singletons in one group, such as
+  `groups: [{ label: "Pages", items: ["homePage", "pages"] }]`. What is in no
+  group comes last, below "Other". With groups, Media is below Publish. A site
+  without `groups` keeps its menu (`@micacms/core`, `@micacms/editor`).
+
 ## [0.18.0] — 2026-12-28
 
 This version brings an editor in English and German, icons in the menu, and new

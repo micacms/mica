@@ -1,6 +1,13 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Mon, 28 Dec 2026 10:17:12 GMT and should not be manually modified.
+This log was last generated on Tue, 29 Dec 2026 07:32:03 GMT and should not be manually modified.
+
+## 0.18.1
+Tue, 29 Dec 2026 07:32:03 GMT
+
+### Minor changes
+
+- The menu shows the groups of the model: collections and singletons together, in the order that the website's developer chose.
 
 ## 0.18.0
 Mon, 28 Dec 2026 10:17:12 GMT
