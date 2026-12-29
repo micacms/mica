@@ -1698,6 +1698,23 @@
             }
           }
         },
+        "testFlight": {
+          "kind": "object",
+          "label": "TestFlight",
+          "description": "The public link of the test. Without a link, the page shows the email button.",
+          "fields": {
+            "button": {
+              "kind": "text",
+              "label": "Text on the button",
+              "width": "half"
+            },
+            "url": {
+              "kind": "url",
+              "label": "Public link",
+              "width": "half"
+            }
+          }
+        },
         "images": {
           "kind": "media",
           "label": "Pictures of the app",

@@ -7,6 +7,10 @@
     "email": "app@mica.build",
     "subject": "Testing Mica for iPhone"
   },
+  "testFlight": {
+    "button": "Test it with TestFlight",
+    "url": "https://testflight.apple.com/join/m7e7MUM3"
+  },
   "images": [
     {
       "path": "/media/app/iphone-app-content.webp",
@@ -58,16 +62,16 @@
   "stepsTitle": "How the test works",
   "steps": [
     {
-      "title": "Write to us",
-      "text": "Send a short email to app@mica.build. Tell us what your website is about, and whether it is on GitHub or GitLab."
+      "title": "Install the app",
+      "text": "The test runs through TestFlight, Apple's app for test versions. The link opens it, or shows you where to get it."
     },
     {
-      "title": "Get your invitation",
-      "text": "The test runs through TestFlight, Apple's app for test versions. Apple checks the first version before we can invite you, so this can take some time."
+      "title": "Add your website",
+      "text": "Sign in with GitHub, or add a key for GitLab. The demo in the app needs neither."
     },
     {
       "title": "Tell us what you think",
-      "text": "Use the app as you like, and write to us when something does not work or takes too many taps."
+      "text": "Use the app as you like. Write to app@mica.build when something does not work or takes too many taps."
     }
   ],
   "note": "The app is experimental, as Mica is. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.",
