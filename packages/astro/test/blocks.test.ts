@@ -10,9 +10,9 @@ import { block, blocks, collection, defineSite, id, isRecord, memorySource, read
 import { z } from "zod";
 
 import { localize, micaCollections, type CollectionDocument, type LoaderContext } from "../src/index.js";
-import { annotateFields } from "../src/preview/fields.js";
 import { markFields } from "../src/preview/mark.js";
 import { decodeMarkers } from "../src/preview/markers.js";
+import { markAstro } from "../src/preview/templates.js";
 
 const FIXTURE = join(import.meta.dirname, "../../core/test/fixtures/format/blocks");
 const { site } = readManifest(JSON.parse(readFileSync(join(FIXTURE, "model.json"), "utf8")));
@@ -68,7 +68,7 @@ describe("a blocks() field on the website", () => {
 
   it("finds the block that a template passes to a component", () => {
     const source = '---\nconst { page } = Astro.props;\n---\n<main>{page.data.parts.map((part) => part._block === "quote" && <Quote {...part} />)}</main>\n';
-    assert.match(annotateFields(source, parse as never), /<Quote data-mica-fields=\{`parts\.\$\{__micaRow0\}`\}/);
+    assert.match(markAstro(source, parse as never, true), /<Quote \{\.\.\.part\} data-mica-props=\{__mica\.passed\(\["\*", \[typeof Quote !== "string" && part, \[\], \{ in: \[page, \["data","parts"\]/);
   });
 });
 
