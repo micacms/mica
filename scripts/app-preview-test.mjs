@@ -83,13 +83,8 @@ async function start(options) {
 }
 
 /** A page without what is different by design: the addresses of images and scripts, Mica's own script, and the marks of the templates. */
-const plain = (html) =>
-  html
-    .replace(/ data-mica-fields="[^"]*"/g, "")
-    .replace(/<script type="module"[^>]*>.*?<\/script>/gs, "")
-    .replace(/<link rel="(?:stylesheet|modulepreload)"[^>]*>/g, "")
-    .replace(/<style[^>]*>.*?<\/style>/gs, "")
-    .replace(/(["\s,(])(?:https:\/\/example\.com)?\/(?:_astro|_media)\/[^"\s,)]*/g, "$1/file");
+const OWN = /<script type="module"[^>]*>.*?<\/script>|<link rel="(?:stylesheet|modulepreload)"[^>]*>|<style[^>]*>.*?<\/style>| data-mica-fields="[^"]*"/gs;
+const plain = (html) => html.split(OWN).join("").replace(/(["\s,(])(?:https:\/\/example\.com)?\/(?:_astro|_media)\/[^"\s,)]*/g, "$1/file");
 const { renderer } = await start({ plain: true });
 const dist = join(work, "dist");
 const fileOf = (path) => [path, join(path, "index.html"), `${path.replace(/\/$/, "")}.html`].map((name) => join(dist, decodeURI(name))).find((file) => existsSync(file) && statSync(file).isFile());
