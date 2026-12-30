@@ -30,6 +30,8 @@ final class AppModel {
     private(set) var login: String?
     /// The phone has a network, but the Git host can still be out of reach.
     var hasNetwork = true
+    /// Mobile data, or a network where the phone saves data.
+    var savesData = false
     /// A tap on a message wants to see Publish.
     var asksForPublish = false
     /// The language of the screens under the settings.

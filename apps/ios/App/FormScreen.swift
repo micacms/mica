@@ -142,7 +142,7 @@ struct FormScreen: View {
     /// The document has a page, and this form is not on top of it already.
     private var canPreview: Bool {
         !editor.isPiece && !isNew && !isInPreview && section == nil && (editor.id != nil || !editor.part.collection)
-            && workspace.previewPath(of: editor.part, editor.id) != nil
+            && workspace.offersPreview && workspace.previewPath(of: editor.part, editor.id) != nil
     }
 
     private func showPreview(_ first: String?) {

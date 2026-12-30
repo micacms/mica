@@ -29,6 +29,9 @@ The demo of the app has a website of its own in `Demo/src`. Its bundle is in the
 - When a change cannot be made, the last pages stay, a sign says it, and the next change tries again.
 - When the bundle on the phone does not start, the app asks the host for another one.
 - An entry that the templates do not take, such as after a change of the model, is left out.
+- A template that gives no answer for 30 seconds ends, and the page says so. The time while the app sleeps does not count. The other pages get a new renderer.
+- The host names all its refs with each answer. So the app knows without another question that a website has no bundle, and the forms then have no preview button. The button of the website stays: it says what is missing and has a link to the guide.
+- The download of a bundle has a connection of its own, so Publish does not wait for it. It ends when the person closes the preview.
 - The renderer cannot leave its page, so the templates cannot send the content away. A page opens another app only after a tap on a link.
 
 ## Results
@@ -61,10 +64,10 @@ The one other page differs only in the name of a picture: the name has a hash of
 
 **The content**
 
-6. Images in Git LFS are often not on the phone. The page shows an empty area, and the app loads up to 12 missing files of a page. Templates that calculate from a photo or a track show another page until the file is there.
+6. Images in Git LFS are often not on the phone. The page shows an empty area until the photo is there. The app loads up to 12 files that a template reads itself. Git LFS has only the full size of a photo, so with mobile data or in Low Data Mode a page gets 5 MB of photos, and a button loads the others and says how much they are. Templates that calculate from a photo or a track show another page until the file is there.
 7. A draft with an error, such as a text that is too long, does not show on the page: the file on the phone keeps the last correct text.
 8. The marks change texts a little. A template that measures a text, cuts it, or asks whether an image has a description gets another answer. The live preview of the editor has the same limit. An address with an encoded mark in it broke links: the renderer removes such marks.
-9. A tap finds texts and images of the content, also the ones that code imports as JSON. It does not find a value that the template calculates. The live preview of the web editor does not mark imported JSON.
+9. A tap finds texts and images of the content, also the ones that code imports as JSON. It finds a date, a number or an option from the texts beside it (decision record 62). It does not find a value whose field is not clear.
 
 **The bundle**
 
@@ -102,7 +105,4 @@ The build of the bundle runs one page of each route with these limits and prints
 
 ## Next
 
-- The download of a bundle and a publish use the same connection, so one waits for the other, and closing the preview does not stop a download.
-- The preview button also shows for a website without a bundle. The app then says that there is none.
-- Each photo that a page needs from Git LFS comes in its full size, also with mobile data.
 - An old bundle stays in the clone until Git removes it.

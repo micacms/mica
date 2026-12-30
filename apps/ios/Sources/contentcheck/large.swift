@@ -24,6 +24,26 @@ import MicaGit
     let anna = "/media/anna.jpg"
     let original = try Data(contentsOf: start.appending(path: "content/media/anna.jpg"))
 
+    // The preview with mobile data
+    site.ownPreview = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Demo/preview").standardizedFileURL
+    let source = try site.preview()!
+    let largePhoto = source.bundle.manifest.root + anna
+    (PhotoBudget.most, site.photoBudget.isOn) = (original.count - 1, true)
+    let isHeld = await !source.load(largePhoto)
+    expect("with mobile data, a large photo waits, and its size is known", isHeld && site.photoBudget.waiting.values.first == original.count)
+    PhotoBudget.most = original.count
+    site.photoBudget.restart()
+    try mode("wrong")
+    _ = await source.load(largePhoto)
+    expect("a small one does not wait", site.photoBudget.waiting.isEmpty)
+    (PhotoBudget.most, _) = (0, site.photoBudget.restart())
+    _ = await source.load(largePhoto)
+    site.photoBudget.lift()
+    let isAllowed = await source.load(largePhoto)
+    expect("a person can get the others too: only the host stops this one", !isAllowed && site.photoBudget.waiting.isEmpty)
+    site.photoBudget.isOn = false
+    try mode(nil)
+
     // Download
     expect("the clone brings the pointer and not the image", Pointer(at: raw(anna))?.size == original.count && !here(site.file(anna)))
     let status = await site.status()

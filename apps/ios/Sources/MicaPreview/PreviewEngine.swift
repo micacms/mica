@@ -214,7 +214,11 @@ public final class PreviewEngine {
 
     private func make(_ path: String) async throws -> PreviewPage {
         let first = try await renderer()
-        do { return try await first.page(path) } catch {
+        do { return try await first.page(path) } catch PreviewProblem.slow {
+            // Another try takes as long. The other pages get a new renderer.
+            ended(first)
+            throw PreviewProblem.slow
+        } catch {
             // A template with an error has it again. Only a renderer that is gone gets a second try.
             if await first.works() { throw error }
             ended(first)
@@ -247,6 +251,12 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
     private let web: WKWebView
     private let gone: (PreviewRenderer) -> Void
     private var loaded: CheckedContinuation<Void, Error>?
+    /// The scripts that gave no answer yet.
+    private var waiting: [Int: CheckedContinuation<Any?, Error>] = [:]
+    private var count = 0
+    private var isClosed = false
+    /// How many seconds a script can take. The slowest pages of a large website take three on a phone.
+    public static var patience = 30
 
     static func open(
         _ source: PreviewSource, _ content: PreviewContent, on stage: PreviewStage, gone: @escaping (PreviewRenderer) -> Void
@@ -280,9 +290,13 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
         stage.addSubview(web)
     }
 
+    /// Nobody waits for it any more, also not for a template that never ends. WebKit ends the process of a web view that is gone.
     func close() {
+        isClosed = true
         web.stopLoading()
         web.removeFromSuperview()
+        end(.failure(CancellationError()))
+        for id in waiting.keys { answer(id, .failure(PreviewProblem.broken("The renderer ended"))) }
     }
 
     private func load(_ entry: String) async throws {
@@ -326,11 +340,29 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
     }
 
     private func run(_ script: String, _ values: [String: Any]) async throws -> Any? {
-        do { return try await web.callAsyncJavaScript(script, arguments: values, contentWorld: .page) } catch let error as NSError {
-            // What the template said, and not only that something went wrong.
-            throw PreviewProblem.broken(error.userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription)
+        guard !isClosed else { throw PreviewProblem.broken("The renderer ended") }
+        count += 1
+        let id = count
+        let limit = Task { [weak self] in
+            // Second by second: the time while the app sleeps in the background does not count.
+            for _ in 0..<Self.patience { try await Task.sleep(for: .seconds(1)) }
+            self?.answer(id, .failure(PreviewProblem.slow))
+        }
+        defer { limit.cancel() }
+        return try await withCheckedThrowingContinuation {
+            waiting[id] = $0
+            web.callAsyncJavaScript(script, arguments: values, in: nil, in: .page) { [weak self] in
+                // What the template said, and not only that something went wrong.
+                self?.answer(
+                    id,
+                    $0.map { $0 }.mapError {
+                        PreviewProblem.broken(($0 as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? $0.localizedDescription)
+                    })
+            }
         }
     }
+
+    private func answer(_ id: Int, _ result: Result<Any?, Error>) { waiting.removeValue(forKey: id)?.resume(with: result) }
 
     /// The templates stay on their own page: another address could carry the content away.
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

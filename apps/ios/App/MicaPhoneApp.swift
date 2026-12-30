@@ -28,7 +28,12 @@ struct MicaPhoneApp: App {
             .environment(app)
             .environment(\.locale, Speech.shared.locale)
             .tint(Color.malachite)
-            .task { for await path in NWPathMonitor() { app.hasNetwork = path.status == .satisfied } }
+            .task {
+                for await path in NWPathMonitor() {
+                    app.hasNetwork = path.status == .satisfied
+                    app.savesData = path.isExpensive || path.isConstrained
+                }
+            }
             .task { for await path in NWPathMonitor() where path.status == .satisfied { app.each { await $0.networkReturned() } } }
             .onChange(of: phase, initial: true) { _, now in
                 if now == .active { Task { await app.wake() } } else { app.saveAll() }

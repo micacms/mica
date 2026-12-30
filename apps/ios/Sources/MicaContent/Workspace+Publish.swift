@@ -11,6 +11,11 @@ extension Workspace {
         if waiting > 0 { await networkReturned() } else { _ = await update() }
     }
 
+    func askHost(_ work: Work? = nil) async throws {
+        try await network.fetch(work)
+        offersPreview = await network.offersBundle() || ownPreview != nil
+    }
+
     /// Gets what others published.
     public func update() async -> Outcome {
         guard !isBusy, !isUpdating, !isOutdated else { return .failed(String(localized: "The app is still busy.")) }
@@ -22,7 +27,7 @@ extension Workspace {
             isUpdating = false
             if self.work === work { self.work = nil }
         }
-        let answer = await outcome(of: { try await network.fetch(work) })
+        let answer = await outcome(of: { try await askHost(work) })
         note(answer, online: true)
         if answer == .published { tries += 1 }
         // Publish gets the news itself. And without news nothing changes, so nobody has to wait.
@@ -123,7 +128,7 @@ extension Workspace {
         saveAll()
         if !unsaved.isEmpty {
             // The way to the host can bring a new model, which closes the open forms: see `update`.
-            let answer = await self.outcome(of: { try await network.fetch(work) })
+            let answer = await self.outcome(of: { try await askHost(work) })
             note(answer, online: true)
             guard answer == .published else {
                 outcome = answer

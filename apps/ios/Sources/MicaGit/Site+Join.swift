@@ -19,6 +19,7 @@ extension Site {
             options.callbacks = callbacks
             return git_remote_fetch(origin, nil, &options, nil)
         }
+        noteOffer(of: origin)
     }
 
     /// Puts the local commits on top of the host's branch, in memory: a conflict changes nothing.

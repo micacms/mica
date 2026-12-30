@@ -19,15 +19,31 @@ extension Site {
         options.download_tags = GIT_REMOTE_DOWNLOAD_TAGS_NONE
         let connection = Connection(remote) {
             report?($0)
-            return true
+            // Who closes the preview does not wait for it.
+            return !Task.isCancelled
         }
         let ref = try bundleRef()
         try connection.run { callbacks in
             options.callbacks = callbacks
             return withStrings(["+\(ref):\(ref)"]) { git_remote_fetch(origin, $0, &options, nil) }
         }
+        noteOffer(of: origin)
         return bundleCommit() != nil
     }
+
+    /// The host names all its refs with each answer, so the app knows without another question whether there is a bundle.
+    func noteOffer(of origin: OpaquePointer?) {
+        var heads: UnsafeMutablePointer<UnsafePointer<git_remote_head>?>?
+        var count = 0
+        guard let ref = try? bundleRef(), git_remote_ls(&heads, &count, origin) == 0 else { return }
+        let isThere = (0..<count).contains { heads?[$0].map { String(cString: $0.pointee.name) } == ref }
+        if isThere { try? FileManager.default.removeItem(at: noOffer) } else { try? Data().write(to: noOffer) }
+    }
+
+    /// The file says that the host had no bundle at the last answer.
+    private var noOffer: URL { folder.appending(path: ".git/mica-no-preview") }
+    /// False only when the host said so.
+    public var offersBundle: Bool { !FileManager.default.fileExists(atPath: noOffer.path) }
 
     /// The same clone once more, for another thread.
     public func reopened() throws -> Site { try Site.open(folder, remote: remote) }

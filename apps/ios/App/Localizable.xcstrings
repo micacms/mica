@@ -1902,6 +1902,16 @@
         }
       }
     },
+    "How to add a preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau einrichten"
+          }
+        }
+      }
+    },
     "I can": {
       "localizations": {
         "de": {
@@ -2108,6 +2118,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste"
+          }
+        }
+      }
+    },
+    "Load %lld photos (%@)": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load %lld photo (%@)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load %lld photos (%@)"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto laden (%@)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fotos laden (%@)"
+                }
+              }
+            }
           }
         }
       }
@@ -4392,6 +4442,16 @@
         }
       }
     },
+    "The preview took too long, so the app stopped it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau hat zu lange gebraucht. Die App hat sie darum abgebrochen."
+          }
+        }
+      }
+    },
     "The search looks at the titles, the texts, the linked entries and the names of the files.": {
       "localizations": {
         "de": {
@@ -4538,6 +4598,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sie bleiben %lld Tage auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "They wait because you use mobile data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie warten, weil du mobile Daten verwendest."
           }
         }
       }
@@ -5138,6 +5208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welche Website möchtest du bearbeiten?"
+          }
+        }
+      }
+    },
+    "Who builds the website can add it, with Mica 0.19 or newer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer die Website baut, kann sie einrichten, ab Mica 0.19."
           }
         }
       }

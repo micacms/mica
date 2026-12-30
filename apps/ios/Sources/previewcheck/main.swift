@@ -80,6 +80,7 @@ final class Ear: NSObject, WKScriptMessageHandler {
     site.ownPreview = templates
     let window = NSWindow(contentRect: .init(x: 0, y: 0, width: 400, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
     let engine = PreviewEngine()
+    var loops: [Int32] = []
     window.contentView!.addSubview(engine.stage)
     engine.stage.frame = window.contentView!.bounds
     window.orderBack(nil)
@@ -142,6 +143,25 @@ final class Ear: NSObject, WKScriptMessageHandler {
         await expectPage("and still make pages", engine, "/projects/", has: "<html")
     }
 
+    // Templates that never end
+    let patience = PreviewRenderer.patience
+    for (name, script, other) in [
+        ("a loop", "window.pages = { ...pages, render() { for (;;); } }; return 1", "/projects/herbs/"),
+        ("a wait", "window.pages = { ...pages, render: () => new Promise((done) => { window.done = done; }) }; return 1", "/projects/lighthouse/"),
+    ] {
+        guard let hidden = engine.stage.subviews.compactMap({ $0 as? WKWebView }).first else { break }
+        let process = hidden.value(forKey: "_webProcessIdentifier") as? Int32 ?? 0
+        _ = try? await hidden.callAsyncJavaScript(script, arguments: [:], contentWorld: .page)
+        PreviewRenderer.patience = 2
+        let begin = Date.now
+        var problem: PreviewProblem?
+        do { _ = try await engine.page("/posts/\(name.count)") } catch { problem = PreviewProblem(error) }
+        PreviewRenderer.patience = patience
+        expect("\(name) in a template ends after its time", problem == .slow && Date.now.timeIntervalSince(begin) < 4, "\(String(describing: problem))")
+        await expectPage("and the other pages still come", engine, other, has: "<html")
+        loops.append(process)
+    }
+
     // The page on the screen, and its change in place
     let server = PageServer(engine)
     let ear = Ear()
@@ -195,6 +215,10 @@ final class Ear: NSObject, WKScriptMessageHandler {
     }
     let widths = try await pictures.evaluateJavaScript("[...new Set([...document.images].map((one) => one.naturalWidth))].join(' ')") as? String
     expect("each picture is the one of its page", widths == "16", widths ?? "-")
+
+    // WebKit gives a process ten seconds to end
+    try await wait(20) { loops.allSatisfy { kill($0, 0) != 0 } }
+    expect("nothing of the templates that never end stays", loops.count == 2 && loops.allSatisfy { kill($0, 0) != 0 }, "\(loops.map { kill($0, 0) })")
 
     // Templates of another version
     for manifest in [#"{"format":1}"#, #"{"format":99,"entry":{}}"#] {

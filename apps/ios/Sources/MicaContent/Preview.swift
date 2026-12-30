@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import MicaGit
+import Observation
 
 /// The website's templates as its build made them for this app: JavaScript that makes the pages, and their styles, scripts and fonts.
 /// The content is not in it.
@@ -59,6 +60,8 @@ public enum PreviewProblem: LocalizedError, Equatable {
     case missing
     /// The bundle is for another version of this app.
     case otherVersion
+    /// The templates gave no answer.
+    case slow
     /// With what the templates or the system said, for a developer.
     case broken(String)
 
@@ -70,6 +73,7 @@ public enum PreviewProblem: LocalizedError, Equatable {
         switch self {
         case .missing: String(localized: "This website has no preview for the app yet.")
         case .otherVersion: String(localized: "The preview of this website needs another version of this app.")
+        case .slow: String(localized: "The preview took too long, so the app stopped it.")
         case .broken: String(localized: "The preview of this website does not work at the moment.")
         }
     }
@@ -119,15 +123,48 @@ public struct PreviewContent: Sendable {
     }
 }
 
+/// How much the photos of one page can cost with mobile data. Git LFS has only the full size of a photo.
+@MainActor @Observable
+public final class PhotoBudget {
+    public static var most = 5_000_000
+    /// The phone uses mobile data, or saves data.
+    public var isOn = false
+    /// A person wants the other photos too.
+    public private(set) var isLifted = false
+    /// The photos that a page did not get, with their sizes.
+    public private(set) var waiting: [Pointer: Int] = [:]
+    @ObservationIgnored private var given: [Pointer: Int] = [:]
+
+    func allows(_ pointer: Pointer) -> Bool {
+        if !isOn || isLifted || given[pointer] != nil { return true }
+        guard given.values.reduce(pointer.size, +) <= Self.most else {
+            waiting[pointer] = pointer.size
+            return false
+        }
+        given[pointer] = pointer.size
+        return true
+    }
+
+    /// Another page is on its way.
+    public func restart() { (given, waiting) = ([:], [:]) }
+    public func lift() { (isLifted, waiting) = (true, [:]) }
+    /// The preview begins again.
+    public func reset() {
+        isLifted = false
+        restart()
+    }
+}
+
 /// What the preview needs of a website. It works away from the screen.
 public final class PreviewSource: Sendable {
     public let bundle: PreviewBundle
     private let content: URL
     private let large: LargeFiles
+    private let budget: PhotoBudget
     private let cache: URL
 
-    init(bundle: PreviewBundle, content: URL, large: LargeFiles) {
-        (self.bundle, self.content, self.large) = (bundle, content.resolvingSymlinksInPath(), large)
+    init(bundle: PreviewBundle, content: URL, large: LargeFiles, budget: PhotoBudget) {
+        (self.bundle, self.content, self.large, self.budget) = (bundle, content.resolvingSymlinksInPath(), large, budget)
         cache = URL.cachesDirectory.appending(path: "preview")
     }
 
@@ -170,10 +207,12 @@ public final class PreviewSource: Sendable {
         return file(String(path.dropFirst(root.count))).flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) }
     }
 
-    /// Gets a file from Git LFS. False when that does not work.
+    /// Gets a file from Git LFS. False when that does not work, and when it waits because of mobile data.
     public func load(_ path: String) async -> Bool {
         let root = bundle.manifest.root + "/"
         guard path.hasPrefix(root), let pointer = place(String(path.dropFirst(root.count))).flatMap(Pointer.init(at:)) else { return true }
+        if large.has(pointer) { return true }
+        guard await budget.allows(pointer) else { return false }
         return (try? await large.load(pointer)) != nil
     }
 
@@ -197,16 +236,21 @@ public final class PreviewSource: Sendable {
 extension Workspace {
     /// The preview with the templates that are on this phone; nil when there are none yet.
     public func preview() throws -> PreviewSource? {
-        let (content, large) = (content, largeFiles)
-        return try (ownPreview.map(PreviewBundle.init(own:)) ?? PreviewBundle(reopened())).map { PreviewSource(bundle: $0, content: content, large: large) }
+        let (content, large, budget) = (content, largeFiles, photoBudget)
+        return try (ownPreview.map(PreviewBundle.init(own:)) ?? PreviewBundle(reopened())).map {
+            PreviewSource(bundle: $0, content: content, large: large, budget: budget)
+        }
     }
 
     /// Asks the host for the templates. True when there are other ones now.
+    /// The connection is one of its own: Publish does not wait for it, and it ends when nobody waits for the templates any more.
     public func updatePreview(_ work: Work? = nil) async throws -> Bool {
         if ownPreview != nil { return false }
-        let before = await network.bundleCommit()
-        guard try await network.fetchBundle(work) else { throw PreviewProblem.missing }
-        return await network.bundleCommit() != before
+        let own = Repository(try reopened())
+        let before = await own.bundleCommit()
+        offersPreview = try await own.fetchBundle(work)
+        guard offersPreview else { throw PreviewProblem.missing }
+        return await own.bundleCommit() != before
     }
 
     /// The path of the page of a document in the preview, also of one that is not published yet.

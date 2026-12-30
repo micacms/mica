@@ -106,10 +106,21 @@ expect("so it does not know when the content changed", try site.lastChange(in: "
 print("      \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
 
 // The templates of the website, at a ref that is no branch
-expect("a host without templates is no error", try !site.fetchBundle() && site.bundleCommit() == nil)
+expect("nobody knows about templates before the first question", site.offersBundle)
+expect("a host without templates is no error", try !site.fetchBundle() && site.bundleCommit() == nil && !site.offersBundle)
 for folder in ["content", "content/pricing"] {
     let made = git(["-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit-tree", "main:\(folder)", "-m", "Preview"], in: URL(filePath: bare))
     git(["update-ref", "refs/mica/previews/main", made], in: URL(filePath: bare))
+    let known = site.bundleCommit()
+    try site.fetch()
+    expect("the usual question says that there are templates, and does not get them", site.offersBundle && site.bundleCommit() == known)
+    let same = site
+    let ended = await Task { () -> Error? in
+        withUnsafeCurrentTask { $0?.cancel() }
+        do { _ = try same.fetchBundle() } catch { return error }
+        return nil
+    }.value
+    expect("who closes the preview ends the download", ended is CancellationError && site.bundleCommit() == known, "\(String(describing: ended))")
     expect("the templates come with a question of their own: \(folder)", try site.fetchBundle() && site.bundleCommit() == made, made)
     let file = folder == "content" ? "pricing/men/index.json" : "men/index.json"
     expect("and their files are there", site.bundleFile(file, of: made) == (try Data(contentsOf: site.folder.appending(path: price))))

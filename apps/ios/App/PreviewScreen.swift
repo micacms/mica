@@ -25,11 +25,15 @@ struct PreviewScreen: View {
             guard pages == nil else { return }
             let new = PreviewPages(workspace: workspace, engine: app.preview(of: workspace))
             pages = new
+            workspace.photoBudget.reset()
+            workspace.photoBudget.isOn = app.savesData
             await new.open(start)
         }
+        .onChange(of: app.savesData) { workspace.photoBudget.isOn = $1 }
         .onAppear { app.showsPreview = true }
         .onDisappear {
             app.showsPreview = false
+            pages?.leave()
             workspace.saveAll()
         }
     }
@@ -48,6 +52,10 @@ private struct PreviewBody: View {
     @Bindable var pages: PreviewPages
     let workspace: Workspace
     @Environment(\.openURL) private var openURL
+    private static let guide = URL(string: "https://mica.build/docs/self-hosting/")!
+
+    /// The photos that wait for a person, because each one costs mobile data.
+    private var photos: [Pointer: Int] { workspace.photoBudget.waiting }
 
     var body: some View {
         ZStack {
@@ -70,6 +78,17 @@ private struct PreviewBody: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .overlay(alignment: .bottom) {
+            if pages.isShown, pages.selection == nil, !photos.isEmpty {
+                Button(action: pages.loadPhotos) {
+                    Label("Load \(photos.count) photos (\(photos.values.reduce(0, +).formatted(.byteCount(style: .file))))", systemImage: "arrow.down.circle")
+                }
+                .buttonStyle(.glass).controlSize(.large).padding(.bottom, 12)
+                .accessibilityHint("They wait because you use mobile data.")
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: photos.isEmpty)
         .animation(.easeOut(duration: 0.2), value: pages.selection?.id)
         .background(Color.ground)
         .navigationTitle(pages.title)
@@ -108,8 +127,10 @@ private struct PreviewBody: View {
                 Label("No preview", systemImage: "eye.slash")
             } description: {
                 Text(verbatim: problem.localizedDescription)
+                if problem == .missing { Text("Who builds the website can add it, with Mica 0.19 or newer.") }
             } actions: {
                 Button("Try again") { pages.tryAgain() }.mainButton()
+                if problem == .missing { Link("How to add a preview", destination: Self.guide) }
                 if let details = problem.details {
                     DisclosureGroup("Details") { Text(verbatim: details).font(.footnote.monospaced()).textSelection(.enabled) }.padding(.horizontal, 24)
                 }
@@ -353,6 +374,7 @@ final class PreviewPages: NSObject {
     /// The page loads again, and is not another one.
     @ObservationIgnored private var isAgain = false
     @ObservationIgnored private var showing: Task<Void, Never>?
+    @ObservationIgnored private var trying: Task<Void, Never>?
     @ObservationIgnored private var path: String?
     /// Another page is on its way.
     @ObservationIgnored private var isLeaving = false
@@ -431,23 +453,33 @@ final class PreviewPages: NSObject {
     func tryAgain() {
         problem = nil
         engine.stop()
-        Task { await open(start) }
+        trying = Task { await open(start) }
     }
+
+    /// The preview is not on the screen any more: a download of templates ends.
+    func leave() { trying?.cancel() }
 
     /// Gets the templates from the host, with a sign. True when there are other ones now.
     private func update() async throws -> Bool {
-        Self.asked[workspace.folder] = .now
         let work = Work(.connect)
         self.work = work
         defer { self.work = nil }
-        return try await workspace.updatePreview(work)
+        return try await ask(work)
+    }
+
+    /// Only an answer counts, and not a download that somebody ended.
+    private func ask(_ work: Work? = nil) async throws -> Bool {
+        Self.asked[workspace.folder] = .now
+        do { return try await workspace.updatePreview(work) } catch {
+            Self.asked[workspace.folder] = nil
+            throw error
+        }
     }
 
     /// The build of the website can have made other templates by now. The page on the screen does not wait for them.
     private func lookForTemplates() async {
         guard Self.asked[workspace.folder].map({ $0 < .now - 300 }) ?? true else { return }
-        Self.asked[workspace.folder] = .now
-        guard (try? await workspace.updatePreview()) == true, let source = try? workspace.preview() else { return }
+        guard (try? await ask()) == true, !Task.isCancelled, let source = try? workspace.preview() else { return }
         await engine.start(source, schema: workspace.schema)
         // A change can have come in the meantime.
         _ = await engine.refresh()
@@ -460,6 +492,12 @@ final class PreviewPages: NSObject {
         engine.quiet = quietly ? web.url?.path(percentEncoded: false) : nil
         isAgain = true
         web.reload()
+    }
+
+    /// The person wants the photos that wait because of mobile data.
+    func loadPhotos() {
+        workspace.photoBudget.lift()
+        loadAgain(quietly: true)
     }
 
     /// Somebody changed a field, or a photo arrived.
@@ -621,6 +659,8 @@ extension PreviewPages: WKNavigationDelegate {
             top = webView.scrollView.contentOffset.y
             cover = webView.snapshotView(afterScreenUpdates: false)
         }
+        // The photos of the same page have their share already.
+        if response.isForMainFrame, !isAgain { workspace.photoBudget.restart() }
         if response.isForMainFrame { isAgain = false }
         return .allow
     }

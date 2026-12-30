@@ -92,7 +92,10 @@ public final class Workspace {
     /// Counts the changes of the files, so that a list reads them again.
     public internal(set) var version = 0
     /// The templates for the preview of the demo: they come with the app, and not from a host.
-    public var ownPreview: URL?
+    public var ownPreview: URL? { didSet { offersPreview = offersPreview || ownPreview != nil } }
+    /// False when the host said that the website has no templates for the preview.
+    public internal(set) var offersPreview = true
+    @ObservationIgnored public let photoBudget = PhotoBudget()
     /// Counts the images that arrived from Git LFS.
     public private(set) var arrived = 0
     /// Counts the moments when an image that did not arrive can get another try.
@@ -176,6 +179,7 @@ public final class Workspace {
         targets = model.targets
         locales = model.locales
         reader = Reader(content: content, schema: schema, language: language)
+        offersPreview = site.offersBundle
         readSent()
         preparation = Task { [weak self] in
             await self?.readTitles()

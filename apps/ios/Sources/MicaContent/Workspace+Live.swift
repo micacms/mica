@@ -81,7 +81,7 @@ extension Workspace {
         // Somebody else published since, and this phone does not have that yet. Or the website is older than the clone: one question is enough.
         guard asksAbout != built else { return false }
         asksAbout = built
-        guard (try? await network.fetch()) != nil else {
+        guard (try? await askHost()) != nil else {
             asksAbout = nil
             return false
         }
