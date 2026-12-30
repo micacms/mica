@@ -82,8 +82,11 @@ private struct PreviewBody: View {
             if pages.isShown, pages.selection == nil, !photos.isEmpty {
                 Button(action: pages.loadPhotos) {
                     Label("Load \(photos.count) photos (\(photos.values.reduce(0, +).formatted(.byteCount(style: .file))))", systemImage: "arrow.down.circle")
+                        .font(.subheadline.weight(.medium)).padding(.horizontal, 20).frame(minHeight: 44).contentShape(.capsule)
                 }
-                .buttonStyle(.glass).controlSize(.large).padding(.bottom, 12)
+                .buttonStyle(.plain).foregroundStyle(Color.malachite)
+                .glassEffect(.regular.tint(Color.ground.opacity(0.85)).interactive(), in: .capsule)
+                .padding(.bottom, 12)
                 .accessibilityHint("They wait because you use mobile data.")
                 .transition(.opacity)
             }

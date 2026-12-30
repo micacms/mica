@@ -71,7 +71,7 @@ The one other page differs only in the name of a picture: the name has a hash of
 
 **The bundle**
 
-10. A ref that is no branch is the right place: nobody gets the bundle who does not ask for it. Each new bundle is a full download, because it has no past, and the old one stays in the clone. The app needs a way to remove it.
+10. A ref that is no branch is the right place: nobody gets the bundle who does not ask for it. GitLab and GitHub both accept it, start no pipeline for it, and give it to a deploy key and to a person who signed in. Each new bundle is a full download, because it has no past, and the old one stays in the clone. The app needs a way to remove it.
 11. An icon library as whole package was 85 % of the files of the large bundle. The bundle must have only what the templates use.
 12. A new host, such as the one of a map, must be in the list of the bundle. A forgotten one is missing in the preview only.
 13. A key for a map or another service that is limited to the address of the website probably does not work, because the preview has another address. Nobody tested this yet.
@@ -100,7 +100,6 @@ The build of the bundle runs one page of each route with these limits and prints
 ## Open questions
 
 - Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
-- Does GitHub accept the push to such a ref? GitLab does: it starts no pipeline, and the content does not change.
 - Does iOS stop a renderer with 250 MB after a long time or on an older phone?
 
 ## Next
