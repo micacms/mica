@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Dashboard: counts, where the content lives, the pending changes, and on a multilingual site, where translations are missing.
+ * Dashboard: first what needs the editor, such as a conflict or saved changes. Then the counts, on a multilingual site the
+ * missing translations, and where the content lives. The subtitle says when the published content changed last.
  * No "Rebuild website" button: the published commit triggers the repository's own pipeline.
- * No "recently edited" list: only the repository's history can say that truthfully.
  */
 
 import { computed, onMounted, ref } from "vue";
@@ -12,6 +12,7 @@ import DeveloperDetails from "@/components/DeveloperDetails.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import { chooseFormLocale } from "@/composables/useFormLocale";
+import { absoluteTime, relativeTime } from "@/lib/format";
 import { plural, t } from "@/lib/language";
 import { useSession } from "@/stores/session";
 import { useStaging } from "@/stores/staging";
@@ -36,6 +37,23 @@ const entries = computed(() =>
   (overview.value?.collections ?? []).reduce((total, item) => total + item.total, 0),
 );
 
+const subtitle = computed(() => {
+  if (!overview.value) return undefined;
+  const { lastChange } = overview.value;
+  const count = plural(entries.value, "{count} entry", "{count} entries");
+  return lastChange ? `${count} · ${t("Last change: {time}", { time: relativeTime(lastChange) })}` : count;
+});
+
+/** Why a publication is not on the website, or why the website's newest version is not here. The Publish page has the details. */
+const trouble = computed(() => {
+  const status = staging.status.value;
+  if (status?.sync?.refused) return t("The last publication was refused");
+  if (status?.sync?.pendingPush) return t("Published in Mica, not on the website yet");
+  if ((status?.unpushed?.mica ?? 0) > 0) return t("Published here, but not sent to the website yet");
+  if (status?.sync?.error) return t("Mica cannot bring in the website's latest version since {time}", { time: absoluteTime(status.sync.error.since) });
+  return null;
+});
+
 async function load(): Promise<void> {
   loading.value = true;
   loadError.value = null;
@@ -54,7 +72,7 @@ onMounted(load);
 <template>
   <PageHeader
     :title="greeting"
-    :subtitle="overview ? plural(entries, '{count} entry', '{count} entries') : undefined"
+    :subtitle="subtitle"
   />
 
   <div class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
@@ -63,6 +81,50 @@ onMounted(load);
     <StatusNotice v-else-if="loadError" kind="error" :title="t('The overview could not be loaded')" :message="loadError" @retry="load" />
 
     <template v-else-if="overview">
+      <section
+        v-if="(staging.status.value?.sync?.conflicts.length ?? 0) > 0"
+        role="alert"
+        class="rounded-md border border-warning/15 bg-warning-soft p-4"
+        aria-labelledby="conflicts-heading"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="conflicts-heading" class="text-sm font-semibold text-warning">
+              {{ t("Changed on the website while you edited") }}
+            </h2>
+            <p class="mt-1 text-sm text-muted">
+              {{ t("Choose a version for each. Until then, nothing can be published.") }}
+            </p>
+          </div>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("Choose versions") }}</RouterLink>
+        </div>
+      </section>
+
+      <section v-if="trouble" role="alert" class="rounded-md border border-warning/15 bg-warning-soft p-4" aria-labelledby="trouble-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="trouble-heading" class="text-sm font-semibold text-warning">{{ trouble }}</h2>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("See details") }}</RouterLink>
+        </div>
+      </section>
+
+      <section
+        v-if="staging.editCount.value > 0"
+        class="card p-4"
+        aria-labelledby="pending-heading"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="pending-heading" class="text-sm font-semibold">
+              {{ plural(staging.editCount.value, "{count} saved change not on the website yet", "{count} saved changes not on the website yet") }}
+            </h2>
+            <p class="mt-1 text-sm text-muted">
+              {{ t("Choose which of them to publish. The others stay saved.") }}
+            </p>
+          </div>
+          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("Review and publish") }}</RouterLink>
+        </div>
+      </section>
+
       <section aria-labelledby="content-heading">
         <h2 id="content-heading" class="sr-only">{{ t("Content") }}</h2>
 
@@ -88,43 +150,6 @@ onMounted(load);
             </RouterLink>
           </li>
         </ul>
-      </section>
-
-      <section
-        v-if="(staging.status.value?.sync?.conflicts.length ?? 0) > 0"
-        role="alert"
-        class="rounded-md border border-warning/15 bg-warning-soft p-4"
-        aria-labelledby="conflicts-heading"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="conflicts-heading" class="text-sm font-semibold text-warning">
-              {{ t("Changed on the website while you edited") }}
-            </h2>
-            <p class="mt-1 text-sm text-muted">
-              {{ t("Choose a version for each. Until then, nothing can be published.") }}
-            </p>
-          </div>
-          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("Choose versions") }}</RouterLink>
-        </div>
-      </section>
-
-      <section
-        v-if="staging.editCount.value > 0"
-        class="card p-4"
-        aria-labelledby="pending-heading"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="pending-heading" class="text-sm font-semibold">
-              {{ plural(staging.editCount.value, "{count} saved change not on the website yet", "{count} saved changes not on the website yet") }}
-            </h2>
-            <p class="mt-1 text-sm text-muted">
-              {{ t("Choose which of them to publish. The others stay saved.") }}
-            </p>
-          </div>
-          <RouterLink :to="{ name: 'changes' }" class="btn-secondary">{{ t("Review and publish") }}</RouterLink>
-        </div>
       </section>
 
       <section v-if="overview.translations.length > 0" class="card p-4" aria-labelledby="translations-heading">

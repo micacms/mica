@@ -161,6 +161,8 @@ export interface Overview {
   collections: Array<{ name: string; label: string; total: number }>;
   media: { files: number };
   repository: string;
+  /** When the published content changed last, as an ISO date; null when the history does not say it. */
+  lastChange: string | null;
   /** For each locale but the default, where translations are missing; empty for a site without locales. */
   translations: Array<{
     locale: string;

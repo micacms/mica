@@ -1309,6 +1309,11 @@ describe("system information", () => {
     assert.equal(body.collections.find((item) => item.name === "projects")!.total, 1);
   });
 
+  it("has no last change without a Git repository", async () => {
+    const body = (await (await harness.request("/api/admin/overview")).json()) as { lastChange: unknown };
+    assert.equal(body.lastChange, null);
+  });
+
   it("counts field kinds and finds the relations between collections", async () => {
     const response = await harness.request("/api/admin/system");
     const body = (await response.json()) as {

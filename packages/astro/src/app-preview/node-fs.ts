@@ -1,5 +1,5 @@
 /** `node:fs` for the templates: the app has the files. The preview writes nothing. */
-import "./host.js";
+import "./contract.js";
 
 const text = new TextDecoder();
 

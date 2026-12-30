@@ -26,7 +26,8 @@ import { fileURLToPath } from "node:url";
 import type { AstroConfig, AstroIntegration, AstroUserConfig } from "astro";
 
 import { annotateFields, placesFields, type ParseAstro } from "../preview/fields.js";
-import { IMPORTED, namesOf } from "./imported.js";
+import { IMPORTED } from "./contract.js";
+import { namesOf } from "./imported.js";
 import type { Facts } from "./finish.js";
 
 export interface AppPreviewOptions {
@@ -60,7 +61,7 @@ export function appPreviewConfig(website: AstroUserConfig, options: AppPreviewOp
 }
 
 /** Makes the bundle in place of the pages. */
-export function appPreview(options: AppPreviewOptions = {}): AstroIntegration {
+function appPreview(options: AppPreviewOptions = {}): AstroIntegration {
   let config: AstroConfig;
   const project = () => fileURLToPath(config.root);
   const out = () => join(project(), options.out ?? "dist-app-preview");
@@ -80,7 +81,7 @@ export function appPreview(options: AppPreviewOptions = {}): AstroIntegration {
                 build: { minify: true },
               },
             },
-            plugins: [entry(model), content(), imports(project), node(), noSharp(), ...(parse ? [fields(parse)] : [])],
+            plugins: [entry(model), content(), imports(project), node(), noSharp(), noSecrets(), ...(parse ? [fields(parse)] : [])],
           } as never,
         });
       },
@@ -235,5 +236,16 @@ const noSharp = () => ({
   transform(code: string, id: string) {
     if (id === here("sharp") || !/["']sharp["']/.test(code)) return undefined;
     return { code: code.replace(/(from\s*|import\s*\(\s*|import\s*)["']sharp["']/g, (_, start: string) => start + JSON.stringify(here("sharp"))), map: null };
+  },
+});
+
+/** Astro writes the value of a private variable into the templates. A build drops them afterwards, but a bundle goes to other computers: there the variable is not set. */
+const noSecrets = () => ({
+  name: "mica:app-no-secrets",
+  configResolved({ plugins }: { plugins: unknown }) {
+    const all = plugins as Array<{ name: string }>;
+    const at = all.findIndex(({ name }) => name === "astro:vite-plugin-env");
+    if (at < 0) throw new Error("This version of Astro is not known to the preview: its private variables could get into the bundle.");
+    all.splice(at, 1);
   },
 });

@@ -103,7 +103,7 @@ export function adminSystemRoutes(): Hono<Env> {
 
   app.get("/overview", async (c) => {
     const ctx = c.get("ctx");
-    const { content, media } = ctx.services;
+    const { content, media, staging } = ctx.services;
 
     const collections = await Promise.all(
       Object.values(ctx.site.model.collections).map(async (def) => ({
@@ -118,6 +118,7 @@ export function adminSystemRoutes(): Hono<Env> {
       // A count only: the size needs a stat of each file, which the System page does.
       media: { files: await media.count() },
       repository: ctx.site.contentRepository.origin,
+      lastChange: await staging.lastChange(),
       translations: await missingSummary(ctx.site.model, content),
     } satisfies Overview);
   });

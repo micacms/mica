@@ -1,7 +1,6 @@
 /** `sharp` for the templates that make a picture themselves. The app does the work, as far as it can. */
 
-import "./host.js";
-import type { PictureChange } from "./host.js";
+import type { PictureChange } from "./contract.js";
 import { sizes } from "./content.js";
 import { Bytes } from "./node-fs.js";
 
@@ -33,7 +32,7 @@ class Picture {
 
   async toBuffer(): Promise<Bytes> {
     const { input } = this;
-    const made = typeof input === "string" || input instanceof Uint8Array ? micaHost.picture(input, this.#change) : null;
+    const made = typeof input === "string" || input instanceof Uint8Array ? await micaHost.picture(input, this.#change) : null;
     if (!made) throw new Error("The preview in the app cannot make this picture.");
     return new Bytes(made);
   }

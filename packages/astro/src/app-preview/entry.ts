@@ -13,9 +13,8 @@ import { idAtPath, innerFields, type FieldMap } from "@micacms/core/internal";
 import { micaCollections } from "../index.js";
 import { markFields } from "../preview/mark.js";
 import { imported, marks, sizes, store, type Size } from "./content.js";
-import { IMPORTED, namesOf } from "./imported.js";
-
-export { sizes };
+import { IMPORTED, type Content, type Page } from "./contract.js";
+import { namesOf } from "./imported.js";
 
 const app = createApp({ streaming: false });
 // Astro answers an error of a template with an empty page. The app shows what the template said, as a build does.
@@ -81,12 +80,16 @@ function imagePaths(value: unknown, path: Array<string | number> = [], found: Ar
   return found;
 }
 
+/** A draft with an error is left out, as in `astro dev`, and stops nothing. */
+let isTolerant = false;
+
 async function load(name: string): Promise<void> {
   const { schema, loader } = collections[name]!;
   const parser = schema({ image: () => z.string().transform((path) => IMAGE + path) });
   const entries = new Map<string, unknown>();
   await loader.load({
     collection: name,
+    ...(isTolerant ? { watcher: {} } : {}),
     store: {
       clear: () => entries.clear(),
       keys: () => [...entries.keys()],
@@ -106,21 +109,10 @@ async function load(name: string): Promise<void> {
   store.set(name, new Map([...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
 }
 
-export interface Content {
-  /** The texts of the content, by their path from its root. */
-  files: Record<string, string>;
-  /** The paths of all its files. */
-  list: string[];
-  sizes: Record<string, [number, number, string]>;
-  /** The collections that Mica does not edit. */
-  others: string;
-  /** Without the marks for a tap on the page: the page is then as in a build. */
-  plain?: boolean;
-}
-
 /** Takes the whole content, once. A renderer lives until the next change: a template can keep what it read. */
 export async function open(content: Content): Promise<string[]> {
   marked = !content.plain;
+  isTolerant = content.tolerant ?? false;
   for (const [path, text] of Object.entries(content.files)) files.set(path, text);
   for (const path of content.list) note(path);
   for (const [path, [width, height, format]] of Object.entries(content.sizes)) sizes.set(ROOT + path, { width, height, format: format === "jpeg" ? "jpg" : format } satisfies Size);
@@ -145,6 +137,7 @@ export async function change(changes: Record<string, string | null>): Promise<vo
     if (name in collections) names.add(name);
   }
   for (const name of names) await load(name);
+  getRouteCache(app.manifest).clearAll();
 }
 
 interface Route {
@@ -156,7 +149,7 @@ interface Route {
 const routes = (): Route[] => app.manifest.routes.map((one: { routeData: Route }) => one.routeData);
 const trim = (path: string): string => path.replace(/\/$/, "") || "/";
 const pathsOf = async (some: Route[]): Promise<string[]> => {
-  const one = { manifest: { ...app.manifest, routes: some.map((routeData) => ({ routeData })) }, getComponentByRoute: app.getComponentByRoute?.bind(app) };
+  const one = { manifest: { ...app.manifest, routes: some.map((routeData) => ({ routeData })) }, getComponentByRoute: app.getComponentByRoute?.bind(app), routeCache: getRouteCache(app.manifest) };
   return (await new StaticPaths(one).getAll()).map((path: { pathname: string }) => path.pathname);
 };
 const known = new Map<string, Set<string>>();
@@ -176,14 +169,6 @@ function addressIn(route: Route, path: string): string {
 /** A marker in an address that a template made with `encodeURIComponent`: the link must work. */
 const ENCODED_MARKER = /%E2%81%A4(?:%EF%B8%8[0-9A-F])+/g;
 
-export interface Page {
-  status: number;
-  type: string;
-  text: string;
-  /** For what is no text, in place of `text`. */
-  base64?: string;
-}
-
 export async function render(path: string): Promise<Page> {
   const url = new URL(path, app.manifest.site ?? "https://preview.invalid");
   const asked = decodeURI(url.pathname);
@@ -201,7 +186,6 @@ export async function render(path: string): Promise<Page> {
     break;
   }
   if (!routeData) return { status: 404, type: "text/html", text: "" };
-  getRouteCache(app.manifest).clearAll();
   const response = await app.render(new Request(url), { routeData });
   const type = response.headers.get("content-type") ?? "text/html";
   if (/text|json|xml|svg/.test(type)) return { status: response.status, type, text: (await response.text()).replace(ENCODED_MARKER, "") };
@@ -210,6 +194,9 @@ export async function render(path: string): Promise<Page> {
   for (let at = 0; at < bytes.length; at += 8192) raw += String.fromCharCode(...bytes.subarray(at, at + 8192));
   return { status: response.status, type, text: "", base64: btoa(raw) };
 }
+
+/** The pages with one address, such as the home page and the lists. */
+export const fixedPages = (): string[] => routes().flatMap(({ type, pathname }) => (type === "page" && pathname ? [pathname] : []));
 
 /** One path of each route, or all of them. */
 export async function paths(all: boolean): Promise<string[]> {

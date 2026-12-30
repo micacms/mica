@@ -3,17 +3,15 @@
  * other files that they read, says what does not work, and writes what the app must know.
  */
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type * as Renderer from "./entry.js";
-
-/** The form of the bundle. The app takes the ones that it knows. */
-const FORMAT = 1;
+import { FORMAT, type Content, type Manifest, type Renderer } from "./contract.js";
+import type * as Entry from "./entry.js";
+import { isImage, sizeOf, type Sharp } from "./sizes.js";
 
 export interface Facts {
   out: string;
@@ -24,24 +22,6 @@ export interface Facts {
   astro: string;
   site: string;
   hosts: string[];
-}
-
-export interface Manifest {
-  format: number;
-  /** The file in `server/` that starts the renderer. */
-  entry: string;
-  /** The content root, from the project. */
-  root: string;
-  site: string;
-  hosts: string[];
-  /** The hash of the model that the templates were made for. */
-  model: string;
-  /** The commit of the templates, when Git knows it. */
-  commit: string | null;
-  built: string;
-  astro: string;
-  /** The addresses that do not work in the app, one for each route. */
-  problems: string[];
 }
 
 const { out, project, store, astro, site, hosts } = JSON.parse(process.argv[2]!) as Facts;
@@ -66,14 +46,17 @@ process.cwd = () => "/site";
 
 const entry = readdirSync(join(out, "server")).find((name) => name.startsWith("prerender-entry"));
 if (!entry) throw new Error("Astro made no file prerender-entry in the bundle.");
-const renderer = (await import(pathToFileURL(join(out, "server", entry)).href)) as typeof Renderer;
+// Astro's key for server islands, which a bundle cannot have: a new one in each build, or the one of the website. Without it, the same templates are the same bundle.
+const start = join(out, "server", entry);
+writeFileSync(start, readFileSync(start, "utf8").replace(/"key":"[A-Za-z0-9+/]{43}="/, `"key":"${"A".repeat(43)}="`));
+const renderer: Renderer = (await import(pathToFileURL(start).href)) as typeof Entry;
 const root = join(project, renderer.root);
 const list = readdirSync(root, { recursive: true, withFileTypes: true })
   .filter((one) => !one.isDirectory())
   .map((one) => relative(root, join(one.parentPath, one.name)));
 
 const others = collectionsOfOthers();
-const sizes = await sizesOf(list.filter((path) => /\.(jpe?g|png|webp|avif|gif|svg|tiff?)$/i.test(path)).sort());
+const sizes = await sizesOf(list.filter(isImage).sort());
 writeFileSync(join(out, "others.txt"), others);
 writeFileSync(join(out, "sizes.json"), JSON.stringify(sizes));
 
@@ -103,20 +86,10 @@ const manifest: Manifest = {
   site,
   hosts,
   model: createHash("sha256").update(readFileSync(join(root, ".mica/schema.json"))).digest("hex"),
-  commit: commit(),
-  built: new Date().toISOString(),
   astro: (need("./package.json") as { version: string }).version,
   problems,
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
-
-function commit(): string | null {
-  try {
-    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: project, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
-    return null;
-  }
-}
 
 /** The collections that Mica does not edit, as Astro read them for this build. */
 function collectionsOfOthers(): string {
@@ -126,19 +99,15 @@ function collectionsOfOthers(): string {
 }
 
 /** Width, height and format of each image of the content. The app can have only the pointer of one in Git LFS. */
-async function sizesOf(names: string[]): Promise<Renderer.Content["sizes"]> {
-  const sharp = need("sharp") as (file: string) => { metadata(): Promise<{ width?: number; height?: number; format?: string; orientation?: number }> };
+async function sizesOf(names: string[]): Promise<Content["sizes"]> {
+  const sharp = need("sharp") as Sharp;
   const found: Record<string, [number, number, string]> = {};
   let next = 0;
   const work = async (): Promise<void> => {
     for (let name = names[next++]; name !== undefined; name = names[next++]) {
-      try {
-        const { width, height, format, orientation = 1 } = await sharp(join(root, name)).metadata();
-        // As Astro counts them: a photo from a phone can lie on its side.
-        if (width && height && format) found[name] = orientation > 4 ? [height, width, format] : [width, height, format];
-      } catch {
-        // Not an image, or the pointer of one: the app reads the file itself.
-      }
+      // Not an image, or the pointer of one: the app reads the file itself.
+      const size = await sizeOf(sharp, join(root, name));
+      if (size) found[name] = size;
     }
   };
   await Promise.all(Array.from({ length: 16 }, work));

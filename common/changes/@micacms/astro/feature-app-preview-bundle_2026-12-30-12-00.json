@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "A trial: `appPreviewConfig()` in `@micacms/astro/app-preview` builds the templates of a website as a bundle that makes preview pages without a dev server.",
+      "type": "none",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

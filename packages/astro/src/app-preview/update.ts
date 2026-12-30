@@ -8,6 +8,15 @@
 /** What the scripts of a page can hold on to: a new one in its place would do nothing. */
 const LIVE = "script, astro-island, button, input, select, textarea, details, dialog, video, canvas";
 
+/** Astro counts the islands of a page, so one more component above gives each island below another number. It means nothing after the start. */
+const NUMBERS = ["uid", "prefix"];
+function unnumbered(element: Element): string {
+  const prefixes = [element, ...element.querySelectorAll("astro-island")].flatMap((one) => one.getAttribute("prefix") ?? []);
+  const html = element.innerHTML.replace(/(<astro-island[^>]*?) uid="[^"]*"/g, "$1").replace(/(<astro-island[^>]*?) prefix="[^"]*"/g, "$1");
+  // The ids that the components made from it.
+  return prefixes.reduce((text, prefix) => text.replaceAll(`"${prefix}-`, '"'), html);
+}
+
 /** False when the page must load again, because the difference is in a script or in what a script made. Then nothing changed. */
 export function update(page: Document, before: string, after: string): boolean {
   const [was, will] = [before, after].map((text) => new DOMParser().parseFromString(text, "text/html")) as [Document, Document];
@@ -29,18 +38,31 @@ function compare(was: Node, will: Node, live: Node, steps: Array<() => void>): b
     return true;
   }
   const [from, to, at] = [was, will as Element, live as Element];
-  const isData = /json/.test(from.getAttribute("type") ?? "");
   if (from.localName === "script") {
-    if (isData) steps.push(() => (at.textContent = to.textContent));
-    return isData;
+    // For search engines only. A script of the page can have read any other data already.
+    if (from.getAttribute("type") !== "application/ld+json" || to.getAttribute("type") !== "application/ld+json") return false;
+    steps.push(() => (at.textContent = to.textContent));
+    return true;
   }
   const names = new Set([...from.getAttributeNames(), ...to.getAttributeNames()]);
   const other = [...names].filter((name) => from.getAttribute(name) !== to.getAttribute(name));
   if (from.localName === "astro-island") {
+    if (other.some((name) => name !== "props" && !NUMBERS.includes(name))) return false;
+    if (!other.includes("props")) return unnumbered(from) === unnumbered(to);
+    const props = to.getAttribute("props")!;
+    if (at.hasAttribute("ssr")) {
+      // Its script did not start yet: the HTML is all that there is, and the script takes the new values later.
+      steps.push(() => at.setAttribute("props", props));
+      return children(from, to, at, steps);
+    }
     // The island makes its own part of the page again when its values change. What stands in its slots, it keeps.
-    const slots = (island: Element) => [...island.querySelectorAll("astro-slot")].map((slot) => slot.innerHTML).join("\n");
-    if (!other.includes("props") || other.some((name) => name !== "props" && name !== "uid") || slots(from) !== slots(to)) return false;
-    steps.push(() => at.setAttribute("props", to.getAttribute("props")!));
+    const slots = (island: Element) => [...island.querySelectorAll("astro-slot")].map(unnumbered).join("\n");
+    if (slots(from) !== slots(to)) return false;
+    steps.push(() => {
+      // Renderers take new values only with `ssr`, as after a change of the page by Astro's router. Astro takes it off again.
+      at.setAttribute("ssr", "");
+      at.setAttribute("props", props);
+    });
     return true;
   }
   steps.push(() => {

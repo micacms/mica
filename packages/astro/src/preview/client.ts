@@ -549,6 +549,9 @@ function start(editors: readonly string[]): void {
     true,
   );
 
+  // Astro's `ClientRouter` would put another page in this one, without the marks and this script's elements: the browser loads the page instead.
+  document.addEventListener("astro:before-preparation", (event) => event.preventDefault());
+
   // Islands and scripts can add text after the load.
   let timer: ReturnType<typeof setTimeout> | undefined;
   new MutationObserver((records) => {
