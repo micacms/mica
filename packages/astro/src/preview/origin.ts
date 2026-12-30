@@ -200,12 +200,11 @@ export const passed = (...all: Passed[]): string | undefined =>
       entries = entries.filter((entry) => !entry[0] || (isObject(value) && !(entry[0] in value)));
       if (!isObject(value)) continue;
       // The props of the component around it, passed on.
-      if (PASSED_ATTRIBUTE in value) entries.push(...passedTo(value).filter(([inner]) => inner === "*" || inner in value));
-      else {
-        const field = originOf(value) ?? exact(reads[0]!)?.[0];
-        if (field) entries.push(["*", ...field]);
-        else if (isBefore) entries.push(...Object.keys(value).map((key): Entry => [key]));
-      }
+      const field = PASSED_ATTRIBUTE in value ? null : (originOf(value) ?? exact(reads[0]!)?.[0]);
+      const inner: Entry[] = field ? [["*", ...field]] : passedTo(value).filter(([key]) => key === "*" || key in value);
+      // Its other keys are not from the `{...value}` before it.
+      if (isBefore && !inner.some(([key]) => key === "*")) entries.push(...Object.keys(value).filter((key) => key !== PASSED_ATTRIBUTE && !inner.some(([one]) => one === key)).map((key): Entry => [key]));
+      entries.push(...inner);
     }
     // A name without a field counts only beside `{...value}`, which would else have it.
     const hasRest = entries.some(([name]) => name === "*");
@@ -215,8 +214,12 @@ export const passed = (...all: Passed[]): string | undefined =>
 /** The props of a component, or some of them, with what the element that uses it says about them. */
 export const props = (values: object, attributes: object = values): Record<string, unknown> => ({ ...values, [PASSED_ATTRIBUTE]: get(attributes, namesIn(attributes).at(-1) ?? "") });
 
-/** The same in Astro, where a component must not find Mica's attribute in its own props: it can pass them all on, or list them. */
-export const take = (values: object): Record<string, unknown> => {
+/**
+ * The same in Astro, where a component must not find Mica's attribute in its own props: it can pass them all on, or list
+ * them. `isPage`: without the attribute, they are from the page itself (`getStaticPaths`), so an entry can be among them.
+ */
+export const take = (values: object, isPage = false): object => {
+  if (isPage && !(PASSED_ATTRIBUTE in values)) return values;
   const own = props(values);
   Reflect.deleteProperty(values, PASSED_ATTRIBUTE);
   return own;

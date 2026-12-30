@@ -28,7 +28,7 @@
  * editor that the integration allows (`startPreview`). It answers only that origin.
  */
 
-import { decodeMarkers, FIELDS_ATTRIBUTE as FIELDS, markerKey as keyOf, markerOfKey, modelPath, KNOWN_ATTRIBUTE, PASSED_ATTRIBUTE as PASSED, templateFields, type FieldMarker, type TemplateField } from "./markers.js";
+import { decodeMarkers, FIELDS_ATTRIBUTE as FIELDS, markerKey as keyOf, markerOfKey, modelPath, INNER_ATTRIBUTE as INNER, KNOWN_ATTRIBUTE, PASSED_ATTRIBUTE as PASSED, templateFields, type FieldMarker, type TemplateField } from "./markers.js";
 
 const FROM_EDITOR = "mica-editor";
 const FROM_PAGE = "mica-preview";
@@ -139,8 +139,8 @@ const looked = new WeakMap<Element, { value: string; fields: Models["fields"] }>
 function resolveFields(models: Models): void {
   if (models.fields.size === 0) return;
   // The deepest first: an element must know what the elements inside it show.
-  for (const element of [...document.body.querySelectorAll(`[${FIELDS}], [${PASSED}], [${RESOLVED}]`)].reverse()) {
-    const [fields, passed] = [element.getAttribute(FIELDS), element.hasAttribute(KNOWN_ATTRIBUTE) ? null : element.getAttribute(PASSED)];
+  for (const element of [...document.body.querySelectorAll(`[${FIELDS}], [${PASSED}], [${INNER}], [${RESOLVED}]`)].reverse()) {
+    const [fields, passed] = [element.getAttribute(FIELDS), element.hasAttribute(KNOWN_ATTRIBUTE) ? null : (element.getAttribute(INNER) ?? element.getAttribute(PASSED))];
     const before = looked.get(element);
     const value = `${fields}\n${passed}`;
     if (before?.value === value && (before.fields === models.fields || element.hasAttribute(RESOLVED))) continue;
@@ -190,6 +190,13 @@ export function scan(models: Models): FieldMarker[] {
     }
     fromText.set(element, key);
     element.setAttribute(ATTRIBUTE, key);
+  }
+  // An island can also use an element again for a value without a marker.
+  for (const element of document.querySelectorAll(`[${ATTRIBUTE}]`)) {
+    if (!fromText.has(element) || seen.has(element)) continue;
+    for (const name of [ATTRIBUTE, ALSO, BLOCK, RESOLVED]) element.removeAttribute(name);
+    fromText.delete(element);
+    looked.delete(element);
   }
   // An image of a media field carries its marker in the alt text, with its place in a gallery.
   for (const image of document.querySelectorAll("img[alt]")) {
@@ -551,7 +558,7 @@ function start(editors: readonly string[]): void {
     if (records.every((record) => [label, spot, changes].some((own) => record.target === own || own.contains(record.target)))) return;
     clearTimeout(timer);
     timer = setTimeout(report, 150);
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: [FIELDS, PASSED] });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: [FIELDS, PASSED, INNER] });
 }
 
 /** Starts the preview script in the editor's frame. Opened on its own, the page stays as it is. */

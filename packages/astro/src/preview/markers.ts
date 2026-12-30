@@ -41,6 +41,8 @@ const markerPattern = () => new RegExp(`${START}([\\ufe00-\\ufe0f]+)`, "gu");
 export const FIELDS_ATTRIBUTE = "data-mica-fields";
 /** On a component: the field in each of its props, `[prop, document, id, path]`. A component of a package can bring it to an element of the page. */
 export const PASSED_ATTRIBUTE = "data-mica-props";
+/** The same on the root element of a Vue component that is a component of a package itself: there, the first one is for the Vue component around it. */
+export const INNER_ATTRIBUTE = `${PASSED_ATTRIBUTE}-1`;
 /** On an element of a Vue component of the website that gets `data-mica-props` with the other attributes: its own elements say what they show of the props. */
 export const KNOWN_ATTRIBUTE = "data-mica-known";
 
@@ -50,7 +52,7 @@ export type TemplateField = FieldMarker & { isText: boolean };
 /** The fields that an element has from its template. */
 export function templateFields(own: string | null, passed: string | null): TemplateField[] {
   try {
-    const all: unknown[][] = [...(JSON.parse(passed ?? "[]") as string[][]).map(([, ...field]) => field), ...(JSON.parse(own ?? "[]") as string[][])];
+    const all: unknown[][] = [...(JSON.parse(passed || "[]") as string[][]).map(([, ...field]) => field), ...(JSON.parse(own ?? "[]") as string[][])];
     return all.flatMap(([document, id, path, text]) => (typeof document === "string" && typeof id === "string" && typeof path === "string" && path ? [{ document, id, path, isText: text === 1 }] : []));
   } catch {
     return [];

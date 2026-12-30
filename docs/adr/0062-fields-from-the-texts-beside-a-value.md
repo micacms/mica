@@ -21,8 +21,9 @@ A text on a page carries an invisible marker with its field ([37](0037-live-prev
 ## Consequences
 
 - An object without any text, a renamed field that the website's code makes (`{ height: data.altitude }`) and a value that is only in the code of another module have no field. The element cannot be clicked, and the field is in the form.
-- The website's code can change a value and keep its name: `{ ...tour, price: tour.price / 100 }`, or a list of an entry that it sorts in place. This gives the field that has the name, also when the value is another one.
-- The templates of other frameworks, such as React and Svelte, get the fields at the element that uses the component, not inside it.
+- The website's code can change a value and keep its name: `{ ...tour, price: tour.price / 100 }`, a list of an entry that it sorts in place, or an object of its own that it changes later. This gives the field that has the name, also when the value is another one. The same is true for an object that code makes from the props of a component (`structuredClone(Astro.props)`), and for a part of what a function makes from one field and other values.
+- `tour.isOpen ? tour.price : "Sold out"` has the field `price` in both cases: the text is there in place of it.
+- Mica does not read the templates of other frameworks, such as React and Svelte. Such a component has a mark only when it gives its other props to its element.
 - A Vue component that lists its `$attrs` also finds Mica's attribute there, in the preview only.
 - The marks make a page of the preview larger, by about a sixth on a large website. The pages of a build do not change.
 - Change this decision when: the content of Astro can carry the origin of each value.

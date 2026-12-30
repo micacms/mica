@@ -2,8 +2,11 @@
 
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parse, transform } from "@astrojs/compiler-rs";
 import { boolean, date, id, media, number, object, repeater, text } from "@micacms/core/internal";
@@ -11,12 +14,13 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 
 import { markFields } from "../src/preview/mark.js";
 import { templateFields } from "../src/preview/markers.js";
-import { markAstro, markVue, placesFields, type ParseAstro, type VueCompiler } from "../src/preview/templates.js";
+import { markAstro, markVue, placesFields, templatesPlugin, type ParseAstro, type VueCompiler } from "../src/preview/templates.js";
 
 // Not a dependency of this package: a website brings its own Vue.
 const vue = createRequire(fileURLToPath(new URL("../../editor-ui/package.json", import.meta.url)));
 const compiler = vue("vue/compiler-sfc") as VueCompiler & {
-  compileScript(descriptor: unknown, options: object): { content: string };
+    compileScript(descriptor: unknown, options: object): { content: string; bindings: object };
+  compileTemplate(options: object): { code: string };
 };
 
 const fields = {
@@ -61,8 +65,11 @@ const component = async (source: string, isPage = false, others: Record<string, 
 /** Each element that has a field from its template: `tag: document/id path`. A text says its field itself. */
 const found = (html: string): string[] =>
   [...html.matchAll(/<([\w-]+)([^>]*)>/g)].flatMap(([, tag, attributes]) => {
-    const read = (name: string) => new RegExp(` ${name}="([^"]*)"`).exec(attributes!)?.[1]?.replaceAll("&quot;", '"').replaceAll("&#34;", '"') ?? null;
-    const all = templateFields(read("data-mica-fields"), / data-mica-known/.test(attributes!) ? null : read("data-mica-props")).filter(({ isText }) => !isText);
+    const read = (name: string) => {
+      const match = new RegExp(` ${name}(?:="([^"]*)")?(?= |$)`).exec(attributes!);
+      return match ? (match[1] ?? "").replaceAll("&quot;", '"').replaceAll("&#34;", '"') : null;
+    };
+    const all = templateFields(read("data-mica-fields"), / data-mica-known/.test(attributes!) ? null : (read("data-mica-props-1") ?? read("data-mica-props"))).filter(({ isText }) => !isText);
     return all.length > 0 ? [`${tag}: ${all.map((one) => `${one.document}/${one.id} ${one.path}`).join(", ")}`] : [];
   });
 const render = async (source: string, props: Record<string, unknown>, options: { isPage?: boolean; others?: Record<string, unknown> } = {}): Promise<string> => {
@@ -217,6 +224,9 @@ describe("an Astro template that shows another value than its code suggests", ()
     ["one of two values", "", "<p>{other ? data.height : data.venue.seats}</p><b>{other ? data.height + data.venue.seats : data.height}</b>", ["b: tours/a height"]],
     ["a value of its own in a copy of an entry", "const card = { ...data, height: 4, double: data.venue.seats * 2 };", "<p>{card.height}</p><b>{card.double}</b><i>{card.venue.seats}</i>", ["b: tours/a venue.seats", "i: tours/a venue.seats"]],
     ["a list with a value of its own", "const facts = [{ value: data.height }, { value: 5 }];", "{facts.map((fact) => <p>{fact.value}</p>)}", []],
+    ["the same after a call", "const facts = [{ value: data.height }, { value: 5 }].filter((fact) => fact.value); const values = Object.entries({ a: data.height, b: 5 });", "{facts.map((fact) => <p>{fact.value}</p>)}{values.map(([, value]) => <b>{value}</b>)}", []],
+    ["a value beside one that Mica cannot read", "const own = () => 5;", "<p>{other ? own() : data.height}</p><b>{own() ?? data.height}</b><i>{data.height ?? own()}</i>", ["i: tours/a height"]],
+    ["a script", "", "<script is:inline>const own = [1].map(({ a }) => a);</script>", []],
     ["a number of the website's own", "const rows = data.stops.map((stop, index) => ({ ...stop, number: index + 1 }));", "<p>{rows[0].number}</p>", ["p: tours/a stops.0.number"]],
   ];
   for (const [name, code, template, expected] of cases) {
@@ -300,6 +310,27 @@ describe("an Astro component", () => {
     assert.ok(performance.now() - start < 2000);
   });
 
+  it("does not take a copy of its props for an object", async () => {
+    const copy = '---\nconst props = { size: "m", ...Astro.props };\n---\n<p>{props.height}</p><b>{props.seats}</b><i>{props.size}</i>';
+    assert.deepEqual(found(await use(copy, "<Test title={data.title} height={5} seats={data.venue.seats} />")), ["b: tours/alps venue.seats"]);
+  });
+
+  it("knows its own props after those of an entry", async () => {
+    const Inner = await component(HEIGHT);
+    const source = "---\nconst { Inner } = globalThis.testComponents;\nconst { entry, ...rest } = Astro.props;\n---\n<Inner {...entry} {...rest} />";
+    const Test = await component(source);
+    const page = async (element: string) => found(await render(`---\nconst { Test } = globalThis.testComponents;\nconst { data } = Astro.props;\n---\n${element}`, { data: tour() }, { others: { Test, Inner } }));
+    assert.deepEqual(await page("<Test entry={data} height={5} />"), []);
+    assert.deepEqual(await page("<Test entry={data} seats={5} />"), ["dd: tours/alps height"]);
+  });
+
+  it("is a component also when it is a page: it finds nothing of Mica in its props", async () => {
+    const Test = await component("---\nconst { height, ...rest } = Astro.props;\n---\n<p>{height}</p><a {...rest}>{Object.keys(Astro.props).join()}</a>", true);
+    const html = await render("---\nconst { Test } = globalThis.testComponents;\nconst { data } = Astro.props;\n---\n<Test height={data.height} />", { data: tour() }, { others: { Test } });
+    assert.deepEqual(found(html), ["p: tours/alps height"]);
+    assert.match(html, /<a>height<\/a>/);
+  });
+
   it("has no field for a prop of two entries", async () => {
     const [a, b] = [tour("a"), tour("b")];
     assert.deepEqual(found(await use(HEIGHT, "<Test {...data.a} {...data.b} />", { data: { a, b } })), []);
@@ -309,19 +340,33 @@ describe("an Astro component", () => {
 describe("the fields of a Vue template", () => {
   const { createSSRApp } = vue("vue") as { createSSRApp(component: unknown, props: object): unknown };
   const { renderToString } = vue("vue/server-renderer") as { renderToString(app: unknown): Promise<string> };
-  const vueComponent = async (source: string): Promise<unknown> => {
+  /** The forms that Vue compiles a file to: for the server and the browser, in a build and in development. */
+  const FORMS = [true, false].flatMap((ssr) => [true, false].map((isInline) => ({ ssr, isInline })));
+  const vueComponent = async (source: string, { ssr, isInline }: (typeof FORMS)[number]): Promise<unknown> => {
     const { descriptor } = compiler.parse(markVue(source, compiler), { sourceMap: false });
-    const { content } = compiler.compileScript(descriptor, { id: "x", inlineTemplate: true, templateOptions: { ssr: true, ssrCssVars: [] } });
+    let { content, bindings } = compiler.compileScript(descriptor, { id: "x", inlineTemplate: isInline, templateOptions: { ssr, ssrCssVars: [] } });
+    if (!isInline) {
+      const { code } = compiler.compileTemplate({ source: descriptor.template!.content, filename: "Test.vue", id: "x", ssr, ssrCssVars: [], compilerOptions: { bindingMetadata: bindings } });
+      content = `${content.replace("export default", "const made =")}\n${code.replace("export function", "function")}\nexport default Object.assign(made, { ${ssr ? "ssrRender" : "render"} });`;
+    }
     const module = content.replace(/from ['"]mica:origin['"]/, 'from "mica:origin"').replace(/from ['"](vue(?:\/[\w-]+)?)['"]/g, (_, name: string) => `from "file://${vue.resolve(name)}"`);
     return (await load(module)).default;
   };
+  const { h } = vue("vue") as { h(tag: string, props: object, slots?: unknown): unknown };
+  /** A component of a package, which Mica does not compile: it gives its attributes to its element. */
+  const packages = { Link: { props: ["to"], render: (own: { to: unknown; $slots: { default?: () => unknown } }) => h("a", { href: own.to }, own.$slots.default?.()) } };
   /** The HTML of a `.vue` file on the server. The attributes are what the element that uses it says. */
   const html = async (source: string, props: Record<string, unknown>, others: Record<string, string> = {}): Promise<string> => {
-    const made: Record<string, unknown> = {};
-    // In order: each one can use those before it.
-    (globalThis as Record<string, unknown>)["testComponents"] = made;
-    for (const [name, code] of Object.entries(others)) made[name] = await vueComponent(code);
-    return renderToString(createSSRApp(await vueComponent(source), props));
+    const pages: string[] = [];
+    for (const form of FORMS) {
+      const made: Record<string, unknown> = { ...packages };
+      // In order: each one can use those before it.
+      (globalThis as Record<string, unknown>)["testComponents"] = made;
+      for (const [name, code] of Object.entries(others)) made[name] = await vueComponent(code, form);
+      pages.push(await renderToString(createSSRApp(await vueComponent(source, form), props)));
+    }
+    for (const page of pages) assert.deepEqual(found(page), found(pages[0]!));
+    return pages[0]!;
   };
   const setup = (template: string, code = "", names = '["tour", "height", "tours"]') => `<script setup>\nimport { computed, ref } from "vue";\nconst props = defineProps(${names});\n${code}\n</script>\n<template>${template}</template>`;
   const using = (...names: string[]) => `const { ${names.join(", ")} } = globalThis.testComponents;`;
@@ -382,6 +427,26 @@ const first = computed(() => props.tour.hours.at(-1));`, '["tour", "tours"]');
     assert.deepEqual(found(await html(source, { tour: tour(), tours: [tour("a"), tour("b")] }, { List, Box })), ["p: tours/alps height"]);
   });
 
+  it("goes by what a component gets, also from `v-model` and under a name that only the page knows", async () => {
+    const Fact = setup("<div><p>{{ height }}</p></div>");
+    const page = async (element: string) => found(await html(setup(`<section>${element}</section>`, `${using("Fact")}\nconst own = ref(5);\nconst name = "height";`), { tour: tour() }, { Fact }));
+    assert.deepEqual(await page('<Fact v-bind="tour" v-model:height="own" />'), []);
+    assert.deepEqual(await page('<Fact v-bind="tour" :[name]="own" />'), []);
+    assert.deepEqual(await page('<Fact v-bind="tour" />'), ["p: tours/alps height"]);
+  });
+
+  it("does not take a copy of the props for an object", async () => {
+    const Card = setup("<div><p>{{ all.height }}</p></div>", 'const all = computed(() => ({ size: "m", ...props }));', '["title", "height"]');
+    assert.deepEqual(found(await html(setup('<section><Card :title="tour.title" :height="5" /></section>', using("Card")), { tour: tour() }, { Card })), []);
+  });
+
+  it("gives a component of a package its own fields, not those of the component that it is the root of", async () => {
+    const page = async (Card: string) => found(await html(setup('<section><Card :height="tour.height" /></section>', using("Card")), { tour: tour() }, { Card }));
+    assert.deepEqual(await page(setup('<Link :to="5">Static</Link>', using("Link"))), []);
+    assert.deepEqual(await page(setup('<Link :to="height">Static</Link>', using("Link"))), ["a: tours/alps height"]);
+    assert.deepEqual(await page(setup("<Transition><p>Static</p></Transition>")), []);
+  });
+
   it("leaves `v-pre` alone", async () => {
     assert.match(await html(setup("<div v-pre><p :class=\"height\">{{ height }}</p></div>"), { height: 1 }), /<div><p :class="height">\{\{ height \}\}<\/p><\/div>/);
   });
@@ -409,5 +474,34 @@ describe("the check of the parser", () => {
       return result;
     };
     assert.equal(placesFields(shifted), false);
+  });
+});
+
+describe("the plugin", () => {
+  it("marks the templates of the website, not those of a package, and leaves the files as they are", async () => {
+    const root = await mkdtemp(join(tmpdir(), "mica-templates-"));
+    try {
+      const source = "<p>{Astro.props.height}</p>";
+      const files = ["src/pages/index.astro", "src/components/pages/Card.astro", "node_modules/pkg/Card.astro"].map((file) => join(root, file));
+      for (const file of files) {
+        await mkdir(join(file, ".."), { recursive: true });
+        await writeFile(file, source);
+      }
+      const url = pathToFileURL(`${root}/`);
+      const { load, resolveId, handleHotUpdate } = templatesPlugin(parse, { root: url, srcDir: new URL("src/", url) });
+      const [page, card, other] = await Promise.all(files.map(load));
+      // Only a page can have an entry as its props.
+      assert.match(page!, /take\(Astro\.props, true\).*data-mica-fields/s);
+      assert.match(card!, /take\(Astro\.props\).*data-mica-fields/s);
+      assert.equal(other, null);
+      assert.equal(await load(`${files[0]}?astro&type=style`), null);
+      // Astro compares the file after a change with what it got before.
+      const context: { file: string; read: () => string | Promise<string> } = { file: files[0]!, read: () => source };
+      handleHotUpdate.handler(context);
+      assert.equal(await context.read(), page);
+      assert.match(resolveId("mica:origin")!, /origin\.js$/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

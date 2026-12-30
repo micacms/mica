@@ -24,7 +24,7 @@ export type ParseAstro = (source: string) => { ast: unknown; diagnostics?: Reado
 
 const MODULE = "mica:origin";
 const IMPORT = `import * as __mica from "${MODULE}";`;
-const OWN_PROPS = `const ${PROPS} = __mica.take(Astro.props);`;
+const ownProps = (isPage: boolean): string => `const ${PROPS} = __mica.take(Astro.props${isPage ? ", true" : ""});`;
 type Insertion = [at: number, text: string];
 
 /** From the end, so that each position stays right. */
@@ -46,7 +46,10 @@ function passedCode(parts: Parts, tag?: string): string | null {
   const hasRest = parts.some(([name]) => name === "*");
   const reading = parts.flatMap(([name, value]): string[] => {
     // `const Tag = "a"` is an element of the page: what the component around it passes on is not in it.
-    if (name === "*") return [`["*"${value.path ? `, ${codes([{ path: value.path, from: [] }]).replace("[", tag ? `[typeof ${tag} !== "string" && ` : "[")}` : ""}]`];
+    if (name === "*") {
+      const path = value.path && { ...value.path, root: tag ? `typeof ${tag} !== "string" && ${value.path.root}` : value.path.root };
+      return [`["*"${path ? `, ${codes([{ path, from: [] }])}` : ""}]`];
+    }
     const all = readsOf(value);
     // An object that the template writes: its parts are not the field.
     const reads = codes(value.members ? all.map(({ path, from }) => ({ from: path ? [path] : from, isMixed: true })) : all);
@@ -77,7 +80,7 @@ export function markAstro(source: string, parse: ParseAstro, isPage = false): st
   const ast = parsed.ast as AstNode;
   const frontmatter = isNode(ast["frontmatter"]) && ast["frontmatter"].end > 0 ? ast["frontmatter"] : null;
   const body = list(ast["body"]).filter(isNode);
-  const props = isPage ? variable("Astro.props", ["Astro"]) : variable(PROPS);
+  const props = variable(PROPS);
   const scope: Scope = new Map([["Astro", { from: [], members: new Map([["props", props]]) }]]);
   const program = frontmatter?.["program"];
   declare(isNode(program) ? list(program["body"]) : [], scope);
@@ -100,7 +103,7 @@ export function markAstro(source: string, parse: ParseAstro, isPage = false): st
       if (child.type === "JSXExpressionContainer") parts.push(["", evaluate(child["expression"], inner)]);
       // What stands inside the component is here on the page.
       const slot = child.type === "JSXElement" && elementName(source, child) === "slot" ? child["openingElement"] : null;
-      if (!isPage && isNode(slot) && list(slot["attributes"]).length === 0) parts.push(["", member(props, "")]);
+      if (isNode(slot) && list(slot["attributes"]).length === 0) parts.push(["", member(props, "")]);
     }
     const code = isComponent ? passedCode(parts, name) : fieldsCode(parts);
     // After the other attributes: one of them can be `{...value}`.
@@ -123,6 +126,7 @@ export function markAstro(source: string, parse: ParseAstro, isPage = false): st
   };
 
   const walk = (node: AstNode, inner: Scope): void => {
+    if (node.type === "JSXElement" && /^(?:script|style)$/.test(elementName(source, node))) return;
     if (node.type === "JSXElement") element(node, inner);
     const method = node.type === "CallExpression" ? methodOf(node) : null;
     if (method?.name === "map" || method?.name === "flatMap") {
@@ -147,7 +151,7 @@ export function markAstro(source: string, parse: ParseAstro, isPage = false): st
   for (const node of body) walk(node, scope);
   const marked = insert(source, insertions);
   // Also without a mark: a component that passes on all its props must not pass on Mica's attribute.
-  const own = !isPage && (/\bAstro\b/.test(source) || marked.includes(PROPS)) ? OWN_PROPS : "";
+  const own = /\bAstro\b/.test(source) || marked.includes(PROPS) ? ownProps(isPage) : "";
   if (marked === source && !own) return source;
   // On the line of the first `---`: Astro puts each import at the start anyway.
   const at = frontmatter ? source.indexOf("---") + 3 : 0;
@@ -162,7 +166,7 @@ export function markAstro(source: string, parse: ParseAstro, isPage = false): st
 export interface VueCompiler {
   parse(source: string, options: { sourceMap: boolean }): {
     descriptor: {
-      template: { ast?: VueNode; lang?: string } | null;
+      template: { ast?: VueNode; lang?: string; content: string } | null;
       script: { content: string } | null;
       scriptSetup: { content: string; loc: { start: { offset: number } } } | null;
     };
@@ -243,7 +247,10 @@ export function markVue(source: string, { parse, babelParse }: VueCompiler): str
         // `height="77"`
         if (type !== 7) return [[camel(name), NOTHING]];
         if (name === "text" || name === "html") return [["", known(exp, scope)]];
-        if (name !== "bind" || arg?.isStatic === false || (arg && isSilent(arg.content, isComponent))) return [];
+        if (name === "model" && isComponent && arg?.isStatic !== false) return [[camel(arg?.content ?? "modelValue"), known(exp, scope)]];
+        // `:[name]` can be any prop.
+        if (/^(?:bind|model)$/.test(name) && arg?.isStatic === false) return isComponent ? [["*", NOTHING]] : [];
+        if (name !== "bind" || (arg && isSilent(arg.content, isComponent))) return [];
         // `:title` alone is `:title="title"`.
         return arg ? [[camel(arg.content), known(exp ?? { content: camel(arg.content) }, scope)]] : spread(known(exp, scope));
       });
@@ -262,7 +269,7 @@ export function markVue(source: string, { parse, babelParse }: VueCompiler): str
       if (!code?.includes("'")) insertions.push([at, attributes.map((attribute) => ` ${attribute}`).join("")]);
     }
     scope = own.length > 0 ? shadow(scope, own) : scope;
-    for (const child of node.children ?? []) if (child.type === 1) walk(child, scope, isRoot && node.tag === "template");
+    for (const child of node.children ?? []) if (child.type === 1) walk(child, scope, isRoot && /^(?:template|Transition|KeepAlive|Suspense)$/.test(node.tag));
   };
   for (const child of template.ast.children ?? []) if (child.type === 1) walk(child, scope, true);
   return insert(source, [...insertions, [scriptSetup.loc.start.offset, IMPORT]]);

@@ -44,6 +44,8 @@ export interface Value {
   /** The parts of the value can be something else than the fields that it is computed from: `[tour.height, 5]`. */
   isMixed?: boolean;
   isRef?: boolean;
+  /** The object is a copy of the props of the component, such as one with defaults. */
+  props?: Path;
 }
 /** One thing that an element reads. */
 export interface Read {
@@ -70,16 +72,16 @@ const membersOf = (value: Value): Value[] => (value.members ? [...[...value.memb
 
 /** What a value reads. */
 export const readsOf = (value: Value): Read[] =>
-  membersOf(value).flatMap(({ path, source, from, isMixed }): Read[] => {
+  membersOf(value).flatMap(({ path, from, isMixed }): Read[] => {
     if (isField(path)) return [{ path, from }];
-    if (source?.kind === "is") return [{ path: source.path, from: [] }];
     return from.length > 0 ? [{ from, ...(isMixed ? { isMixed } : {}) }] : [];
   });
 
 /** A value computed from others: a formatted date, a class from an option. */
 function computed(...values: Value[]): Value {
   const from = [...new Map(values.flatMap(readsOf).flatMap(({ path, from: all }) => (path ? [path] : all)).map((path) => [pathCode(path), path])).values()];
-  return { from: from.length > MOST ? [] : from };
+  const isMixed = values.some((value) => value.isMixed || (value.members?.size ?? 0) > 1);
+  return { from: from.length > MOST ? [] : from, ...(isMixed ? { isMixed } : {}) };
 }
 /** A part of a computed value has a field only when there is one: which one of several is not known. */
 const partOf = ({ from, isMixed }: Value): readonly Path[] => (from.length === 1 && !isMixed ? from : []);
@@ -153,12 +155,12 @@ export function evaluate(node: unknown, scope: Scope): Value {
       // `[...items].sort()` leaves the list of the entry as it is, `items.sort()` does not: there, a row has another place.
       const isSame = SAME_ITEMS.has(name) || (IN_PLACE.has(name) && !object.path);
       const items = isSame || ONE_ITEM.has(name) ? itemsOf(object) : undefined;
-      if (items) return { from: computed(object).from, ...(isSame ? { items } : { source: { kind: "in", path: items } }) };
+      if (items) return { ...computed(object), ...(isSame ? { items } : { source: { kind: "in", path: items } }) };
       return computed(object, ...list(node["arguments"]).map((argument) => evaluate(argument, scope)));
     }
     // What the page shows: not a condition, not a comparison.
     case "LogicalExpression":
-      return node["operator"] === "&&" ? evaluate(node["right"], scope) : either([node["left"], node["right"]], scope);
+      return node["operator"] === "&&" ? evaluate(node["right"], scope) : either([node["left"], node["right"]], scope, true);
     case "ConditionalExpression":
       return either([node["consequent"], node["alternate"]], scope);
     case "BinaryExpression":
@@ -188,8 +190,8 @@ export function evaluate(node: unknown, scope: Scope): Value {
 /** Whether an expression is written out: a text, a number, an element, `{}`, `undefined`. */
 const isFixed = (node: unknown): boolean => isNode(node) && (node.type.startsWith("JSX") || (node.type === "Identifier" ? node["name"] === "undefined" : children(node).every((child) => child.type === "TemplateElement")));
 
-/** One of several values: `a ?? b`, `c ? a : b`. */
-function either(nodes: readonly unknown[], scope: Scope): Value {
+/** One of several values: `a ?? b`, `c ? a : b`. `isFallback`: the others are only there for an empty first one. */
+function either(nodes: readonly unknown[], scope: Scope, isFallback = false): Value {
   const values = nodes.map((node) => evaluate(node, scope));
   const reading = values.filter((value) => readsOf(value).length > 0);
   const [one] = reading;
@@ -200,24 +202,28 @@ function either(nodes: readonly unknown[], scope: Scope): Value {
     return { from: [...all[0]!].filter(([code]) => all.every((paths) => paths.has(code))).map(([, path]) => path), isMixed: true };
   }
   // `tour.height ?? "–"` stands for the field also when it is empty.
-  if (nodes.every((node, index) => values[index] === one || isFixed(node))) return { ...one, from: one.path ? [one.path] : one.from };
-  return one.path ? { source: { kind: "is", path: one.path }, from: [] } : one;
+  if (nodes.every((node, index) => values[index] === one || isFixed(node) || (isFallback && index > 0))) return { ...one, from: one.path ? [one.path] : one.from };
+  // Which one is on the page is not known here: only a variable can be checked there.
+  return one.path ? { source: { kind: "is", path: one.path }, from: [] } : NOTHING;
 }
 
 /** An object that the template writes itself. */
 function written(node: AstNode, scope: Scope): Value {
   const members = new Map<string, Value>();
   let others: Value[] | null = null;
+  let props: Path | undefined;
   for (const property of list(node["properties"]).filter(isNode)) {
     const key = /^(Object)?Property$/.test(property.type) ? keyOf(property, property["key"]) : null;
     if (key !== null) members.set(key, evaluate(property["value"], scope));
     else {
       // `{ ...entry }` or a key that is only known on the page: it can also replace those before it.
-      others = [...(others ?? []), ...members.values(), evaluate(property.type === "SpreadElement" ? property["argument"] : property["value"], scope)];
+      const value = evaluate(property.type === "SpreadElement" ? property["argument"] : property["value"], scope);
+      if (isProps(value)) props = value.path;
+      others = [...(others ?? []), ...members.values(), value];
       members.clear();
     }
   }
-  return others ? { ...computed(...others), members, isOpen: true } : { from: [], members };
+  return others ? { ...computed(...others), members, isOpen: true, ...(props ? { props } : {}) } : { from: [], members };
 }
 
 /** The expression that a function returns, for a function that is only that. */
@@ -279,10 +285,13 @@ export function bind(pattern: unknown, value: Value, scope: Scope): void {
     case "Identifier": {
       const name = pattern["name"] as string;
       const { path, source: _, items: __, isRef, ...rest } = value;
+      const { members } = value;
       const items = itemsOf(value);
       const source = path ? ({ kind: "is", path } as const) : value.source;
       const own: Path = { root: name, names: [name], keys: [], ...(source ? { source } : {}), ...(isRef ? { isRef } : {}) };
-      scope.set(name, isProps(value) ? value : { ...rest, path: own, ...(items ? { items } : {}) });
+      // The props of a component are a mix, also in a copy: only the element that uses it knows where each is from.
+      if (value.props) scope.set(name, { ...restOf(name, value.props), ...(members ? { members } : {}), isOpen: true });
+      else scope.set(name, isProps(value) ? value : { ...rest, path: own, ...(items ? { items } : {}) });
       return;
     }
     case "AssignmentPattern":
