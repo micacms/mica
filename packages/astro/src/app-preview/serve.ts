@@ -275,6 +275,10 @@ const escape = (text: string): string => text.replaceAll("&", "&amp;").replaceAl
 const notice = (text: string, detail = ""): string =>
   `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{font:16px system-ui;margin:20vh 2rem;color:#666}pre{white-space:pre-wrap;font-size:13px}</style><p>${escape(text)}</p>${detail && `<pre>${escape(detail)}</pre>`}`;
 
+/** A page with an error has no script of the website: it loads again after the next change, which can repair it. */
+const waitForChange = (version: string): string =>
+  `<script>const next=()=>fetch("${IMPORTED}changes?since=${version}").then((r)=>r.json()).then((now)=>now.version==="${version}"?next():location.reload()).catch(()=>setTimeout(next,3000));next()</script>`;
+
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== "GET" && request.method !== "HEAD") return send(response, 405, plain, "");
   const url = new URL(request.url ?? "/", "http://preview.invalid");
@@ -298,7 +302,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
       if (own?.text) page = { ...own, status: 404 };
     }
   } catch (error) {
-    return send(response, 500, typeOf("a.html"), notice("The website cannot show this page.", describe(error)));
+    return send(response, 500, typeOf("a.html"), notice("The website cannot show this page.", describe(error)) + waitForChange(renderer.version));
   }
   const isPage = page.type.startsWith("text/html");
   const type = /^text/.test(page.type) && !page.type.includes("charset") ? `${page.type}; charset=utf-8` : page.type;
