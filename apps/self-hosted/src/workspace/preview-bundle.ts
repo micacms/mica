@@ -55,10 +55,10 @@ export function previewBundle({ git, dataDir, branch, logger, clean, inUse }: Pr
     const unfinished = folder + UNFINISHED;
     await rm(unfinished, { recursive: true, force: true });
     await mkdir(unfinished, { recursive: true });
-    // An index of its own, and only the attributes of the bundle: the clone's files and drafts are not part of this.
-    const env = { GIT_INDEX_FILE: join(home, "index"), GIT_ATTR_SOURCE: commit };
+    // An index and a work tree of its own: the files, the drafts and the attributes of the clone, such as for Git LFS, are not part of this.
+    const env = { GIT_INDEX_FILE: join(home, "index"), GIT_WORK_TREE: unfinished };
     await git.run(["read-tree", commit], { env });
-    await git.run(["checkout-index", "--all", "--force", `--prefix=${unfinished}/`], { env });
+    await git.run(["checkout-index", "--all", "--force"], { env });
     await rm(folder, { recursive: true, force: true });
     await rename(unfinished, folder);
     // With the dev server, the container names a commit of the website: that is no folder here.
