@@ -7,6 +7,13 @@
 import type { AstroIntegration } from 'astro';
 
 // @public
+export interface BundleOptions {
+    hosts?: string[];
+    integrations?: string[];
+    model?: string;
+}
+
+// @public
 export interface FieldMarker {
     block?: number;
     document: string;
@@ -15,7 +22,7 @@ export interface FieldMarker {
 }
 
 // @public
-export function micaPreview(): AstroIntegration;
+export function micaPreview(options?: BundleOptions): AstroIntegration;
 
 // (No @packageDocumentation comment for this package)
 

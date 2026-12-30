@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The self-hosted preview can run without `astro dev`: Mica brings in the bundle that the website's CI pushes with `mica preview push`, and the preview image makes the pages from it. It installs nothing, needs no network and starts in seconds. A website without a bundle keeps its `astro dev`.",
+      "type": "minor",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

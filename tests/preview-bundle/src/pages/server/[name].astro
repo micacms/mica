@@ -1,0 +1,7 @@
+---
+import Island from "../../components/Island.astro";
+
+export const prerender = false;
+const { name } = Astro.params;
+---
+<html lang="en"><body><h1>On demand: {name}</h1><Island server:defer name={name} /></body></html>
