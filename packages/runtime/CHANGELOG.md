@@ -1,6 +1,29 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Tue, 29 Dec 2026 07:32:03 GMT and should not be manually modified.
+This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+
+## 0.19.2
+Wed, 30 Dec 2026 23:01:43 GMT
+
+### Patches
+
+- The preview image has no dev server. It makes pages only from the templates that the CI of the website pushes with `mica preview push`, and the editor says when there are none yet. A self-hosted preview without that job shows no page any more: add the job. The volume for `/cache` and the variable `MICA_PREVIEW_SITE_PATH` have no use.
+
+## 0.19.1
+Wed, 30 Dec 2026 22:16:49 GMT
+
+_Version update only_
+
+## 0.19.0
+Wed, 30 Dec 2026 15:25:51 GMT
+
+### Minor changes
+
+- The self-hosted preview can run without `astro dev`: Mica brings in the bundle that the website's CI pushes with `mica preview push`, and the preview image makes the pages from it. It installs nothing, needs no network and starts in seconds. A website without a bundle keeps its `astro dev`.
+
+### Updates
+
+- The Overview says when the published content changed last
 
 ## 0.18.1
 Tue, 29 Dec 2026 07:32:03 GMT

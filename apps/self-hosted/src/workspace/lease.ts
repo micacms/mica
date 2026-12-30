@@ -22,7 +22,7 @@ interface LeaseFile {
   pid: number;
   /** The last heartbeat, in milliseconds since the epoch. */
   at: number;
-  /** When this process ended its first sync: the preview waits for it after a start (ADR 39). */
+  /** When this process ended its first sync: without templates, the preview waits for it before it says so (ADR 63). */
   syncedAt?: number;
 }
 

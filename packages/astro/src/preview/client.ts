@@ -4,7 +4,7 @@
  * The preview script, in each page of the preview's dev server. It finds the
  * fields of the page and marks their elements (`data-mica-field`): from the
  * markers in texts and alt texts, from rich text that `renderRichText` marked,
- * and from the fields that templates read (`data-mica-fields`). In the editor's
+ * and from the fields that its template reads (`data-mica-fields`, `data-mica-props`). In the editor's
  * frame, a click on a marked element opens its field in the editor. The editor
  * names the fields with unpublished changes, which get another outline, and
  * gives each field the label that shows on hover. While a field is hovered or
@@ -28,7 +28,7 @@
  * editor that the integration allows (`startPreview`). It answers only that origin.
  */
 
-import { decodeMarkers, FIELDS_ATTRIBUTE as FIELDS, markerKey as keyOf, markerOfKey, modelPath, type FieldMarker } from "./markers.js";
+import { decodeMarkers, FIELDS_ATTRIBUTE as FIELDS, markerKey as keyOf, markerOfKey, modelPath, INNER_ATTRIBUTE as INNER, KNOWN_ATTRIBUTE, PASSED_ATTRIBUTE as PASSED, templateFields, type FieldMarker, type TemplateField } from "./markers.js";
 
 const FROM_EDITOR = "mica-editor";
 const FROM_PAGE = "mica-preview";
@@ -40,9 +40,7 @@ const CHANGED = "data-mica-changed";
 const FOCUSED = "data-mica-focused";
 /** The place of a block of rich text, of an image in a gallery, or of another item of a list. */
 export const BLOCK = "data-mica-block";
-/** On an element that the page could not give to a document with the current models: it is not tried again until they change. */
-export const UNRESOLVED = "data-mica-unresolved";
-/** On an element whose template fields the page has given out. */
+/** On an element that its template gave fields to. */
 export const RESOLVED = "data-mica-resolved";
 /** On the root element in Browse mode: the page then acts as the website does. */
 const BROWSE = "data-mica-browse";
@@ -73,62 +71,12 @@ export interface Models {
   main: { document: string; id: string } | null;
 }
 
-/** A marked element of an area: its field, and the part of a wanted path that its model has. */
-export interface Mark {
-  marker: FieldMarker;
-  field: string | null;
-  isHeading: boolean;
-}
-
-/** Whether the marks are of several entries of one collection, such as in a list. */
-function isList(marks: Mark[]): boolean {
-  const ids = new Map<string, string>();
-  return marks.some(({ marker: { document, id } }) => {
-    const first = ids.get(document) ?? id;
-    ids.set(document, first);
-    return first !== id;
-  });
-}
-
-/**
- * The entry that an element means, from the marks of an area of the page: the
- * form's document first. In a list of entries, only the one in the page's
- * heading: which other one a section around them means is not known.
- */
-export function entryOf(marks: Mark[], isInside: boolean, main: Models["main"]): Mark | null {
-  const found = marks.filter(({ field }) => field !== null);
-  // An element around several entries is a list or a section, also when only one of them has the field.
-  const isAmbiguous = isList(isInside ? marks : found);
-  return found.find(({ marker }) => !!main && marker.document === main.document && marker.id === main.id) ?? found.find(({ isHeading }) => isHeading || !isAmbiguous) ?? null;
-}
-
-/**
- * The nearest document around an element whose model has `path`, or a start of
- * it: in the smallest part of the page that shows one (`entryOf`); else the
- * form's document anyway.
- */
-function nearestDocument(element: Element, path: string, models: Models): FieldMarker | null {
-  const main = models.main;
-  const fieldOf = (document: string) => modelPath(path, models.fields.get(document));
-  for (let area: Element | null = element; area && area !== document.documentElement; area = area.parentElement) {
-    const marks = [...area.querySelectorAll(`[${ATTRIBUTE}]`)].flatMap((marked) => {
-      const marker = markerOfKey(marked.getAttribute(ATTRIBUTE));
-      return marker ? [{ marker, field: fieldOf(marker.document), isHeading: marked.closest("h1") !== null }] : [];
-    });
-    if (!marks.some(({ field }) => field !== null)) continue;
-    const chosen = entryOf(marks, area === element, main);
-    return chosen ? { document: chosen.marker.document, id: chosen.marker.id, path: chosen.field! } : null;
-  }
-  const field = main ? fieldOf(main.document) : null;
-  return main && field ? { ...main, path: field } : null;
-}
-
 /**
  * A path that ends with a place in a list whose items have no fields, such as
  * `gallery.2` or `team.1`: the field, and the place as its block, as for an image
  * of a gallery or a chosen entry. A row of a repeater keeps its path.
  */
-function itemOf(marker: FieldMarker, fields: ReadonlySet<string> | undefined): FieldMarker {
+function itemOf<Marker extends FieldMarker>(marker: Marker, fields: ReadonlySet<string> | undefined): Marker {
   const match = /^(.+)\.(\d+)$/.exec(marker.path);
   if (!match) return marker;
   const list = match[1]!.split(".").filter((part) => !/^\d+$/.test(part)).join(".");
@@ -160,54 +108,67 @@ export const alsoOf = (element: Element): string[] => {
   }
 };
 
+/** The field that `scan` gave to an element because of its text. */
+const fromText = new WeakMap<Element, string>();
+
 /**
- * Gives each element that its template marks with the fields that it reads to
- * the documents of those fields: a date, a number or an option, which have no
- * text that can carry a marker. The primary field is one of the form's
- * document; the others are kept for the label. An element offers only the
- * fields that no element inside it shows, also in part: a link with a marked
- * text offers its address as a button, and a section offers its layout in its
- * own space, around the marked elements inside it; the list around the
- * sections offers nothing. The page's `<head>` shows nothing.
+ * What an element offers of the fields that it has from its template, the first one for a click. Not a field that an
+ * element inside it shows, and not a list whose rows show inside, such as `sections` around `sections.0.heading`. First
+ * a value that nothing else on the page stands for, then a text, such as a label for a screen reader; each from the
+ * form's document first. A list around its rows counts only where a text would be the first one: tags are nearer than
+ * their label.
+ */
+export function offered(fields: TemplateField[], shown: FieldMarker[], main: Models["main"]): TemplateField[] {
+  const isShown = (field: FieldMarker) => shown.some((inner) => inner.document === field.document && inner.id === field.id && `${inner.path}.`.startsWith(`${field.path}.`));
+  const rank = ({ document, id, isText }: TemplateField) => (isText ? 2 : 0) + (main?.document === document && main.id === id ? 0 : 1);
+  const all = [...new Map(fields.map((field) => [keyOf(field), field])).values()];
+  const left = all.filter((field) => !isShown(field));
+  const isLabel = left.length > 0 && left.every(({ isText }) => isText);
+  return (isLabel ? all.filter((field) => !field.isText || left.includes(field)) : left).sort((a, b) => rank(a) - rank(b));
+}
+
+/** What an element has from its template, and the models that it was looked up in. */
+const looked = new WeakMap<Element, { value: string; fields: Models["fields"] }>();
+
+/**
+ * Marks each element that its template gives fields to: a date, a number or an
+ * option, which have no text that can carry a marker. A link with a marked text
+ * offers its address as a button, and a section offers its layout in its own
+ * space, around the marked elements inside it. The page's `<head>` shows nothing.
  */
 function resolveFields(models: Models): void {
   if (models.fields.size === 0) return;
-  const own = (marker: FieldMarker) => !!models.main && marker.document === models.main.document && marker.id === models.main.id;
   // The deepest first: an element must know what the elements inside it show.
-  for (const element of [...document.body.querySelectorAll(`[${FIELDS}]:not([${RESOLVED}]):not([${UNRESOLVED}])`)].reverse()) {
-    const paths = (element.getAttribute(FIELDS) ?? "").split(" ").filter(Boolean);
-    const resolved = paths
-      .map((path) => nearestDocument(element, path, models))
-      .filter((marker) => marker !== null)
-      .map((marker) => itemOf(marker, models.fields.get(marker.document)));
-    if (resolved.length === 0) {
-      element.setAttribute(UNRESOLVED, "");
-      continue;
-    }
+  for (const element of [...document.body.querySelectorAll(`[${FIELDS}], [${PASSED}], [${INNER}], [${RESOLVED}]`)].reverse()) {
+    const [fields, passed] = [element.getAttribute(FIELDS), element.hasAttribute(KNOWN_ATTRIBUTE) ? null : (element.getAttribute(INNER) ?? element.getAttribute(PASSED))];
+    const before = looked.get(element);
+    const value = `${fields}\n${passed}`;
+    if (before?.value === value && (before.fields === models.fields || element.hasAttribute(RESOLVED))) continue;
+    // An island can use an element again for another entry, such as in a list with a filter.
+    if (before && before.value !== value && element.hasAttribute(RESOLVED)) for (const name of [ALSO, RESOLVED, ...(fromText.has(element) ? [] : [ATTRIBUTE, BLOCK])]) element.removeAttribute(name);
+    looked.set(element, { value, fields: models.fields });
+    const resolved = templateFields(fields, passed).flatMap((marker) => {
+      const path = modelPath(marker.path, models.fields.get(marker.document));
+      return path ? [itemOf({ ...marker, path }, models.fields.get(marker.document))] : [];
+    });
+    if (resolved.length === 0) continue;
     element.setAttribute(RESOLVED, "");
     const shown = [element, ...element.querySelectorAll(`[${ATTRIBUTE}]`)]
       .flatMap((marked) => (marked.hasAttribute(ATTRIBUTE) ? [marked.getAttribute(ATTRIBUTE), ...alsoOf(marked)] : []))
       .map(markerOfKey)
       .filter((marker) => marker !== null);
-    // A list whose rows show inside, such as `sections` around `sections.0.heading`, is theirs: it is not offered again.
-    const shownInside = (marker: FieldMarker) =>
-      shown.some((inner) => inner.document === marker.document && inner.id === marker.id && (inner.path === marker.path || inner.path.startsWith(`${marker.path}.`)));
-    const found = [...new Map(resolved.map((marker) => [keyOf(marker), marker])).values()].filter((marker) => !shownInside(marker));
-    if (found.length === 0) continue;
+    const [primary, ...others] = offered(resolved, shown, models.main);
+    if (!primary) continue;
     // A text of the element itself is its field already: the others become buttons.
     if (element.hasAttribute(ATTRIBUTE)) {
-      element.setAttribute(ALSO, JSON.stringify([...alsoOf(element), ...found.map(keyOf)]));
+      element.setAttribute(ALSO, JSON.stringify([...alsoOf(element), ...[primary, ...others].map(keyOf)]));
       continue;
     }
-    const [primary, ...others] = [...found.filter(own), ...found.filter((marker) => !own(marker))];
-    element.setAttribute(ATTRIBUTE, keyOf(primary!));
-    if (primary!.block !== undefined) element.setAttribute(BLOCK, String(primary!.block));
+    element.setAttribute(ATTRIBUTE, keyOf(primary));
+    if (primary.block !== undefined) element.setAttribute(BLOCK, String(primary.block));
     if (others.length > 0) element.setAttribute(ALSO, JSON.stringify(others.map(keyOf)));
   }
 }
-
-/** The field that `scan` gave to an element because of its text. */
-const fromText = new WeakMap<Element, string>();
 
 /** Marks the parent element of each text with a marker, and each image whose alt text has one. Returns every marker in the page, also the other fields of elements. */
 export function scan(models: Models): FieldMarker[] {
@@ -223,9 +184,19 @@ export function scan(models: Models): FieldMarker[] {
     const key = keyOf(first);
     // An island can use an element again for another text, such as in a list with a filter.
     if (element.hasAttribute(ATTRIBUTE) && (fromText.get(element) ?? key) === key) continue;
-    if (fromText.has(element)) for (const name of [ALSO, BLOCK, RESOLVED]) element.removeAttribute(name);
+    if (fromText.has(element)) {
+      for (const name of [ALSO, BLOCK, RESOLVED]) element.removeAttribute(name);
+      looked.delete(element);
+    }
     fromText.set(element, key);
     element.setAttribute(ATTRIBUTE, key);
+  }
+  // An island can also use an element again for a value without a marker.
+  for (const element of document.querySelectorAll(`[${ATTRIBUTE}]`)) {
+    if (!fromText.has(element) || seen.has(element)) continue;
+    for (const name of [ATTRIBUTE, ALSO, BLOCK, RESOLVED]) element.removeAttribute(name);
+    fromText.delete(element);
+    looked.delete(element);
   }
   // An image of a media field carries its marker in the alt text, with its place in a gallery.
   for (const image of document.querySelectorAll("img[alt]")) {
@@ -482,7 +453,9 @@ function start(editors: readonly string[]): void {
       placeSpot();
       return;
     }
-    let found = [...document.querySelectorAll(`[${ATTRIBUTE}]`)].filter((element) => isIn(markerOfKey(element.getAttribute(ATTRIBUTE)), marker));
+    const all = [...document.querySelectorAll(`[${ATTRIBUTE}]`)].filter((element) => isIn(markerOfKey(element.getAttribute(ATTRIBUTE)), marker));
+    // A page can have the field also in an element that nobody sees, such as for its search.
+    let found = all.some(shown) ? all.filter(shown) : all;
     let target: Element | undefined = found[0];
     if (block !== null) {
       const exact = found.find((element) => element.getAttribute(BLOCK) === String(block));
@@ -526,8 +499,6 @@ function start(editors: readonly string[]): void {
           ),
           main: isRecord(main) && typeof main["document"] === "string" && typeof main["id"] === "string" ? { document: main["document"], id: main["id"] } : null,
         };
-        // With the models known, the elements that templates mark find their documents, also those that did not find one before.
-        for (const element of document.querySelectorAll(`[${UNRESOLVED}]`)) element.removeAttribute(UNRESOLVED);
         report();
       }
       browsing = data["mode"] === "browse";
@@ -587,7 +558,7 @@ function start(editors: readonly string[]): void {
     if (records.every((record) => [label, spot, changes].some((own) => record.target === own || own.contains(record.target)))) return;
     clearTimeout(timer);
     timer = setTimeout(report, 150);
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: [FIELDS, PASSED, INNER] });
 }
 
 /** Starts the preview script in the editor's frame. Opened on its own, the page stays as it is. */

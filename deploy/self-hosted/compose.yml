@@ -23,7 +23,7 @@
 
 services:
   mica:
-    image: ghcr.io/micacms/mica:0.18.1
+    image: ghcr.io/micacms/mica:0.19.2
     restart: unless-stopped
 
     # Written from .env.example. Everything the deployment needs is in there.
@@ -92,22 +92,18 @@ services:
   # preview.<the editor's name> to Mica's port, as the editor's. The container
   # gets no secret, and nothing publishes its port: only Mica's gate reaches it.
   # It makes the pages from the templates that `mica preview push` in the
-  # website's CI puts beside the content. Until the first push, it installs and
-  # runs the website's `astro dev` from Mica's clone: that needs the npm
-  # registry, some minutes for the first start, and the cache below.
+  # website's CI puts beside the content. Until the first push, there is no
+  # preview, and the editor says why.
   #
   # preview:
-  #   image: ghcr.io/micacms/preview:0.18.1
+  #   image: ghcr.io/micacms/preview:0.19.2
   #   restart: unless-stopped
   #   environment:
   #     MICA_PUBLIC_URL: ${MICA_PUBLIC_URL}
   #   volumes:
   #     # Mica's volume, read-only: the drafts are in repository/, the templates in preview/.
   #     - mica-data:/mica:ro
-  #     # The package managers' caches, only for `astro dev`: a restart takes seconds.
-  #     - preview-cache:/cache
   #   mem_limit: 1g
 
 volumes:
   mica-data:
-  # preview-cache:

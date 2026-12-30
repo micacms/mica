@@ -42,7 +42,7 @@ describe("the lease of a data volume", () => {
     await lease.release();
   });
 
-  it("records the first sync for the preview, and the heartbeat keeps it (ADR 39)", async () => {
+  it("records the first sync for the preview, and the heartbeat keeps it (ADR 63)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mica-lease-"));
     const file = join(dir, "lease.json");
     const lease = await takeLease(dir, logger, never, timings);

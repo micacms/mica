@@ -108,7 +108,7 @@ The agents in `.claude/agents/` do recurring work. Use them where they fit:
 - `packages/auth/oidc`: the server-only OIDC gate (`@micacms/auth-oidc`). Never a dependency of the local editor.
 - `apps/local-editor`: the `npx @micacms/editor` composition — loopback, no auth, no database.
 - `apps/self-hosted`: the Docker composition — runtime and UI behind OIDC, on a Git clone that it keeps, syncs and pushes itself.
-- `apps/preview`: the live preview's image (`docker build --target preview`) — the website's pages from a bundle of its templates, or from its `astro dev`, with the drafts of Mica's clone, beside the self-hosted Mica.
+- `apps/preview`: the live preview's image (`docker build --target preview`) — the website's pages from the templates that its CI pushes and the drafts in Mica's clone, beside the self-hosted Mica.
 - `apps/ios`: the experimental iPhone app, in Swift, on `@micacms/core` in JavaScriptCore. It is not a Rush project and not a part of 1.0. Run its `scripts/check.sh` and `scripts/check-lfs.sh` after a change to it, and its `scripts/bundle.sh` after a change to the core.
 - `sites/website`: public Mica website, and the canonical user documentation (`content/docs`).
 - `examples/company-site`: example website and evolving reference project.

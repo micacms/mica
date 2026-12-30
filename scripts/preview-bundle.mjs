@@ -45,8 +45,8 @@ export function openBundle(project) {
   return { bundle, manifest, texts, start };
 }
 
-/** A page without what is different by design: the addresses of images and scripts, Mica's own script, the marks of the templates, and the words of a redirect. */
-const OWN = /<script type="module"[^>]*>.*?<\/script>|<link rel="(?:stylesheet|modulepreload)"[^>]*>|<style[^>]*>.*?<\/style>| data-mica-fields="[^"]*"/gs;
+/** A page without what is different by design: the addresses of images and scripts, Mica's own script, and the words of a redirect. */
+const OWN = /<script type="module"[^>]*>.*?<\/script>|<link rel="(?:stylesheet|modulepreload)"[^>]*>|<style[^>]*>.*?<\/style>/gs;
 const REDIRECT = /^<!doctype html>.*<meta http-equiv="refresh" content="\d;url=([^"]*)">.*$/s;
 const plain = (html) => html.split(OWN).join("").replace(/(["\s,(])(?:https:\/\/example\.com)?(?:\/base)?\/(?:_astro|_media)\/[^"\s,)]*/g, "$1/file").replace(REDIRECT, "To $1");
 

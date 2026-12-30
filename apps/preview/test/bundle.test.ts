@@ -1,7 +1,7 @@
 /** The preview from a bundle, over HTTP, with a small bundle that is written by hand. */
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -194,6 +194,42 @@ describe("the preview from a bundle", () => {
     bundle("c", "third", FORMAT + 1, "d".repeat(40));
     await start();
     assert.match(await (await get("/")).text(), /fourth pink/);
+  });
+
+  it("says that there are no templates once Mica ended its first sync, and takes the first ones by itself", async () => {
+    const other = mkdtempSync(join(tmpdir(), "mica-volume-"));
+    const reasons: string[] = [], told: string[] = [];
+    mkdirSync(join(other, "content/.mica"), { recursive: true });
+    writeFileSync(join(other, "content/.mica/schema.json"), "{}");
+    const lease = (fields: object): void => writeFileSync(join(other, "lease.json"), JSON.stringify({ at: Date.now(), ...fields }));
+    lease({});
+    const one = await bundlePreview({
+      volume: other, content: join(other, "content"), editors: [], port: 0, say: (text) => void told.push(text),
+      board: { set: (state, reason) => void reasons.push(`${state}: ${reason}`), commit: () => {} },
+      times: { look: 50, pause: 10, startLimit: 5000 },
+    });
+    const page = async (): Promise<string> => (await fetch(`http://127.0.0.1:${one.port}/`)).text();
+    try {
+      await until(() => reasons.at(-1) === "waiting: The preview waits for the templates of the website.");
+      assert.match(await page(), /The preview is starting\./);
+      // A Mica that stopped long ago, and a lease that is not written to its end.
+      lease({ at: Date.now() - 31_000, syncedAt: Date.now() - 60_000 });
+      await new Promise((done) => setTimeout(done, 150));
+      writeFileSync(join(other, "lease.json"), "{ half");
+      await new Promise((done) => setTimeout(done, 150));
+      assert.ok(!reasons.some((reason) => reason.startsWith("failed")), reasons.join(", "));
+      lease({ syncedAt: Date.now() });
+      await until(() => /^failed: Mica has no templates for the preview yet\./.test(reasons.at(-1)!));
+      assert.match(await page(), /no templates for the preview yet.*`mica preview push`/);
+      await new Promise((done) => setTimeout(done, 150));
+      assert.equal(told.length, 1, told.join("\n"));
+      cpSync(join(volume, "preview"), join(other, "preview"), { recursive: true });
+      writeFileSync(join(other, "preview/current.json"), JSON.stringify({ commit: "b".repeat(40) }));
+      await until(() => reasons.at(-1)!.startsWith("running"));
+    } finally {
+      await one.close();
+      rmSync(other, { recursive: true, force: true });
+    }
   });
 
   it("makes the first pages of new templates once, however long all of them take, and not again when one never ends", async () => {

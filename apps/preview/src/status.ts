@@ -11,20 +11,20 @@ export const STATUS_PORT = 4380;
 const LINES_KEPT = 50;
 const LINE_MAX = 500;
 
-export type PreviewStep = "waiting" | "copying" | "installing" | "starting" | "running" | "failed";
+export type PreviewStep = "waiting" | "starting" | "running" | "failed";
 
 export interface PreviewReport {
   state: PreviewStep;
   /** Since when, as an ISO time. */
   since: string;
-  /** The commit of the clone that the copy has, or null before the first copy. */
+  /** The commit of the templates that make the pages, or null before the first ones. */
   commit: string | null;
   reason: string | null;
   /** The last lines of output, the oldest first. */
   lines: string[];
 }
 
-// ESC and CSI sequences: colours and cursor moves of the install and of astro dev.
+// ESC and CSI sequences: colours, such as in the error of a template.
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b[@-_]/g;
 
 /** Takes out what a line must not show: credentials in an address, and tokens. */
@@ -40,8 +40,6 @@ export function redactLine(text: string): string {
 export function createStatusBoard(now: () => Date = () => new Date()) {
   let report: Omit<PreviewReport, "lines"> = { state: "waiting", since: now().toISOString(), commit: null, reason: null };
   const lines: string[] = [];
-  /** The end of a line that a chunk of output cut in two. */
-  const partial = new Map<string, string>();
 
   const push = (line: string) => {
     const clean = redactLine(line).trimEnd();
@@ -60,13 +58,6 @@ export function createStatusBoard(now: () => Date = () => new Date()) {
       report.commit = commit;
     },
     line: push,
-    /** Output of a process, in chunks that can cut a line: each source keeps its own unfinished line. */
-    output(source: string, chunk: string): void {
-      const text = (partial.get(source) ?? "") + chunk;
-      const parts = text.split(/\r?\n/);
-      partial.set(source, parts.pop() ?? "");
-      for (const part of parts) push(part);
-    },
     report: (): PreviewReport => ({ ...report, lines: [...lines] }),
   };
 }

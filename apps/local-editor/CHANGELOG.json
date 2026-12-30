@@ -2,6 +2,44 @@
   "name": "@micacms/editor",
   "entries": [
     {
+      "version": "0.19.2",
+      "tag": "@micacms/editor_v0.19.2",
+      "date": "Wed, 30 Dec 2026 23:01:43 GMT",
+      "comments": {
+        "none": [
+          {
+            "comment": "The editor says in German, too, when there are no templates for the preview yet."
+          }
+        ]
+      }
+    },
+    {
+      "version": "0.19.1",
+      "tag": "@micacms/editor_v0.19.1",
+      "date": "Wed, 30 Dec 2026 22:16:49 GMT",
+      "comments": {}
+    },
+    {
+      "version": "0.19.0",
+      "tag": "@micacms/editor_v0.19.0",
+      "date": "Wed, 30 Dec 2026 15:25:51 GMT",
+      "comments": {
+        "minor": [
+          {
+            "comment": "The Overview starts with what needs the editor, and says when the content changed last"
+          },
+          {
+            "comment": "New commands `mica preview build` and `mica preview push`: they build the templates of the website as a bundle, and push it to where the self-hosted Mica finds it."
+          }
+        ],
+        "patch": [
+          {
+            "comment": "In the live preview, each field has one outline: a rich text with unpublished changes has it around the whole text, not around each changed paragraph."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.18.1",
       "tag": "@micacms/editor_v0.18.1",
       "date": "Tue, 29 Dec 2026 07:32:03 GMT",

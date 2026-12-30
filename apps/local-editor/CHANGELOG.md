@@ -1,6 +1,30 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Tue, 29 Dec 2026 07:32:03 GMT and should not be manually modified.
+This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+
+## 0.19.2
+Wed, 30 Dec 2026 23:01:43 GMT
+
+### Updates
+
+- The editor says in German, too, when there are no templates for the preview yet.
+
+## 0.19.1
+Wed, 30 Dec 2026 22:16:49 GMT
+
+_Version update only_
+
+## 0.19.0
+Wed, 30 Dec 2026 15:25:51 GMT
+
+### Minor changes
+
+- The Overview starts with what needs the editor, and says when the content changed last
+- New commands `mica preview build` and `mica preview push`: they build the templates of the website as a bundle, and push it to where the self-hosted Mica finds it.
+
+### Patches
+
+- In the live preview, each field has one outline: a rich text with unpublished changes has it around the whole text, not around each changed paragraph.
 
 ## 0.18.1
 Tue, 29 Dec 2026 07:32:03 GMT

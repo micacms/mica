@@ -1,6 +1,31 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Tue, 29 Dec 2026 07:32:03 GMT and should not be manually modified.
+This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+
+## 0.19.2
+Wed, 30 Dec 2026 23:01:43 GMT
+
+_Version update only_
+
+## 0.19.1
+Wed, 30 Dec 2026 22:16:49 GMT
+
+### Patches
+
+- The live preview finds the field of a date, a number, an option or a tag from the texts beside it in the same entry: more values can be clicked, also in Vue components, and a click no longer opens the field of a neighbour. Websites change nothing.
+
+## 0.19.0
+Wed, 30 Dec 2026 15:25:51 GMT
+
+### Minor changes
+
+- `micaPreview()` takes the options `hosts`, `integrations` and `model` for `mica preview`, which builds the templates of the website (Astro 7.4 or newer) for a preview without a dev server.
+
+### Patches
+
+- The live preview also marks the texts of content files that code imports as JSON, such as the words of a filter, and it keeps its marks on a website with Astro's `ClientRouter`.
+- The live preview no longer frames a whole section for the ID or another field of the first entry in it: a section around several entries opens a field only of the page's own entry.
+- In the live preview, each field has one outline: a rich text with unpublished changes has it around the whole text, not around each changed paragraph.
 
 ## 0.18.1
 Tue, 29 Dec 2026 07:32:03 GMT

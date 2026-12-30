@@ -312,7 +312,7 @@ async function serve(): Promise<void> {
       routes: agentRoutes(config, ctx, auth, logger),
     }),
   );
-  // The preview waits for this after a start, so that it copies the newest website once (ADR 39).
+  // Without templates, the preview waits for this before it says so (ADR 63).
   workspace.start(() => void lease?.synced());
   void checkWrite(workspace, logger, clean);
   ctx.services.imagePreviews.prepare();
