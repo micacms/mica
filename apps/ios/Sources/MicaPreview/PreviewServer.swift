@@ -1,29 +1,30 @@
 import MicaContent
 import WebKit
 
-/// Answers the requests of a web view from the app. WebKit accepts no answer to a request that it stopped, so this keeps the open ones.
+/// Answers the requests of a web view from the app. WebKit accepts no answer to a request that it stopped, so this knows the open ones.
 @MainActor
-class LocalServer: NSObject, WKURLSchemeHandler {
-    struct Answer: Sendable {
-        var status = 200
-        var type = "application/octet-stream"
-        var data = Data()
-        var header: [String: String] = [:]
+open class LocalServer: NSObject, WKURLSchemeHandler {
+    public struct Answer: Sendable {
+        var status: Int, type: String, data: Data, header: [String: String]
+        public init(status: Int = 200, type: String = "application/octet-stream", data: Data = Data(), header: [String: String] = [:]) {
+            (self.status, self.type, self.data, self.header) = (status, type, data, header)
+        }
         static let missing = Answer(status: 404, type: "text/plain")
     }
-    private var open: [ObjectIdentifier: any WKURLSchemeTask] = [:]
+    private var waiting: Set<ObjectIdentifier> = []
 
-    func answer(_ path: String, _ query: [String: String]) async -> Answer { .missing }
+    open func answer(_ path: String, _ query: [String: String]) async -> Answer { .missing }
 
-    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+    public func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return }
         let id = ObjectIdentifier(task)
-        open[id] = task
+        waiting.insert(id)
         let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let query = Dictionary((parts?.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { $1 }
         Task {
             let answer = await answer(url.path(percentEncoded: false), query)
-            guard let task = open.removeValue(forKey: id) else { return }
+            // This work holds the task, so that no later one can get its place in the memory, and its answer.
+            guard waiting.remove(id) != nil else { return }
             var header = ["Content-Type": answer.type, "Content-Length": "\(answer.data.count)", "Cache-Control": "no-store"]
             header.merge(answer.header) { $1 }
             task.didReceive(HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: header)!)
@@ -31,9 +32,9 @@ class LocalServer: NSObject, WKURLSchemeHandler {
             task.didFinish()
         }
     }
-    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) { open[ObjectIdentifier(task)] = nil }
+    public func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) { waiting.remove(ObjectIdentifier(task)) }
 
-    nonisolated static func type(of path: String) -> String {
+    public nonisolated static func type(of path: String) -> String {
         let types = [
             "html": "text/html", "js": "text/javascript", "mjs": "text/javascript", "css": "text/css", "json": "application/json", "svg": "image/svg+xml",
             "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "avif": "image/avif", "gif": "image/gif",
@@ -46,10 +47,11 @@ class LocalServer: NSObject, WKURLSchemeHandler {
     }
 }
 
-/// What the renderer can ask for: its own scripts, the content, and the files that a template reads. Nothing else: it has no network.
+/// What the renderer can ask for: its own scripts, the content, and the files that a template reads. Nothing else: it has no network, and stays on its start page.
 final class RendererFiles: LocalServer {
     private let source: PreviewSource
     private var start: Data?
+    static let start = PreviewAddress.url("/__start")
 
     init(_ source: PreviewSource, _ start: Data) { (self.source, self.start) = (source, start) }
 
@@ -112,7 +114,9 @@ final class RendererFiles: LocalServer {
                 })();
                 </script>
                 """
-            return Answer(type: "text/html; charset=utf-8", data: Data(page.utf8), header: ["Content-Security-Policy": "default-src 'self' 'unsafe-inline'"])
+            return Answer(
+                type: "text/html; charset=utf-8", data: Data(page.utf8),
+                header: ["Content-Security-Policy": "default-src 'self' 'unsafe-inline'; form-action 'none'"])
         case "/__content": return start.map { Answer(type: "application/json", data: $0) } ?? .missing
         case "/__file":
             let name = query["path"] ?? ""
@@ -130,25 +134,25 @@ final class RendererFiles: LocalServer {
 }
 
 /// What a page on the screen can ask for: the pages of the renderer, their styles and scripts, and the pictures of the content.
-final class PageServer: LocalServer {
+public final class PageServer: LocalServer {
     private weak var engine: PreviewEngine?
     /// The last HTML of each page that went to the screen, and the files that a page wanted from the templates.
-    private(set) var pages: [String: Data] = [:]
-    private(set) var files: [String: Data] = [:]
-    init(_ engine: PreviewEngine) { self.engine = engine }
+    public private(set) var pages: [String: Data] = [:]
+    public private(set) var files: [String: Data] = [:]
+    public init(_ engine: PreviewEngine) { self.engine = engine }
 
     /// Another page is on the screen.
-    func keepOnly(_ path: String) { pages = pages.filter { $0.key == path } }
-    func forgetFiles() { files = [:] }
+    public func keepOnly(_ path: String) { pages = pages.filter { $0.key == path } }
+    public func forgetFiles() { files = [:] }
 
     /// Makes a page again. Its place on the screen is up to the caller.
-    func again(_ path: String) async -> Data? {
+    public func again(_ path: String) async -> Data? {
         guard let page = try? await engine?.page(path), page.status == 200 else { return nil }
         return page.data
     }
-    func note(_ data: Data, for path: String) { if files[path] != nil { files[path] = data } else { pages[path] = data } }
+    public func note(_ data: Data, for path: String) { if files[path] != nil { files[path] = data } else { pages[path] = data } }
 
-    override func answer(_ path: String, _ query: [String: String]) async -> Answer {
+    public override func answer(_ path: String, _ query: [String: String]) async -> Answer {
         guard let engine, let source = engine.source else { return .missing }
         if path.hasPrefix("/_media/") {
             let change = PreviewPicture(
@@ -172,7 +176,7 @@ final class PageServer: LocalServer {
             let type = page.type.contains("charset") || !page.type.hasPrefix("text/") ? page.type : page.type + "; charset=utf-8"
             return Answer(status: page.status == 404 && page.data.isEmpty ? 404 : 200, type: type, data: page.data, header: ["Content-Security-Policy": rules])
         } catch {
-            return Answer(status: 500, type: "text/html; charset=utf-8", data: Data(Self.problem(error.localizedDescription).utf8))
+            return Answer(status: 500, type: "text/html; charset=utf-8", data: Data(Self.problem(PreviewProblem(error)).utf8))
         }
     }
 
@@ -181,11 +185,11 @@ final class PageServer: LocalServer {
         "<svg xmlns='http://www.w3.org/2000/svg' width='\(size.width ?? 800)' height='\(size.height ?? 600)'><rect width='100%' height='100%' fill='#8883'/></svg>"
     }
 
-    private static func problem(_ text: String) -> String {
-        let safe = text.replacing("&", with: "&amp;").replacing("<", with: "&lt;")
+    private static func problem(_ problem: PreviewProblem) -> String {
+        let safe = (problem.details ?? problem.localizedDescription).replacing("&", with: "&amp;").replacing("<", with: "&lt;")
         return """
-            <!doctype html><meta name="viewport" content="width=device-width"><style>body{font:17px -apple-system;margin:120px 24px;color:#666}pre{font:13px ui-monospace;white-space:pre-wrap}</style>
-            <p>\(String(localized: "The website cannot make this page on the phone."))</p><pre>\(safe)</pre>
+            <!doctype html><meta name="viewport" content="width=device-width"><style>body{font:-apple-system-body;margin:120px 24px;color:#666}summary{margin-top:24px}pre{font:.8em ui-monospace;white-space:pre-wrap}</style>
+            <p>\(String(localized: "The website cannot make this page on the phone."))</p><details><summary>\(String(localized: "Details"))</summary><pre>\(safe)</pre></details>
             """
     }
 }

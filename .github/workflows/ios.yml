@@ -9,6 +9,8 @@ on:
       - .github/workflows/ios.yml
       - apps/ios/**
       - examples/company-site/content/**
+      - packages/astro/src/app-preview/**
+      - packages/astro/src/preview/**
       - packages/core/src/**
       - packages/editor-ui/src/lib/**
       - packages/runtime/src/lib/**

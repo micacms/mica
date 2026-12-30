@@ -1,5 +1,6 @@
 import MicaContent
 import MicaGit
+import MicaPreview
 import Observation
 import SwiftUI
 
@@ -62,7 +63,7 @@ final class AppModel {
     }
     /// Whether a preview is on the screen.
     @ObservationIgnored var showsPreview = false
-    func freeMemory() { if !showsPreview { closePreview() } }
+    func freeMemory() { if showsPreview { shown?.engine.freeMemory() } else { closePreview() } }
     func closePreview() {
         shown?.engine.stop()
         shown = nil
@@ -528,6 +529,7 @@ final class AppModel {
 
     /// Takes the website off this phone. The key stays, for another connection later.
     func disconnect(_ website: Website) async {
+        if let workspace = workspaces[website.id], shown?.workspace == ObjectIdentifier(workspace) { closePreview() }
         await workspaces[website.id]?.close()
         workspaces[website.id] = nil
         problems[website.id] = nil

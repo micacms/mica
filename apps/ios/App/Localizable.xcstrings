@@ -4372,12 +4372,12 @@
         }
       }
     },
-    "The preview of this website is not complete: %@": {
+    "The preview of this website does not work at the moment.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Vorschau dieser Website ist nicht vollständig: %@"
+            "value": "Die Vorschau dieser Website funktioniert im Moment nicht."
           }
         }
       }
@@ -4778,16 +4778,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kacheln"
-          }
-        }
-      }
-    },
-    "Times": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeiten"
           }
         }
       }
@@ -5348,6 +5338,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Inhalte sind dabei"
+          }
+        }
+      }
+    },
+    "Your last change does not show here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine letzte Änderung erscheint hier nicht"
           }
         }
       }

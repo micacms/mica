@@ -1,4 +1,5 @@
 import MicaContent
+import MicaPreview
 import SwiftUI
 import WebKit
 
@@ -57,7 +58,7 @@ private struct PreviewBody: View {
             if !pages.isShown { waiting }
         }
         .ignoresSafeArea(.keyboard)
-        .overlay(alignment: .top) { if pages.isShown { PreviewBusy(step: pages.engine.step) } }
+        .overlay(alignment: .top) { if pages.isShown { PreviewBusy(step: pages.engine.step, isBehind: pages.engine.trouble != nil) } }
         .overlay(alignment: .bottom) {
             if let selection = pages.selection, selection.isSmall {
                 PreviewLine(workspace: workspace, selection: selection) { pages.close() }.id(selection.id)
@@ -79,7 +80,10 @@ private struct PreviewBody: View {
                 Menu("More", systemImage: "ellipsis") {
                     Button("Load again", systemImage: "arrow.clockwise") { pages.loadAgain() }
                     if pages.engine.isOld { Section { Text("The design of the preview is older than the fields of the website.") } }
-                    if !pages.engine.times.isEmpty { Section("Times") { ForEach(pages.engine.times.suffix(8), id: \.self) { Text(verbatim: $0) } } }
+                    if let details = pages.engine.trouble?.details { Section("Details") { Text(verbatim: details) } }
+                    #if DEBUG
+                        Section { ForEach(pages.engine.times.suffix(8), id: \.self) { Text(verbatim: $0) } }
+                    #endif
                 }
             }
             if pages.canGoBack {
@@ -103,9 +107,12 @@ private struct PreviewBody: View {
             ContentUnavailableView {
                 Label("No preview", systemImage: "eye.slash")
             } description: {
-                Text(verbatim: problem)
+                Text(verbatim: problem.localizedDescription)
             } actions: {
                 Button("Try again") { pages.tryAgain() }.mainButton()
+                if let details = problem.details {
+                    DisclosureGroup("Details") { Text(verbatim: details).font(.footnote.monospaced()).textSelection(.enabled) }.padding(.horizontal, 24)
+                }
             }
         } else if let work = pages.work, work.isLong {
             WorkPanel(work: work, host: nil).padding(24)
@@ -159,6 +166,8 @@ private struct PreviewSteps: View {
 /// What the app does while the last page is still on the screen. A quick step has no sign.
 private struct PreviewBusy: View {
     let step: PreviewEngine.Step?
+    /// The page cannot show the last change.
+    let isBehind: Bool
     @State private var shown: PreviewEngine.Step?
 
     var body: some View {
@@ -173,9 +182,17 @@ private struct PreviewBusy: View {
                 .padding(.top, 8)
                 .transition(.opacity)
                 .accessibilityElement(children: .combine).accessibilityAddTraits(.updatesFrequently)
+            } else if isBehind {
+                Label("Your last change does not show here", systemImage: "exclamationmark.triangle")
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Color.ink)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .glassEffect(.regular.tint(Color.ground.opacity(0.85)), in: .capsule)
+                    .padding(.top, 8)
+                    .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.2), value: shown)
+        .animation(.easeOut(duration: 0.2), value: isBehind)
         .allowsHitTesting(false)
         .task(id: step) {
             if shown == nil || step == nil { try? await Task.sleep(for: .milliseconds(step == nil ? 150 : 300)) }
@@ -320,7 +337,7 @@ final class PreviewPages: NSObject {
     private(set) var canGoBack = false
     /// What the page showed, while it loads again and goes back to its place.
     private(set) var cover: UIView?
-    private(set) var problem: String?
+    private(set) var problem: PreviewProblem?
     /// The templates are on their way from the host.
     private(set) var work: Work?
     var selection: Selection?
@@ -339,6 +356,8 @@ final class PreviewPages: NSObject {
     @ObservationIgnored private var path: String?
     /// Another page is on its way.
     @ObservationIgnored private var isLeaving = false
+    /// When iOS ended the process of the page.
+    @ObservationIgnored private var crashed: Date?
     /// The part of the page above the form and the keyboard.
     @ObservationIgnored private var visible = 400.0
     @ObservationIgnored private var watches: [NSKeyValueObservation] = []
@@ -385,23 +404,28 @@ final class PreviewPages: NSObject {
         self.start = start
         workspace.saveAll()
         do {
-            var source = try workspace.preview()
-            if source == nil {
-                try await update()
-                source = try workspace.preview()
+            do { try await begin() } catch {
+                // Nothing is here, or it does not work: the build of the website can have made another one by now.
+                let first = PreviewProblem(error)
+                do { guard try await update() else { throw first } } catch { throw first == .missing ? error : first }
+                try await begin()
             }
-            guard let source else { throw PreviewProblem.missing }
-            if engine.state != .ready || engine.source?.bundle.commit != source.bundle.commit {
-                engine.stop()
-                await engine.start(source, schema: workspace.schema)
-            } else {
-                _ = await engine.refresh()
-            }
-            if case .failed(let text) = engine.state { throw PreviewProblem.broken(text) }
             let path = start.part.flatMap { workspace.previewPath(of: $0, start.entry, language: start.language) } ?? "/"
             web.load(URLRequest(url: PreviewAddress.url(path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path)))
             await lookForTemplates()
-        } catch { problem = error.localizedDescription }
+        } catch { problem = PreviewProblem(error) }
+    }
+
+    /// Starts the templates that are on this phone, when they do not run already.
+    private func begin() async throws {
+        guard let source = try workspace.preview() else { throw PreviewProblem.missing }
+        if engine.state == .ready, engine.source?.bundle.commit == source.bundle.commit {
+            _ = await engine.refresh()
+            return
+        }
+        engine.stop()
+        await engine.start(source, schema: workspace.schema)
+        if case .failed(let problem) = engine.state { throw problem }
     }
 
     func tryAgain() {
@@ -410,11 +434,13 @@ final class PreviewPages: NSObject {
         Task { await open(start) }
     }
 
-    private func update() async throws {
+    /// Gets the templates from the host, with a sign. True when there are other ones now.
+    private func update() async throws -> Bool {
+        Self.asked[workspace.folder] = .now
         let work = Work(.connect)
         self.work = work
         defer { self.work = nil }
-        _ = try await workspace.updatePreview(work)
+        return try await workspace.updatePreview(work)
     }
 
     /// The build of the website can have made other templates by now. The page on the screen does not wait for them.
@@ -579,7 +605,8 @@ extension PreviewPages: WKNavigationDelegate {
         if action.targetFrame?.isMainFrame == false {
             return engine.source?.bundle.manifest.hosts.contains { url.absoluteString.hasPrefix($0) } == true ? .allow : .cancel
         }
-        outside = url
+        // Only after a tap, and only what a link of a website is for: a page must not open another app by itself.
+        if action.navigationType == .linkActivated, ["https", "http", "mailto", "tel"].contains(url.scheme) { outside = url }
         return .cancel
     }
 
@@ -622,7 +649,15 @@ extension PreviewPages: WKNavigationDelegate {
             cover = nil
         }
     }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { loadAgain(quietly: true) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        // A page that ends its process each time would load for ever.
+        if let crashed, crashed > .now - 10 {
+            (problem, isShown, cover) = (.broken("iOS ended the page"), false, nil)
+        } else {
+            loadAgain(quietly: true)
+        }
+        crashed = .now
+    }
 }
 
 private struct WebPage: UIViewRepresentable {

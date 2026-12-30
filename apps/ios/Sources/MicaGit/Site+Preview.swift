@@ -4,7 +4,8 @@ import Foundation
 /// The bundle with the website's templates, which the build of the website puts beside the content. It is one commit
 /// at a ref that is no branch, so that nobody gets it who does not ask for it.
 extension Site {
-    private static let bundle = "refs/mica/preview"
+    /// Each branch of the content has its own: `refOf` in `contract.ts` of `@micacms/astro`.
+    private func bundleRef() throws -> String { try "refs/mica/previews/" + position().branch }
 
     /// Gets the newest bundle. It changes no file of the website. False when the host has none.
     public func fetchBundle(report: ((Step) -> Void)? = nil) throws -> Bool {
@@ -20,9 +21,10 @@ extension Site {
             report?($0)
             return true
         }
+        let ref = try bundleRef()
         try connection.run { callbacks in
             options.callbacks = callbacks
-            return withStrings(["+\(Self.bundle):\(Self.bundle)"]) { git_remote_fetch(origin, $0, &options, nil) }
+            return withStrings(["+\(ref):\(ref)"]) { git_remote_fetch(origin, $0, &options, nil) }
         }
         return bundleCommit() != nil
     }
@@ -31,7 +33,7 @@ extension Site {
     public func reopened() throws -> Site { try Site.open(folder, remote: remote) }
 
     /// The commit of the bundle that is on this device.
-    public func bundleCommit() -> String? { (try? id(of: Self.bundle)).map(Self.text) }
+    public func bundleCommit() -> String? { (try? id(of: bundleRef())).map(Self.text) }
 
     /// A file of the bundle, straight from the store of Git: nothing is unpacked.
     public func bundleFile(_ path: String, of commit: String) -> Data? {

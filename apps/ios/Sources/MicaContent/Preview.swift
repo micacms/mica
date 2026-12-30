@@ -6,7 +6,6 @@ import MicaGit
 /// The content is not in it.
 public final class PreviewBundle: @unchecked Sendable {
     public struct Manifest: Decodable, Sendable {
-        let format: Int
         /// The file in `server/` that starts the renderer.
         public let entry: String
         /// The content root, as the templates know it.
@@ -15,11 +14,10 @@ public final class PreviewBundle: @unchecked Sendable {
         /// The hosts that the pages can use.
         public let hosts: [String]
         let model: String
-        public let commit: String?
-        public let built: String
     }
-    /// The form of the bundle that this app knows.
-    private static let format = 1
+    private struct Form: Decodable { let format: Int }
+    /// The form of the bundle that this app knows: `contract.ts` of `@micacms/astro` says what it is.
+    private static let format = 2
 
     public let manifest: Manifest
     public let commit: String
@@ -39,8 +37,9 @@ public final class PreviewBundle: @unchecked Sendable {
     private init(_ commit: String, isOwn: Bool, _ read: @escaping (String) -> Data?) throws {
         guard let text = read("manifest.json") else { throw PreviewProblem.broken("manifest.json") }
         let manifest: Manifest
+        // Another form can have another manifest.
+        guard (try? JSONDecoder().decode(Form.self, from: text))?.format == Self.format else { throw PreviewProblem.otherVersion }
         do { manifest = try JSONDecoder().decode(Manifest.self, from: text) } catch { throw PreviewProblem.broken("manifest.json") }
-        guard manifest.format == Self.format else { throw PreviewProblem.otherVersion }
         (self.read, self.commit, self.isOwn, self.manifest) = (read, commit, isOwn, manifest)
     }
 
@@ -53,18 +52,23 @@ public final class PreviewBundle: @unchecked Sendable {
     }
 }
 
-public enum PreviewProblem: LocalizedError {
+public enum PreviewProblem: LocalizedError, Equatable {
     /// The host has no bundle.
     case missing
     /// The bundle is for another version of this app.
     case otherVersion
+    /// With what the templates or the system said, for a developer.
     case broken(String)
+
+    public init(_ error: any Error) { self = error as? PreviewProblem ?? .broken(error.localizedDescription) }
+
+    public var details: String? { if case .broken(let what) = self { what } else { nil } }
 
     public var errorDescription: String? {
         switch self {
         case .missing: String(localized: "This website has no preview for the app yet.")
         case .otherVersion: String(localized: "The preview of this website needs another version of this app.")
-        case .broken(let what): String(localized: "The preview of this website is not complete: \(what)")
+        case .broken: String(localized: "The preview of this website does not work at the moment.")
         }
     }
 }
@@ -140,6 +144,8 @@ public final class PreviewSource: Sendable {
             withJSONObject: [
                 "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths, "sizes": known,
                 "others": String(decoding: others, as: UTF8.self),
+                // An entry that the templates do not take, such as after a change of the model, is left out.
+                "tolerant": true,
             ] as [String: Any])
     }
 

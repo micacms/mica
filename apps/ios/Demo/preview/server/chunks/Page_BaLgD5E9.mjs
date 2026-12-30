@@ -2,7 +2,7 @@ import { $ as NoImageMetadata, A as ExpectedImageOptions, B as IncompatibleDescr
 import { S as unescapeHTML, _ as maybeRenderHead, b as addAttribute, g as renderTemplate, i as spreadAttributes, j as generateCspDigest, p as renderSlot, s as renderComponent, t as createConsoleLogger, v as renderHead } from "./console_Bkia3Lnl.mjs";
 import { M as parse, N as unflatten, a as date, n as array, p as string, u as object, v as safeParseAsync } from "./schemas_c6jaV4Xq.mjs";
 import { a as getAssetsPrefix, n as getRenderCollectors, r as isRemoteAllowed } from "./scope_B2YzrzU6.mjs";
-import { A as localize$1, t as model_default } from "./mica_yEkRTsPP.mjs";
+import { A as localize$1, t as model_default } from "./mica_Bn9ghpXl.mjs";
 // \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __exportAll = (all, flags) => {
@@ -1823,7 +1823,7 @@ var cssFitValues = [
 var configuredImageService;
 async function getConfiguredImageService() {
 	if (!configuredImageService) {
-		const { default: service } = await import("./image-service_B6yH1tSk.mjs").catch((e) => {
+		const { default: service } = await import("./image-service_D57i_7Ol.mjs").catch((e) => {
 			const error = new AstroError(InvalidImageService);
 			error.cause = e;
 			throw error;
@@ -2337,7 +2337,7 @@ var ImmutableDataStore = class ImmutableDataStore {
 	*/
 	static async fromModule() {
 		try {
-			const data = await import("./_astro_data-layer-content_BIQPHGyg.mjs");
+			const data = await import("./_astro_data-layer-content_C7R25Ot4.mjs");
 			if (data.default instanceof Map) return ImmutableDataStore.fromMap(data.default);
 			if (Array.isArray(data.default)) {
 				const map = unflatten(data.default);
@@ -2511,7 +2511,7 @@ function createGetCollection({ liveCollections, logger }) {
 		const hasFilter = typeof filter === "function";
 		const store = await globalDataStore.get();
 		if (await store.hasCollection(collection)) {
-			const { default: imageAssetMap } = await import("./content-assets_DVMYN4K_.mjs");
+			const { default: imageAssetMap } = await import("./content-assets_M6YuZlWA.mjs");
 			const result = [];
 			for (const rawEntry of await store.values(collection, options)) {
 				const data = resolveEntryData(rawEntry, imageAssetMap);
@@ -2563,7 +2563,7 @@ function createGetEntry({ liveCollections, logger }) {
 				logger.warn("content", `Entry ${collection} → ${lookupId} was not found.`);
 				return;
 			}
-			const { default: imageAssetMap } = await import("./content-assets_DVMYN4K_.mjs");
+			const { default: imageAssetMap } = await import("./content-assets_M6YuZlWA.mjs");
 			const data = resolveEntryData(entry, imageAssetMap);
 			const result = {
 				...entry,

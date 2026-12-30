@@ -1,6 +1,6 @@
-import { a as entryOf, b as __exportAll, m as wordsOf, o as entryPaths, r as dateIn, t as $$Page, u as mapLink, v as createAstro, y as createComponent } from "./Page_CNsxNnqp.mjs";
+import { a as entryOf, b as __exportAll, m as wordsOf, o as entryPaths, r as dateIn, t as $$Page, u as mapLink, v as createAstro, y as createComponent } from "./Page_BaLgD5E9.mjs";
 import { _ as maybeRenderHead, b as addAttribute, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Words } from "./Words_D_0TOQPT.mjs";
+import { t as $$Words } from "./Words_DebNL_-N.mjs";
 // src/pages/[...locale]/talks/[id].astro
 var _id__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Id,

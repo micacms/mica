@@ -1,8 +1,8 @@
-import { g as $$Image, l as locales, n as chosen, v as createAstro, y as createComponent } from "./Page_CNsxNnqp.mjs";
+import { g as $$Image, l as locales, n as chosen, v as createAstro, y as createComponent } from "./Page_BaLgD5E9.mjs";
 import { S as unescapeHTML, _ as maybeRenderHead, b as addAttribute, c as Fragment, g as renderTemplate, i as spreadAttributes, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { c as tagSources, u as Markdoc } from "./mica_yEkRTsPP.mjs";
+import { c as tagSources, u as Markdoc } from "./mica_Bn9ghpXl.mjs";
 import { n as markerKey, r as splitMarkers } from "./markers_CtEwC9ib.mjs";
-import { t as $$Card } from "./Card_BPRoAIpG.mjs";
+import { t as $$Card } from "./Card_CyZSrd9j.mjs";
 // ../../packages/astro/dist/richtext.js
 /**
 * Rendering a rich-text field.
@@ -40,7 +40,7 @@ var needsFile = (src) => src.startsWith("/media/") || src !== "" && !src.startsW
 var astroGetImage;
 /** Astro's `getImage`, or null outside an Astro build, such as in a plain test. */
 function loadGetImage() {
-	astroGetImage ??= import("./Page_CNsxNnqp.mjs").then((n) => n.h).then((assets) => assets.getImage, () => null);
+	astroGetImage ??= import("./Page_BaLgD5E9.mjs").then((n) => n.h).then((assets) => assets.getImage, () => null);
 	return astroGetImage;
 }
 var warned = /* @__PURE__ */ new Set();

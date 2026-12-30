@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "MicaGit",
     platforms: [.iOS(.v17), .macOS(.v14)],
-    products: [.library(name: "MicaContent", targets: ["MicaContent"])],
+    products: [.library(name: "MicaContent", targets: ["MicaContent", "MicaPreview"])],
     dependencies: [
         .package(path: "Vendor/libgit2"),
         .package(url: "https://github.com/apple/swift-nio-ssh", from: "0.15.5"),
@@ -18,8 +18,10 @@ let package = Package(
                 .product(name: "NIOCore", package: "swift-nio"), .product(name: "NIOPosix", package: "swift-nio"),
             ]),
         .target(name: "MicaContent", dependencies: ["MicaGit"], resources: [.copy("Resources/mica.js")]),
+        .target(name: "MicaPreview", dependencies: ["MicaContent"]),
         .executableTarget(name: "gitcheck", dependencies: ["MicaGit"]),
         .executableTarget(name: "contentcheck", dependencies: ["MicaContent", "MicaGit"]),
+        .executableTarget(name: "previewcheck", dependencies: ["MicaPreview", "MicaContent", "MicaGit"]),
     ],
     swiftLanguageModes: [.v5]
 )

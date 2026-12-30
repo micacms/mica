@@ -1,4 +1,4 @@
-import { b as __exportAll, d as pathIn, l as locales, m as wordsOf, t as $$Page, v as createAstro, y as createComponent } from "./Page_CNsxNnqp.mjs";
+import { b as __exportAll, d as pathIn, l as locales, m as wordsOf, t as $$Page, v as createAstro, y as createComponent } from "./Page_BaLgD5E9.mjs";
 import { _ as maybeRenderHead, b as addAttribute, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
 // src/pages/404.astro
 var _404_exports = /* @__PURE__ */ __exportAll({

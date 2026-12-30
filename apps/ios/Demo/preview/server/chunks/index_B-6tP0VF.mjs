@@ -1,6 +1,6 @@
-import { b as __exportAll, c as inEachLocale, s as homeIn, t as $$Page, v as createAstro, y as createComponent } from "./Page_CNsxNnqp.mjs";
+import { b as __exportAll, c as inEachLocale, s as homeIn, t as $$Page, v as createAstro, y as createComponent } from "./Page_BaLgD5E9.mjs";
 import { g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Sections } from "./Sections_Ccu8j3OL.mjs";
+import { t as $$Sections } from "./Sections_BHjK4H5T.mjs";
 // src/pages/[...locale]/index.astro
 var ____locale__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Index,

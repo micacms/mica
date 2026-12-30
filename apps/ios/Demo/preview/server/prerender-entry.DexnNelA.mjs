@@ -2,8 +2,8 @@ import { C as AstroResponseHeadersReassigned, H as InvalidGetStaticPathsEntry, I
 import { A as decryptString, C as isRenderInstruction, D as s, E as isRoute500, M as normalizeCspResourceEntry, O as resolvePortableKey, T as isRoute404, a as renderPage, d as SlotString, f as createSlotValueFromString, g as renderTemplate, h as isRenderTemplateResult, j as generateCspDigest, k as decodeKey, l as chunkToString, m as renderSlotToString, n as AstroIntegrationLogger, o as renderJSX, r as astroToRuntimeLogger, s as renderComponent, t as createConsoleLogger, w as isRoute3xx, x as markHTMLString, y as isAstroComponentFactory } from "./chunks/console_Bkia3Lnl.mjs";
 import { A as responseSentSymbol$1, B as quote_key, C as DEFAULT_404_COMPONENT, D as clientAddressSymbol, E as STATUS_CODE_PAGES, F as merge_operations, I as encode64, L as DevalueError, M as parse, O as fetchStateSymbol, P as default_stringify_operations, R as MAP_KEY, S as ASTRO_GENERATOR, T as REROUTABLE_STATUS_CODES, V as stringify_string, b as renderEndpoint, k as originPathnameSymbol, l as number, n as array, p as string, u as object, w as REDIRECT_STATUS_CODES, x as ASTRO_ERROR_HEADER, y as escape, z as format_path } from "./chunks/schemas_c6jaV4Xq.mjs";
 import { a as getAssetsPrefix, i as matchOrigin, t as getInstalledRenderScope } from "./chunks/scope_B2YzrzU6.mjs";
-import { B as isFieldKind, C as documentPath, D as ContentPathError, E as isMediaPath, F as mapFields, I as rowFields, L as walkFields, M as hasRows, N as innerFields, O as contentPath, P as isRecord$1, R as COMMON_OPTIONS, S as MEDIA_DIR, T as entryFolder, _ as resolveMarkdocTarget, a as fieldsSchema, b as FormatError, d as ROW_KEY, f as isRowKey, g as markdocTargets, h as markdocImages, i as blockItem, j as BLOCK_KEY, k as withoutDefinitions, l as withoutTextBlocks, m as isWebAddress, n as compareEntries, o as validateFields, p as isValidId, r as resolveIdField, s as readTextBlocks, t as model_default, v as idAtPath, w as entryDataPath, x as INDEX_FILE, z as FIELD_OPTIONS } from "./chunks/mica_yEkRTsPP.mjs";
-import { a as store, c as isAbsolute, d as relative, f as resolve, i as sizes, l as join, n as imported, o as dirname, r as marks, s as extname, u as posix } from "./chunks/content_D_flwpWs.mjs";
+import { B as isFieldKind, C as documentPath, D as ContentPathError, E as isMediaPath, F as mapFields, I as rowFields, L as walkFields, M as hasRows, N as innerFields, O as contentPath, P as isRecord$1, R as COMMON_OPTIONS, S as MEDIA_DIR, T as entryFolder, _ as resolveMarkdocTarget, a as fieldsSchema, b as FormatError, d as ROW_KEY, f as isRowKey, g as markdocTargets, h as markdocImages, i as blockItem, j as BLOCK_KEY, k as withoutDefinitions, l as withoutTextBlocks, m as isWebAddress, n as compareEntries, o as validateFields, p as isValidId, r as resolveIdField, s as readTextBlocks, t as model_default, v as idAtPath, w as entryDataPath, x as INDEX_FILE, z as FIELD_OPTIONS } from "./chunks/mica_Bn9ghpXl.mjs";
+import { a as store, c as isAbsolute, d as relative, f as resolve, i as sizes, l as join, n as imported, o as dirname, p as IMPORTED, r as marks, s as extname, u as posix } from "./chunks/content_BF1OEBa_.mjs";
 import { t as encodeMarker } from "./chunks/markers_CtEwC9ib.mjs";
 // node_modules/astro/dist/core/middleware/noop-middleware.js
 var NOOP_MIDDLEWARE_FN = async (_ctx, next) => {
@@ -162,15 +162,15 @@ function deserializeRouteData(rawRouteData) {
 // \0virtual:astro:renderers
 var renderers = [];
 // \0virtual:astro:pages
-var _page0 = () => import("./chunks/404_CBfqalv1.mjs");
-var _page1 = () => import("./chunks/_id__k-z2myeV.mjs");
-var _page2 = () => import("./chunks/index_B54y-M3U.mjs");
-var _page3 = () => import("./chunks/_id__CaZ0Detp.mjs");
-var _page4 = () => import("./chunks/index_C-TV-9dd.mjs");
-var _page5 = () => import("./chunks/_id__BwY4qFWb.mjs");
-var _page6 = () => import("./chunks/index_Bryq4mjE.mjs");
-var _page7 = () => import("./chunks/_id__CeTm3kAz.mjs");
-var _page8 = () => import("./chunks/index_BdI3NkLg.mjs");
+var _page0 = () => import("./chunks/404_COWrJ10U.mjs");
+var _page1 = () => import("./chunks/_id__DnIgLIPh.mjs");
+var _page2 = () => import("./chunks/index_CtZwUvmp.mjs");
+var _page3 = () => import("./chunks/_id__I8T4jnsT.mjs");
+var _page4 = () => import("./chunks/index_BJUX0kE4.mjs");
+var _page5 = () => import("./chunks/_id__BF4s9E1H.mjs");
+var _page6 = () => import("./chunks/index_s0HZLo9D.mjs");
+var _page7 = () => import("./chunks/_id__B-KiiI5F.mjs");
+var _page8 = () => import("./chunks/index_B-6tP0VF.mjs");
 var pageMap = /* @__PURE__ */ new Map([
 	["src/pages/404.astro", _page0],
 	["src/pages/[...locale]/journal/[id].astro", _page1],
@@ -183,7 +183,7 @@ var pageMap = /* @__PURE__ */ new Map([
 	["src/pages/[...locale]/index.astro", _page8]
 ]);
 // \0virtual:astro:manifest
-var _manifest = deserializeManifest({"rootDir":"file:///examples/.demo/","cacheDir":"file:///examples/.demo/node_modules/.astro/","outDir":"file:///examples/.demo/node_modules/.mica-app-preview/","srcDir":"file:///examples/.demo/src/","publicDir":"file:///examples/.demo/public/","buildClientDir":"file:///examples/.demo/node_modules/.mica-app-preview/","buildServerDir":"file:///examples/.demo/node_modules/.mica-app-preview/","adapterName":"","assetsDir":"_astro","routes":[{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/404","isIndex":false,"type":"page","pattern":"^\\/404\\/?$","segments":[[{"content":"404","dynamic":false,"spread":false}]],"params":[],"component":"src/pages/404.astro","pathname":"/404","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/journal/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/journal\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"journal","dynamic":false,"spread":false}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/journal/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/journal","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/journal\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"journal","dynamic":false,"spread":false}]],"params":["...locale"],"component":"src/pages/[...locale]/journal/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/projects/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/projects\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"projects","dynamic":false,"spread":false}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/projects/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/projects","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/projects\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"projects","dynamic":false,"spread":false}]],"params":["...locale"],"component":"src/pages/[...locale]/projects/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/talks/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/talks\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"talks","dynamic":false,"spread":false}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/talks/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/talks","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/talks\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"talks","dynamic":false,"spread":false}]],"params":["...locale"],"component":"src/pages/[...locale]/talks/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.D6UOnrau.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}]],"params":["...locale"],"component":"src/pages/[...locale]/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}}],"serverLike":false,"middlewareMode":"classic","site":"https://mirasolberg.example","base":"/","serverIslandRoutePrefix":"/_server-islands/","trailingSlash":"ignore","compressHTML":"jsx","componentMetadata":[["/src/pages/404.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/index.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/journal/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/journal/index.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/projects/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/projects/index.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/talks/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/talks/index.astro",{"propagation":"none","containsHead":true}]],"renderers":[],"clientDirectives":[["idle","(function(){let e=(e,t)=>{let n=async()=>{await(await e())()},r=typeof t.value==`object`?t.value:void 0,i={timeout:r==null?void 0:r.timeout};`requestIdleCallback`in window?window.requestIdleCallback(n,i):setTimeout(n,i.timeout||200)};(self.Astro||(self.Astro={})).idle=e,window.dispatchEvent(new Event(`astro:idle`))})();"],["load","(function(){let e=async e=>{await(await e())()};(self.Astro||(self.Astro={})).load=e,window.dispatchEvent(new Event(`astro:load`))})();"],["media","(function(){let e=(e,t)=>{let n=async()=>{await(await e())()};if(t.value){let e=matchMedia(t.value);e.matches?n():e.addEventListener(`change`,n,{once:!0})}};(self.Astro||(self.Astro={})).media=e,window.dispatchEvent(new Event(`astro:media`))})();"],["only","(function(){let e=async e=>{await(await e())()};(self.Astro||(self.Astro={})).only=e,window.dispatchEvent(new Event(`astro:only`))})();"],["visible","(function(){let e=(e,t,n)=>{let r=async()=>{await(await e())()},i=typeof t.value==`object`?t.value:void 0,a={rootMargin:i==null?void 0:i.rootMargin},o=new IntersectionObserver(e=>{for(let t of e)if(t.isIntersecting){o.disconnect(),r();break}},a);for(let e of n.children)o.observe(e)};(self.Astro||(self.Astro={})).visible=e,window.dispatchEvent(new Event(`astro:visible`))})();"]],"entryModules":{"astro/entrypoints/prerender":"prerender-entry.C18YPgf5.mjs","\u0000virtual:astro:page:src/pages/404@_@astro":"chunks/404_CBfqalv1.mjs","\u0000astro:collection-storage":"chunks/_astro_collection-storage_D8QZHt35.mjs","\u0000astro:collections-metadata":"chunks/_astro_collections-metadata_BUTDIUjM.mjs","\u0000astro:data-layer-content":"chunks/_astro_data-layer-content_BIQPHGyg.mjs","\u0000virtual:astro:page:src/pages/[...locale]/talks/[id]@_@astro":"chunks/_id__BwY4qFWb.mjs","\u0000virtual:astro:page:src/pages/[...locale]/projects/[id]@_@astro":"chunks/_id__CaZ0Detp.mjs","\u0000virtual:astro:page:src/pages/[...locale]/[id]@_@astro":"chunks/_id__CeTm3kAz.mjs","\u0000virtual:astro:page:src/pages/[...locale]/journal/[id]@_@astro":"chunks/_id__k-z2myeV.mjs","\u0000noop-middleware":"chunks/_noop-middleware_D5dhqGDj.mjs","\u0000virtual:astro:server-island-manifest":"chunks/_virtual_astro_server-island-manifest_BhTW5IeR.mjs","\u0000virtual:astro:session-driver":"chunks/_virtual_astro_session-driver_BWWe3pKI.mjs","/.astro/content-assets.mjs":"chunks/content-assets_DVMYN4K_.mjs","/packages/astro/dist/app-preview/image-service.js":"chunks/image-service_B6yH1tSk.mjs","\u0000virtual:astro:page:src/pages/[...locale]/journal/index@_@astro":"chunks/index_B54y-M3U.mjs","\u0000virtual:astro:page:src/pages/[...locale]/index@_@astro":"chunks/index_BdI3NkLg.mjs","\u0000virtual:astro:page:src/pages/[...locale]/talks/index@_@astro":"chunks/index_Bryq4mjE.mjs","\u0000virtual:astro:page:src/pages/[...locale]/projects/index@_@astro":"chunks/index_C-TV-9dd.mjs","\u0000virtual:astro:actions/noop-entrypoint":"chunks/noop-entrypoint_CxXy0p4B.mjs","astro:scripts/page.js":"_astro/page.D6UOnrau.js","astro:scripts/before-hydration.js":""},"inlinedScripts":[],"assets":["/404.html","/_astro/Page.aVK9NxD0.css","/_astro/page.D6UOnrau.js","/_astro/page.D6UOnrau.js"],"buildFormat":"directory","checkOrigin":false,"actionBodySizeLimit":1048576,"serverIslandBodySizeLimit":1048576,"allowedDomains":[],"key":"ksv/1xdRrTAN9Krbcn9IJk08XunW4AlabBszXsVp07Y=","image":{},"devToolbar":{"enabled":false,"debugInfoOutput":""},"logLevel":"info","shouldInjectCspMetaTags":false}, void 0, import.meta.url);
+var _manifest = deserializeManifest({"rootDir":"file:///examples/.demo/","cacheDir":"file:///examples/.demo/node_modules/.astro/","outDir":"file:///examples/.demo/node_modules/.mica-app-preview/","srcDir":"file:///examples/.demo/src/","publicDir":"file:///examples/.demo/public/","buildClientDir":"file:///examples/.demo/node_modules/.mica-app-preview/","buildServerDir":"file:///examples/.demo/node_modules/.mica-app-preview/","adapterName":"","assetsDir":"_astro","routes":[{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/404","isIndex":false,"type":"page","pattern":"^\\/404\\/?$","segments":[[{"content":"404","dynamic":false,"spread":false}]],"params":[],"component":"src/pages/404.astro","pathname":"/404","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/journal/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/journal\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"journal","dynamic":false,"spread":false}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/journal/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/journal","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/journal\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"journal","dynamic":false,"spread":false}]],"params":["...locale"],"component":"src/pages/[...locale]/journal/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/projects/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/projects\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"projects","dynamic":false,"spread":false}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/projects/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/projects","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/projects\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"projects","dynamic":false,"spread":false}]],"params":["...locale"],"component":"src/pages/[...locale]/projects/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/talks/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/talks\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"talks","dynamic":false,"spread":false}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/talks/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/talks","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/talks\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"talks","dynamic":false,"spread":false}]],"params":["...locale"],"component":"src/pages/[...locale]/talks/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]/[id]","isIndex":false,"type":"page","pattern":"^(?:\\/(.*?))?\\/([^/]+?)\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}],[{"content":"id","dynamic":true,"spread":false}]],"params":["...locale","id"],"component":"src/pages/[...locale]/[id].astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}},{"file":"","links":[],"scripts":[{"type":"external","value":"_astro/page.CjyTBXY_.js"}],"styles":[{"type":"external","src":"_astro/Page.aVK9NxD0.css"}],"routeData":{"route":"/[...locale]","isIndex":true,"type":"page","pattern":"^(?:\\/(.*?))?\\/?$","segments":[[{"content":"...locale","dynamic":true,"spread":true}]],"params":["...locale"],"component":"src/pages/[...locale]/index.astro","prerender":true,"fallbackRoutes":[],"distURL":[],"origin":"project","_meta":{"trailingSlash":"ignore"}}}],"serverLike":false,"middlewareMode":"classic","site":"https://mirasolberg.example","base":"/","serverIslandRoutePrefix":"/_server-islands/","trailingSlash":"ignore","compressHTML":"jsx","componentMetadata":[["/src/pages/404.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/index.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/journal/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/journal/index.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/projects/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/projects/index.astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/talks/[id].astro",{"propagation":"none","containsHead":true}],["/src/pages/[...locale]/talks/index.astro",{"propagation":"none","containsHead":true}]],"renderers":[],"clientDirectives":[["idle","(function(){let e=(e,t)=>{let n=async()=>{await(await e())()},r=typeof t.value==`object`?t.value:void 0,i={timeout:r==null?void 0:r.timeout};`requestIdleCallback`in window?window.requestIdleCallback(n,i):setTimeout(n,i.timeout||200)};(self.Astro||(self.Astro={})).idle=e,window.dispatchEvent(new Event(`astro:idle`))})();"],["load","(function(){let e=async e=>{await(await e())()};(self.Astro||(self.Astro={})).load=e,window.dispatchEvent(new Event(`astro:load`))})();"],["media","(function(){let e=(e,t)=>{let n=async()=>{await(await e())()};if(t.value){let e=matchMedia(t.value);e.matches?n():e.addEventListener(`change`,n,{once:!0})}};(self.Astro||(self.Astro={})).media=e,window.dispatchEvent(new Event(`astro:media`))})();"],["only","(function(){let e=async e=>{await(await e())()};(self.Astro||(self.Astro={})).only=e,window.dispatchEvent(new Event(`astro:only`))})();"],["visible","(function(){let e=(e,t,n)=>{let r=async()=>{await(await e())()},i=typeof t.value==`object`?t.value:void 0,a={rootMargin:i==null?void 0:i.rootMargin},o=new IntersectionObserver(e=>{for(let t of e)if(t.isIntersecting){o.disconnect(),r();break}},a);for(let e of n.children)o.observe(e)};(self.Astro||(self.Astro={})).visible=e,window.dispatchEvent(new Event(`astro:visible`))})();"]],"entryModules":{"astro/entrypoints/prerender":"prerender-entry.DexnNelA.mjs","\u0000virtual:astro:page:src/pages/404@_@astro":"chunks/404_COWrJ10U.mjs","\u0000astro:collection-storage":"chunks/_astro_collection-storage_D8QZHt35.mjs","\u0000astro:collections-metadata":"chunks/_astro_collections-metadata_BUTDIUjM.mjs","\u0000astro:data-layer-content":"chunks/_astro_data-layer-content_C7R25Ot4.mjs","\u0000virtual:astro:page:src/pages/[...locale]/[id]@_@astro":"chunks/_id__B-KiiI5F.mjs","\u0000virtual:astro:page:src/pages/[...locale]/talks/[id]@_@astro":"chunks/_id__BF4s9E1H.mjs","\u0000virtual:astro:page:src/pages/[...locale]/journal/[id]@_@astro":"chunks/_id__DnIgLIPh.mjs","\u0000virtual:astro:page:src/pages/[...locale]/projects/[id]@_@astro":"chunks/_id__I8T4jnsT.mjs","\u0000noop-middleware":"chunks/_noop-middleware_D5dhqGDj.mjs","\u0000virtual:astro:server-island-manifest":"chunks/_virtual_astro_server-island-manifest_BhTW5IeR.mjs","\u0000virtual:astro:session-driver":"chunks/_virtual_astro_session-driver_BWWe3pKI.mjs","/.astro/content-assets.mjs":"chunks/content-assets_M6YuZlWA.mjs","/packages/astro/dist/app-preview/image-service.js":"chunks/image-service_D57i_7Ol.mjs","\u0000virtual:astro:page:src/pages/[...locale]/index@_@astro":"chunks/index_B-6tP0VF.mjs","\u0000virtual:astro:page:src/pages/[...locale]/projects/index@_@astro":"chunks/index_BJUX0kE4.mjs","\u0000virtual:astro:page:src/pages/[...locale]/journal/index@_@astro":"chunks/index_CtZwUvmp.mjs","\u0000virtual:astro:page:src/pages/[...locale]/talks/index@_@astro":"chunks/index_s0HZLo9D.mjs","\u0000virtual:astro:actions/noop-entrypoint":"chunks/noop-entrypoint_CxXy0p4B.mjs","astro:scripts/page.js":"_astro/page.CjyTBXY_.js","astro:scripts/before-hydration.js":""},"inlinedScripts":[],"assets":["/404.html","/_astro/Page.aVK9NxD0.css","/_astro/page.CjyTBXY_.js","/_astro/page.CjyTBXY_.js"],"buildFormat":"directory","checkOrigin":false,"actionBodySizeLimit":1048576,"serverIslandBodySizeLimit":1048576,"allowedDomains":[],"key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","image":{},"devToolbar":{"enabled":false,"debugInfoOutput":""},"logLevel":"info","shouldInjectCspMetaTags":false}, void 0, import.meta.url);
 var manifestRoutes = _manifest.routes;
 var manifest = Object.assign(_manifest, {
 	renderers,
@@ -708,26 +708,10 @@ function deserializeActionResult(res) {
 				})
 			};
 		}
-		if (Object.assign({
-			"ASSETS_PREFIX": void 0,
-			"BASE_URL": "/",
-			"DEV": false,
-			"MODE": "production",
-			"PROD": true,
-			"SITE": "https://mirasolberg.example",
-			"SSR": true
-		}, {})?.PROD) return {
+		return {
 			error: ActionError.fromJson(json),
 			data: void 0
 		};
-		else {
-			const error = ActionError.fromJson(json);
-			error.stack = actionResultErrorStack.get();
-			return {
-				error,
-				data: void 0
-			};
-		}
 	}
 	if (res.type === "empty") return {
 		data: void 0,
@@ -738,17 +722,6 @@ function deserializeActionResult(res) {
 		error: void 0
 	};
 }
-var actionResultErrorStack = (function actionResultErrorStackFn() {
-	let errorStack;
-	return {
-		set(stack) {
-			errorStack = stack;
-		},
-		get() {
-			return errorStack;
-		}
-	};
-})();
 function getActionQueryString(name) {
 	return `?${new URLSearchParams({ [ACTION_QUERY_PARAMS.actionName]: name }).toString()}`;
 }
@@ -5335,15 +5308,6 @@ function hasContentType(contentType, expected) {
 }
 function serializeActionResult(res) {
 	if (res.error) {
-		if (Object.assign({
-			"ASSETS_PREFIX": void 0,
-			"BASE_URL": "/",
-			"DEV": false,
-			"MODE": "production",
-			"PROD": true,
-			"SITE": "https://mirasolberg.example",
-			"SSR": true
-		}, {})?.DEV) actionResultErrorStack.set(res.error.stack);
 		let body;
 		if (res.error instanceof ActionInputError) body = {
 			type: res.error.type,
@@ -7079,9 +7043,9 @@ function devServerMarkerPath(contentRoot) {
 // ../../packages/astro/dist/built-commit.js
 /** The loader and `micaPreview()` can load as two copies of this module, in Astro's two module graphs, so this is on `globalThis`. */
 var ROOT$1 = Symbol.for("@micacms/astro/built-content-root");
-var holder = globalThis;
+var holder$1 = globalThis;
 /** From the loader, which knows the content root. */
-var contentIsBuiltFrom = (root) => void (holder[ROOT$1] = root);
+var contentIsBuiltFrom = (root) => void (holder$1[ROOT$1] = root);
 // ../../packages/astro/dist/dev-server.js
 /**
 * Tells the local editor that `astro dev` runs for a content root, so that it
@@ -7093,10 +7057,10 @@ var contentIsBuiltFrom = (root) => void (holder[ROOT$1] = root);
 */
 /** How often a dev server looks whether its marker is still there. */
 var MARKER_CHECK_MS = 2e3;
-var STATE = Symbol.for("@micacms/astro/dev-server");
+var STATE$1 = Symbol.for("@micacms/astro/dev-server");
 function state() {
 	const holder = globalThis;
-	return holder[STATE] ??= {
+	return holder[STATE$1] ??= {
 		markers: /* @__PURE__ */ new Map(),
 		stopHooked: false,
 		watching: false,
@@ -7300,6 +7264,19 @@ function markFields(fields, data, document, id) {
 }
 /** Markers only in `astro dev`, and only for the preview's dev server. */
 var previewMarkersEnabled = (dev) => dev && ["1", "true"].includes(process.env["MICA_PREVIEW"] ?? "");
+// ../../packages/astro/dist/preview/imported.js
+/**
+* The JSON files of the content that code imports itself, such as the words of
+* a filter: `import words from "../content/labels/index.json"`. They do not go
+* through a loader, so the preview's dev server marks their texts when Vite reads them.
+*/
+/** The loader and `micaPreview()` can load as two copies of this module, in Astro's two module graphs, so this is on `globalThis`. */
+var STATE = Symbol.for("@micacms/astro/preview-models");
+var holder = globalThis;
+/** The loader tells the model of a content root. */
+function previewModel(root, site) {
+	(holder[STATE] ??= /* @__PURE__ */ new Map()).set(realpathSync(root), site);
+}
 // ../../packages/astro/dist/references.js
 /**
 * The index of each reference set: the loader reads the website's file and
@@ -7454,6 +7431,7 @@ function micaCollections(site, options = {}) {
 	const announce = (context) => {
 		if (announced || !context.watcher || options.source) return;
 		announced = true;
+		if (markers(context)) previewModel(rootFor(context), site);
 		try {
 			announceDevServer(rootFor(context), context.config);
 		} catch (error) {
@@ -7843,8 +7821,6 @@ async function guard(context, source, read) {
 }
 // ../../packages/astro/dist/app-preview/imported.js
 /** The JSON files of the content that code imports itself. */
-/** The address of such a file for the scripts of a page: the app answers it with the content of now. */
-var IMPORTED = "/_mica/";
 /** The exports of a module with JSON, from its value in `data`: all of it, and each key that can be a name. */
 var namesOf = (keys) => ["export default data;", ...keys.filter((key) => key !== "default" && /^[A-Za-z_$][\w$]*$/.test(key)).map((key, at) => `const _${at} = data[${JSON.stringify(key)}]; export { _${at} as ${key} };`)].join("\n");
 // ../../packages/astro/dist/app-preview/entry.js
@@ -7895,12 +7871,15 @@ function imagePaths(value, path = [], found = []) {
 	else if (value && typeof value === "object") for (const [key, inner] of Object.entries(value)) imagePaths(inner, [...path, Array.isArray(value) ? Number(key) : key], found);
 	return found;
 }
+/** A draft with an error is left out, as in `astro dev`, and stops nothing. */
+var isTolerant = false;
 async function load(name) {
 	const { schema, loader } = collections[name];
 	const parser = schema({ image: () => string().transform((path) => IMAGE + path) });
 	const entries = /* @__PURE__ */ new Map();
 	await loader.load({
 		collection: name,
+		...isTolerant ? { watcher: {} } : {},
 		store: {
 			clear: () => entries.clear(),
 			keys: () => [...entries.keys()],
@@ -7935,6 +7914,7 @@ async function load(name) {
 /** Takes the whole content, once. A renderer lives until the next change: a template can keep what it read. */
 async function open(content) {
 	marked = !content.plain;
+	isTolerant = content.tolerant ?? false;
 	for (const [path, text] of Object.entries(content.files)) files.set(path, text);
 	for (const path of content.list) note(path);
 	for (const [path, [width, height, format]] of Object.entries(content.sizes)) sizes.set(ROOT + path, {
@@ -7962,6 +7942,7 @@ async function change(changes) {
 		if (name in collections) names.add(name);
 	}
 	for (const name of names) await load(name);
+	getRouteCache(app.manifest).clearAll();
 }
 var routes = () => app.manifest.routes.map((one) => one.routeData);
 var trim = (path) => path.replace(/\/$/, "") || "/";
@@ -7971,7 +7952,8 @@ var pathsOf = async (some) => {
 			...app.manifest,
 			routes: some.map((routeData) => ({ routeData }))
 		},
-		getComponentByRoute: app.getComponentByRoute?.bind(app)
+		getComponentByRoute: app.getComponentByRoute?.bind(app),
+		routeCache: getRouteCache(app.manifest)
 	}).getAll()).map((path) => path.pathname);
 };
 var known = /* @__PURE__ */ new Map();
@@ -8011,7 +7993,6 @@ async function render(path) {
 		type: "text/html",
 		text: ""
 	};
-	getRouteCache(app.manifest).clearAll();
 	const response = await app.render(new Request(url), { routeData });
 	const type = response.headers.get("content-type") ?? "text/html";
 	if (/text|json|xml|svg/.test(type)) return {
@@ -8029,6 +8010,8 @@ async function render(path) {
 		base64: btoa(raw)
 	};
 }
+/** The pages with one address, such as the home page and the lists. */
+var fixedPages = () => routes().flatMap(({ type, pathname }) => type === "page" && pathname ? [pathname] : []);
 /** One path of each route, or all of them. */
 async function paths(all) {
 	const found = [];
@@ -8069,4 +8052,4 @@ function documentsAt(path) {
 	}
 	return found.sort((a, b) => b.weight - a.weight).map(({ weight: _, ...one }) => one);
 }
-export { change, documentsAt, models, open, paths, render, root, sizes };
+export { change, documentsAt, fixedPages, models, open, paths, render, root };

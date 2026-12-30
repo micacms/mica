@@ -1,4 +1,4 @@
-import { d as pathIn, g as $$Image, p as wordFor, v as createAstro, y as createComponent } from "./Page_CNsxNnqp.mjs";
+import { d as pathIn, g as $$Image, p as wordFor, v as createAstro, y as createComponent } from "./Page_BaLgD5E9.mjs";
 import { _ as maybeRenderHead, b as addAttribute, c as Fragment, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
 // src/components/Card.astro
 createAstro("https://mirasolberg.example");

@@ -1,6 +1,6 @@
 # Preview of a page in the app
 
-This is a trial on a branch of its own (issue #468). The question: can the app show a page of the website with the drafts on the phone, with no server, no Node and no network?
+This is a trial (issue #468). Decision record 60 has the bundle and its limits. The question: can the app show a page of the website with the drafts on the phone, with no server, no Node and no network?
 
 The answer is yes, for a website whose pages come from Astro and Mica only. The templates of the website run on the phone, in WebKit.
 
@@ -9,7 +9,7 @@ The answer is yes, for a website whose pages come from Astro and Mica only. The 
 | Step | Where | What |
 | --- | --- | --- |
 | 1 | CI or a computer | `astro build` with `appPreviewConfig()` (`@micacms/astro/app-preview`) makes a bundle and no pages: the templates as JavaScript, the styles, scripts and fonts, and the few other files that the templates read. The content is not in it. |
-| 2 | CI or a computer | `push.js` puts the bundle at `refs/mica/preview` of the repository with the content. It is one commit without a past, and no branch: a clone does not get it. |
+| 2 | CI or a computer | `push.js` puts the bundle at `refs/mica/previews/<branch>` of the repository with the content. The same bundle is not pushed again. It is one commit without a past, and no branch: a clone does not get it. |
 | 3 | The phone | The app gets this ref with the access that it has already, and reads the files from the Git objects. |
 | 4 | The phone | A web view that nobody sees, without a network, takes the content with the drafts and runs the templates. |
 | 5 | The phone | A second web view shows the page. The app answers each of its requests: pages, styles, images. Only the `hosts` of the bundle are open. |
@@ -22,7 +22,16 @@ The demo of the app has a website of its own in `Demo/src`. Its bundle is in the
 
 - `packages/astro/src/app-preview`: the integration, the start of the renderer (`entry.ts`), and what stands in for `node:fs`, `node:path`, `node:crypto` and `sharp`.
 - `Sources/MicaGit/Site+Preview.swift`: the ref. `Sources/MicaContent/Preview.swift`: the bundle and the content for it. `PreviewPicture.swift`: an image in the size that the page asks for.
-- `App/PreviewEngine.swift`: the renderer. `App/PreviewServer.swift`: the answers. `App/PreviewScreen.swift`: the page with its fields.
+- `Sources/MicaPreview/PreviewEngine.swift`: the renderer. `PreviewServer.swift` beside it: the answers. `App/PreviewScreen.swift`: the page with its fields.
+- `Sources/previewcheck`: runs the renderer and a page with the website of the demo in the WebKit of a Mac. `scripts/check.sh` starts it.
+
+## When something fails
+
+- iOS can end a web view that needs much memory. The app starts another renderer for the next page.
+- When a change cannot be made, the last pages stay, a sign says it, and the next change tries again.
+- When the bundle on the phone does not start, the app asks the host for another one.
+- An entry that the templates do not take, such as after a change of the model, is left out.
+- The renderer cannot leave its page, so the templates cannot send the content away. A page opens another app only after a tap on a link.
 
 ## Results
 
@@ -90,10 +99,12 @@ The build of the bundle runs one page of each route with these limits and prints
 ## Open questions
 
 - Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
-- Does GitHub accept the push to `refs/mica/preview`? GitLab does: it starts no pipeline, and the content does not change.
+- Does GitHub accept the push to such a ref? GitLab does: it starts no pipeline, and the content does not change.
 - Does iOS stop a renderer with 250 MB after a long time or on an older phone?
-- The website and the app must agree on the format of the bundle. `format` in its `manifest.json` has the number, but there is no rule yet for an old app with a new bundle.
 
-## Recommendation
+## Next
 
-Continue with it after the pilot. First measure it on a phone. Then keep the first version small: show the page and open plain fields, with a clear message when the website has no bundle.
+- The download of a bundle and a publish use the same connection, so one waits for the other, and closing the preview does not stop a download.
+- The preview button also shows for a website without a bundle. The app then says that there is none.
+- Each photo that a page needs from Git LFS comes in its full size, also with mobile data.
+- An old bundle stays in the clone until Git removes it.

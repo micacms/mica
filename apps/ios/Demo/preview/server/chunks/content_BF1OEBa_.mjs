@@ -1,3 +1,5 @@
+/** A JSON file of the content that a script of a page imports, as a module: `/_mica/<path from the project>.js`. */
+var IMPORTED = "/_mica/";
 // ../../packages/astro/dist/app-preview/node-path.js
 /** `node:path` for the templates, with the paths of the app: always with `/`. */
 function normalize(path) {
@@ -83,4 +85,4 @@ function imported(path) {
 	if (!bytes) throw new Error(`The content has no file ${path}.`);
 	return marks.add(JSON.parse(new TextDecoder().decode(bytes)), path);
 }
-export { store as a, isAbsolute as c, relative as d, resolve as f, sizes as i, join as l, imported as n, dirname as o, marks as r, extname as s, images as t, posix as u };
+export { store as a, isAbsolute as c, relative as d, resolve as f, sizes as i, join as l, imported as n, dirname as o, IMPORTED as p, marks as r, extname as s, images as t, posix as u };

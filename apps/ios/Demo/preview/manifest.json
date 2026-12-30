@@ -1,12 +1,10 @@
 {
-  "format": 1,
-  "entry": "prerender-entry.C18YPgf5.mjs",
+  "format": 2,
+  "entry": "prerender-entry.DexnNelA.mjs",
   "root": "content",
   "site": "https://mirasolberg.example",
   "hosts": [],
   "model": "65e108a46eb1f896723a4d83509ff400229b9a741d810d966edc4f1f40a81641",
-  "commit": "eb8488e388c6d251f0a4e73822854d07eb573672",
-  "built": "2026-12-30T07:50:04.015Z",
   "astro": "7.5.3",
   "problems": []
 }
