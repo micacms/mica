@@ -1,3 +1,4 @@
+import "./host.js";
 import { posix } from "./node-path.js";
 
 export interface Size {
@@ -22,3 +23,13 @@ export const images = {
     return size && { src: MEDIA + file.split("/").map(encodeURIComponent).join("/"), ...size };
   },
 };
+
+/** The renderer sets how a text gets its marks. */
+export const marks = { add: (data: unknown, _path: string): unknown => data };
+
+/** A JSON file of the content that code imports, by its path in the project: as it is now, and not as it was in the build. */
+export function imported(path: string): unknown {
+  const bytes = micaHost.read(`/site/${path}`);
+  if (!bytes) throw new Error(`The content has no file ${path}.`);
+  return marks.add(JSON.parse(new TextDecoder().decode(bytes)), path);
+}

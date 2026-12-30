@@ -18,13 +18,15 @@
 
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, AstroIntegration, AstroUserConfig } from "astro";
 
 import { annotateFields, placesFields, type ParseAstro } from "../preview/fields.js";
+import { IMPORTED, namesOf } from "./imported.js";
 import type { Facts } from "./finish.js";
 
 export interface AppPreviewOptions {
@@ -78,7 +80,7 @@ export function appPreview(options: AppPreviewOptions = {}): AstroIntegration {
                 build: { minify: true },
               },
             },
-            plugins: [entry(model), content(), node(), noSharp(), ...(parse ? [fields(parse)] : [])],
+            plugins: [entry(model), content(), imports(project), node(), noSharp(), ...(parse ? [fields(parse)] : [])],
           } as never,
         });
       },
@@ -168,6 +170,38 @@ const content = () => ({
     return /asset-imports|content-assets\.mjs/.test(id) ? from("images") : undefined;
   },
 });
+
+const IMPORT = "\0mica-import:";
+/** Whether a file is in a content root: a folder around it has the schema of Mica. */
+function inContent(file: string, project: string): boolean {
+  for (let at = dirname(file); at.startsWith(project) && at !== dirname(at); at = dirname(at)) if (existsSync(join(at, ".mica/schema.json"))) return true;
+  return false;
+}
+
+/** The JSON files of the content that code imports itself, such as the words of a filter. They come from the app too, for the templates and for the scripts of a page. */
+const imports = (project: () => string) => ({
+  name: "mica:app-imports",
+  enforce: "pre" as const,
+  async resolveId(this: Resolver, id: string, importer: string | undefined) {
+    const isBrowser = this.environment.name === "client";
+    if (!id.endsWith(".json") || !importer || !(isBrowser || isPages(this.environment))) return undefined;
+    const found = await this.resolve(id, importer, { skipSelf: true });
+    if (!found || found.external || !found.id.endsWith(".json") || !inContent(found.id, project())) return undefined;
+    const path = relative(project(), found.id).split(sep).join("/");
+    // Without the end `.json`: Vite reads such a module as JSON.
+    return isBrowser ? { id: `${IMPORTED}${path}.js`, external: "absolute" as const } : IMPORT + path.slice(0, -5);
+  },
+  async load(id: string) {
+    if (!id.startsWith(IMPORT)) return undefined;
+    const path = `${id.slice(IMPORT.length)}.json`;
+    const keys = Object.keys(JSON.parse(await readFile(join(project(), path), "utf8")) as object);
+    return [`import { imported } from ${JSON.stringify(here("content"))};`, `const data = imported(${JSON.stringify(path)});`, namesOf(keys)].join("\n");
+  },
+});
+interface Resolver {
+  environment: { name: string };
+  resolve(id: string, importer: string, options: { skipSelf: boolean }): Promise<{ id: string; external?: unknown } | null>;
+}
 
 /** Node's modules: the few functions that a page can use, and a clear error for the others. */
 const node = () => ({

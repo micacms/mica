@@ -43,7 +43,7 @@ export const BLOCK = "data-mica-block";
 /** On an element that the page could not give to a document with the current models: it is not tried again until they change. */
 export const UNRESOLVED = "data-mica-unresolved";
 /** On an element whose template fields the page has given out. */
-const RESOLVED = "data-mica-resolved";
+export const RESOLVED = "data-mica-resolved";
 /** On the root element in Browse mode: the page then acts as the website does. */
 const BROWSE = "data-mica-browse";
 
@@ -109,7 +109,7 @@ function itemOf(marker: FieldMarker, fields: ReadonlySet<string> | undefined): F
 }
 
 /** The controls of a page: a click on one inside a section that only the template marked stays the page's. */
-const CONTROLS = "a[href], button, summary, input, select, textarea, label, [role=button]";
+export const CONTROLS = "a[href], button, summary, input, select, textarea, label, [role=button]";
 
 /**
  * The marked element of a click or a pointer: the nearest one around the
@@ -178,15 +178,26 @@ function resolveFields(models: Models): void {
   }
 }
 
+/** The field that `scan` gave to an element because of its text. */
+const fromText = new WeakMap<Element, string>();
+
 /** Marks the parent element of each text with a marker, and each image whose alt text has one. Returns every marker in the page, also the other fields of elements. */
 export function scan(models: Models): FieldMarker[] {
   const markers = new Map<string, FieldMarker>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set<Element>();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const element = node.parentElement;
     const [first] = decodeMarkers(node.nodeValue ?? "");
     // One element, one field: the first marker in it.
-    if (element && first && !element.hasAttribute(ATTRIBUTE)) element.setAttribute(ATTRIBUTE, keyOf(first));
+    if (!element || !first || seen.has(element)) continue;
+    seen.add(element);
+    const key = keyOf(first);
+    // An island can use an element again for another text, such as in a list with a filter.
+    if (element.hasAttribute(ATTRIBUTE) && (fromText.get(element) ?? key) === key) continue;
+    if (fromText.has(element)) for (const name of [ALSO, BLOCK, RESOLVED]) element.removeAttribute(name);
+    fromText.set(element, key);
+    element.setAttribute(ATTRIBUTE, key);
   }
   // An image of a media field carries its marker in the alt text, with its place in a gallery.
   for (const image of document.querySelectorAll("img[alt]")) {

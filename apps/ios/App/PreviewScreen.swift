@@ -53,6 +53,7 @@ private struct PreviewBody: View {
             Stage(view: pages.engine.stage).accessibilityHidden(true)
             Color.ground
             WebPage(web: pages.web).ignoresSafeArea(edges: .bottom).opacity(pages.isShown ? 1 : 0)
+            if let cover = pages.cover { Cover(view: cover).ignoresSafeArea(edges: .bottom).allowsHitTesting(false).accessibilityHidden(true) }
             if !pages.isShown { waiting }
         }
         .ignoresSafeArea(.keyboard)
@@ -317,6 +318,8 @@ final class PreviewPages: NSObject {
     private(set) var title = ""
     private(set) var isShown = false
     private(set) var canGoBack = false
+    /// What the page showed, while it loads again and goes back to its place.
+    private(set) var cover: UIView?
     private(set) var problem: String?
     /// The templates are on their way from the host.
     private(set) var work: Work?
@@ -330,6 +333,9 @@ final class PreviewPages: NSObject {
     @ObservationIgnored private let server: PageServer
     @ObservationIgnored private var documents: [PreviewRenderer.Document] = []
     @ObservationIgnored private var top: CGFloat?
+    /// The page loads again, and is not another one.
+    @ObservationIgnored private var isAgain = false
+    @ObservationIgnored private var showing: Task<Void, Never>?
     @ObservationIgnored private var path: String?
     /// Another page is on its way.
     @ObservationIgnored private var isLeaving = false
@@ -426,12 +432,12 @@ final class PreviewPages: NSObject {
     func loadAgain(quietly: Bool = false) {
         if quietly, isLeaving { return }
         engine.quiet = quietly ? web.url?.path(percentEncoded: false) : nil
-        top = web.scrollView.contentOffset.y
+        isAgain = true
         web.reload()
     }
 
     /// Somebody changed a field, or a photo arrived.
-    func contentChanged() { Task { if await engine.refresh() { loadAgain() } } }
+    func contentChanged() { show(quietly: false) { [engine] in await engine.refresh() } }
 
     /// Photos and shades that a template reads itself, when there are only a few.
     private func getMissing() async {
@@ -439,7 +445,46 @@ final class PreviewPages: NSObject {
         guard (1...12).contains(missing.count), let source = engine.source else { return }
         var came = false
         for path in missing where await source.load(path) { came = true }
-        if came, await engine.refresh(all: true) { loadAgain(quietly: true) }
+        if came { show(quietly: true) { [engine] in await engine.refresh(all: true) } }
+    }
+
+    /// Shows what is different now, one change after the other.
+    private func show(quietly: Bool, _ change: @escaping () async -> Bool) {
+        let before = showing
+        showing = Task {
+            await before?.value
+            guard await change() else { return }
+            let isThere = await changeInPlace(quietly: quietly)
+            if isThere {
+                engine.step = nil
+                engine.prepare()
+                await getMissing()
+            } else {
+                loadAgain(quietly: quietly)
+            }
+        }
+    }
+
+    /// Changes only the parts of the page that are different, so that it stays where it is. False when it must load again.
+    private func changeInPlace(quietly: Bool) async -> Bool {
+        guard let url = web.url, !isLeaving, isShown else { return false }
+        let path = url.path(percentEncoded: false)
+        guard let before = server.pages[path] else { return false }
+        if quietly { engine.quiet = path }
+        // What the scripts of the page have read, such as the words of a filter, they do not read again.
+        let isPicture = { (name: String) in LocalServer.type(of: name).hasPrefix("image/") }
+        for (name, old) in server.files where !isPicture(name) { if await server.again(name) != old { return false } }
+        guard let after = await server.again(path), web.url == url, !isLeaving else { return false }
+        let texts = ["before": String(decoding: before, as: UTF8.self), "after": String(decoding: after, as: UTF8.self)]
+        let done = try? await web.callAsyncJavaScript("return window.micaPage?.update?.(before, after) === true", arguments: texts, contentWorld: .page)
+        guard done as? Bool == true else { return false }
+        server.note(after, for: path)
+        for (name, old) in server.files where isPicture(name) {
+            guard let new = await server.again(name), new != old else { continue }
+            server.note(new, for: name)
+            call("micaPage.renew(path, version)", ["path": name, "version": engine.version])
+        }
+        return true
     }
 
     // MARK: Fields
@@ -457,9 +502,12 @@ final class PreviewPages: NSObject {
     private func pageCame() async {
         documents = await engine.documents(at: web.url?.path(percentEncoded: true) ?? "/")
         tellState(hint: top == nil)
-        if let top { call("scrollTo(0, top)", ["top": top]) }
-        top = nil
-        if let selection {
+        if let top {
+            self.top = nil
+            _ = try? await web.callAsyncJavaScript("await window.micaPage?.back?.(top)", arguments: ["top": top], contentWorld: .page)
+            if let selection { focus(selection.mark, moves: false) }
+            cover = nil
+        } else if let selection {
             focus(selection.mark, smooth: false)
         } else if let place = start.place, let part = start.part {
             focus(["document": part.name, "id": start.entry ?? part.name, "path": place])
@@ -500,7 +548,7 @@ final class PreviewPages: NSObject {
     /// The form goes away.
     func close() {
         selection = nil
-        call("micaPage.focus(null, 0, false)")
+        call("micaPage.focus(null, 0, false, false)")
     }
 
     /// The small form is at this place of the screen now: it moves with the keyboard.
@@ -512,8 +560,9 @@ final class PreviewPages: NSObject {
         focus(selection.mark)
     }
 
-    private func focus(_ mark: [String: Any], smooth: Bool = true) {
-        call("micaPage.focus(mark, visible, smooth)", ["mark": mark, "visible": selection == nil ? web.bounds.height : max(120, visible), "smooth": smooth])
+    private func focus(_ mark: [String: Any], smooth: Bool = true, moves: Bool = true) {
+        let visible = selection == nil ? web.bounds.height : max(120, visible)
+        call("micaPage.focus(mark, visible, smooth, moves)", ["mark": mark, "visible": visible, "smooth": smooth, "moves": moves])
     }
 
     private func call(_ script: String, _ values: [String: Any] = [:]) {
@@ -539,28 +588,53 @@ extension PreviewPages: WKNavigationDelegate {
         return .cancel
     }
 
+    /// The new page is ready, and the old one still on the screen: the last moment to keep its place and its picture.
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if response.isForMainFrame, isAgain, isShown {
+            top = webView.scrollView.contentOffset.y
+            cover = webView.snapshotView(afterScreenUpdates: false)
+        }
+        if response.isForMainFrame { isAgain = false }
+        return .allow
+    }
+
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { isLeaving = true }
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) { isLeaving = false }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        (isLeaving, isAgain, cover) = (false, false, nil)
+    }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         isLeaving = false
         // Another page has other fields.
         if let path, path != webView.url?.path() { close() }
         path = webView.url?.path()
+        server.keepOnly(webView.url?.path(percentEncoded: false) ?? "")
+        server.forgetFiles()
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // A page of the app itself, such as for an error, does not say that it is ready.
         isShown = true
         engine.step = nil
         engine.prepare()
-        Task { await getMissing() }
+        Task {
+            await getMissing()
+            // Also when the page cannot tell that it is in its place.
+            try? await Task.sleep(for: .seconds(1))
+            cover = nil
+        }
     }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { loadAgain(quietly: true) }
 }
 
 private struct WebPage: UIViewRepresentable {
     let web: WKWebView
     func makeUIView(context: Context) -> WKWebView { web }
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+private struct Cover: UIViewRepresentable {
+    let view: UIView
+    func makeUIView(context: Context) -> UIView { view }
+    func updateUIView(_ view: UIView, context: Context) {}
 }
 
 private struct Stage: UIViewRepresentable {

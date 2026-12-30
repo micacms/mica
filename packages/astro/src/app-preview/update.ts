@@ -1,0 +1,87 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+/**
+ * Brings the page on the screen from one HTML to the next one, and touches only what is different. So the page stays
+ * where it is, and an open menu, a chosen filter and a map keep their state.
+ */
+
+/** What the scripts of a page can hold on to: a new one in its place would do nothing. */
+const LIVE = "script, astro-island, button, input, select, textarea, details, dialog, video, canvas";
+
+/** False when the page must load again, because the difference is in a script or in what a script made. Then nothing changed. */
+export function update(page: Document, before: string, after: string): boolean {
+  const [was, will] = [before, after].map((text) => new DOMParser().parseFromString(text, "text/html")) as [Document, Document];
+  // `isEqualNode` does not look into a template.
+  const templates = (from: Document) => [...from.querySelectorAll("template")].map((one) => one.innerHTML).join("\n");
+  if (templates(was) !== templates(will)) return false;
+  const steps: Array<() => void> = [];
+  if (!compare(was.documentElement, will.documentElement, page.documentElement, steps)) return false;
+  for (const step of steps) step();
+  return true;
+}
+
+/** Collects the steps for one node. `live` is the node on the page that came from `was`. */
+function compare(was: Node, will: Node, live: Node, steps: Array<() => void>): boolean {
+  if (was.isEqualNode(will)) return true;
+  if (was.nodeName !== will.nodeName || was.nodeName !== live.nodeName) return false;
+  if (!(was instanceof Element)) {
+    steps.push(() => (live.nodeValue = will.nodeValue));
+    return true;
+  }
+  const [from, to, at] = [was, will as Element, live as Element];
+  const isData = /json/.test(from.getAttribute("type") ?? "");
+  if (from.localName === "script") {
+    if (isData) steps.push(() => (at.textContent = to.textContent));
+    return isData;
+  }
+  const names = new Set([...from.getAttributeNames(), ...to.getAttributeNames()]);
+  const other = [...names].filter((name) => from.getAttribute(name) !== to.getAttribute(name));
+  if (from.localName === "astro-island") {
+    // The island makes its own part of the page again when its values change. What stands in its slots, it keeps.
+    const slots = (island: Element) => [...island.querySelectorAll("astro-slot")].map((slot) => slot.innerHTML).join("\n");
+    if (!other.includes("props") || other.some((name) => name !== "props" && name !== "uid") || slots(from) !== slots(to)) return false;
+    steps.push(() => at.setAttribute("props", to.getAttribute("props")!));
+    return true;
+  }
+  steps.push(() => {
+    for (const name of other) {
+      const value = to.getAttribute(name);
+      if (value === null) at.removeAttribute(name);
+      else at.setAttribute(name, value);
+    }
+  });
+  return children(from, to, at, steps);
+}
+
+function children(was: Element, will: Element, live: Element, steps: Array<() => void>): boolean {
+  const [from, to] = [[...was.childNodes], [...will.childNodes]];
+  if (from.length === to.length && from.every((node, at) => node.nodeName === to[at]!.nodeName)) {
+    return from.every((node, at) => {
+      if (node.isEqualNode(to[at]!)) return true;
+      const place = onPage(node, from, live);
+      return !!place && compare(node, to[at]!, place, steps);
+    });
+  }
+  // Some came or went, such as a paragraph: the equal ones at the start and at the end stay.
+  let start = 0, end = 0;
+  while (start < Math.min(from.length, to.length) && from[start]!.isEqualNode(to[start]!)) start++;
+  while (end < Math.min(from.length, to.length) - start && from[from.length - 1 - end]!.isEqualNode(to[to.length - 1 - end]!)) end++;
+  const old = from.slice(start, from.length - end), fresh = to.slice(start, to.length - end);
+  if ([...old, ...fresh].some((node) => node instanceof Element && (node.matches(LIVE) || node.querySelector(LIVE)))) return false;
+  const gone = old.map((node) => onPage(node, from, live));
+  const next = end > 0 ? onPage(from[from.length - end]!, from, live) : null;
+  if (gone.includes(null) || (end > 0 && !next)) return false;
+  steps.push(() => {
+    const place = next ?? gone.at(-1)?.nextSibling ?? null;
+    for (const node of gone) node!.parentNode?.removeChild(node!);
+    for (const node of fresh) live.insertBefore(live.ownerDocument.importNode(node, true), place);
+  });
+  return true;
+}
+
+/** The node on the page that came from one of the nodes `from`. A script can have added others, so the kind of node counts too. */
+function onPage(node: Node, from: Node[], live: Element): Node | null {
+  const same = (all: Iterable<Node>) => [...all].filter((other) => other.nodeName === node.nodeName);
+  const [mine, there] = [same(from), same(live.childNodes)];
+  return mine.length === there.length ? there[mine.indexOf(node)]! : (there.find((other) => other.isEqualNode(node)) ?? null);
+}

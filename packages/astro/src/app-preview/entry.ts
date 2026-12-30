@@ -12,7 +12,8 @@ import { idAtPath, innerFields, type FieldMap } from "@micacms/core/internal";
 
 import { micaCollections } from "../index.js";
 import { markFields } from "../preview/mark.js";
-import { sizes, store, type Size } from "./content.js";
+import { imported, marks, sizes, store, type Size } from "./content.js";
+import { IMPORTED, namesOf } from "./imported.js";
 
 export { sizes };
 
@@ -63,6 +64,13 @@ interface Collection {
 }
 
 const fieldsOf = (name: string): FieldMap => (site.collections[name] ?? site.singletons?.[name])!.fields;
+
+// The fields of a file that code imports: `interface/index.json` of a singleton, `people/alex/index.json` of an entry.
+marks.add = (data, path) => {
+  const [name = "", ...rest] = path.slice(ROOT.length).split("/");
+  if (!marked || !path.startsWith(ROOT) || rest.at(-1) !== "index.json" || !(name in models)) return data;
+  return markFields(fieldsOf(name), data as Record<string, unknown>, name, rest.slice(0, -1).join("/") || name);
+};
 
 /** Where the images of an entry are, as Astro's own store notes it. */
 function imagePaths(value: unknown, path: Array<string | number> = [], found: Array<Array<string | number>> = []) {
@@ -179,6 +187,10 @@ export interface Page {
 export async function render(path: string): Promise<Page> {
   const url = new URL(path, app.manifest.site ?? "https://preview.invalid");
   const asked = decodeURI(url.pathname);
+  if (asked.startsWith(IMPORTED)) {
+    const data = imported(asked.slice(IMPORTED.length, -3));
+    return { status: 200, type: "text/javascript", text: `const data = ${JSON.stringify(data)};\n${namesOf(Object.keys(data as object))}` };
+  }
   // Several routes can fit an address: the page is of the first one that has it.
   let routeData: Route | undefined;
   for (const route of routes()) {

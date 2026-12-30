@@ -132,7 +132,21 @@ final class RendererFiles: LocalServer {
 /// What a page on the screen can ask for: the pages of the renderer, their styles and scripts, and the pictures of the content.
 final class PageServer: LocalServer {
     private weak var engine: PreviewEngine?
+    /// The last HTML of each page that went to the screen, and the files that a page wanted from the templates.
+    private(set) var pages: [String: Data] = [:]
+    private(set) var files: [String: Data] = [:]
     init(_ engine: PreviewEngine) { self.engine = engine }
+
+    /// Another page is on the screen.
+    func keepOnly(_ path: String) { pages = pages.filter { $0.key == path } }
+    func forgetFiles() { files = [:] }
+
+    /// Makes a page again. Its place on the screen is up to the caller.
+    func again(_ path: String) async -> Data? {
+        guard let page = try? await engine?.page(path), page.status == 200 else { return nil }
+        return page.data
+    }
+    func note(_ data: Data, for path: String) { if files[path] != nil { files[path] = data } else { pages[path] = data } }
 
     override func answer(_ path: String, _ query: [String: String]) async -> Answer {
         guard let engine, let source = engine.source else { return .missing }
@@ -152,6 +166,7 @@ final class PageServer: LocalServer {
         do {
             var page = try await engine.page(path)
             if page.status == 404, !isFile, let own = try? await engine.page("/404"), own.status != 404 || !own.data.isEmpty { page = own }
+            if isFile { files[path] = page.data } else { pages[path] = page.data }
             let hosts = source.bundle.manifest.hosts.joined(separator: " ")
             let rules = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: \(hosts); form-action 'none'"
             let type = page.type.contains("charset") || !page.type.hasPrefix("text/") ? page.type : page.type + "; charset=utf-8"
