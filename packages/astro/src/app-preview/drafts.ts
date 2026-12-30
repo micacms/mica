@@ -8,6 +8,7 @@ import { isImage, sizeOf, type ImageSize, type Sharp } from "./sizes.js";
 
 /** A file that Mica writes before it gets its real name. */
 const TEMPORARY = /\.mica-\d+-\d+(?:$|\/)/;
+export const isText = (path: string): boolean => /\.(json|mdoc)$/.test(path);
 /** So many changes keep their files: a page that is older loads again. */
 const KEPT = 50;
 
@@ -28,6 +29,9 @@ export class Drafts {
   get version(): string {
     return `${this.#start}-${this.#count}`;
   }
+  has(path: string): boolean {
+    return this.#files.has(path);
+  }
   get list(): string[] {
     return [...this.#files.keys()];
   }
@@ -35,10 +39,15 @@ export class Drafts {
     return Object.fromEntries([...this.#sizes].flatMap(([path, size]) => (size ? [[path, size]] : [])));
   }
 
-  /** Looks at the files again. True when there is something new, which is then a version of its own. */
-  async look(): Promise<boolean> {
+  /**
+   * Looks at the files again. True when there is something new, which is then a version of its own.
+   * With the paths that a watcher named, it looks only at these.
+   */
+  async look(named?: Iterable<string>): Promise<boolean> {
     const now = new Map<string, string>();
-    const paths = (await readdir(this.root, { recursive: true, withFileTypes: true }))
+    const some = named && (await this.#filesOnly(named));
+    if (some) for (const [path, facts] of this.#files) if (!some.has(path)) now.set(path, facts);
+    const paths = some ? [...some] : (await readdir(this.root, { recursive: true, withFileTypes: true }))
       .filter((one) => !one.isDirectory())
       .map((one) => relative(this.root, join(one.parentPath, one.name)).split(sep).join("/"))
       .filter((path) => !TEMPORARY.test(path))
@@ -55,10 +64,20 @@ export class Drafts {
       else this.#sizes.delete(path);
     });
     // In the order of the paths, and not of the answers.
-    this.#files = new Map(paths.flatMap((path) => (now.has(path) ? [[path, now.get(path)!]] : [])));
+    this.#files = new Map([...now].sort(([a], [b]) => (a < b ? -1 : 1)));
     this.#count++;
     this.#history = [...this.#history, { version: this.version, changed }].slice(-KEPT);
     return true;
+  }
+
+  /** The named paths without temporary ones, or null when one is a folder: that can stand for many files. */
+  async #filesOnly(named: Iterable<string>): Promise<Set<string> | null> {
+    const some = new Set([...named].map((path) => path.split(sep).join("/")).filter((path) => !TEMPORARY.test(path)));
+    for (const path of some) {
+      const facts = await stat(join(this.root, path)).catch(() => null);
+      if (facts ? !facts.isFile() : !this.#files.has(path)) return null;
+    }
+    return some;
   }
 
   /** The files that changed after a version, or null when that is too long ago. */

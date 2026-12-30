@@ -5,7 +5,9 @@ declare module "mica:model" {
   export const site: Site;
 }
 declare module "mica:route-cache" {
-  export const getRouteCache: (manifest: unknown) => { clearAll(): void };
+  // Astro has no public type for it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  export const getRouteCache: (manifest: unknown) => any;
 }
 declare module "astro/app/entrypoint" {
   export const createApp: (options: { streaming: boolean }) => {

@@ -39,6 +39,22 @@ test("a change of the content is a new version, with the files that changed", as
   assert.deepEqual(drafts.changedSince(second), ["media/one.jpg"]);
   assert.deepEqual(drafts.changedSince(first)?.sort(), ["a.json", "media/one.jpg"]);
   assert.deepEqual(drafts.sizes, {});
+
+  // A watcher names what changed: the rest stays as it was.
+  const third = drafts.version;
+  writeFileSync(join(root, "b.json"), "{}");
+  writeFileSync(join(root, "c.json"), "{}");
+  assert.equal(await drafts.look(["b.json", "a.json", "b.json.mica-12-4"]), true);
+  assert.deepEqual(drafts.changedSince(third), ["b.json"]);
+  assert.deepEqual(drafts.list, ["a.json", "b.json", "media/bad.jpg"]);
+  rmSync(join(root, "a.json"));
+  assert.equal(await drafts.look(["a.json"]), true);
+  assert.deepEqual(drafts.list, ["b.json", "media/bad.jpg"]);
+  // A folder stands for all its files, so it looks at everything.
+  mkdirSync(join(root, "new"));
+  writeFileSync(join(root, "new/index.json"), "{}");
+  assert.equal(await drafts.look(["new"]), true);
+  assert.deepEqual(drafts.list, ["b.json", "c.json", "media/bad.jpg", "new/index.json"]);
   // A version of another process: the page must load again.
   assert.equal(drafts.changedSince("other-1"), null);
 });

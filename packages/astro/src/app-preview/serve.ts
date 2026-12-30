@@ -21,12 +21,12 @@ import { Worker } from "node:worker_threads";
 
 import sharp from "sharp";
 
-import { Drafts, inside } from "./drafts.js";
+import { Drafts, inside, isText } from "./drafts.js";
 import type { Page } from "./entry.js";
 import type { Manifest } from "./finish.js";
 import type { Changes } from "./follow.js";
 import { IMPORTED } from "./imported.js";
-import type { Answer, WorkerData } from "./serve-worker.js";
+import type { Answer, Task, WorkerData } from "./serve-worker.js";
 
 const env = process.env;
 const BUNDLE = env["MICA_PREVIEW_BUNDLE"] ?? "/bundle";
@@ -42,8 +42,16 @@ const LOOK = 10_000;
 /** How long a page waits for a change before it asks again: less than a proxy waits. */
 const HOLD = 25_000;
 /** The pictures in memory, in bytes. */
-const PICTURES = 64 * 1024 * 1024;
+const PICTURES = 128 * 1024 * 1024;
 const WIDEST = 2400;
+/** How long a change waits for a page that is in work. */
+const PATIENCE = 3000;
+/** At most one update in this time, so that an open page stays calm while somebody types. The first one comes at once. */
+const CALM = 3000;
+/** How long an open page takes to ask for its new HTML. */
+const ASKS = 200;
+/** After a page, before the next renderer starts: the page and its pictures come first. */
+const REST = 700;
 
 const TYPES: Record<string, string> = {
   html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", jpg: "image/jpeg", jpeg: "image/jpeg",
@@ -54,6 +62,7 @@ const typeOf = (path: string): string => {
   const type = TYPES[extname(path).slice(1).toLowerCase()] ?? "application/octet-stream";
   return /^text|json|xml/.test(type) ? `${type}; charset=utf-8` : type;
 };
+const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const describe = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const status = { state: "waiting", since: new Date().toISOString(), commit: null as string | null, reason: null as string | null, lines: [] as string[] };
@@ -66,20 +75,42 @@ function now(state: "waiting" | "starting" | "running" | "failed", reason: strin
   Object.assign(status, { state, reason });
 }
 
+/** Waits until a thread has the content. False when it cannot take the change. */
+async function readiness(worker: Worker): Promise<boolean> {
+  const { ready, problems } = await new Promise<{ ready: boolean; problems: string[] }>((done, fail) => {
+    worker.once("message", (answer: Answer) => "ready" in answer && done(answer));
+    worker.once("error", fail);
+    worker.once("exit", () => fail(new Error("The renderer stopped.")));
+  });
+  for (const problem of problems) say(problem);
+  return ready;
+}
+
 /** One thread with the content of one version. */
 class Renderer {
   readonly pages = new Map<string, Promise<Page>>();
   readonly #waiting = new Map<number, { done: (page: Page) => void; fail: (error: Error) => void }>();
   #next = 0;
   #isOld = false;
+  #isGone = false;
+  isWarming = false;
+  #began = 0;
 
   private constructor(
     readonly worker: Worker,
-    readonly version: string,
+    public version: string,
     readonly manifest: Manifest,
+    /** The files at the start. */
+    readonly files: ReadonlySet<string>,
   ) {
     worker.on("message", (answer: Answer) => {
       if ("ready" in answer) return;
+      if ("warm" in answer) {
+        this.isWarming = false;
+        return say(`The first pages are ready after ${Math.round(performance.now() - this.#began)} ms.`);
+      }
+      if ("made" in answer) return keep(answer.made, Buffer.from(answer.bytes));
+      if ("picture" in answer) return this.worker.postMessage({ picture: answer.picture, bytes: kept(answer.key) } satisfies Task);
       const one = this.#waiting.get(answer.id);
       this.#waiting.delete(answer.id);
       if ("page" in answer) one?.done(answer.page);
@@ -87,23 +118,31 @@ class Renderer {
       this.#endWhenDone();
     });
     worker.on("exit", () => {
+      this.#isGone = true;
       for (const { fail } of this.#waiting.values()) fail(new Error("The preview starts again."));
       this.#waiting.clear();
     });
   }
 
   static async start(drafts: Drafts, manifest: Manifest): Promise<Renderer> {
-    const { version } = drafts;
-    const data: WorkerData = { bundle: BUNDLE, content: CONTENT, manifest, list: drafts.list, sizes: drafts.sizes };
+    const { version, list } = drafts;
+    const data: WorkerData = { bundle: BUNDLE, content: CONTENT, manifest, list, sizes: drafts.sizes };
     // None of this process's settings: the templates run in there.
     const worker = new Worker(new URL("./serve-worker.js", import.meta.url), { workerData: data, env: { NODE_ENV: "production" } });
-    const problems = await new Promise<string[]>((done, fail) => {
-      worker.once("message", (answer: Answer) => "ready" in answer && done(answer.problems));
-      worker.once("error", fail);
-      worker.once("exit", () => fail(new Error("The renderer stopped.")));
-    });
-    for (const problem of problems) say(problem);
-    return new Renderer(worker, version, manifest);
+    await readiness(worker);
+    return new Renderer(worker, version, manifest, new Set(list));
+  }
+
+  /** Brings one that has made no page yet to the content of now. False when it cannot: a new one must start. */
+  async take(drafts: Drafts): Promise<boolean> {
+    const changed = drafts.changedSince(this.version);
+    // A file that came or went can change more than its own entry, such as a photo.
+    if (this.#isGone || !changed?.every((path) => isText(path) && drafts.has(path) && this.files.has(path))) return false;
+    const { version } = drafts;
+    this.worker.postMessage({ changed } satisfies Task);
+    if (!(await readiness(this.worker))) return false;
+    this.version = version;
+    return true;
   }
 
   page(path: string): Promise<Page> {
@@ -112,13 +151,29 @@ class Renderer {
     const made = new Promise<Page>((done, fail) => {
       const id = this.#next++;
       this.#waiting.set(id, { done, fail });
-      this.worker.postMessage({ id, path });
+      this.worker.postMessage({ id, path } satisfies Task);
     });
     this.pages.set(path, made);
     // The page that is open asks for the same HTML again; an error can be over the next time.
     made.catch(() => this.pages.delete(path));
     if (this.pages.size > 50) this.pages.delete(this.pages.keys().next().value!);
     return made;
+  }
+
+  /** After the start of the server: makes the home page and the lists, for the pictures and what all pages share. */
+  warm(): void {
+    this.#began = performance.now();
+    this.isWarming = true;
+    this.worker.postMessage({ warm: true } satisfies Task);
+  }
+
+  get isBusy(): boolean {
+    return this.isWarming || this.#waiting.size > 0;
+  }
+
+  /** Resolves when no page is in work. */
+  async rest(): Promise<void> {
+    await Promise.allSettled(this.pages.values());
   }
 
   /** Another one took over: this one ends after its last page. */
@@ -133,12 +188,58 @@ class Renderer {
 
 const drafts = new Drafts(CONTENT, sharp);
 let current: Renderer | null = null;
+/** The next renderer, with the content of its start: a change of a text is then ready sooner. Only while somebody looks at pages. */
+let spare: Promise<Renderer> | null = null;
+let spareTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
+/** The pictures of the pages, and the ones that templates made: the one that nobody used for the longest time goes first. */
 const pictures = new Map<string, Buffer>();
+let pictureBytes = 0;
+function kept(key: string): Buffer | null {
+  const one = pictures.get(key);
+  if (!one) return null;
+  pictures.delete(key);
+  pictures.set(key, one);
+  return one;
+}
+function keep(key: string, bytes: Buffer): void {
+  pictureBytes += bytes.length - (pictures.get(key)?.length ?? 0);
+  pictures.set(key, bytes);
+  for (const [name, one] of pictures) {
+    if (pictureBytes <= PICTURES) break;
+    pictures.delete(name);
+    pictureBytes -= one.length;
+  }
+}
 
 let bundleTime = 0;
 let isBusy = false;
 let isAsked = false;
+let tookOver = -CALM;
+/** What the watcher named since the last look; null: look at all files. */
+let named: Set<string> | null = null;
+
+/** Starts the next renderer, when nobody asks for a page any more for a moment. */
+function prepare(): void {
+  clearTimeout(spareTimer);
+  spareTimer = setTimeout(() => {
+    if (spare || !current) return;
+    if (isBusy || current.isBusy) return prepare();
+    spare = Renderer.start(drafts, current.manifest);
+    // Without it, the next change starts one.
+    spare.catch(() => (spare = null));
+  }, REST);
+}
+
+/** The spare renderer with the content of now, or null. */
+async function takeSpare(isNewBundle: boolean): Promise<Renderer | null> {
+  const one = await spare?.catch(() => null);
+  spare = null;
+  if (!one) return null;
+  if (!isNewBundle && (await one.take(drafts).catch(() => false))) return one;
+  one.retire();
+  return null;
+}
 
 /** Brings the preview to the content and the bundle of now. A change while it works comes right after. */
 async function refresh(): Promise<void> {
@@ -146,10 +247,16 @@ async function refresh(): Promise<void> {
   isBusy = true;
   try {
     do {
+      // Two renderers at once would slow each other down. What changes in the meantime comes along.
+      await Promise.race([current?.rest(), sleep(PATIENCE)]);
+      if (current) await sleep(tookOver + CALM - performance.now());
       isAsked = false;
       await bringUpToDate();
+      // The open page now asks for its new HTML: that comes before the next change.
+      if (isAsked) await sleep(ASKS);
     } while (isAsked);
   } catch (error) {
+    named = null;
     say(`The preview could not read the newest content: ${describe(error)}`);
     if (!current) now("failed", "The preview could not start. It tries again.");
   } finally {
@@ -163,14 +270,20 @@ async function bringUpToDate(): Promise<void> {
   if (time === 0) return now("waiting", "The preview waits for the templates of the website.");
   if (!existsSync(join(CONTENT, ".mica/schema.json"))) return now("waiting", "The preview waits for Mica's copy of the content.");
   const isNewBundle = time !== bundleTime;
-  if (!(await drafts.look()) && !isNewBundle && current) return;
+  const some = named;
+  named = new Set();
+  if (!(await drafts.look(some ?? undefined)) && !isNewBundle && current) return;
   if (!current) now("starting");
   const manifest = JSON.parse(readFileSync(file, "utf8")) as Manifest;
   if (manifest.format !== FORMAT) throw new Error(`The bundle has the format ${manifest.format}, and this preview reads ${FORMAT}.`);
   const model = createHash("sha256").update(readFileSync(join(CONTENT, ".mica/schema.json"))).digest("hex");
   if (model !== manifest.model && (isNewBundle || !current)) say("The content model is another one than the one of the templates. The preview needs a new bundle.");
   const began = performance.now();
-  const next = await Renderer.start(drafts, manifest);
+  clearTimeout(spareTimer);
+  const next = (await takeSpare(isNewBundle)) ?? (await Renderer.start(drafts, manifest));
+  tookOver = performance.now();
+  // The pages of new templates are new too.
+  if (isNewBundle) next.warm();
   bundleTime = time;
   current?.retire();
   // Without a change of the content, no page asks for it: the next load has the new templates.
@@ -201,7 +314,9 @@ async function watchContent(): Promise<void> {
   watched = inode;
   if (!inode) return;
   try {
-    watcher = watch(CONTENT, { recursive: true }, () => {
+    watcher = watch(CONTENT, { recursive: true }, (_, name) => {
+      if (name) named?.add(name);
+      else named = null;
       clearTimeout(timer);
       timer = setTimeout(() => void refresh(), PAUSE);
     });
@@ -249,7 +364,7 @@ async function picture(response: ServerResponse, path: string, query: URLSearchP
   if (/\.(svg|gif)$/i.test(path) || (!width && !height)) return send(response, 200, typeOf(path), await readFile(file));
   const fit = (["cover", "contain", "fill", "inside", "outside"] as const).find((name) => name === query.get("fit")) ?? "cover";
   const key = [path, facts.mtimeMs, width, height, fit, query.get("pos")].join(" ");
-  let made = pictures.get(key);
+  let made = kept(key);
   if (!made) {
     const size = { ...(width ? { width } : {}), ...(height ? { height } : {}), fit, withoutEnlargement: true };
     const make = (position?: string) => sharp(file).rotate().resize({ ...size, ...(position ? { position } : {}) }).toFormat("webp", { quality: 75, effort: 1 }).toBuffer();
@@ -260,13 +375,7 @@ async function picture(response: ServerResponse, path: string, query: URLSearchP
     // Such as the pointer of a photo that Git LFS did not load.
     if (!image) return send(response, 404, plain, "This file is no picture.");
     made = image;
-    pictures.set(key, made);
-    let all = [...pictures.values()].reduce((sum, one) => sum + one.length, 0);
-    for (const [name, one] of pictures) {
-      if (all <= PICTURES) break;
-      pictures.delete(name);
-      all -= one.length;
-    }
+    keep(key, made);
   }
   send(response, 200, "image/webp", made);
 }
@@ -301,6 +410,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
       const own = await renderer.page("/404").catch(() => null);
       if (own?.text) page = { ...own, status: 404 };
     }
+    if (renderer === current) prepare();
   } catch (error) {
     return send(response, 500, typeOf("a.html"), notice("The website cannot show this page.", describe(error)) + waitForChange(renderer.version));
   }
@@ -328,6 +438,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => pr
 
 const look = async (): Promise<void> => {
   await watchContent();
+  named = null;
   await refresh();
 };
 await look();

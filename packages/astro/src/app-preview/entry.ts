@@ -152,6 +152,7 @@ export async function change(changes: Record<string, string | null>): Promise<vo
     if (name in collections) names.add(name);
   }
   for (const name of names) await load(name);
+  getRouteCache(app.manifest).clearAll();
 }
 
 interface Route {
@@ -163,7 +164,7 @@ interface Route {
 const routes = (): Route[] => app.manifest.routes.map((one: { routeData: Route }) => one.routeData);
 const trim = (path: string): string => path.replace(/\/$/, "") || "/";
 const pathsOf = async (some: Route[]): Promise<string[]> => {
-  const one = { manifest: { ...app.manifest, routes: some.map((routeData) => ({ routeData })) }, getComponentByRoute: app.getComponentByRoute?.bind(app) };
+  const one = { manifest: { ...app.manifest, routes: some.map((routeData) => ({ routeData })) }, getComponentByRoute: app.getComponentByRoute?.bind(app), routeCache: getRouteCache(app.manifest) };
   return (await new StaticPaths(one).getAll()).map((path: { pathname: string }) => path.pathname);
 };
 const known = new Map<string, Set<string>>();
@@ -208,7 +209,6 @@ export async function render(path: string): Promise<Page> {
     break;
   }
   if (!routeData) return { status: 404, type: "text/html", text: "" };
-  getRouteCache(app.manifest).clearAll();
   const response = await app.render(new Request(url), { routeData });
   const type = response.headers.get("content-type") ?? "text/html";
   if (/text|json|xml|svg/.test(type)) return { status: response.status, type, text: (await response.text()).replace(ENCODED_MARKER, "") };
@@ -217,6 +217,9 @@ export async function render(path: string): Promise<Page> {
   for (let at = 0; at < bytes.length; at += 8192) raw += String.fromCharCode(...bytes.subarray(at, at + 8192));
   return { status: response.status, type, text: "", base64: btoa(raw) };
 }
+
+/** The pages with one address, such as the home page and the lists. */
+export const fixedPages = (): string[] => routes().flatMap(({ type, pathname }) => (type === "page" && pathname ? [pathname] : []));
 
 /** One path of each route, or all of them. */
 export async function paths(all: boolean): Promise<string[]> {
