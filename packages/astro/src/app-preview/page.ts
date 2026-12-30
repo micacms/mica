@@ -161,6 +161,8 @@ function start(tell: (message: Record<string, unknown>) => void): void {
     },
     true,
   );
+  // "Back" can show the page as it was, and the content can be another one by now.
+  addEventListener("pageshow", ({ persisted }) => persisted && location.reload());
   tell({ type: "ready" });
 }
 
