@@ -1,0 +1,14 @@
+---
+import { Image } from "astro:assets";
+
+interface Props {
+  heading?: string | null;
+  images?: any[] | null;
+}
+const { heading, images } = Astro.props;
+---
+
+<section class="gallery">
+  {heading && <h2>{heading}</h2>}
+  <div class="row">{(images ?? []).map((image) => image?.src && <Image src={image.src} alt={image.alt} height={640} />)}</div>
+</section>

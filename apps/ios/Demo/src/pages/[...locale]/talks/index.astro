@@ -1,0 +1,18 @@
+---
+import Page from "../../../layouts/Page.astro";
+import { dateIn, entriesOf, inEachLocale, pathIn, wordsOf } from "../../../lib/site";
+
+export const getStaticPaths = () => inEachLocale();
+const { locale } = Astro.props;
+const talks = await entriesOf("talks", locale);
+const words = wordsOf(locale);
+---
+
+<Page locale={locale} title={words.talks} path="/talks/">
+  <div class="head"><h1>{words.talks}</h1></div>
+  <section class="list">
+    {talks.map(({ id, data: talk }) => (
+      <a href={pathIn(locale, `/talks/${id}/`)}><div><h2>{talk.title}</h2><p>{dateIn(talk.start, locale)}</p>{talk.venue && <p>{talk.venue}</p>}</div></a>
+    ))}
+  </section>
+</Page>

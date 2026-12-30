@@ -1,0 +1,57 @@
+---
+/** The sections of a page: each block of the model has its sheet. */
+import { Image } from "astro:assets";
+
+import { chosen, pathIn } from "../lib/site";
+import Gallery from "./Gallery.astro";
+import Projects from "./Projects.astro";
+import Quote from "./Quote.astro";
+import Words from "./Words.astro";
+
+interface Props {
+  locale: string;
+  sections: any[] | null | undefined;
+}
+const { locale, sections } = Astro.props;
+const all = await Promise.all(
+  (sections ?? []).map(async (section) => ({ section, kind: section._block as string, page: section.link ? (await chosen("pages", section.link.page, locale))[0] : undefined })),
+);
+---
+
+{all.map(({ section, kind, page }) => (
+  <>
+    {kind === "opening" && (
+      <section class="opening sheet">
+        <h1>{section.heading}</h1>
+        {section.text && <p>{section.text}</p>}
+        {page && section.link.label && <a class="button" href={pathIn(locale, `/${page.id}/`)}>{section.link.label}</a>}
+        {section.image?.src && <Image src={section.image.src} alt={section.image.alt} width={960} loading="eager" />}
+      </section>
+    )}
+    {kind === "imageText" && (
+      <section class:list={["image-text", section.side]}>
+        {section.image?.src && <Image src={section.image.src} alt={section.image.alt} width={800} />}
+        <div>
+          {section.heading && <h2>{section.heading}</h2>}
+          <Words text={section.text} from={section} />
+        </div>
+      </section>
+    )}
+    {kind === "gallery" && <Gallery heading={section.heading} images={section.images} />}
+    {kind === "projects" && <Projects heading={section.heading} projects={section.projects} />}
+    {kind === "quote" && <Quote text={section.text} name={section.name} />}
+    {kind === "steps" && (
+      <section class="steps">
+        {section.heading && <h2>{section.heading}</h2>}
+        <ol>{(section.steps ?? []).map((step: any) => <li><h3>{step.title}</h3>{step.text && <p>{step.text}</p>}</li>)}</ol>
+      </section>
+    )}
+    {kind === "callToAction" && (
+      <section class="invitation">
+        <h2>{section.heading}</h2>
+        {section.text && <p>{section.text}</p>}
+        {page && section.link.label && <a class="button" href={pathIn(locale, `/${page.id}/`)}>{section.link.label}</a>}
+      </section>
+    )}
+  </>
+))}

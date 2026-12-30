@@ -1,0 +1,17 @@
+---
+/** A rich text with the blocks that it can have. */
+import type { RichTextSource } from "@micacms/astro";
+import RichText from "@micacms/astro/components/RichText.astro";
+
+import Gallery from "./Gallery.astro";
+import Projects from "./Projects.astro";
+import Quote from "./Quote.astro";
+
+interface Props {
+  text: string | null | undefined;
+  from: unknown;
+}
+const { text, from } = Astro.props;
+---
+
+{text?.trim() && <RichText class="words" text={text} from={from as RichTextSource} blocks={{ quote: Quote, gallery: Gallery, projects: Projects }} />}

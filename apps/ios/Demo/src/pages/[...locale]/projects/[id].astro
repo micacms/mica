@@ -1,0 +1,42 @@
+---
+import { Image } from "astro:assets";
+
+import Gallery from "../../../components/Gallery.astro";
+import Words from "../../../components/Words.astro";
+import Page from "../../../layouts/Page.astro";
+import { chosen, entryOf, entryPaths, pathIn, sheet, wordFor, wordsOf } from "../../../lib/site";
+
+export const getStaticPaths = () => entryPaths("projects");
+const { locale, id } = Astro.props;
+const project = (await entryOf("projects", id, locale))!.data;
+const { title, summary, kind, year, tags, colour, cover, story, gallery, link } = project;
+const people = await chosen("people", project.people, locale);
+const words = wordsOf(locale);
+---
+
+<Page locale={locale} title={title} description={summary} path={`/projects/${id}/`}>
+  <section class="opening sheet" style={sheet(colour)}>
+    <h1>{title}</h1>
+    {summary && <p>{summary}</p>}
+    <p class="facts"><span>{wordFor(kind, locale)}</span>{year && <span>{year}</span>}</p>
+    {cover?.src && <Image src={cover.src} alt={cover.alt} width={960} loading="eager" />}
+  </section>
+  <Words text={story} from={project} />
+  <Gallery images={gallery} />
+  {people.length > 0 && (
+    <section class="people">
+      <h2>{words.madeWith}</h2>
+      <ul>{people.map(({ data: person }) => (
+        <li>
+          {person.portrait?.src && <Image src={person.portrait.src} alt={person.portrait.alt} width={160} height={160} />}
+          <div><h3>{person.name}</h3>{person.role && <p>{person.role}</p>}</div>
+        </li>
+      ))}</ul>
+    </section>
+  )}
+  <div class="end">
+    {tags && tags.length > 0 && <p class="tags">{tags.map((tag) => <span>{tag}</span>)}</p>}
+    {link && <a class="button" href={link}>{words.visit}</a>}
+    <a href={pathIn(locale, "/projects/")}>{words.all}</a>
+  </div>
+</Page>

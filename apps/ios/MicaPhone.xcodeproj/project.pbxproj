@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A00000000000000000000007 /* MicaContent in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000009 /* MicaContent */; };
 		A00000000000000000000017 /* content in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* content */; };
+		A0000000000000000000D002 /* preview in Resources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000D001 /* preview */; };
 		A0000000000000000000001B /* icon.png in Resources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001A /* icon.png */; };
 		A00000000000000000000019 /* schema.de.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* schema.de.json */; };
 		A00000000000000000000022 /* MicaShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021 /* MicaShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -41,6 +42,7 @@
 /* Begin PBXFileReference section */
 		A00000000000000000000006 /* Mica.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mica.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000016 /* content */ = {isa = PBXFileReference; lastKnownFileType = folder; name = content; path = Demo/content; sourceTree = "<group>"; };
+		A0000000000000000000D001 /* preview */ = {isa = PBXFileReference; lastKnownFileType = folder; name = preview; path = Demo/preview; sourceTree = "<group>"; };
 		A0000000000000000000001A /* icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = icon.png; path = Demo/icon.png; sourceTree = "<group>"; };
 		A00000000000000000000018 /* schema.de.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = schema.de.json; path = Demo/schema.de.json; sourceTree = "<group>"; };
 		A00000000000000000000021 /* MicaShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MicaShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -85,6 +87,7 @@
 				A00000000000000000000016 /* content */,
 				A00000000000000000000018 /* schema.de.json */,
 				A0000000000000000000001A /* icon.png */,
+				A0000000000000000000D001 /* preview */,
 				A00000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -187,6 +190,7 @@
 				A00000000000000000000017 /* content in Resources */,
 				A00000000000000000000019 /* schema.de.json in Resources */,
 				A0000000000000000000001B /* icon.png in Resources */,
+				A0000000000000000000D002 /* preview in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -174,6 +174,12 @@ final class AppModel {
                 folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
                 language: Speech.shared.language)
             workspace.page = Self.webAddress(typedAddress(of: website))
+            if website.address == nil, let model = Self.demoModels["en"].flatMap({ try? String(contentsOf: $0, encoding: .utf8) }),
+                Workspace.parts(in: model) == Set(workspace.parts.map(\.name))
+            {
+                // The demo of an older app can be another website, which these templates do not fit.
+                workspace.ownPreview = Bundle.main.url(forResource: "preview", withExtension: nil)
+            }
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
                 websites[index].name = name

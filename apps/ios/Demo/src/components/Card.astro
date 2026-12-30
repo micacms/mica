@@ -1,0 +1,18 @@
+---
+import { Image } from "astro:assets";
+
+import { pathIn, wordFor } from "../lib/site";
+
+interface Props {
+  locale: string;
+  project: { id: string; data: any };
+}
+const { locale, project } = Astro.props;
+const { title, cover, kind, year } = project.data;
+---
+
+<a class="card" href={pathIn(locale, `/projects/${project.id}/`)}>
+  {cover?.src && <Image src={cover.src} alt={cover.alt} width={720} />}
+  <h3>{title}</h3>
+  <p><span>{wordFor(kind, locale)}</span>{year && <>, <span>{year}</span></>}</p>
+</a>

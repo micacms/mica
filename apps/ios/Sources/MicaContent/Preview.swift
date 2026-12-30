@@ -23,22 +23,32 @@ public final class PreviewBundle: @unchecked Sendable {
 
     public let manifest: Manifest
     public let commit: String
-    private let site: Site
+    private let read: (String) -> Data?
+    /// The templates came with the app, for a website that is in the app too.
+    private let isOwn: Bool
     private let lock = NSLock()
 
-    init?(_ site: Site) throws {
+    /// The one that the website has beside its content. Nil when it has none.
+    convenience init?(_ site: Site) throws {
         guard let commit = site.bundleCommit() else { return nil }
-        guard let text = site.bundleFile("manifest.json", of: commit) else { throw PreviewProblem.broken("manifest.json") }
+        try self.init(commit, isOwn: false) { site.bundleFile($0, of: commit) }
+    }
+    /// The one in a folder of the app.
+    convenience init(own folder: URL) throws { try self.init("app", isOwn: true) { try? Data(contentsOf: folder.appending(path: $0)) } }
+
+    private init(_ commit: String, isOwn: Bool, _ read: @escaping (String) -> Data?) throws {
+        guard let text = read("manifest.json") else { throw PreviewProblem.broken("manifest.json") }
         let manifest: Manifest
         do { manifest = try JSONDecoder().decode(Manifest.self, from: text) } catch { throw PreviewProblem.broken("manifest.json") }
         guard manifest.format == Self.format else { throw PreviewProblem.otherVersion }
-        (self.site, self.commit, self.manifest) = (site, commit, manifest)
+        (self.read, self.commit, self.isOwn, self.manifest) = (read, commit, isOwn, manifest)
     }
 
-    public func file(_ path: String) -> Data? { lock.withLock { site.bundleFile(path, of: commit) } }
+    public func file(_ path: String) -> Data? { lock.withLock { read(path) } }
 
-    /// The templates were made for this model.
-    public func fits(_ schema: String) -> Bool {
+    /// The templates are not too old for this model. The ones of the app fit the model of the app in each language.
+    public func fits(_ schema: String) -> Bool { isOwn || isMade(for: schema) }
+    public func isMade(for schema: String) -> Bool {
         SHA256.hash(data: Data(schema.utf8)).map { String(format: "%02x", $0) }.joined() == manifest.model
     }
 }
@@ -179,11 +189,12 @@ extension Workspace {
     /// The preview with the templates that are on this phone; nil when there are none yet.
     public func preview() throws -> PreviewSource? {
         let (content, large) = (content, largeFiles)
-        return try PreviewBundle(reopened()).map { PreviewSource(bundle: $0, content: content, large: large) }
+        return try (ownPreview.map(PreviewBundle.init(own:)) ?? PreviewBundle(reopened())).map { PreviewSource(bundle: $0, content: content, large: large) }
     }
 
     /// Asks the host for the templates. True when there are other ones now.
     public func updatePreview(_ work: Work? = nil) async throws -> Bool {
+        if ownPreview != nil { return false }
         let before = await network.bundleCommit()
         guard try await network.fetchBundle(work) else { throw PreviewProblem.missing }
         return await network.bundleCommit() != before
