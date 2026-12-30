@@ -88,9 +88,10 @@ Measure each step with a large website. Without a folder, the script invents one
 
     scripts/check-speed.sh [<folder of a website>]
 
-Make the bridge, the models of `Fixture` and `Demo` and the licence texts again after a change in `Bridge`, to a `model.ts` or to the core. Run `rush build` first. Commit the result:
+Make the bridge, the models of `Fixture` and `Demo`, the licence texts and the preview of the demo again after a change in `Bridge`, to a `model.ts`, to the templates in `Demo/src` or to the core. Run `rush build` first. Commit the result:
 
     scripts/bundle.sh
+    scripts/demo-preview.sh
 
 Give the Swift files the form of `.swift-format`, with the formatter of Xcode. `--check` changes nothing and fails for a file with another form:
 

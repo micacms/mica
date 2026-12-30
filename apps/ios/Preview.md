@@ -14,7 +14,11 @@ The answer is yes, for a website whose pages come from Astro and Mica only. The 
 | 4 | The phone | A web view that nobody sees, without a network, takes the content with the drafts and runs the templates. |
 | 5 | The phone | A second web view shows the page. The app answers each of its requests: pages, styles, images. Only the `hosts` of the bundle are open. |
 
-A tap on a text opens its field. The marks are the ones of the live preview (`packages/astro/src/preview`). After a change, the app makes the page again.
+A tap on a text opens its field. The marks are the ones of the live preview (`packages/astro/src/preview`). After a change, the app makes the page again and changes only the parts of the shown page that are different (`update.ts`). The page stays at its place. When a script of the page would need the change too, the page loads again behind a picture of itself, and goes back to its place.
+
+Code can import a JSON file of the content directly, such as the words of the interface. The bundle leaves these imports open, and the app answers them with the content on the phone (`imported.ts`). So these texts have marks and drafts too.
+
+The demo of the app has a website of its own in `Demo/src`. Its bundle is in the app (`Demo/preview`), so the demo shows a preview with no host. `scripts/demo-preview.sh` makes it again.
 
 - `packages/astro/src/app-preview`: the integration, the start of the renderer (`entry.ts`), and what stands in for `node:fs`, `node:path`, `node:crypto` and `sharp`.
 - `Sources/MicaGit/Site+Preview.swift`: the ref. `Sources/MicaContent/Preview.swift`: the bundle and the content for it. `PreviewPicture.swift`: an image in the size that the page asks for.
@@ -53,7 +57,7 @@ The one other page differs only in the name of a picture: the name has a hash of
 6. Images in Git LFS are often not on the phone. The page shows an empty area, and the app loads up to 12 missing files of a page. Templates that calculate from a photo or a track show another page until the file is there.
 7. A draft with an error, such as a text that is too long, does not show on the page: the file on the phone keeps the last correct text.
 8. The marks change texts a little. A template that measures a text, cuts it, or asks whether an image has a description gets another answer. The live preview of the editor has the same limit. An address with an encoded mark in it broke links: the renderer removes such marks.
-9. A tap finds texts and images of the content. It does not find a value that the template calculates.
+9. A tap finds texts and images of the content, also the ones that code imports as JSON. It does not find a value that the template calculates. The live preview of the web editor does not mark imported JSON.
 
 **The bundle**
 
@@ -65,13 +69,15 @@ The one other page differs only in the name of a picture: the name has a hash of
 **The interface**
 
 14. A sheet of iOS covers the page as soon as the keyboard comes. A bar above the keyboard keeps the page visible, and is right for plain texts. Formatted text and lists need the sheet.
-15. The frame around the chosen text needs a colour that shows on dark pages too.
+15. The frames are a layer of their own above the page, and above its dialogs. An outline on the element was cut off in rows that scroll and at the edge of the screen. The frame needs a light line around it for dark pages.
 16. A page of a large website takes seconds on a phone. The app shows the steps to the first page, and later a small sign on the page with what it does now. Work that nobody asked for has no sign, such as the second pass of a page when a file for a template came from the host.
 
 **The tests**
 
 17. A simulator is not a phone. On a phone, the folder of the app has two paths, `/var/…` and `/private/var/…`. The first version for a phone therefore gave the templates all content with wrong paths, and each page was "not found". A check now reads the content from such a folder.
 18. Astro answers an error of a template with an empty page. The renderer passes the error on, so that the page says what the template needs.
+
+19. A page that changes its content without a load, such as with the `ClientRouter` of Astro, loses the marks. In the preview, each link loads its page.
 
 ## What a website must do
 
