@@ -101,6 +101,11 @@ jobs:
             exit 1
           fi
 
+      # The preview bundle uses parts of Astro without a public API: each page
+      # from it must be the page of the build.
+      - name: Test the preview bundle with the example website
+        run: node scripts/app-preview-test.mjs
+
       # The build publishes the content model for Mica to read. A diff here
       # means someone changed a collection and did not commit the result, which
       # would leave a deployed Mica serving the previous model.
