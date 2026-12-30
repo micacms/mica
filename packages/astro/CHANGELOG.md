@@ -1,6 +1,13 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Wed, 30 Dec 2026 15:25:51 GMT and should not be manually modified.
+This log was last generated on Wed, 30 Dec 2026 22:16:49 GMT and should not be manually modified.
+
+## 0.19.1
+Wed, 30 Dec 2026 22:16:49 GMT
+
+### Patches
+
+- The live preview finds the field of a date, a number, an option or a tag from the texts beside it in the same entry: more values can be clicked, also in Vue components, and a click no longer opens the field of a neighbour. Websites change nothing.
 
 ## 0.19.0
 Wed, 30 Dec 2026 15:25:51 GMT

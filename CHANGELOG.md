@@ -10,6 +10,32 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.19.1] — 2026-12-30
+
+In the live preview of this version, more of a page opens its field with a
+click, and a click opens the field of the right entry.
+
+An existing site needs no change, and no template needs an attribute for the
+preview. Update all `@micacms/*` packages and both images together. A website
+that pushes its templates for the preview gets the new marks with the next run
+of that CI job.
+
+### Changed
+
+- **More values can be clicked in the live preview**: dates, numbers, options and
+  tags, also in the props of a component, in a filtered list and in Vue
+  components with `<script setup>`. Mica finds the field of such a value from the
+  texts beside it in the same entry. What has no clear field cannot be clicked,
+  and its field is in the form.
+  [Previews](https://mica.build/docs/previews/) says what this includes
+  (`@micacms/astro`).
+
+### Fixed
+
+- In the live preview, a click on a date, a number or an option no longer opens
+  the field of a neighbour, such as for the first result of a search or a filter
+  (`@micacms/astro`).
+
 ## [0.19.0] — 2026-12-30
 
 This version brings a self-hosted live preview that needs no dev server, and an
