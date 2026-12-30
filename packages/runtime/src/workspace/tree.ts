@@ -260,6 +260,18 @@ export async function unpushedCommits(tree: GitTree): Promise<UnpushedCommits | 
 }
 
 /**
+ * When a commit on HEAD last changed the content, as an ISO date. Code and the manifest do not count, and a merge counts as
+ * one change. Null for a first commit: in a shallow clone, it holds everything and says nothing about the last change.
+ */
+export async function lastContentChange(tree: GitTree): Promise<string | null> {
+  const manifest = `:(exclude,literal)${inRepo(tree.prefix, ".mica")}`;
+  const content = tree.prefix === "" ? "." : `:(literal)${tree.prefix}`;
+  const line = await tree.git.tryRun(["log", "--max-count=1", "--first-parent", "--format=%aI %P", "HEAD", "--", content, manifest]);
+  const [date, parent] = line?.split(" ") ?? [];
+  return date && parent ? date : null;
+}
+
+/**
  * The content root as `ref` has it, read from Git's object store, because the
  * working tree holds the drafts.
  */
