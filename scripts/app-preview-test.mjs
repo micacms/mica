@@ -58,6 +58,7 @@ const again = join(other, BUNDLE);
 assert.deepEqual(filesOf(again), filesOf(bundle));
 for (const name of filesOf(bundle)) {
   const bytes = readFileSync(join(bundle, name));
+  assert.ok(!bytes.includes(resolve(EXAMPLES, "..")), `The folder of this computer is in ${name}`);
   assert.ok(bytes.equals(readFileSync(join(again, name))), `Two folders with the same website give another ${name}.`);
   assert.ok(!bytes.includes(SECRET), `${name} has the value of a private variable.`);
 }
