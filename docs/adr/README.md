@@ -75,6 +75,7 @@ Each record states a decision that is still true: its context, the decision and 
 - [38. A live preview for the self-hosted Mica, on an origin of its own](0038-self-hosted-live-preview.md)
 - [60. A bundle of the templates makes preview pages without a dev server](0060-preview-pages-from-a-bundle.md)
 - [61. The self-hosted preview runs the bundle, and needs no dev server](0061-the-hosted-preview-runs-the-bundle.md)
+- [62. The preview finds the field of a value from the texts beside it](0062-fields-from-the-texts-beside-a-value.md)
 - [39. The self-hosted editor and its preview can run on demand](0039-self-hosted-editor-and-preview-run-on-demand.md)
 - [40. The System page shows recent problems of Mica and of its preview](0040-recent-problems-on-the-system-page.md)
 - [56. The editor speaks English and German](0056-editor-languages.md)

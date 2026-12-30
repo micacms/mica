@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, AstroIntegration, AstroUserConfig } from "astro";
 
-import { annotateFields, placesFields, type ParseAstro } from "../preview/fields.js";
 import { optionsOf, type BundleOptions } from "../preview/options.js";
+import { loadParser, templatesPlugin } from "../preview/templates.js";
 import { IMPORTED } from "./contract.js";
 import { namesOf } from "./imported.js";
 import { withoutIslands } from "./islands.js";
@@ -69,9 +69,10 @@ function appPreview(options: AppPreviewOptions): AstroIntegration {
   return {
     name: "@micacms/astro/app-preview",
     hooks: {
-      "astro:config:setup": ({ command, updateConfig, injectScript, logger }) => {
+      "astro:config:setup": ({ command, config, updateConfig, injectScript, logger }) => {
         if (command !== "build") return;
-        const parse = parser(logger.warn.bind(logger));
+        const parse = loadParser();
+        if (typeof parse === "string") logger.warn("Astro's parser is missing or places fields wrong, so dates, numbers and options cannot be tapped.");
         injectScript("page", `import { startPage } from ${JSON.stringify(here("page"))};\nstartPage();`);
         updateConfig({
           vite: {
@@ -81,7 +82,7 @@ function appPreview(options: AppPreviewOptions): AstroIntegration {
                 build: { minify: true },
               },
             },
-            plugins: [entry(model), content(project), imports(project), node(), noSharp(), noSecrets(), noFolder(project), ...(parse ? [fields(parse)] : [])],
+            plugins: [entry(model), content(project), imports(project), node(), noSharp(), noSecrets(), noFolder(project), ...(typeof parse === "string" ? [] : [templatesPlugin(parse, config, (source) => withoutIslands(source, parse))])],
           } as never,
         });
       },
@@ -130,28 +131,6 @@ function appPreview(options: AppPreviewOptions): AstroIntegration {
 }
 
 const astro = (): string => dirname(require.resolve("astro/package.json"));
-
-function parser(warn: (text: string) => void): ParseAstro | null {
-  for (const from of [join(astro(), "package.json"), import.meta.url]) {
-    try {
-      const { parse } = createRequire(from)("@astrojs/compiler-rs") as { parse?: ParseAstro };
-      if (typeof parse === "function" && placesFields(parse)) return parse;
-    } catch {
-      // Not there: try the next one.
-    }
-  }
-  warn("Astro's parser is missing or places fields wrong, so dates, numbers and options cannot be tapped.");
-  return null;
-}
-
-const isTemplate = (id: string): boolean => id.endsWith(".astro") && !id.includes("/node_modules/");
-
-/** The fields that an element of a template reads, for a tap on a date or a number. */
-const fields = (parse: ParseAstro) => ({
-  name: "mica:app-fields",
-  enforce: "pre" as const,
-  load: async (id: string) => (isTemplate(id) ? annotateFields(withoutIslands(await readFile(id, "utf8"), parse), parse) : null),
-});
 
 const entry = (model: () => string) => ({
   name: "mica:app-entry",

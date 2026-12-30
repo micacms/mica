@@ -5,9 +5,9 @@ import { describe, it } from "node:test";
 
 import { media, object, repeater, richText, id, text, textarea } from "@micacms/core/internal";
 
-import { entryOf, type Mark } from "../src/preview/client.js";
+import { offered } from "../src/preview/client.js";
 import { markFields, previewMarkersEnabled } from "../src/preview/mark.js";
-import { decodeMarkers, encodeMarker, markerKey, markerOfKey, modelPath, splitMarkers } from "../src/preview/markers.js";
+import { decodeMarkers, encodeMarker, markerKey, markerOfKey, modelPath, splitMarkers, templateFields } from "../src/preview/markers.js";
 import { renderRichText, validateRichText } from "../src/richtext.js";
 
 describe("field markers", () => {
@@ -104,6 +104,23 @@ describe("field markers", () => {
     assert.equal(modelPath("gallery.3", fields), "gallery.3");
   });
 
+  it("has no field for a key that a group or a row does not have", () => {
+    const fields = new Set(["stops", "stops.label", "venue", "venue.name", "gallery"]);
+    assert.equal(modelPath("stops.0.number", fields), null);
+    assert.equal(modelPath("venue.height", fields), null);
+    assert.equal(modelPath("stops.0", fields), "stops.0");
+    assert.equal(modelPath("gallery.0.src", fields), "gallery.0");
+  });
+
+  it("reads the fields that a template gave an element, and the props of a component of a package", () => {
+    const own = JSON.stringify([["news", "a", "date"]]);
+    const passed = JSON.stringify([["height", "news", "a", "height"], ["", "news", "a", "seats"], ["label"], ["*", "news", "a", ""], ["alt", "news", "a", "title", 1]]);
+    assert.deepEqual(templateFields(own, passed).map(({ path }) => path), ["height", "seats", "title", "date"]);
+    assert.deepEqual(templateFields(own, passed).filter(({ isText }) => isText).map(({ path }) => path), ["title"]);
+    assert.deepEqual(templateFields(null, null), []);
+    assert.deepEqual(templateFields("no json", null), []);
+  });
+
   it("is on only in dev with MICA_PREVIEW", () => {
     const before = process.env["MICA_PREVIEW"];
     try {
@@ -119,25 +136,24 @@ describe("field markers", () => {
   });
 });
 
-describe("the entry that an element of a template means", () => {
-  const mark = (document: string, id: string, field: string | null, isHeading = false): Mark => ({ marker: { document, id, path: "title" }, field, isHeading });
+describe("what an element offers of the fields that its template reads", () => {
+  const field = (document: string, path: string, isText = false) => ({ document, id: "a", path, isText });
+  const paths = (...of: Parameters<typeof offered>) => offered(...of).map(({ document, path }) => `${document}.${path}`);
 
-  it("is the entry of a card, also with other entries in it that do not have the field", () => {
-    const card = [mark("events", "fair", "startsAt"), mark("places", "hall", null)];
-    assert.equal(entryOf(card, true, null)?.marker.id, "fair");
-    // A date in the card: the card is the area around it.
-    assert.equal(entryOf([...card, mark("places", "yard", null)], false, null)?.marker.id, "fair");
+  it("is a value first, then a text; each from the form's document first", () => {
+    const fields = [field("kinds", "name", true), field("tours", "title", true), field("kinds", "icon"), field("tours", "height"), field("tours", "height")];
+    assert.deepEqual(paths(fields, [], { document: "tours", id: "a" }), ["tours.height", "kinds.icon", "tours.title", "kinds.name"]);
+    assert.deepEqual(paths(fields, [], null), ["kinds.icon", "tours.height", "kinds.name", "tours.title"]);
   });
 
-  it("is none for a section around several entries, such as links or cards", () => {
-    assert.equal(entryOf([mark("events", "fair", "startsAt"), mark("events", "talk", "startsAt")], true, null), null);
-    assert.equal(entryOf([mark("kinds", "music", "icon"), mark("events", "fair", null), mark("events", "talk", null)], true, null), null);
-    assert.equal(entryOf([mark("events", "fair", "startsAt"), mark("events", "talk", "startsAt")], false, null), null);
+  it("is not a field that an element inside it shows, also in part", () => {
+    const shown = [field("pages", "sections.0.heading"), field("pages", "title")];
+    assert.deepEqual(paths([field("pages", "sections"), field("pages", "sections.0"), field("pages", "sections.0.layout"), field("pages", "title"), field("news", "title")], shown, null), ["pages.sections.0.layout", "news.title"]);
   });
 
-  it("is the one of the page: of the open form, or in the heading", () => {
-    const page = [mark("events", "fair", "startsAt"), mark("events", "talk", "startsAt", true), mark("events", "walk", "startsAt")];
-    assert.equal(entryOf(page, false, null)?.marker.id, "talk");
-    assert.equal(entryOf(page, true, { document: "events", id: "walk" })?.marker.id, "walk");
+  it("is a list around its rows rather than the label of the list", () => {
+    const fields = [field("labels", "tags", true), field("news", "tags")];
+    assert.deepEqual(paths(fields, [field("news", "tags.0")], null), ["news.tags", "labels.tags"]);
+    assert.deepEqual(paths([field("news", "tags")], [field("news", "tags.0")], null), []);
   });
 });

@@ -6,8 +6,8 @@
  * preview, the script of the web editor runs. Anywhere else, it does nothing.
  */
 
-import { alsoOf, ATTRIBUTE, BLOCK, CONTROLS, fieldElement, isIn, isPart, RESOLVED, scan, startPreview, UNRESOLVED, type Models } from "../preview/client.js";
-import { markerOfKey, type FieldMarker } from "../preview/markers.js";
+import { alsoOf, ATTRIBUTE, BLOCK, CONTROLS, fieldElement, isIn, isPart, RESOLVED, scan, startPreview, type Models } from "../preview/client.js";
+import { FIELDS_ATTRIBUTE, markerOfKey, PASSED_ATTRIBUTE, type FieldMarker } from "../preview/markers.js";
 import { EDITORS } from "./contract.js";
 import { follow } from "./follow.js";
 import { boxOf, Frames } from "./frames.js";
@@ -84,7 +84,7 @@ function start(tell: (message: Record<string, unknown>) => void): void {
     clearTimeout(timer);
     timer = setTimeout(look, 150);
   });
-  watcher.observe(document.body, { childList: true, subtree: true, characterData: true });
+  watcher.observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: [FIELDS_ATTRIBUTE, PASSED_ATTRIBUTE] });
 
   Object.assign(window, {
     micaPage: {
@@ -92,7 +92,6 @@ function start(tell: (message: Record<string, unknown>) => void): void {
         models = { fields: new Map(Object.entries(next.models).map(([name, paths]) => [name, new Set(paths)])), main: next.main };
         style.textContent = `html { -webkit-tap-highlight-color: transparent; } ${Frames.style(next.colour)}`;
         if (!style.isConnected) document.documentElement.append(style);
-        for (const element of document.querySelectorAll(`[${UNRESOLVED}]`)) element.removeAttribute(UNRESOLVED);
         scan(models);
         if (next.isEditing && !isEditing && next.hint) this.hint();
         isEditing = next.isEditing;

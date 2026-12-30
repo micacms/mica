@@ -1,4 +1,4 @@
-import type { ParseAstro } from "../preview/fields.js";
+import type { ParseAstro } from "../preview/templates.js";
 
 const ISLAND = "server:defer";
 

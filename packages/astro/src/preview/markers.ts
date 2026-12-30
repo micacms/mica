@@ -37,19 +37,41 @@ export function encodeMarker(marker: FieldMarker): string {
 /** A new expression each time: a global one keeps its position between calls. */
 const markerPattern = () => new RegExp(`${START}([\\ufe00-\\ufe0f]+)`, "gu");
 
-/** The fields that a template's element reads, which the preview's dev server writes before Astro compiles it (`fields.ts`). */
+/** The fields that an element of the page reads, `[document, id, path]` each, with a 1 at the end for a text: the preview writes the attribute into the template (`templates.ts`), and its value is from the page (`origin.ts`). */
 export const FIELDS_ATTRIBUTE = "data-mica-fields";
+/** On a component: the field in each of its props, `[prop, document, id, path]`. A component of a package can bring it to an element of the page. */
+export const PASSED_ATTRIBUTE = "data-mica-props";
+/** The same on the root element of a Vue component that is a component of a package itself: there, the first one is for the Vue component around it. */
+export const INNER_ATTRIBUTE = `${PASSED_ATTRIBUTE}-1`;
+/** On an element of a Vue component of the website that gets `data-mica-props` with the other attributes: its own elements say what they show of the props. */
+export const KNOWN_ATTRIBUTE = "data-mica-known";
+
+/** A field that an element has from its template. `isText`: a text of the page or of an attribute, such as a label for a screen reader. */
+export type TemplateField = FieldMarker & { isText: boolean };
+
+/** The fields that an element has from its template. */
+export function templateFields(own: string | null, passed: string | null): TemplateField[] {
+  try {
+    const all: unknown[][] = [...(JSON.parse(passed || "[]") as string[][]).map(([, ...field]) => field), ...(JSON.parse(own ?? "[]") as string[][])];
+    return all.flatMap(([document, id, path, text]) => (typeof document === "string" && typeof id === "string" && typeof path === "string" && path ? [{ document, id, path, isText: text === 1 }] : []));
+  } catch {
+    return [];
+  }
+}
 
 /**
- * The part of a path that a model has: the longest one from the start. A
- * template reads `coverImage.src` or `place.geometry`; the field is `coverImage`, `place`.
- * The numbers of rows stay: `sections.2.layout` is the field `sections.layout` in row 2.
+ * The part of a path that a model has. A template reads `coverImage.src` or `place.geometry`; the field is `coverImage`,
+ * `place`. A key that a group or a row does not have is a value of the website's own, and no field. The numbers of rows
+ * stay: `sections.2.layout` is the field `sections.layout` in row 2.
  */
 export function modelPath(path: string, fields: ReadonlySet<string> | undefined): string | null {
   const parts = path.split(".");
+  const nameOf = (length: number): string => parts.slice(0, length).filter((part) => !/^\d+$/.test(part)).join(".");
   for (let length = parts.length; length > 0; length--) {
-    const candidate = parts.slice(0, length);
-    if (fields?.has(candidate.filter((part) => !/^\d+$/.test(part)).join("."))) return candidate.join(".");
+    const name = nameOf(length);
+    if (!fields?.has(name)) continue;
+    const isGroup = nameOf(parts.length) !== name && [...fields].some((field) => field.startsWith(`${name}.`));
+    return isGroup ? null : parts.slice(0, length).join(".");
   }
   return null;
 }

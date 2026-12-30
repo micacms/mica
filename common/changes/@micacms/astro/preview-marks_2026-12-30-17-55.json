@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The live preview finds the field of a date, a number, an option or a tag from the texts beside it in the same entry: more values can be clicked, also in Vue components, and a click no longer opens the field of a neighbour. Websites change nothing.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}
