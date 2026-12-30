@@ -57,7 +57,7 @@ const fields = {
   MICA_REPOSITORY_LFS_URL: z.string().optional(),
   /** Agents can connect over MCP at `/mcp`, after a person allows each one on a consent page. */
   MICA_MCP: bool(false),
-  /** The website's `MICA_PREVIEW=1 astro dev` inside the network, such as `http://preview:4321`: it turns the live preview on. */
+  /** The preview container inside the network, such as `http://preview:4321`: it turns the live preview on. */
   MICA_PREVIEW_UPSTREAM: z.url().optional(),
   /** The live preview's public origin. Default: the editor's, with `preview.` in front of its host name. */
   MICA_PREVIEW_URL: z.url().optional(),

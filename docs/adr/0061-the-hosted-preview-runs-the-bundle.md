@@ -1,6 +1,6 @@
 # 61. The self-hosted preview runs the bundle, and needs no dev server
 
-**Status:** Accepted. Extends [38](0038-self-hosted-live-preview.md).
+**Status:** Accepted. Extends [38](0038-self-hosted-live-preview.md). What it says about a website without a bundle is replaced by [63](0063-the-hosted-preview-has-no-dev-server.md).
 
 ## Context
 

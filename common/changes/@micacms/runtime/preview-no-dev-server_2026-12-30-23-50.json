@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The preview image has no dev server. It makes pages only from the templates that the CI of the website pushes with `mica preview push`, and the editor says when there are none yet. A self-hosted preview without that job shows no page any more: add the job. The volume for `/cache` and the variable `MICA_PREVIEW_SITE_PATH` have no use.",
+      "type": "minor",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

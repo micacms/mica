@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The editor says in German, too, that the website has no templates for the preview yet.",
+      "type": "none",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

@@ -59,7 +59,7 @@ Mica is experimental and not ready for production. The API and the content forma
 - The entry that you want to link to is not there yet? "New" at the end of the list asks only what it needs, and then chooses it. Your form stays open.
 - The preview unloads its page while it is folded away, or while its tab stays hidden for 30 seconds, and loads it again when you show it. With many forms open, a save does not make the website render every page again.
 - The live preview shows the real page of the website beside the form, with the drafts in it. A click on a text, an image, a date, a number, an option or a tag in the page opens its field. A value whose field is not clear cannot be clicked: change it in the form. The self-hosted editor shows it with the optional preview container `ghcr.io/micacms/preview`.
-- The preview container makes the pages from the templates that your CI pushes with `mica preview push`, and needs no dev server then. Without them, it runs the website's `astro dev`. See [Push the templates from CI](/docs/self-hosting/).
+- The preview container makes the pages from the templates that your CI pushes with `mica preview push`. It runs no dev server. See [Push the templates from CI](/docs/self-hosting/).
 - The Overview starts with what needs you: a conflict, a publication that is not on the website yet, or saved changes to publish.
 - Coding agents can edit the content over MCP, and they follow the same rules as the editor. An agent needs your consent, and the consent page waits one second before it accepts Allow.
 

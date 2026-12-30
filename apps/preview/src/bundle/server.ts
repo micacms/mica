@@ -22,7 +22,7 @@ import { Drafts, inside } from "./drafts.js";
 import { send, sendFile, typeOf } from "./files.js";
 import { pictureCache } from "./pictures.js";
 import { Renderer, type Bundle, type RendererOptions } from "./renderer.js";
-import { commitBefore, newestCommit, openBundle } from "./volume.js";
+import { commitBefore, isSynced, newestCommit, openBundle } from "./volume.js";
 
 /** In milliseconds. */
 const TIMES = {
@@ -49,6 +49,7 @@ const LONGEST_RETRY = 300_000;
 /** The pictures in memory, in bytes. */
 const PICTURES = 128 * 1024 * 1024;
 const WIDEST = 2400;
+const NO_TEMPLATES = "The website has no templates for the preview yet. The CI of the website makes them with `mica preview push`.";
 
 export interface BundlePreviewOptions {
   /** Mica's volume. */
@@ -148,7 +149,7 @@ export async function bundlePreview({ volume, content, editors, port, board, say
   async function bringUpToDate(): Promise<void> {
     const newest = newestCommit(volume) ?? used?.commit;
     const commit = refused && refused.commit === newest && performance.now() < refused.until ? refused.instead : newest;
-    if (!commit) return board.set("waiting", "The preview waits for the templates of the website.");
+    if (!commit) return isSynced(volume) ? board.set("failed", NO_TEMPLATES) : board.set("waiting", "The preview waits for the templates of the website.");
     const schema = join(content, ".mica/schema.json");
     if (!existsSync(schema)) return current ? undefined : board.set("waiting");
     const some = named;
@@ -296,7 +297,10 @@ export async function bundlePreview({ volume, content, editors, port, board, say
     if (request.method === "HEAD" && path === "/") return send(response, current ? 200 : 503, plain, "");
     if (path === CHANGES) return changes(response, url.searchParams.get("since") ?? "");
     const renderer = current;
-    if (!renderer) return send(response, 503, html, notice("The preview is starting. This page loads again by itself."), { refresh: "2" });
+    if (!renderer) {
+      const text = used || newestCommit(volume) || !isSynced(volume) ? "The preview is starting." : NO_TEMPLATES;
+      return send(response, 503, html, notice(`${text} This page loads again by itself.`), { refresh: "2" });
+    }
     if (path.startsWith(MEDIA)) return media(request, response, path.slice(MEDIA.length), url.searchParams);
     if (extname(path)) {
       for (const bundle of [renderer.bundle, before]) {

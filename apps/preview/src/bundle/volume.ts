@@ -1,4 +1,4 @@
-/** The bundle that Mica put on its volume (`preview-bundle.ts` of the self-hosted Mica): `preview/current.json` names its folder. */
+/** What Mica tells on its volume: the bundle that it put there (`preview-bundle.ts` of the self-hosted Mica), and its lease. */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,6 +7,20 @@ import { FORMAT, type Manifest } from "@micacms/astro/app-preview/contract";
 
 import type { Bundle } from "./renderer.js";
 
+/** A lease without a heartbeat for this long has no Mica behind it, as for Mica itself. */
+const LEASE_FRESH_MS = 30_000;
+
+/** Whether a Mica runs on the volume and ended its first sync: without a bundle then, the website has none. */
+export function isSynced(volume: string): boolean {
+  try {
+    const { at, syncedAt } = JSON.parse(readFileSync(join(volume, "lease.json"), "utf8")) as { at?: unknown; syncedAt?: unknown };
+    return typeof at === "number" && Date.now() - at <= LEASE_FRESH_MS && typeof syncedAt === "number";
+  } catch {
+    return false;
+  }
+}
+
+/** `preview/current.json` names the folder of the bundle. */
 function named(volume: string, key: "commit" | "before"): string | null {
   try {
     const commit = (JSON.parse(readFileSync(join(volume, "preview/current.json"), "utf8")) as Record<string, unknown>)[key];

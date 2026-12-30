@@ -113,8 +113,8 @@ const MESSAGES: Array<[string, German]> = [
 
   // The preview
   ["^The preview waits for Mica's copy of the website\\.$", "Die Vorschau wartet auf die Kopie der Website."],
-  ["^The preview copies the website\\.$", "Die Vorschau kopiert die Website."],
-  ["^The preview installs the packages of the website\\. This can take some minutes\\.$", "Die Vorschau installiert die Pakete der Website. Das kann ein paar Minuten dauern."],
+  ["^The preview waits for the templates of the website\\.$", "Die Vorschau wartet auf die Vorlagen der Website."],
+  ["^The website has no templates for the preview yet\\. The CI of the website makes them with `mica preview push`\\. Tell the person who runs Mica\\.$", "Die Website hat noch keine Vorlagen für die Vorschau. Die CI der Website erstellt sie mit `mica preview push`. Sag es der Person, die Mica betreibt."],
   ["^The preview starts the website\\.$", "Die Vorschau startet die Website."],
   ["^The preview is starting\\. It shows in a moment\\.$", "Die Vorschau startet. Sie ist gleich da."],
   ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],

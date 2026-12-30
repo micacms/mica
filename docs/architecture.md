@@ -331,13 +331,12 @@ The editor shows the page beside the form ([37](adr/0037-live-preview.md),
 [38](adr/0038-self-hosted-live-preview.md)). For the local editor it is the
 website's `MICA_PREVIEW=1 astro dev` on the developer's checkout, which
 `mica start --preview` starts. For the self-hosted app, a container of its own
-makes the pages, with the content of Mica's clone, read-only. It has two ways:
-the website's CI builds the templates into a bundle and pushes it beside the
-content (`mica preview push`, [60](adr/0060-preview-pages-from-a-bundle.md)),
-and Mica brings it onto its volume
-([61](adr/0061-the-hosted-preview-runs-the-bundle.md)); without a bundle, the
-container copies the website from the clone and runs its dev server. The editor's
-process never runs a template, and the website never calls Mica. In the self-hosted app, a gate in the
+makes the pages, with the content of Mica's clone, read-only: the website's CI
+builds the templates into a bundle and pushes it beside the content
+(`mica preview push`, [60](adr/0060-preview-pages-from-a-bundle.md)), and Mica
+brings it onto its volume ([61](adr/0061-the-hosted-preview-runs-the-bundle.md)).
+The container runs no dev server
+([63](adr/0063-the-hosted-preview-has-no-dev-server.md)). The editor's process never runs a template, and the website never calls Mica. In the self-hosted app, a gate in the
 Mica process answers on an origin of its own and lets only the editors'
 browsers through, so the website's scripts never run with an editor's rights.
 

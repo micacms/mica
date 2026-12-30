@@ -15,27 +15,20 @@ describe("the preview's status", () => {
     assert.equal(redactLine("\u001b[32m astro \u001b[39m ready"), " astro  ready");
   });
 
-  it("keeps the last 50 lines, joins a line that a chunk cut, and keeps the time of a step that stays", () => {
+  it("keeps the last 50 lines, and keeps the time of a step that stays", () => {
     let clock = 0;
     const board = createStatusBoard(() => new Date(clock));
-    board.output("npm:out", "added 12 pack");
-    board.output("npm:out", "ages\nup to date\n");
     for (let index = 0; index < 60; index++) board.line(`line ${index}`);
-    board.set("installing");
+    board.set("starting");
     clock = 5_000;
-    board.set("installing", "still");
+    board.set("starting", "still");
 
     const report = board.report();
     assert.equal(report.lines.length, 50);
     assert.equal(report.lines.at(-1), "line 59");
-    assert.equal(report.state, "installing");
+    assert.equal(report.state, "starting");
     assert.equal(report.since, new Date(0).toISOString());
     assert.equal(report.reason, "still");
-
-    const fresh = createStatusBoard();
-    fresh.output("npm:out", "added 12 pack");
-    fresh.output("npm:out", "ages\n");
-    assert.deepEqual(fresh.report().lines, ["added 12 packages"]);
   });
 
   it("answers GET /status with the report, and nothing else", async () => {

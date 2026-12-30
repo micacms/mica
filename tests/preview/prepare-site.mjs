@@ -3,8 +3,8 @@
  * Prepares the website that the preview's test stack seeds (see README.md):
  * the example site in `tests/preview/site/`, with the packed @micacms packages
  * in its `vendor/` folder and a lock file, as a user's project has them. The
- * preview image installs it with `npm ci`. It needs the network for the other
- * packages, such as Astro.
+ * test installs it with `npm ci`, as a CI does for `mica preview push`. It needs
+ * the network for the other packages, such as Astro.
  *
  *   node tests/preview/prepare-site.mjs
  */

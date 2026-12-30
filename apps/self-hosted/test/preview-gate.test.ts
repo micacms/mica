@@ -1,4 +1,4 @@
-/** The gate of the self-hosted live preview: only the editor's browser gets to the dev server, and the website never sees Mica's cookies. */
+/** The gate of the self-hosted live preview: only the editor's browser gets to the preview container, and the website never sees Mica's cookies. */
 
 import assert from "node:assert/strict";
 import { createServer, request as httpRequest, type IncomingHttpHeaders, type Server } from "node:http";
@@ -26,7 +26,7 @@ describe("the preview gate", () => {
   /** Mica's port, served by the runtime: the preview's host name to the gate, everything else to the editor. */
   let mica: Server;
   let port: number;
-  /** What the dev server got last. */
+  /** What the container got last. */
   let seen: { url: string; headers: IncomingHttpHeaders } | null = null;
 
   before(async () => {
@@ -112,7 +112,7 @@ describe("the preview gate", () => {
     assert.equal((await signIn(cookie)).status, 401);
   });
 
-  it("forwards to the dev server without Mica's cookies, to a host that Vite answers, and lets only the editor frame the page", async () => {
+  it("forwards to the container without Mica's cookies, to a host that Vite answers, and lets only the editor frame the page", async () => {
     const cookie = cookieOf(await signIn(gate.handover("person-1")));
     const micaCookies = "__Host-mica_session=s; mica_csrf=c; __Secure-mica_oidc=o";
     const answer = await send("/services/?draft=1", { headers: { cookie: `${cookie}; ${micaCookies}; theme=dark` } });
@@ -126,7 +126,7 @@ describe("the preview gate", () => {
     assert.equal(seen?.headers.host, `localhost:${(upstream.address() as AddressInfo).port}`);
   });
 
-  it("lets the browser load the page again while the dev server does not answer", async () => {
+  it("lets the browser load the page again while the container does not answer", async () => {
     const cookie = cookieOf(await signIn(gate.handover("person-1")));
     const answer = await send("/restarting/", { headers: { cookie } });
     assert.equal(answer.status, 502);

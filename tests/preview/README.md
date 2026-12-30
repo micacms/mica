@@ -15,13 +15,13 @@ on top of the [OIDC test stack](../oidc/README.md):
   computer.
 
 [`preview-self-hosted.spec.ts`](../browser/preview-self-hosted.spec.ts) signs
-in, checks that the gate refuses a browser without its cookie, clicks a text in
-the preview, types, and waits for the preview to show the draft. Then it changes
-a template on the Git host: Mica syncs every five seconds here, and the preview
-shows the change, with the draft still in it. At last, it runs
-`mica preview push` in a checkout, as the website's CI does: the container
-changes over from `astro dev` to the bundle, and a draft changes the page without
-a load. CI runs it in
+in, checks that the gate refuses a browser without its cookie, and that the form
+says that the website has no templates yet. Then it runs `mica preview push` in a
+checkout, as the website's CI does: Mica syncs every five seconds here, and the
+page shows. It clicks a text in the preview, types, and waits for the draft,
+which changes the page without a load. At last, it changes a template on the Git
+host and pushes the templates again: the preview shows the change, with the draft
+still in it. CI runs it in
 `image.yml`, after the OIDC and browser tests.
 
 ## Run it
