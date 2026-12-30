@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The live preview also marks the texts of content files that code imports as JSON, such as the words of a filter, and it keeps its marks on a website with Astro's `ClientRouter`.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

@@ -165,15 +165,26 @@ function resolveFields(models: Models): void {
   }
 }
 
+/** The field that `scan` gave to an element because of its text. */
+const fromText = new WeakMap<Element, string>();
+
 /** Marks the parent element of each text with a marker, and each image whose alt text has one. Returns every marker in the page, also the other fields of elements. */
 function scan(models: Models): FieldMarker[] {
   const markers = new Map<string, FieldMarker>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set<Element>();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const element = node.parentElement;
     const [first] = decodeMarkers(node.nodeValue ?? "");
     // One element, one field: the first marker in it.
-    if (element && first && !element.hasAttribute(ATTRIBUTE)) element.setAttribute(ATTRIBUTE, keyOf(first));
+    if (!element || !first || seen.has(element)) continue;
+    seen.add(element);
+    const key = keyOf(first);
+    // An island can use an element again for another text, such as in a list with a filter.
+    if (element.hasAttribute(ATTRIBUTE) && (fromText.get(element) ?? key) === key) continue;
+    if (fromText.has(element)) for (const name of [ALSO, BLOCK, RESOLVED]) element.removeAttribute(name);
+    fromText.set(element, key);
+    element.setAttribute(ATTRIBUTE, key);
   }
   // An image of a media field carries its marker in the alt text, with its place in a gallery.
   for (const image of document.querySelectorAll("img[alt]")) {
@@ -541,6 +552,9 @@ function start(editors: readonly string[]): void {
     },
     true,
   );
+
+  // Astro's `ClientRouter` would put another page in this one, without the marks and this script's elements: the browser loads the page instead.
+  document.addEventListener("astro:before-preparation", (event) => event.preventDefault());
 
   // Islands and scripts can add text after the load.
   let timer: ReturnType<typeof setTimeout> | undefined;

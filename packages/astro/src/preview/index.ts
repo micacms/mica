@@ -25,6 +25,7 @@ import type { AstroIntegration } from "astro";
 import { BUILT_COMMIT_FILE, writeBuiltCommit } from "../built-commit.js";
 import { devServerListening } from "../dev-server.js";
 import { annotateFields, placesFields, type ParseAstro } from "./fields.js";
+import { importedPlugin } from "./imported.js";
 import { previewMarkersEnabled } from "./mark.js";
 
 export type { FieldMarker } from "./markers.js";
@@ -36,6 +37,7 @@ export function micaPreview(): AstroIntegration {
     hooks: {
       "astro:config:setup": async ({ command, injectScript, logger, updateConfig }) => {
         if (!previewMarkersEnabled(command === "dev")) return;
+        updateConfig({ vite: { plugins: [importedPlugin()] } });
         const parser = await loadParser();
         if (parser === "missing") logger.warn("Live preview: Astro's parser, @astrojs/compiler-rs, is missing, so dates, numbers and options cannot be clicked.");
         else if (parser === "wrong") {
