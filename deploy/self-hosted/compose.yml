@@ -86,13 +86,15 @@ services:
         max-size: "10m"
         max-file: "5"
 
-  # The live preview, optional: the website's `astro dev` on the drafts, beside
-  # the form. Mica's preview image installs and runs the website from Mica's
-  # clone, and follows each sync (https://mica.build/docs/self-hosting/). Set
+  # The live preview, optional: the website's pages with the drafts, beside the
+  # form (https://mica.build/docs/self-hosting/). Set
   # MICA_PREVIEW_UPSTREAM=http://preview:4321 in .env, and send the name
   # preview.<the editor's name> to Mica's port, as the editor's. The container
   # gets no secret, and nothing publishes its port: only Mica's gate reaches it.
-  # It needs the npm registry, and its first start installs for some minutes.
+  # It makes the pages from the templates that `mica preview push` in the
+  # website's CI puts beside the content. Until the first push, it installs and
+  # runs the website's `astro dev` from Mica's clone: that needs the npm
+  # registry, some minutes for the first start, and the cache below.
   #
   # preview:
   #   image: ghcr.io/micacms/preview:0.18.1
@@ -100,9 +102,9 @@ services:
   #   environment:
   #     MICA_PUBLIC_URL: ${MICA_PUBLIC_URL}
   #   volumes:
-  #     # Mica's volume, read-only: the website and its drafts are in repository/.
+  #     # Mica's volume, read-only: the drafts are in repository/, the templates in preview/.
   #     - mica-data:/mica:ro
-  #     # The package managers' caches, for a restart in seconds.
+  #     # The package managers' caches, only for `astro dev`: a restart takes seconds.
   #     - preview-cache:/cache
   #   mem_limit: 1g
 
