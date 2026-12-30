@@ -1,4 +1,4 @@
-import { _ as baseService } from "./Page_DXIJ8mlm.mjs";
+import { b as baseService } from "./Page_lzVatFup.mjs";
 // ../../packages/astro/dist/app-preview/image-service.js
 /** Astro's image service for the bundle: an address with the size, and the host makes the picture when a page shows it. */
 var service = {

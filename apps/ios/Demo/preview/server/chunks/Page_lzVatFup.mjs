@@ -2,7 +2,7 @@ import { $ as NoImageMetadata, A as ExpectedImageOptions, B as IncompatibleDescr
 import { S as unescapeHTML, _ as maybeRenderHead, b as addAttribute, g as renderTemplate, i as spreadAttributes, j as generateCspDigest, p as renderSlot, s as renderComponent, t as createConsoleLogger, v as renderHead } from "./console_Bkia3Lnl.mjs";
 import { M as parse, N as unflatten, a as date, n as array, p as string, u as object, v as safeParseAsync } from "./schemas_c6jaV4Xq.mjs";
 import { a as getAssetsPrefix, n as getRenderCollectors, r as isRemoteAllowed } from "./scope_B2YzrzU6.mjs";
-import { A as localize$1, t as model_default } from "./mica_C814y9Dh.mjs";
+import { F as localize$1, n as decodeMarkers, o as model_default, t as PASSED_ATTRIBUTE } from "./markers_CZmpYm6R.mjs";
 // \0rolldown/runtime.js
 var __defProp = Object.defineProperty;
 var __exportAll = (all, flags) => {
@@ -1823,7 +1823,7 @@ var cssFitValues = [
 var configuredImageService;
 async function getConfiguredImageService() {
 	if (!configuredImageService) {
-		const { default: service } = await import("./image-service_BtM_yOxJ.mjs").catch((e) => {
+		const { default: service } = await import("./image-service_vNCf5abJ.mjs").catch((e) => {
 			const error = new AstroError(InvalidImageService);
 			error.cause = e;
 			throw error;
@@ -2730,6 +2730,199 @@ var getEntry = createGetEntry({
 });
 createGetLiveCollection({ liveCollections });
 createGetLiveEntry({ liveCollections });
+// ../../packages/astro/dist/preview/origin.js
+/**
+* Where a value of a template comes from, for the live preview. A date, a number or an option cannot carry a marker, but
+* the texts beside it in the same object do: `tour.title` says that `tour` is the entry `alps`, so `tour.altitude` is
+* the field `altitude` of that entry. This also works for an object that the website made itself from an entry.
+*
+* `templates.ts` writes the calls of this module into the templates, in memory only. They run where the template runs:
+* in the renderer, and in the browser for an island. An object that says nothing, or two things, gives no field: an
+* element without a mark is better than one that opens the wrong field.
+*/
+/** The value is a text, which says its field itself where the page shows it. */
+var TEXT = 1;
+/** The value is computed from the field: a part of it, or an item, is not a part of the field. */
+var COMPUTED = 2;
+/** The value has the field in one of its parts, and other values in others. */
+var MIXED = 3;
+var isObject = (value) => typeof value === "object" && value !== null;
+var get = (value, key) => isObject(value) ? value[key] : void 0;
+var join = (...parts) => parts.filter(Boolean).join(".");
+/** The field of a part of a value. */
+function below(field, ...keys) {
+	if (keys.length === 0 || field[3]) return field[3] === MIXED && keys.length > 0 ? [] : [field];
+	return [[
+		field[0],
+		field[1],
+		join(field[2], ...keys)
+	]];
+}
+var fieldOf = ({ document, id, path, block }) => [
+	document,
+	id,
+	block === void 0 ? path : `${path}.${block}`
+];
+function distinct(fields) {
+	return [...new Map(fields.map((field) => [field.slice(0, 3).join("\n"), field])).values()];
+}
+/** The fields that a value names itself: a text, or an image with its alt text. */
+function named(value) {
+	if (typeof value === "string") return decodeMarkers(value).map((marker) => [...fieldOf(marker), TEXT]);
+	const alt = get(value, "alt");
+	return typeof alt === "string" && "src" in value ? decodeMarkers(alt).filter(({ path }) => !path.endsWith(".alt") && path !== "alt").map(fieldOf) : [];
+}
+/** The path of an object whose text at `keys` has the marker `path`, or null when the text has another name there. */
+function pathOf(path, keys) {
+	const parts = path.split(".");
+	for (const end of /^[a-z]{2,3}(-\w+)*$/i.test(parts.at(-1)) ? [parts.length, parts.length - 1] : [parts.length]) {
+		const start = end - keys.length;
+		if (start >= 0 && keys.every((key, at) => parts[start + at] === key)) return parts.slice(0, start).join(".");
+	}
+	return null;
+}
+/** How deep to look for a text, in an object without one of its own, and in how many values of each object: a page can have a table with thousands of rows. */
+var DEPTH = 3;
+var WIDTH = 50;
+/** What was found in this turn of the event loop: each cell of a table asks for the same objects, and nothing changes them between two cells. */
+var origins = null;
+/** The document of an object, and its path there, as its texts say it. */
+function originOf(value) {
+	if (!isObject(value) || Array.isArray(value)) return null;
+	if (!origins) {
+		origins = /* @__PURE__ */ new WeakMap();
+		queueMicrotask(() => origins = null);
+	}
+	const known = origins.get(value);
+	if (known !== void 0) return known;
+	const found = searched(value);
+	origins.set(value, found);
+	return found;
+}
+function searched(value) {
+	let level = [[[], value]];
+	for (let depth = 0; depth < DEPTH && level.length > 0; depth++) {
+		const found = [];
+		const next = [];
+		for (const [before, object] of level) for (const key of Object.keys(object).slice(0, WIDTH)) {
+			const inner = object[key];
+			const keys = [...before, key];
+			for (const [document, id, path] of typeof inner === "string" || isObject(inner) ? named(inner) : []) {
+				const at = pathOf(path, keys);
+				if (at !== null) found.push([
+					document,
+					id,
+					at
+				]);
+			}
+			if (isObject(inner)) next.push([keys, inner]);
+		}
+		if (found.length > 0) {
+			const outer = found.reduce((shortest, one) => one[2].length < shortest[2].length ? one : shortest);
+			return found.every(([document, id, path]) => document === outer[0] && id === outer[1] && `${path}.`.startsWith(outer[2] && `${outer[2]}.`)) ? outer : null;
+		}
+		level = next.slice(0, WIDTH);
+	}
+	return null;
+}
+/**
+* In Vue, the attributes of a component come to its root element too, over the ones that it has there. So a root element
+* that is a component gets them under the next name, and the newest one is what the element itself says.
+*/
+var namesIn = (attributes) => Object.keys(attributes).filter((name) => name.startsWith(PASSED_ATTRIBUTE)).sort();
+function passedTo(props) {
+	const text = props[PASSED_ATTRIBUTE];
+	return typeof text === "string" && text ? JSON.parse(text) : [];
+}
+var fieldIn = ([, ...field]) => field.length > 0 ? [field] : [];
+function propOf(props, [name, ...keys]) {
+	const all = passedTo(props);
+	const own = all.filter((entry) => entry[0] === name);
+	const fields = own.flatMap(fieldIn);
+	if (own.length > 0) return keys.length === 0 ? fields : fields.length === 1 ? below(fields[0], ...keys) : [];
+	const rest = all.filter((entry) => entry[0] === "*").flatMap(fieldIn);
+	return rest.length === 1 && name in props ? below(rest[0], name, ...keys) : [];
+}
+var valueOf = ([value, keys = []]) => keys.reduce(get, value);
+/** The field that a value is, or null when it does not say so. */
+function exact([value, keys = [], made]) {
+	const owners = [value];
+	for (const key of keys) owners.push(get(owners.at(-1), key));
+	const own = named(owners.at(-1));
+	if (own.length > 0) return own;
+	for (let at = keys.length - 1; at >= 0; at--) {
+		const owner = owners[at];
+		if (isObject(owner) && "data-mica-props" in owner) return propOf(owner, keys.slice(at));
+		const origin = originOf(owner);
+		if (origin) return below(origin, ...keys.slice(at));
+	}
+	if (made?.is) {
+		const found = valueOf(made.is) === value ? exact(made.is) : null;
+		return found && (keys.length === 0 ? found : found.length === 1 ? below(found[0], ...keys) : []);
+	}
+	if (!made?.in) return null;
+	const [all, items] = [exact(made.in), valueOf(made.in)];
+	const row = Array.isArray(items) ? items.indexOf(value) : -1;
+	return all?.length === 1 && row >= 0 && items.lastIndexOf(value) === row ? below(all[0], String(row), ...keys) : null;
+}
+/** The fields that an expression reads. */
+function resolve(read) {
+	const found = exact(read);
+	const { from, mixed } = read[2] ?? {};
+	return found ?? (mixed ?? from ?? []).flatMap((one) => exact(one) ?? []).filter(([, , , how]) => how !== MIXED).map(([document, id, path, how]) => [
+		document,
+		id,
+		path,
+		mixed ? MIXED : how ?? COMPUTED
+	]);
+}
+/** The preview must never break a page. */
+function safely(make) {
+	try {
+		const all = make();
+		return all.length > 0 ? JSON.stringify(all) : void 0;
+	} catch {
+		return;
+	}
+}
+/** The value of `data-mica-fields`: the fields that an element of the page shows. */
+var fields = (...reads) => safely(() => distinct(reads.flatMap(resolve)).map((field) => field[3] === TEXT ? field : field.slice(0, 3)));
+/** The value of `data-mica-props` on a component: the field in each of its props, in the order of the template. */
+var passed = (...all) => safely(() => {
+	let entries = [];
+	for (const [name, ...reads] of all) {
+		if (name !== "*") {
+			const found = distinct(reads.flatMap(resolve));
+			entries = [...entries.filter((entry) => entry[0] !== name || !name), ...found.length > 0 ? found.map((field) => [name, ...field]) : [[name]]];
+			continue;
+		}
+		const value = reads[0] && valueOf(reads[0]);
+		const isBefore = entries.some((entry) => entry[0] === "*");
+		entries = entries.filter((entry) => !entry[0] || isObject(value) && !(entry[0] in value));
+		if (!isObject(value)) continue;
+		const field = "data-mica-props" in value ? null : originOf(value) ?? exact(reads[0])?.[0];
+		const inner = field ? [["*", ...field]] : passedTo(value).filter(([key]) => key === "*" || key in value);
+		if (isBefore && !inner.some(([key]) => key === "*")) entries.push(...Object.keys(value).filter((key) => key !== "data-mica-props" && !inner.some(([one]) => one === key)).map((key) => [key]));
+		entries.push(...inner);
+	}
+	const hasRest = entries.some(([name]) => name === "*");
+	return entries.filter((entry) => entry.length > 1 || hasRest && entry[0]);
+});
+/** The props of a component, or some of them, with what the element that uses it says about them. */
+var props = (values, attributes = values) => ({
+	...values,
+	[PASSED_ATTRIBUTE]: get(attributes, namesIn(attributes).at(-1) ?? "")
+});
+/**
+* The same in Astro, where a component must not find Mica's attribute in its own props: it can pass them all on, or list
+* them. `isPage`: without the attribute, they are from the page itself (`getStaticPaths`), so an entry can be among them.
+*/
+var take = (values, isPage = false) => {
+	if (isPage && !("data-mica-props" in values)) return values;
+	const own = props(values);
+	Reflect.deleteProperty(values, PASSED_ATTRIBUTE);
+	return own;
+};
 // src/lib/site.ts
 /** The words of the templates, which nobody edits. */
 var WORDS = {
@@ -2852,6 +3045,7 @@ function sheet(colour) {
 var $$Page = createComponent(async ($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Page;
+	const __props = take(Astro.props);
 	const { locale, title, description, path } = Astro.props;
 	const settings = await settingsIn(locale);
 	const words = wordsOf(locale);
@@ -2861,12 +3055,205 @@ var $$Page = createComponent(async ($$result, $$props, $$slots) => {
 	})));
 	const others = locales.filter((one) => one !== locale);
 	const map = mapLink(settings.studio);
-	return renderTemplate`<html${addAttribute([Astro.props["data-mica-fields"], ""].filter(Boolean).join(" ") || void 0, "data-mica-fields")}${addAttribute(locale, "lang")}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title data-mica-fields="name">${title ? `${title} – ${settings.name}` : settings.name}</title>${description && renderTemplate`<meta name="description"${addAttribute(description, "content")}>`}${renderHead($$result)}</head><body data-mica-fields="colour"${addAttribute(sheet(settings.colour), "style")}><header class="top"><a data-mica-fields="name" class="name"${addAttribute(pathIn(locale, "/"), "href")}>${settings.name}</a><nav data-mica-fields="menu"><a${addAttribute(pathIn(locale, "/projects/"), "href")}>${words.projects}</a><a${addAttribute(pathIn(locale, "/journal/"), "href")}>${words.journal}</a><a${addAttribute(pathIn(locale, "/talks/"), "href")}>${words.talks}</a>${menu.map(({ item, page }) => page && renderTemplate`<a data-mica-fields="menu"${addAttribute(pathIn(locale, `/${page.id}/`), "href")}>${item.label}</a>`)}${others.map((one) => renderTemplate`<a class="language"${addAttribute(pathIn(one, path), "href")}${addAttribute(one, "hreflang")}${addAttribute(one, "lang")}>${one === "de" ? "Deutsch" : "English"}</a>`)}</nav></header><main>${renderSlot($$result, $$slots["default"])}</main><footer><div class="who">${settings.portrait?.src && renderTemplate`${renderComponent($$result, "Image", $$Image, {
-		"data-mica-fields": "portrait.src portrait.alt",
+	return renderTemplate`<html${addAttribute(locale, "lang")}${addAttribute(fields([
+		locale,
+		[],
+		{ is: [__props, ["locale"]] }
+	]), "data-mica-fields")}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title${addAttribute(fields([
+		0,
+		[],
+		{ mixed: [[settings, ["name"]]] }
+	]), "data-mica-fields")}>${title ? `${title} – ${settings.name}` : settings.name}</title>${description && renderTemplate`<meta name="description"${addAttribute(description, "content")}${addAttribute(fields([
+		description,
+		[],
+		{ is: [__props, ["description"]] }
+	]), "data-mica-fields")}>`}${renderHead($$result)}</head><body${addAttribute(sheet(settings.colour), "style")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[settings, ["colour"]]] }
+	]), "data-mica-fields")}><header class="top"><a class="name"${addAttribute(pathIn(locale, "/"), "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	], [
+		settings,
+		["name"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${settings.name}</a><nav${addAttribute(fields([
+		0,
+		[],
+		{ from: [[settings, ["menu"]]] }
+	]), "data-mica-fields")}><a${addAttribute(pathIn(locale, "/projects/"), "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	], [
+		words,
+		["projects"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${words.projects}</a><a${addAttribute(pathIn(locale, "/journal/"), "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	], [
+		words,
+		["journal"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${words.journal}</a><a${addAttribute(pathIn(locale, "/talks/"), "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	], [
+		words,
+		["talks"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${words.talks}</a>${menu.map(({ item, page }, __row0, __all0) => page && renderTemplate`<a${addAttribute(pathIn(locale, `/${page.id}/`), "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		], [
+			page,
+			["id"],
+			{ is: [__all0?.[__row0], ["page"]] }
+		]] }
+	], [
+		item,
+		["label"],
+		{
+			is: [__all0?.[__row0], ["item"]],
+			from: [[settings, ["menu"]]]
+		}
+	]), "data-mica-fields")}>${item.label}</a>`)}${others.map((one) => renderTemplate`<a class="language"${addAttribute(pathIn(one, path), "href")}${addAttribute(one, "hreflang")}${addAttribute(one, "lang")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			path,
+			[],
+			{ is: [__props, ["path"]] }
+		]] }
+	]), "data-mica-fields")}>${one === "de" ? "Deutsch" : "English"}</a>`)}</nav></header><main${addAttribute(fields([__props, [""]]), "data-mica-fields")}>${renderSlot($$result, $$slots["default"])}</main><footer><div class="who">${settings.portrait?.src && renderTemplate`${renderComponent($$result, "Image", $$Image, {
 		"src": settings.portrait.src,
 		"alt": settings.portrait.alt,
 		"width": 192,
-		"height": 192
-	})}`}<div><p data-mica-fields="name" class="big">${settings.name}</p><p data-mica-fields="job">${settings.job}</p></div></div><p class="state"><span data-mica-fields="open"${addAttribute(["dot", { busy: !settings.open }], "class:list")}></span>${settings.open ? words.open : words.busy}</p><ul data-mica-fields="social"><li><a data-mica-fields="email"${addAttribute(`mailto:${settings.email}`, "href")}>${settings.email}</a></li>${settings.phone && renderTemplate`<li data-mica-fields="phone">${settings.phone}</li>`}${map && renderTemplate`<li><a data-mica-fields="studio"${addAttribute(map, "href")}>${words.map}</a></li>`}${(settings.social ?? []).map((one) => renderTemplate`<li><a data-mica-fields="social"${addAttribute(one.url, "href")}>${one.label}</a></li>`)}</ul></footer></body></html>`;
+		"height": 192,
+		"data-mica-props": passed(["src", [
+			settings,
+			["portrait", "src"],
+			{ from: [[
+				locale,
+				[],
+				{ is: [__props, ["locale"]] }
+			]] }
+		]], ["alt", [
+			settings,
+			["portrait", "alt"],
+			{ from: [[
+				locale,
+				[],
+				{ is: [__props, ["locale"]] }
+			]] }
+		]])
+	})}`}<div><p class="big"${addAttribute(fields([
+		settings,
+		["name"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${settings.name}</p><p${addAttribute(fields([
+		settings,
+		["job"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${settings.job}</p></div></div><p class="state"><span${addAttribute(["dot", { busy: !settings.open }], "class:list")}></span>${settings.open ? words.open : words.busy}</p><ul${addAttribute(fields([
+		0,
+		[],
+		{ from: [[settings, ["social"]]] }
+	]), "data-mica-fields")}><li><a${addAttribute(`mailto:${settings.email}`, "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[settings, ["email"]]] }
+	], [
+		settings,
+		["email"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${settings.email}</a></li>${settings.phone && renderTemplate`<li${addAttribute(fields([
+		settings,
+		["phone"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${settings.phone}</li>`}${map && renderTemplate`<li><a${addAttribute(map, "href")}${addAttribute(fields([
+		0,
+		[],
+		{ from: [[settings, ["studio"]]] }
+	], [
+		words,
+		["map"],
+		{ from: [[
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]] }
+	]), "data-mica-fields")}>${words.map}</a></li>`}${(settings.social ?? []).map((one) => renderTemplate`<li><a${addAttribute(one.url, "href")}${addAttribute(fields([
+		one,
+		["url"],
+		{
+			in: [settings, ["social"]],
+			from: [[settings, ["social"]]]
+		}
+	], [
+		one,
+		["label"],
+		{
+			in: [settings, ["social"]],
+			from: [[settings, ["social"]]]
+		}
+	]), "data-mica-fields")}>${one.label}</a></li>`)}</ul></footer></body></html>`;
 }, "/src/layouts/Page.astro", void 0);
-export { baseService as _, entryOf as a, __exportAll as b, inEachLocale as c, pathIn as d, sheet as f, $$Image as g, _astro_assets_exports as h, entriesOf as i, locales as l, wordsOf as m, chosen as n, entryPaths as o, wordFor as p, dateIn as r, homeIn as s, $$Page as t, mapLink as u, createAstro as v, createComponent as y };
+export { __exportAll as C, createComponent as S, take as _, entryOf as a, baseService as b, inEachLocale as c, pathIn as d, sheet as f, passed as g, fields as h, entriesOf as i, locales as l, wordsOf as m, chosen as n, entryPaths as o, wordFor as p, dateIn as r, homeIn as s, $$Page as t, mapLink as u, _astro_assets_exports as v, createAstro as x, $$Image as y };

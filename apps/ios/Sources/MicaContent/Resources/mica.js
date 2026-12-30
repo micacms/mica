@@ -23463,8 +23463,8 @@ ${body}
     ["^Mica could not compare this change\\.$", "Mica konnte diese Änderung nicht vergleichen."],
     // The preview
     ["^The preview waits for Mica's copy of the website\\.$", "Die Vorschau wartet auf die Kopie der Website."],
-    ["^The preview copies the website\\.$", "Die Vorschau kopiert die Website."],
-    ["^The preview installs the packages of the website\\. This can take some minutes\\.$", "Die Vorschau installiert die Pakete der Website. Das kann ein paar Minuten dauern."],
+    ["^The preview waits for the templates of the website\\.$", "Die Vorschau wartet auf die Vorlagen der Website."],
+    ["^Mica has no templates for the preview yet\\. The CI of the website pushes them with `mica preview push`\\. Tell the person who runs Mica\\.$", "Mica hat noch keine Vorlagen für die Vorschau. Die CI der Website bringt sie mit `mica preview push`. Sag es der Person, die Mica betreibt."],
     ["^The preview starts the website\\.$", "Die Vorschau startet die Website."],
     ["^The preview is starting\\. It shows in a moment\\.$", "Die Vorschau startet. Sie ist gleich da."],
     ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],
@@ -24563,7 +24563,7 @@ ${lead}`);
   }
 
   // apps/ios/Bridge/bridge.ts
-  var version2 = () => "0.18.1";
+  var version2 = () => "0.19.2";
   async function page(name, id, locale, isDraft) {
     let { url: url2 } = definition(name);
     if (url2 && isDraft && pagePlaceholders(url2).some((part) => part !== "id" && !(part === "locale" && site.locales))) return null;

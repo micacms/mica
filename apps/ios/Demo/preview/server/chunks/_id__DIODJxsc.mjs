@@ -1,6 +1,6 @@
-import { a as entryOf, b as __exportAll, o as entryPaths, t as $$Page, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
+import { C as __exportAll, S as createComponent, _ as take, a as entryOf, g as passed, o as entryPaths, t as $$Page, x as createAstro } from "./Page_lzVatFup.mjs";
 import { _ as maybeRenderHead, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Sections } from "./Sections_CPjdQI1W.mjs";
+import { t as $$Sections } from "./Sections_CJ14AeYG.mjs";
 // src/pages/[...locale]/[id].astro
 var _id__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Id,
@@ -13,18 +13,35 @@ var getStaticPaths = () => entryPaths("pages");
 var $$Id = createComponent(async ($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Id;
+	const __props = take(Astro.props, true);
 	const { locale, id } = Astro.props;
 	const { title, intro, sections } = (await entryOf("pages", id, locale)).data;
 	return renderTemplate`${renderComponent($$result, "Page", $$Page, {
-		"data-mica-fields": [Astro.props["data-mica-fields"], "title intro"].filter(Boolean).join(" ") || void 0,
 		"locale": locale,
 		"title": title,
 		"description": intro,
-		"path": `/${id}/`
-	}, { "default": ($$result) => renderTemplate`${maybeRenderHead($$result)}<div class="head"><h1 data-mica-fields="title">${title}</h1>${intro && renderTemplate`<p data-mica-fields="intro">${intro}</p>`}</div>${renderComponent($$result, "Sections", $$Sections, {
-		"data-mica-fields": "sections",
+		"path": `/${id}/`,
+		"data-mica-props": passed(["locale", [
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]], ["path", [
+			0,
+			[],
+			{ from: [[
+				id,
+				[],
+				{ is: [__props, ["id"]] }
+			]] }
+		]])
+	}, { "default": ($$result) => renderTemplate`${maybeRenderHead($$result)}<div class="head"><h1>${title}</h1>${intro && renderTemplate`<p>${intro}</p>`}</div>${renderComponent($$result, "Sections", $$Sections, {
 		"locale": locale,
-		"sections": sections
+		"sections": sections,
+		"data-mica-props": passed(["locale", [
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]])
 	})}` })}`;
 }, "/src/pages/[...locale]/[id].astro", void 0);
 var $$file = "/site/src/pages/[...locale]/[id].astro";

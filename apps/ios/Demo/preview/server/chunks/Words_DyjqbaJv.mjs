@@ -1,8 +1,7 @@
-import { g as $$Image, l as locales, n as chosen, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
+import { S as createComponent, _ as take, g as passed, h as fields, l as locales, n as chosen, x as createAstro, y as $$Image } from "./Page_lzVatFup.mjs";
 import { S as unescapeHTML, _ as maybeRenderHead, b as addAttribute, c as Fragment, g as renderTemplate, i as spreadAttributes, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { c as tagSources, u as Markdoc } from "./mica_C814y9Dh.mjs";
-import { n as markerKey, r as splitMarkers } from "./markers_CtEwC9ib.mjs";
-import { t as $$Card } from "./Card_0eDoLAyU.mjs";
+import { a as splitMarkers, h as Markdoc, i as markerKey, p as tagSources } from "./markers_CZmpYm6R.mjs";
+import { t as $$Card } from "./Card_BcVjHQFG.mjs";
 // ../../packages/astro/dist/richtext.js
 /**
 * Rendering a rich-text field.
@@ -40,7 +39,7 @@ var needsFile = (src) => src.startsWith("/media/") || src !== "" && !src.startsW
 var astroGetImage;
 /** Astro's `getImage`, or null outside an Astro build, such as in a plain test. */
 function loadGetImage() {
-	astroGetImage ??= import("./Page_DXIJ8mlm.mjs").then((n) => n.h).then((assets) => assets.getImage, () => null);
+	astroGetImage ??= import("./Page_lzVatFup.mjs").then((n) => n.v).then((assets) => assets.getImage, () => null);
 	return astroGetImage;
 }
 var warned = /* @__PURE__ */ new Set();
@@ -228,11 +227,47 @@ createAstro("https://mirasolberg.example");
 var $$Gallery = createComponent(($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Gallery;
+	const __props = take(Astro.props);
 	const { heading, images } = Astro.props;
-	return renderTemplate`${maybeRenderHead($$result)}<section${addAttribute([Astro.props["data-mica-fields"], ""].filter(Boolean).join(" ") || void 0, "data-mica-fields")} class="gallery">${heading && renderTemplate`<h2>${heading}</h2>`}<div class="row">${(images ?? []).map((image) => image?.src && renderTemplate`${renderComponent($$result, "Image", $$Image, {
+	return renderTemplate`${maybeRenderHead($$result)}<section class="gallery">${heading && renderTemplate`<h2${addAttribute(fields([
+		heading,
+		[],
+		{ is: [__props, ["heading"]] }
+	]), "data-mica-fields")}>${heading}</h2>`}<div class="row"${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			images,
+			[],
+			{ is: [__props, ["images"]] }
+		]] }
+	]), "data-mica-fields")}>${(images ?? []).map((image) => image?.src && renderTemplate`${renderComponent($$result, "Image", $$Image, {
 		"src": image.src,
 		"alt": image.alt,
-		"height": 640
+		"height": 640,
+		"data-mica-props": passed(["src", [
+			image,
+			["src"],
+			{
+				in: [__props, ["images"]],
+				from: [[
+					images,
+					[],
+					{ is: [__props, ["images"]] }
+				]]
+			}
+		]], ["alt", [
+			image,
+			["alt"],
+			{
+				in: [__props, ["images"]],
+				from: [[
+					images,
+					[],
+					{ is: [__props, ["images"]] }
+				]]
+			}
+		]])
 	})}`)}</div></section>`;
 }, "/src/components/Gallery.astro", void 0);
 // src/components/Projects.astro
@@ -240,12 +275,34 @@ createAstro("https://mirasolberg.example");
 var $$Projects = createComponent(async ($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Projects;
+	const __props = take(Astro.props);
 	const { heading, projects } = Astro.props;
 	const locale = locales.find((one) => Astro.url.pathname.startsWith(`/${one}/`)) ?? locales[0];
 	const all = await chosen("projects", projects, locale);
-	return renderTemplate`${maybeRenderHead($$result)}<section${addAttribute([Astro.props["data-mica-fields"], ""].filter(Boolean).join(" ") || void 0, "data-mica-fields")} class="projects">${heading && renderTemplate`<h2>${heading}</h2>`}<div class="cards">${all.map((project) => renderTemplate`${renderComponent($$result, "Card", $$Card, {
+	return renderTemplate`${maybeRenderHead($$result)}<section class="projects">${heading && renderTemplate`<h2${addAttribute(fields([
+		heading,
+		[],
+		{ is: [__props, ["heading"]] }
+	]), "data-mica-fields")}>${heading}</h2>`}<div class="cards"${addAttribute(fields([
+		0,
+		[],
+		{ from: [[
+			projects,
+			[],
+			{ is: [__props, ["projects"]] }
+		]] }
+	]), "data-mica-fields")}>${all.map((project) => renderTemplate`${renderComponent($$result, "Card", $$Card, {
 		"locale": locale,
-		"project": project
+		"project": project,
+		"data-mica-props": passed(["project", [
+			0,
+			[],
+			{ from: [[
+				projects,
+				[],
+				{ is: [__props, ["projects"]] }
+			]] }
+		]])
 	})}`)}</div></section>`;
 }, "/src/components/Projects.astro", void 0);
 // src/components/Quote.astro
@@ -253,26 +310,44 @@ createAstro("https://mirasolberg.example");
 var $$Quote = createComponent(($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Quote;
+	const __props = take(Astro.props);
 	const { text, name } = Astro.props;
-	return renderTemplate`${maybeRenderHead($$result)}<figure${addAttribute([Astro.props["data-mica-fields"], ""].filter(Boolean).join(" ") || void 0, "data-mica-fields")} class="quote"><blockquote>${text}</blockquote>${name && renderTemplate`<figcaption>${name}</figcaption>`}</figure>`;
+	return renderTemplate`${maybeRenderHead($$result)}<figure class="quote"><blockquote${addAttribute(fields([
+		text,
+		[],
+		{ is: [__props, ["text"]] }
+	]), "data-mica-fields")}>${text}</blockquote>${name && renderTemplate`<figcaption${addAttribute(fields([
+		name,
+		[],
+		{ is: [__props, ["name"]] }
+	]), "data-mica-fields")}>${name}</figcaption>`}</figure>`;
 }, "/src/components/Quote.astro", void 0);
 // ../../packages/astro/components/RichText.astro
 createAstro("https://mirasolberg.example");
 var $$RichText = createComponent(async ($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$RichText;
+	take(Astro.props);
 	const { text, from, blocks = {}, options = {}, ...attributes } = Astro.props;
 	const rich = await richTextParts(text, from, options, Object.keys(blocks));
 	const parts = (rich?.parts ?? []).map((part) => "html" in part ? part : {
 		...part,
 		Block: blocks[part.name]
 	});
-	return renderTemplate`${rich && renderTemplate`${maybeRenderHead($$result)}<article${addAttribute([Astro.props["data-mica-fields"], "attributes parts"].filter(Boolean).join(" ") || void 0, "data-mica-fields")}${spreadAttributes(attributes)}${spreadAttributes(rich.attributes)}>${parts.map((part) => "html" in part ? renderTemplate`${renderComponent($$result, "Fragment", Fragment, {}, { "default": async ($$result) => renderTemplate`${unescapeHTML(part.html)}` })}` : part.place === void 0 ? renderTemplate`${renderComponent($$result, "part.Block", part.Block, {
-		"data-mica-fields": "parts",
-		...part.props
-	})}` : renderTemplate`<div data-mica-fields="parts"${addAttribute(part.place, "data-mica-block")}>${renderComponent($$result, "part.Block", part.Block, {
-		"data-mica-fields": "parts",
-		...part.props
+	return renderTemplate`${rich && renderTemplate`${maybeRenderHead($$result)}<article${spreadAttributes(attributes)}${spreadAttributes(rich.attributes)}${addAttribute(fields([rich, ["attributes"]], [
+		0,
+		[],
+		{ from: [[rich, ["parts"]]] }
+	]), "data-mica-fields")}>${parts.map((part) => "html" in part ? renderTemplate`${renderComponent($$result, "Fragment", Fragment, {}, { "default": async ($$result) => renderTemplate`${unescapeHTML(part.html)}` })}` : part.place === void 0 ? renderTemplate`${renderComponent($$result, "part.Block", part.Block, {
+		...part.props,
+		"data-mica-props": passed(["*", [typeof part.Block !== "string" && part, ["props"]]])
+	})}` : renderTemplate`<div${addAttribute(part.place, "data-mica-block")}${addAttribute(fields([
+		part,
+		["place"],
+		{ from: [[rich, ["parts"]]] }
+	]), "data-mica-fields")}>${renderComponent($$result, "part.Block", part.Block, {
+		...part.props,
+		"data-mica-props": passed(["*", [typeof part.Block !== "string" && part, ["props"]]])
 	})}</div>`)}</article>`}`;
 }, "/repository/packages/astro/components/RichText.astro", void 0);
 // src/components/Words.astro
@@ -280,9 +355,9 @@ createAstro("https://mirasolberg.example");
 var $$Words = createComponent(($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Words;
+	const __props = take(Astro.props);
 	const { text, from } = Astro.props;
 	return renderTemplate`${text?.trim() && renderTemplate`${renderComponent($$result, "RichText", $$RichText, {
-		"data-mica-fields": [Astro.props["data-mica-fields"], ""].filter(Boolean).join(" ") || void 0,
 		"class": "words",
 		"text": text,
 		"from": from,
@@ -290,7 +365,16 @@ var $$Words = createComponent(($$result, $$props, $$slots) => {
 			quote: $$Quote,
 			gallery: $$Gallery,
 			projects: $$Projects
-		}
+		},
+		"data-mica-props": passed(["text", [
+			text,
+			[],
+			{ is: [__props, ["text"]] }
+		]], ["from", [
+			from,
+			[],
+			{ is: [__props, ["from"]] }
+		]])
 	})}`}`;
 }, "/src/components/Words.astro", void 0);
 export { $$Gallery as i, $$Quote as n, $$Projects as r, $$Words as t };

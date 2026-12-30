@@ -10894,4 +10894,78 @@ var model_default = defineSite({
 		})
 	}
 });
-export { localize as A, isFieldKind as B, documentPath as C, ContentPathError as D, isMediaPath as E, mapFields as F, rowFields as I, walkFields as L, hasRows as M, innerFields as N, contentPath as O, isRecord as P, COMMON_OPTIONS as R, MEDIA_DIR as S, entryFolder as T, resolveMarkdocTarget as _, fieldsSchema as a, FormatError as b, tagSources as c, ROW_KEY as d, isRowKey as f, markdocTargets as g, markdocImages as h, blockItem as i, BLOCK_KEY as j, withoutDefinitions as k, withoutTextBlocks as l, isWebAddress as m, compareEntries as n, validateFields as o, isValidId as p, resolveIdField as r, readTextBlocks as s, model_default as t, Markdoc as u, idAtPath as v, entryDataPath as w, INDEX_FILE as x, DOCUMENT_EXTENSION as y, FIELD_OPTIONS as z };
+// ../../packages/astro/dist/preview/markers.js
+/**
+* Field markers for the live preview: invisible characters after a text value
+* that name its document and its field. Only a dev server with `MICA_PREVIEW`
+* adds them, so a build never has them. The preview script in the page reads
+* them back from the text, and the editor opens the field that a click names.
+*/
+/** Starts a marker: INVISIBLE PLUS, which no text that people write has. */
+var START = "⁤";
+/** The digits, one for each four bits: the variation selectors VS1 to VS16, which show nothing. */
+var FIRST_DIGIT = 65024;
+/** Ends each part, also the last one: a marker that a template cut short has no end, and is left out. */
+var SEPARATOR = "";
+function encodeMarker(marker) {
+	const parts = [
+		marker.document,
+		marker.id,
+		marker.path,
+		...marker.block === void 0 ? [] : [String(marker.block)]
+	];
+	const bytes = new TextEncoder().encode([...parts, ""].join(SEPARATOR));
+	let out = START;
+	for (const byte of bytes) out += String.fromCharCode(FIRST_DIGIT + (byte >> 4), FIRST_DIGIT + (byte & 15));
+	return out;
+}
+/** A new expression each time: a global one keeps its position between calls. */
+var markerPattern = () => new RegExp(`${START}([\\ufe00-\\ufe0f]+)`, "gu");
+/** On a component: the field in each of its props, `[prop, document, id, path]`. A component of a package can bring it to an element of the page. */
+var PASSED_ATTRIBUTE = "data-mica-props";
+/** The value of `data-mica-field` on a marked element: the same in the loader's HTML and in the page's script. The field only, without a block. */
+var markerKey = (marker) => JSON.stringify([
+	marker.document,
+	marker.id,
+	marker.path
+]);
+/** A text without its markers, and the markers that it had. */
+function splitMarkers(text) {
+	if (!text.includes(START)) return {
+		text,
+		markers: []
+	};
+	return {
+		text: text.replace(markerPattern(), ""),
+		markers: decodeMarkers(text)
+	};
+}
+/** The markers in a text, in order. A marker that a template cut short is left out. */
+function decodeMarkers(text) {
+	if (!text.includes(START)) return [];
+	const found = [];
+	for (const match of text.matchAll(markerPattern())) {
+		const digits = match[1];
+		if (digits.length % 2 !== 0) continue;
+		const bytes = new Uint8Array(digits.length / 2);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = digits.charCodeAt(2 * index) - FIRST_DIGIT << 4 | digits.charCodeAt(2 * index + 1) - FIRST_DIGIT;
+		try {
+			const parts = new TextDecoder("utf-8", { fatal: true }).decode(bytes).split(SEPARATOR);
+			if (parts.at(-1) !== "") continue;
+			const [document, id, path, block] = parts;
+			if (parts.length === 4) found.push({
+				document,
+				id,
+				path
+			});
+			if (parts.length === 5 && /^\d+$/.test(block)) found.push({
+				document,
+				id,
+				path,
+				block: Number(block)
+			});
+		} catch {}
+	}
+	return found;
+}
+export { entryFolder as A, mapFields as B, idAtPath as C, MEDIA_DIR as D, INDEX_FILE as E, localize as F, isFieldKind as G, walkFields as H, BLOCK_KEY as I, hasRows as L, ContentPathError as M, contentPath as N, documentPath as O, withoutDefinitions as P, innerFields as R, resolveMarkdocTarget as S, FormatError as T, COMMON_OPTIONS as U, rowFields as V, FIELD_OPTIONS as W, isRowKey as _, splitMarkers as a, markdocImages as b, resolveIdField as c, validateFields as d, readTextBlocks as f, ROW_KEY as g, Markdoc as h, markerKey as i, isMediaPath as j, entryDataPath as k, blockItem as l, withoutTextBlocks as m, decodeMarkers as n, model_default as o, tagSources as p, encodeMarker as r, compareEntries as s, PASSED_ATTRIBUTE as t, fieldsSchema as u, isValidId as v, DOCUMENT_EXTENSION as w, markdocTargets as x, isWebAddress as y, isRecord as z };

@@ -1,6 +1,6 @@
-import { b as __exportAll, c as inEachLocale, s as homeIn, t as $$Page, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
+import { C as __exportAll, S as createComponent, _ as take, c as inEachLocale, g as passed, s as homeIn, t as $$Page, x as createAstro } from "./Page_lzVatFup.mjs";
 import { g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Sections } from "./Sections_CPjdQI1W.mjs";
+import { t as $$Sections } from "./Sections_CJ14AeYG.mjs";
 // src/pages/[...locale]/index.astro
 var ____locale__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Index,
@@ -13,18 +13,51 @@ var getStaticPaths = () => inEachLocale();
 var $$Index = createComponent(async ($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Index;
+	const __props = take(Astro.props, true);
 	const { locale } = Astro.props;
 	const { sections, search } = await homeIn(locale);
 	return renderTemplate`${renderComponent($$result, "Page", $$Page, {
-		"data-mica-fields": [Astro.props["data-mica-fields"], "search.title search.description"].filter(Boolean).join(" ") || void 0,
 		"locale": locale,
 		"title": search?.title,
 		"description": search?.description,
-		"path": "/"
+		"path": "/",
+		"data-mica-props": passed(["locale", [
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]], ["title", [
+			search,
+			["title"],
+			{ from: [[
+				locale,
+				[],
+				{ is: [__props, ["locale"]] }
+			]] }
+		]], ["description", [
+			search,
+			["description"],
+			{ from: [[
+				locale,
+				[],
+				{ is: [__props, ["locale"]] }
+			]] }
+		]])
 	}, { "default": ($$result) => renderTemplate`${renderComponent($$result, "Sections", $$Sections, {
-		"data-mica-fields": "sections",
 		"locale": locale,
-		"sections": sections
+		"sections": sections,
+		"data-mica-props": passed(["locale", [
+			locale,
+			[],
+			{ is: [__props, ["locale"]] }
+		]], ["sections", [
+			0,
+			[],
+			{ from: [[
+				locale,
+				[],
+				{ is: [__props, ["locale"]] }
+			]] }
+		]])
 	})}` })}`;
 }, "/src/pages/[...locale]/index.astro", void 0);
 var $$file = "/site/src/pages/[...locale]/index.astro";
