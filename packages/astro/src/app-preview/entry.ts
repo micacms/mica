@@ -1,9 +1,10 @@
-/** The start of the renderer in the app: a web view that nobody sees, without a network. */
+/** The start of the renderer: in the app a web view that nobody sees, on a server a thread. It has no network. */
 
 import { createApp } from "astro/app/entrypoint";
 import { StaticPaths } from "astro:static-paths";
 import { z } from "astro/zod";
 import * as devalue from "devalue";
+import { getEnvironment } from "mica:environment";
 import { site } from "mica:model";
 import { getRouteCache } from "mica:route-cache";
 
@@ -13,7 +14,7 @@ import { idAtPath, innerFields, type FieldMap } from "@micacms/core/internal";
 import { micaCollections } from "../index.js";
 import { markFields } from "../preview/mark.js";
 import { imported, marks, sizes, store, type Size } from "./content.js";
-import { IMPORTED, type Content, type Page } from "./contract.js";
+import { IMPORTED, type Content, type Page, type RoutePaths } from "./contract.js";
 import { namesOf } from "./imported.js";
 
 const app = createApp({ streaming: false });
@@ -47,7 +48,7 @@ function note(path: string): void {
 }
 
 const source: ContentSource = {
-  origin: "the app",
+  origin: "the host",
   read: async (path) => files.get(path) ?? null,
   list: async (path) => [...(folders.get(path) ?? [])].map(([name, type]) => ({ name, type })),
 };
@@ -138,6 +139,7 @@ export async function change(changes: Record<string, string | null>): Promise<vo
   }
   for (const name of names) await load(name);
   getRouteCache(app.manifest).clearAll();
+  known.clear();
 }
 
 interface Route {
@@ -145,25 +147,71 @@ interface Route {
   type: string;
   pathname?: string;
   pattern: RegExp;
+  prerender: boolean;
+  /** `internal`: one of Astro's own, such as for actions. */
+  origin: string;
+  /** The addresses of the languages without a page of their own (`i18n.fallback`). */
+  fallbackRoutes: Route[];
 }
 const routes = (): Route[] => app.manifest.routes.map((one: { routeData: Route }) => one.routeData);
 const trim = (path: string): string => path.replace(/\/$/, "") || "/";
-const pathsOf = async (some: Route[]): Promise<string[]> => {
-  const one = { manifest: { ...app.manifest, routes: some.map((routeData) => ({ routeData })) }, getComponentByRoute: app.getComponentByRoute?.bind(app), routeCache: getRouteCache(app.manifest) };
-  return (await new StaticPaths(one).getAll()).map((path: { pathname: string }) => path.pathname);
-};
-const known = new Map<string, Set<string>>();
 
-async function has(route: Route, path: string): Promise<boolean> {
-  const paths = known.get(route.route) ?? new Set((await pathsOf([route])).map(trim));
-  known.set(route.route, paths);
-  return paths.has(trim(path));
+/** Astro's `base`, such as `/docs`, or nothing. Astro's own paths of the routes do not have it. */
+const base = trim(app.manifest.base ?? "/").replace(/^\/$/, "");
+const withoutBase = (path: string): string => (base && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) || "/" : path);
+const withBase = (path: string): string => (base && path === "/" && app.manifest.trailingSlash === "never" ? base : base + path);
+
+/** A page that a server makes for each address, because it has no `getStaticPaths`. */
+async function isOnDemand(route: Route): Promise<boolean> {
+  if (route.pathname || !["page", "endpoint"].includes(route.type)) return false;
+  const component = (await getEnvironment(app.manifest).getComponentByRoute(app.manifest, route)) as { getStaticPaths?: unknown };
+  if (component.getStaticPaths) return false;
+  // Astro asks for the paths of each page that it thinks is made in the build.
+  route.prerender = false;
+  app.manifest.serverLike = true;
+  return true;
 }
 
-/** The address of a page as the build gives it to the templates: with a slash at its end. */
+/** The paths of a route and of its fallbacks, or null when it takes each address. */
+const known = new Map<Route, Promise<Array<{ pathname: string; route: Route }> | null>>();
+function pathsOf(route: Route): Promise<Array<{ pathname: string; route: Route }> | null> {
+  const find = async () => {
+    if (await isOnDemand(route)) return null;
+    const one = { manifest: { ...app.manifest, routes: [{ routeData: route }] }, routeCache: getRouteCache(app.manifest) };
+    return new StaticPaths(one).getAll();
+  };
+  const found = known.get(route) ?? find();
+  known.set(route, found);
+  return found;
+}
+
+/** The address of a page as the build gives it to the templates: with a slash at its end, or without. */
 function addressIn(route: Route, path: string): string {
   const { buildFormat, trailingSlash } = app.manifest;
-  return route.type === "page" && buildFormat === "directory" && trailingSlash !== "never" && !path.endsWith("/") ? `${path}/` : path;
+  if (trailingSlash === "never") return trim(path);
+  return route.type === "page" && buildFormat === "directory" && !path.endsWith("/") ? `${path}/` : path;
+}
+
+/** The route of an address, as Astro writes it. Several can fit: the page is of the first one that has it. */
+async function routeAt(path: string): Promise<{ route: Route; pathname: string } | null> {
+  for (const main of routes()) {
+    for (const route of [main, ...main.fallbackRoutes]) {
+      const pathname = addressIn(route, path);
+      if (!route.pattern.test(pathname)) continue;
+      if (route.pathname) return { route, pathname };
+      const all = await pathsOf(main);
+      if (!all || all.some((one) => one.route === route && trim(one.pathname) === trim(pathname))) return { route, pathname };
+    }
+  }
+  return null;
+}
+
+const escape = (text: string): string => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+/** A redirect as a page, as a build writes it: a host needs no way of its own for it. */
+function redirect(location: string): Page {
+  const site = app.manifest.site ? new URL(app.manifest.site).origin : "";
+  const to = escape(site && location.startsWith(`${site}/`) ? location.slice(site.length) : location);
+  return { status: 200, type: "text/html", text: `<!doctype html><html><head><title>${to}</title><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">${to}</a></body></html>` };
 }
 
 /** A marker in an address that a template made with `encodeURIComponent`: the link must work. */
@@ -171,24 +219,24 @@ const ENCODED_MARKER = /%E2%81%A4(?:%EF%B8%8[0-9A-F])+/g;
 
 export async function render(path: string): Promise<Page> {
   const url = new URL(path, app.manifest.site ?? "https://preview.invalid");
-  const asked = decodeURI(url.pathname);
+  const asked = withoutBase(decodeURI(url.pathname));
   if (asked.startsWith(IMPORTED)) {
     const data = imported(asked.slice(IMPORTED.length, -3));
     return { status: 200, type: "text/javascript", text: `const data = ${JSON.stringify(data)};\n${namesOf(Object.keys(data as object))}` };
   }
-  // Several routes can fit an address: the page is of the first one that has it.
-  let routeData: Route | undefined;
-  for (const route of routes()) {
-    const pathname = addressIn(route, asked);
-    if (!route.pattern.test(pathname) || !(route.pathname || (await has(route, pathname)))) continue;
-    routeData = route;
-    url.pathname = pathname;
-    break;
-  }
-  if (!routeData) return { status: 404, type: "text/html", text: "" };
-  const response = await app.render(new Request(url), { routeData });
+  const found = await routeAt(asked);
+  if (!found) return { status: 404, type: "text/html", text: "" };
+  url.pathname = withBase(found.pathname);
+  const response = await app.render(new Request(url), { routeData: found.route });
+  const location = response.headers.get("location");
+  if (location && response.status >= 300 && response.status < 400) return redirect(location);
   const type = response.headers.get("content-type") ?? "text/html";
-  if (/text|json|xml|svg/.test(type)) return { status: response.status, type, text: (await response.text()).replace(ENCODED_MARKER, "") };
+  if (/text|json|xml|svg/.test(type)) {
+    const text = (await response.text()).replace(ENCODED_MARKER, "");
+    // A file of a static website has no status: Astro gives 404 to a page without a language in its address, and writes it.
+    const isFile = response.status === 404 && found.route.prerender && found.route.route !== "/404" && text !== "";
+    return { status: isFile ? 200 : response.status, type, text };
+  }
   const bytes = new Uint8Array(await response.arrayBuffer());
   let raw = "";
   for (let at = 0; at < bytes.length; at += 8192) raw += String.fromCharCode(...bytes.subarray(at, at + 8192));
@@ -196,17 +244,22 @@ export async function render(path: string): Promise<Page> {
 }
 
 /** The pages with one address, such as the home page and the lists. */
-export const fixedPages = (): string[] => routes().flatMap(({ type, pathname }) => (type === "page" && pathname ? [pathname] : []));
+export const fixedPages = (): string[] => routes().flatMap(({ type, pathname }) => (type === "page" && pathname ? [withBase(pathname)] : []));
 
-/** One path of each route, or all of them. */
-export async function paths(all: boolean): Promise<string[]> {
-  const found: string[] = [];
-  for (const route of routes()) {
-    if (route.type !== "page" && route.type !== "endpoint") continue;
-    const some = route.pathname ? [route.pathname] : await pathsOf([route]);
-    found.push(...(all ? some : some.slice(0, 1)));
+/** The pages and endpoints of the website, with the paths of each. `null`: it takes each address. */
+export async function paths(): Promise<RoutePaths[]> {
+  const found: RoutePaths[] = [];
+  for (const main of routes()) {
+    if ((main.type !== "page" && main.type !== "endpoint") || main.origin === "internal") continue;
+    const isPage = main.type === "page";
+    try {
+      const all = await pathsOf(main);
+      for (const route of [main, ...main.fallbackRoutes]) found.push({ route: route.route, isPage, paths: all && all.flatMap((one) => (one.route === route ? [withBase(one.pathname)] : [])) });
+    } catch (error) {
+      found.push({ route: main.route, isPage, paths: [], error: String(error) });
+    }
   }
-  return [...new Set(found)];
+  return found;
 }
 
 const fieldPaths = (fields: FieldMap, before = ""): string[] =>
@@ -219,7 +272,7 @@ export const models: Record<string, string[]> = Object.fromEntries(
 
 /** The documents whose page this path can be, the most specific one first. */
 export function documentsAt(path: string): Array<{ document: string; id: string | null; locale: string | null }> {
-  const wanted = trim(decodeURI(path));
+  const wanted = trim(withoutBase(decodeURI(path)));
   const found: Array<{ document: string; id: string | null; locale: string | null; weight: number }> = [];
   for (const [name, { url }] of Object.entries(site.collections)) {
     const match = url ? idAtPath(trim(url), wanted, site) : null;

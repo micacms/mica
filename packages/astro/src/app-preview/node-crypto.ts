@@ -58,9 +58,10 @@ function sha256(bytes: Uint8Array): number[] {
   return state;
 }
 
-export function createHash(name: string) {
+/** For a phone. */
+export function ownHash(name: string) {
   const make = { sha1, sha256 }[name.replace("-", "").toLowerCase()];
-  if (!make) throw new Error(`The preview in the app has no hash ${name}.`);
+  if (!make) throw new Error(`The preview has no hash ${name}.`);
   const parts: Uint8Array[] = [];
   const me = {
     update(data: string | Uint8Array) {
@@ -78,9 +79,13 @@ export function createHash(name: string) {
   };
   return me;
 }
-export const randomUUID = (): string => crypto.randomUUID();
-const no = (name: string) => () => {
-  throw new Error(`The preview in the app has no node:crypto.${name}.`);
+/** Node's own module, on a host with Node. A phone has only the hashes above. */
+const real = globalThis.process?.getBuiltinModule?.("node:crypto");
+const no = (name: string) => (): never => {
+  throw new Error(`The preview cannot use node:crypto (${name}).`);
 };
-export const randomBytes = no("randomBytes"), createHmac = no("createHmac"), timingSafeEqual = no("timingSafeEqual"), createCipheriv = no("createCipheriv"), createDecipheriv = no("createDecipheriv");
-export default { createHash, randomUUID };
+export const createHash = real?.createHash ?? ownHash;
+export const randomUUID = (): string => crypto.randomUUID();
+export const randomBytes = real?.randomBytes ?? no("randomBytes"), createHmac = real?.createHmac ?? no("createHmac"), timingSafeEqual = real?.timingSafeEqual ?? no("timingSafeEqual");
+export const createCipheriv = real?.createCipheriv ?? no("createCipheriv"), createDecipheriv = real?.createDecipheriv ?? no("createDecipheriv");
+export default real ?? { createHash, randomUUID };

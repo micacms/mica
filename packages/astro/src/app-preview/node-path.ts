@@ -1,4 +1,4 @@
-/** `node:path` for the templates, with the paths of the app: always with `/`. */
+/** `node:path` for the templates, with the paths of the project at `/site`: always with `/`. */
 
 export function normalize(path: string): string {
   const isAbsolute = path.startsWith("/");

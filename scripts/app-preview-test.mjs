@@ -6,101 +6,70 @@
  *
  * It copies the example with its installed packages, builds its pages and its bundle there, and then makes each page
  * from the bundle: it must be the page of the build. It also checks that a private variable does not get into the
- * bundle, that a second build gives the same bundle, that a changed draft shows, and that a draft with an error stops
+ * bundle, that another checkout gives the same bundle, that a changed draft shows, and that a draft with an error stops
  * nothing. Most of what the bundle uses of Astro has no public API, so an update of Astro can fail here.
  */
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { BUNDLE, comparePages, filesOf, openBundle } from "./preview-bundle.mjs";
 
 const EXAMPLES = resolve(fileURLToPath(new URL("../examples", import.meta.url)));
 const EXAMPLE = join(EXAMPLES, "company-site");
 const SECRET = "private-value-of-the-test";
 // Beside the example, so that its links to other folders of this repository work.
 const work = mkdtempSync(join(EXAMPLES, ".preview-test-"));
-// Outside the copy: Tailwind looks for class names in all its files.
-const bundle = `${work}-bundle`;
-process.on("exit", () => [work, bundle].forEach((folder) => rmSync(folder, { recursive: true, force: true })));
-const filesOf = (folder) => readdirSync(folder, { recursive: true }).filter((name) => statSync(join(folder, name)).isFile()).sort();
+// The same website in another folder: its bundle must be the same.
+const other = `${work}-other`;
+const bundle = join(work, BUNDLE);
+process.on("exit", () => [work, other].forEach((folder) => rmSync(folder, { recursive: true, force: true })));
 
-function build(...args) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [join(work, "node_modules/astro/bin/astro.mjs"), "build", ...args], {
-    cwd: work,
+function run(cwd, script, ...args) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [script, ...args], {
+    cwd,
     encoding: "utf8",
     env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", SITE_URL: "https://example.com", MICA_TEST_PRIVATE: SECRET, PUBLIC_MICA_TEST: "public-value" },
   });
-  if (status !== 0) throw new Error(`astro build ${args.join(" ")} failed:\n${stdout}${stderr}`);
+  if (status !== 0) throw new Error(`${script} ${args.join(" ")} failed:\n${stdout}${stderr}`);
   return stdout;
 }
+const build = (cwd) => run(cwd, join(EXAMPLES, "../apps/local-editor/dist/cli.js"), "preview", "build");
 
-cpSync(EXAMPLE, work, { recursive: true, filter: (path) => !/^(node_modules|dist|dist-app-preview|\.astro)$/.test(relative(EXAMPLE, path)) });
-symlinkSync(join(EXAMPLE, "node_modules"), join(work, "node_modules"), "junction");
-writeFileSync(
-  join(work, "src/pages/variables.astro"),
+for (const folder of [work, other]) {
+  cpSync(EXAMPLE, folder, { recursive: true, filter: (path) => !/^(node_modules|dist|\.astro)$/.test(relative(EXAMPLE, path)) });
+  // A folder of its own with links in it: the build of the bundle writes into it.
+  mkdirSync(join(folder, "node_modules"));
+  for (const name of readdirSync(join(EXAMPLE, "node_modules"))) if (!name.startsWith(".")) symlinkSync(realpathSync(join(EXAMPLE, "node_modules", name)), join(folder, "node_modules", name), "junction");
+  writeFileSync(
+    join(folder, "src/pages/variables.astro"),
   "---\nconst { MICA_TEST_PRIVATE: one } = import.meta.env;\nconst two = import.meta.env.MICA_TEST_PRIVATE;\n---\n<p>{one ?? \"no\"} {two ?? \"no\"} {import.meta.env.PUBLIC_MICA_TEST}</p>\n",
-);
+  );
+}
 
-build();
-const said = build("--config", "astro.app-preview.config.mjs");
-assert.match(said, /\[app-preview\] (\d+) of \1 routes work/, said);
-renameSync(join(work, "dist-app-preview"), bundle);
-build("--config", "astro.app-preview.config.mjs");
-const again = join(work, "dist-app-preview");
+run(work, join(work, "node_modules/astro/bin/astro.mjs"), "build");
+const said = build(work);
+assert.match(said, /\[mica preview\] (\d+) of \1 routes work/, said);
+build(other);
+const again = join(other, BUNDLE);
 assert.deepEqual(filesOf(again), filesOf(bundle));
 for (const name of filesOf(bundle)) {
   const bytes = readFileSync(join(bundle, name));
-  assert.ok(bytes.equals(readFileSync(join(again, name))), `Two builds of the same templates differ in ${name}.`);
+  assert.ok(bytes.equals(readFileSync(join(again, name))), `Two folders with the same website give another ${name}.`);
   assert.ok(!bytes.includes(SECRET), `${name} has the value of a private variable.`);
 }
 
-/** Runs the bundle as a host does. */
 const { FORMAT } = await import(pathToFileURL(join(EXAMPLES, "../packages/astro/dist/app-preview/contract.js")).href);
-const manifest = JSON.parse(readFileSync(join(bundle, "manifest.json"), "utf8"));
+const { manifest, texts, start } = openBundle(work);
 assert.equal(manifest.format, FORMAT);
 assert.deepEqual(manifest.problems, []);
-const content = join(work, manifest.root);
-const list = filesOf(content).map((name) => name.replaceAll("\\", "/"));
-const place = (path) => {
-  const inside = path.slice("/site/".length);
-  return inside === manifest.root || inside.startsWith(`${manifest.root}/`) ? join(work, inside) : join(bundle, "files", inside);
-};
-globalThis.micaHost = {
-  exists: (path) => existsSync(place(path)),
-  read: (path) => (existsSync(place(path)) && statSync(place(path)).isFile() ? readFileSync(place(path)) : null),
-  list: (path) => (existsSync(place(path)) ? readdirSync(place(path)) : []),
-  picture: () => null,
-};
-const texts = () => Object.fromEntries(list.filter((path) => /\.(json|mdoc)$/.test(path)).map((path) => [path, readFileSync(join(content, path), "utf8")]));
-let started = 0;
-async function start(options) {
-  // Another address is another module: a renderer has one content.
-  const renderer = await import(`${pathToFileURL(join(bundle, "server", manifest.entry)).href}?${started++}`);
-  const left = await renderer.open({ files: texts(), list, sizes: JSON.parse(readFileSync(join(bundle, "sizes.json"), "utf8")), others: readFileSync(join(bundle, "others.txt"), "utf8"), ...options });
-  return { renderer, left };
-}
-
-/** A page without what is different by design: the addresses of images and scripts, Mica's own script, and the marks of the templates. */
-const OWN = /<script type="module"[^>]*>.*?<\/script>|<link rel="(?:stylesheet|modulepreload)"[^>]*>|<style[^>]*>.*?<\/style>| data-mica-fields="[^"]*"/gs;
-const plain = (html) => html.split(OWN).join("").replace(/(["\s,(])(?:https:\/\/example\.com)?\/(?:_astro|_media)\/[^"\s,)]*/g, "$1/file");
 const { renderer } = await start({ plain: true });
-const dist = join(work, "dist");
-const fileOf = (path) => [path, join(path, "index.html"), `${path.replace(/\/$/, "")}.html`].map((name) => join(dist, decodeURI(name))).find((file) => existsSync(file) && statSync(file).isFile());
-const paths = await renderer.paths(true);
-assert.equal(paths.filter((path) => fileOf(path)).length, paths.length, "The build has not all pages.");
-for (const path of paths) {
-  const { text } = await renderer.render(path);
-  if (path.startsWith("/variables")) assert.match(text, /no no public-value/);
-  else {
-    const [made, built] = [plain(text), plain(readFileSync(fileOf(path), "utf8"))];
-    let at = 0;
-    while (at < made.length && made[at] === built[at]) at++;
-    assert.ok(made === built, `${path} is another page than in the build:\n${made.slice(Math.max(0, at - 100), at + 200)}\n--- in the build:\n${built.slice(Math.max(0, at - 100), at + 200)}`);
-  }
-}
-assert.equal((await renderer.render("/not-there/")).status, 404);
+const isOwn = (path) => path.startsWith("/variables");
+const paths = await comparePages(renderer, join(work, "dist"), isOwn);
+assert.match((await renderer.render(paths.find(isOwn))).text, /no no public-value/);
 
 /** A changed draft: it shows on its page. One with an error is left out, and stops nothing. */
 const ID = "order-to-cash-review";

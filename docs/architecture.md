@@ -58,7 +58,7 @@ work.
 | `@micacms/plugin-spellcheck` | The spell check plugin with cspell: a site installs it, and no app depends on it |
 | `@micacms/editor`         | `apps/local-editor` — the `npx` composition: loopback, no auth, no database           |
 | `@micacms/self-hosted`    | `apps/self-hosted` — the Docker composition: runtime + UI behind OIDC, on its own clone |
-| `@micacms/preview`        | `apps/preview` — the live preview's image: the website's `astro dev` from Mica's clone |
+| `@micacms/preview`        | `apps/preview` — the live preview's image: the website's pages with the drafts in Mica's clone |
 | `apps/ios`                | The experimental iPhone app: a Git clone on the phone, without a Mica server ([ADR 57](adr/0057-an-experimental-iphone-app.md)) |
 | `examples/company-site` | A complete Astro site that uses every field kind: an example to read, not a dependency |
 | `examples/starter`      | The minimal starter for `npm create astro -- --template micacms/mica/examples/starter` |
@@ -326,20 +326,22 @@ The self-hosted app passes the OIDC surface from `@micacms/auth-oidc`; the
 local editor passes nothing and gets the unauthenticated surface, which is a
 statement of fact rather than a bypass.
 
-### The live preview is the website's own dev server
+### The live preview runs the website's own templates
 
 The editor shows the page beside the form ([37](adr/0037-live-preview.md),
-[38](adr/0038-self-hosted-live-preview.md)). In both apps it is the website's
-`MICA_PREVIEW=1 astro dev`, which reads the drafts from the files: on the
-developer's checkout for the local editor, which `mica start --preview` starts
-beside it, and in a container of its own on the
-content of Mica's clone, read-only, for the self-hosted app: Mica's preview
-image copies the website from the clone and follows each sync. Mica never renders
-a page, and the website never calls Mica. In the self-hosted app, a gate in the
+[38](adr/0038-self-hosted-live-preview.md)). For the local editor it is the
+website's `MICA_PREVIEW=1 astro dev` on the developer's checkout, which
+`mica start --preview` starts. For the self-hosted app, a container of its own
+makes the pages, with the content of Mica's clone, read-only. It has two ways:
+the website's CI builds the templates into a bundle and pushes it beside the
+content (`mica preview push`, [60](adr/0060-preview-pages-from-a-bundle.md)),
+and Mica brings it onto its volume
+([61](adr/0061-the-hosted-preview-runs-the-bundle.md)); without a bundle, the
+container copies the website from the clone and runs its dev server. The editor's
+process never runs a template, and the website never calls Mica. In the self-hosted app, a gate in the
 Mica process answers on an origin of its own and lets only the editors'
 browsers through, so the website's scripts never run with an editor's rights.
-As a trial, a build can put the templates into a bundle that makes pages without
-a dev server ([60](adr/0060-preview-pages-from-a-bundle.md)).
+The iPhone app runs the same bundle in WebKit, on the phone.
 
 ### Agents are a second interface, not a second app
 

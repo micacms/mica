@@ -1,4 +1,4 @@
-/** Astro's image service for the bundle: an address with the size, and the app makes the picture when a page shows it. */
+/** Astro's image service for the bundle: an address with the size, and the host makes the picture when a page shows it. */
 
 import { baseService } from "astro/assets";
 import type { LocalImageService } from "astro";

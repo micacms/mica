@@ -155,6 +155,18 @@ In each `astro dev`, also without `MICA_PREVIEW`, the integration tells the loca
 
 See [Preview changes](/docs/previews/).
 
+### Options
+
+The options are for `npx mica preview`, which builds the templates for a self-hosted preview without a dev server. `astro dev` does not use them. All are optional.
+
+| Option | Effect |
+| --- | --- |
+| `hosts` | The other hosts that the pages load from, such as `["https://tiles.example.com"]`. The preview blocks all others. |
+| `integrations` | The names of the integrations that the pages need, such as `["my-integration"]`. The ones of Astro for Vue, React, Preact, Svelte, Solid, Alpine, MDX and Markdoc run without it, and all others do not run. |
+| `model` | The file that exports `site`, from the project. Default: `src/mica.ts`. |
+
+See [Add the live preview](/docs/self-hosting/).
+
 ### mica.json
 
 With `micaPreview()`, each build has the file `/mica.json`. It holds the commit of the content that the build has:

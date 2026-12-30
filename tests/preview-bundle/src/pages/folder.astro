@@ -1,0 +1,8 @@
+---
+import { readdirSync } from "node:fs";
+
+// What a folder has, without reading its files.
+const names = readdirSync("src/gallery", { recursive: true }).map(String).sort();
+const files = readdirSync("src/gallery", { withFileTypes: true }).filter((one) => one.isFile()).map((one) => one.name);
+---
+<html lang="en"><body><p>{names.join(", ")}</p><p>{files.join(", ")}</p></body></html>

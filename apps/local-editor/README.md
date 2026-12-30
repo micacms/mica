@@ -57,6 +57,7 @@ npx mica init     # add Mica to the Astro project in this directory
 npx mica check    # check every entry against the model
 npx mica import   # move Astro collections into Mica
 npx mica mcp      # serve the tools to a coding agent, over stdio
+npx mica preview push   # push the templates for the preview of a self-hosted Mica
 ```
 
 `init` writes a starter `src/mica.ts` and `src/content.config.ts`, and never
@@ -110,7 +111,8 @@ src/
 ├── config.ts     the local slice of the environment, and the refusals
 ├── guards.ts     the Host allowlist
 ├── banner.ts     what a person sees instead of log lines
-└── astro-dev.ts  `--preview`: the project's `astro dev` beside the editor
+├── astro-dev.ts  `--preview`: the project's `astro dev` beside the editor
+└── preview-bundle.ts  `mica preview`: the templates for the preview of a self-hosted Mica
 ```
 
 Everything of substance is elsewhere: the API and services in

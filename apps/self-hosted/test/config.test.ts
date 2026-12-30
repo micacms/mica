@@ -78,7 +78,7 @@ describe("live preview", () => {
     refuses({ ...preview, MICA_PREVIEW_URL: "https://cms.example.com:8443" }, /another host name than MICA_PUBLIC_URL/);
     refuses({ ...preview, MICA_PREVIEW_URL: "https://preview.cms.example.com/site" }, /origin with no path/);
     refuses({ ...preview, MICA_PREVIEW_URL: "http://preview.cms.example.com" }, /needs https/);
-    refuses({ ...preview, MICA_PREVIEW_UPSTREAM: "https://preview:4321" }, /http:\/\/ address of the dev server/);
+    refuses({ ...preview, MICA_PREVIEW_UPSTREAM: "https://preview:4321" }, /http:\/\/ address of the preview container/);
   });
 
   it("refuses localhost, a name of one label and an address for the editor: a name beside them is on another site", () => {

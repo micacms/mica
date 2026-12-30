@@ -12,13 +12,20 @@ export const store = new Map<string, Map<string, unknown>>();
 /** The size of each image of the content, by its path in the project. */
 export const sizes = new Map<string, Size>();
 
+let others: ReadonlyMap<string, unknown> = new Map();
 /** Astro asks for `../../media/a.jpg?…importer=content/…/index.json`. */
 export const images = {
-  get(id: string): (Size & { src: string }) | undefined {
+  /** Takes Astro's own images: the ones of the collections that Mica does not edit are in the bundle. */
+  beside(own: ReadonlyMap<string, unknown>) {
+    others = own;
+    return images;
+  },
+  get(id: string): unknown {
     const [src = "", query] = id.split("?");
     const file = posix.join(posix.dirname(new URLSearchParams(query).get("importer") ?? ""), src);
     const size = sizes.get(file);
-    return size && { src: MEDIA + file.split("/").map(encodeURIComponent).join("/"), ...size };
+    if (!size) return others.get(id);
+    return { src: MEDIA + file.split("/").map(encodeURIComponent).join("/"), ...size };
   },
 };
 

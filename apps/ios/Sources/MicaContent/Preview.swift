@@ -13,6 +13,8 @@ public final class PreviewBundle: @unchecked Sendable {
         public let site: String
         /// The hosts that the pages can use.
         public let hosts: [String]
+        /// The other files of the project that the bundle has, so that a template can look into a folder.
+        let files: [String]?
         let model: String
     }
     private struct Form: Decodable { let format: Int }
@@ -142,7 +144,7 @@ public final class PreviewSource: Sendable {
         }
         return try JSONSerialization.data(
             withJSONObject: [
-                "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths, "sizes": known,
+                "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths, "beside": bundle.manifest.files ?? [], "sizes": known,
                 "others": String(decoding: others, as: UTF8.self),
                 // An entry that the templates do not take, such as after a change of the model, is left out.
                 "tolerant": true,

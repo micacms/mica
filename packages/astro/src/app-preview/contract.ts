@@ -4,8 +4,9 @@
  * - the files of the bundle: `manifest.json`, `sizes.json`, `others.txt`, and the folders `server`, `client`, `files`;
  * - `Renderer`, what the start of the renderer exports, and `Host`, what it needs around it (`globalThis.micaHost`);
  * - the addresses `MEDIA` and `IMPORTED`, which the host answers;
- * - `window.micaPage` and the messages `ready` and `select` of the script in each page (`page.ts`);
- * - the place of the bundle in a repository (`refOf`).
+ * - `window.micaPage` and the messages `ready` and `select` of the script in each page (`page.ts`), for the app;
+ * - the attributes `VERSION` and `EDITORS`, and the answers at `CHANGES`, of a page that a server gives (`follow.ts`);
+ * - the place of the bundle in a repository (`previewRefOf` in `@micacms/core/internal`).
  */
 
 /** The form of the bundle. A host takes the ones that it knows, and refuses any other before it reads more of the manifest. */
@@ -16,8 +17,15 @@ export const MEDIA = "/_media/";
 /** A JSON file of the content that a script of a page imports, as a module: `/_mica/<path from the project>.js`. */
 export const IMPORTED = "/_mica/";
 
-/** Where a repository keeps the bundle for a branch of its content. It is no branch: a clone does not get it. */
-export const refOf = (branch: string): string => `refs/mica/previews/${branch}`;
+/** On `<html>`, from a server: the version of the content that the page shows, and the origins of the editor, with commas between them. */
+export const VERSION = "data-mica-version", EDITORS = "data-mica-editors";
+/** `<address>?since=<version>`: a server answers with `Changes` when there is another version, or after a while. */
+export const CHANGES = "/_mica/changes";
+export interface Changes {
+  version: string;
+  /** The files of the content that changed since then, by their path from the project. `null`: the page must load again. */
+  changed: string[] | null;
+}
 
 export interface Manifest {
   format: number;
@@ -31,7 +39,9 @@ export interface Manifest {
   model: string;
   /** The version of Astro. */
   astro: string;
-  /** The addresses that do not work, one for each route. */
+  /** The paths in `files/`, from the project: a host that cannot look into a folder needs the names. */
+  files: string[];
+  /** The pages that do not work, one for each route, with the reason. */
   problems: string[];
 }
 
@@ -58,6 +68,14 @@ export interface Page {
   base64?: string;
 }
 
+export interface RoutePaths {
+  route: string;
+  /** False for an endpoint, such as a feed or a picture for social media. */
+  isPage: boolean;
+  paths: string[] | null;
+  error?: string;
+}
+
 /** What `server/<entry>` exports. A renderer lives until the next change of the content, because templates keep what they read. */
 export interface Renderer {
   root: string;
@@ -68,8 +86,8 @@ export interface Renderer {
   /** Changes the content of a renderer that has made no page yet. `null`: the file is gone. */
   change(changes: Record<string, string | null>): Promise<void>;
   render(path: string): Promise<Page>;
-  /** One path of each route, or all of them. */
-  paths(all: boolean): Promise<string[]>;
+  /** The pages and endpoints of the website, with the paths of each. `null`: it takes each address. `error`: why the paths are not known. */
+  paths(): Promise<RoutePaths[]>;
   /** The pages with one address, such as the home page and the lists. */
   fixedPages(): string[];
   /** The documents whose page this path can be, the most specific one first. */
@@ -92,6 +110,8 @@ export interface PictureChange {
   format?: string;
   quality?: number;
 }
+
+export { isImage, sizeOf, type ImageSize, type Sharp } from "./sizes.js";
 
 declare global {
   // eslint-disable-next-line no-var

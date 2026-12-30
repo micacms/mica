@@ -38,6 +38,7 @@ import { DEFAULT_PORT, SchemaError, VERSION } from "@micacms/runtime";
 import { astroCommand, astroProjectRoot, startAstroDev } from "./astro-dev.js";
 import { checkContent, formatReport } from "./check.js";
 import { formatInit, initProject, InitError } from "./init.js";
+import { previewBundle } from "./preview-bundle.js";
 import { formatImport, importCollections, ImportError } from "./import.js";
 
 export interface Options {
@@ -61,9 +62,13 @@ export interface Options {
   flat?: boolean;
   /** `mcp`: offer the publish tool. */
   allowPublish?: boolean;
+  /** `preview build` and `preview push`: go on when a page does not work. */
+  allowProblems?: boolean;
+  /** `preview push`: the branch that Mica edits. */
+  branch?: string;
 }
 
-export type Command = "start" | "check" | "import" | "mcp";
+export type Command = "start" | "check" | "import" | "mcp" | "preview build" | "preview push";
 
 /** Every option of the CLI, for `util.parseArgs`. */
 const OPTIONS = {
@@ -78,6 +83,8 @@ const OPTIONS = {
   collection: { type: "string", multiple: true },
   flat: { type: "boolean" },
   "allow-publish": { type: "boolean" },
+  "allow-problems": { type: "boolean" },
+  branch: { type: "string" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" },
 } as const satisfies ParseArgsOptionsConfig;
@@ -88,6 +95,8 @@ const ALLOWED: Record<Command, ReadonlyArray<keyof typeof OPTIONS>> = {
   check: ["content", "help", "version"],
   import: ["content", "from", "map", "order", "collection", "flat", "help", "version"],
   mcp: ["content", "allow-publish", "help", "version"],
+  "preview build": ["content", "allow-problems", "help", "version"],
+  "preview push": ["content", "allow-problems", "branch", "help", "version"],
 };
 
 const USAGE = `
@@ -99,6 +108,8 @@ const USAGE = `
     $ npx mica check [content dir]    check every entry against the model
     $ npx mica import [content dir]   move Astro collections into Mica
     $ npx mica mcp [content dir]      serve the tools to a coding agent, over stdio
+    $ npx mica preview build          test the templates for a preview without a dev server
+    $ npx mica preview push           build them and push them to where Mica finds them
 
   Before @micacms/editor is installed in the project: npx @micacms/editor <command>.
 
@@ -115,6 +126,11 @@ const USAGE = `
   Options of mcp
     -c, --content <dir>      The content root
         --allow-publish      Offer the publish tool too. Without it, the agent saves drafts
+
+  Options of preview build and preview push
+    -c, --content <dir>      The content root
+        --allow-problems     Go on when a page of the website does not work in the preview
+        --branch <name>      push: the branch that Mica edits (default: the one of the checkout)
 
   Options of import
     -c, --content <dir>      The content root
@@ -183,6 +199,8 @@ export function parse(argv: string[], command: Command = "start"): Options {
     collections: values.collection ?? [],
     ...(values.flat !== undefined ? { flat: values.flat } : {}),
     ...(values["allow-publish"] !== undefined ? { allowPublish: values["allow-publish"] } : {}),
+    ...(values["allow-problems"] !== undefined ? { allowProblems: values["allow-problems"] } : {}),
+    ...(values.branch !== undefined ? { branch: values.branch } : {}),
   };
 }
 
@@ -263,6 +281,7 @@ export async function main(): Promise<void> {
   if (command === "check") return check(rest);
   if (command === "import") return importCommand(rest);
   if (command === "mcp") return mcp(rest);
+  if (command === "preview") return preview(rest);
   // The first word is always a command, so that a directory named `init` is not one.
   if (command === undefined || command === "-h" || command === "--help") return void process.stdout.write(`${USAGE}\n`);
   if (command === "-v" || command === "--version") return void process.stdout.write(`${VERSION}\n`);
@@ -351,6 +370,21 @@ async function mcp(argv: string[]): Promise<void> {
     ...(options.allowPublish ? { MICA_MCP_PUBLISH: "true" } : {}),
   });
   await import("./mcp.js");
+}
+
+/** Builds the templates as a bundle, and with `push` puts it beside the content. The website's own `@micacms/astro` does the work. */
+async function preview([step, ...argv]: string[]): Promise<void> {
+  if (step === "--help" || step === "-h") return void process.stdout.write(`${USAGE}\n`);
+  if (step !== "build" && step !== "push") fail(`preview needs a step: npx mica preview build, or npx mica preview push.`);
+  const options = parse(argv, `preview ${step}`);
+  const content = contentRoot(options, process.env);
+  requireContent(content);
+  try {
+    process.stdout.write(`${await previewBundle({ step, content, ...(options.allowProblems ? { allowProblems: true } : {}), ...(options.branch ? { branch: options.branch } : {}) })}\n`);
+  } catch (error) {
+    report(step === "push" ? "The preview gets no new templates." : "The templates are not ready for the preview.", [error instanceof Error ? error.message : String(error)]);
+    process.exit(1);
+  }
 }
 
 function init(argv: string[]): void {

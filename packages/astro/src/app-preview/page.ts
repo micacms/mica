@@ -2,11 +2,14 @@
 /// <reference lib="dom.iterable" />
 /**
  * The script in each page of the app's preview. A tap on a text, an image or a date tells the app its field; the app
- * opens it below the page. The app calls `window.micaPage`, and hears `select` and `ready`. Anywhere else, it does nothing.
+ * opens it below the page. The app calls `window.micaPage`, and hears `select` and `ready`. On a page of the self-hosted
+ * preview, the script of the web editor runs. Anywhere else, it does nothing.
  */
 
-import { alsoOf, ATTRIBUTE, BLOCK, CONTROLS, fieldElement, isIn, isPart, RESOLVED, scan, UNRESOLVED, type Models } from "../preview/client.js";
+import { alsoOf, ATTRIBUTE, BLOCK, CONTROLS, fieldElement, isIn, isPart, RESOLVED, scan, startPreview, UNRESOLVED, type Models } from "../preview/client.js";
 import { markerOfKey, type FieldMarker } from "../preview/markers.js";
+import { EDITORS } from "./contract.js";
+import { follow } from "./follow.js";
 import { boxOf, Frames } from "./frames.js";
 import { update } from "./update.js";
 
@@ -166,7 +169,11 @@ function start(tell: (message: Record<string, unknown>) => void): void {
   tell({ type: "ready" });
 }
 
-/** Starts in the app only. */
+/** Starts in the app, or on a page of the self-hosted preview. */
 export function startPage(): void {
-  if (app) start((message) => app.postMessage(message));
+  if (app) return start((message) => app.postMessage(message));
+  const editors = document.documentElement.getAttribute(EDITORS);
+  if (editors === null) return;
+  startPreview(editors.split(",").filter(Boolean));
+  void follow();
 }

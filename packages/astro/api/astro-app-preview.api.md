@@ -4,17 +4,29 @@
 
 ```ts
 
-import type { AstroUserConfig } from 'astro';
+// @public
+export function branchToPush(content: string, named?: string): string;
 
 // @public
-export function appPreviewConfig(website: AstroUserConfig, options?: AppPreviewOptions): AstroUserConfig;
+export function buildBundle(project: string): BuiltBundle;
 
 // @public (undocumented)
-export interface AppPreviewOptions {
-    hosts?: string[];
-    keep?: string[];
-    model?: string;
-    out?: string;
+export interface BuiltBundle {
+    // (undocumented)
+    folder: string;
+    problems: string[];
+}
+
+// @public
+export function pushBundle(folder: string, content: string, branch: string): PushedBundle;
+
+// @public
+export interface PushedBundle {
+    // (undocumented)
+    commit: string;
+    isNew: boolean;
+    // (undocumented)
+    ref: string;
 }
 
 // (No @packageDocumentation comment for this package)

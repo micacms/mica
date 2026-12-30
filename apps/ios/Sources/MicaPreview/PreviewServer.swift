@@ -91,6 +91,7 @@ final class RendererFiles: LocalServer {
                       root = content.root + "/";
                       pointers = content.pointers;
                       for (const path of content.list) note(root + path);
+                      for (const path of content.beside) note(path);
                     },
                     change(changes) {
                       for (const [path, text] of Object.entries(changes)) {

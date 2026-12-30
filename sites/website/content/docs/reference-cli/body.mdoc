@@ -91,12 +91,29 @@ Serves the tools for coding agents over stdio, without the editor. The agent sta
 
 `mcp` stops with the same exit codes as `start` when there is no content directory, no model, or no Git LFS for content that needs it.
 
+### preview
+
+```bash
+npx mica preview build [content dir]
+npx mica preview push [content dir]
+```
+
+`preview build` builds the templates of the website for a preview without a dev server, in `node_modules/.mica`. It tries one page of each route, and names the pages that do not work, the hosts that the preview blocks, and the integrations that it leaves out. `preview push` does the same, and then pushes the templates to the remote `origin` of the repository with the content, at `refs/mica/previews/<branch>`. Run it in the CI of the website: see [Add the live preview](/docs/self-hosting/).
+
+| Option | Effect |
+| --- | --- |
+| `-c`, `--content <dir>` | The content root. A path without a flag does the same. |
+| `--branch <name>` | `push`: the branch that Mica edits. Default: the branch of the checkout. In CI, a checkout is often on no branch: then you must give it. |
+| `--allow-problems` | Goes on when a page does not work in the preview. |
+
+The commands use the `@micacms/astro` of the website, and its options in `micaPreview()`. Both exit with 0 when they are done, and with 1 when Astro cannot build the templates, a page does not work or Git cannot push. After an exit code other than 0, nothing was pushed.
+
 ### Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | `0` | Done. `check` found no error. |
-| `1` | `check` found an error or no model, `import` failed, or `start` could not start, for example because the port is in use. |
+| `1` | `check` found an error or no model, `import` or `preview` failed, or `start` could not start, for example because the port is in use. |
 | `64` | Wrong use: an unknown command or option, a missing value, no content directory, or `init` cannot run here. |
 | `78` | Configuration: `start` found no content model, a model that it cannot read, a setting that the local editor does not allow, such as a `HOST` that is not on this computer, content that needs Git LFS when Git LFS is not set up, or, with `--preview`, no Astro project. |
 

@@ -74,16 +74,27 @@ RUN cd /deploy && node create-links.js create && cd packages/runtime \
  && cd /deploy && node create-links.js remove
 
 # ---------------------------------------------------------------- preview
-# The live preview's image (ADR 38): `docker build --target preview .`. It runs
-# the website's `astro dev` from Mica's clone, so it keeps the package managers
-# that the Mica image removes, and it has none of Mica's code. On Debian, so
-# that the website's native packages, such as sharp, install as they do on a
-# developer's computer. The Mica image below stays the default target.
+# The live preview's image: `docker build --target preview .`. It makes the
+# website's pages from a bundle of its templates (ADR 61), or runs the website's
+# `astro dev` when it has none (ADR 38). For that, it keeps the package managers
+# that the Mica image removes. On Debian, so that the website's native packages,
+# such as sharp, install as they do on a developer's computer. The Mica image
+# below stays the default target.
 FROM deps AS preview-build
 
 COPY tsconfig.base.json ./
+COPY scripts/third-party-notices.mjs scripts/third-party-notices.d.mts scripts/
+COPY scripts/api-report.mjs scripts/api-extractor.base.json scripts/
+COPY packages/core packages/core
+COPY packages/astro packages/astro
 COPY apps/preview apps/preview
 RUN node common/scripts/install-run-rush.js build --to @micacms/preview
+
+# The one module of @micacms/astro that the server needs: what it and a bundle agree on.
+RUN mkdir -p /preview/node_modules/@micacms/astro/dist/app-preview \
+ && cp -r apps/preview/dist/. apps/preview/image/package.json apps/preview/image/package-lock.json /preview/ \
+ && cp packages/astro/package.json /preview/node_modules/@micacms/astro/ \
+ && cp packages/astro/dist/app-preview/contract.js packages/astro/dist/app-preview/sizes.js /preview/node_modules/@micacms/astro/dist/app-preview/
 
 FROM node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS preview
 
@@ -97,19 +108,31 @@ RUN apt-get update \
  && mkdir -p /work /cache \
  && chown node:node /work /cache
 
-COPY --from=preview-build /app/apps/preview/dist /opt/mica-preview
-COPY LICENSE /opt/mica-preview/LICENSE
+# sharp for the platform of the image, from a lock file of its own (apps/preview/image).
+COPY apps/preview/image/package.json apps/preview/image/package-lock.json /opt/mica-preview/
+RUN cd /opt/mica-preview && npm ci --no-audit --no-fund --cache /tmp/npm && rm -rf /tmp/npm
+
+COPY --from=preview-build /preview /opt/mica-preview
+COPY LICENSE scripts/licenses/ /opt/mica-preview/licenses/
+COPY scripts/third-party-notices.mjs /tmp/
+# The licenses of the packages in the image require their notices beside them.
+RUN { node /tmp/third-party-notices.mjs /opt/mica-preview; printf '\n%s\n%s\n' \
+      "The LGPL-3.0 and GPL-3.0 texts for the libraries in sharp are in /opt/mica-preview/licenses. The sources of" \
+      "these libraries and their build are at https://github.com/lovell/sharp-libvips."; \
+    } > /opt/mica-preview/THIRD_PARTY_NOTICES.txt \
+ && rm /tmp/third-party-notices.mjs \
+ && cd /opt/mica-preview && node --input-type=module -e "await import('./bundle/server.js')"
 
 USER node
 WORKDIR /work
 
-# The package managers' caches: a volume here makes a restart take seconds.
+# The package managers' caches, for a website without a bundle: a volume here makes a restart take seconds.
 VOLUME ["/cache"]
 EXPOSE 4321
 
-# The first start installs the website's packages, which takes minutes.
+# Without a bundle, the first start installs the website's packages, which takes minutes. HEAD makes no page.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15m --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:4321/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:4321/',{method:'HEAD'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
 
 ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/mica-preview/index.js"]
 

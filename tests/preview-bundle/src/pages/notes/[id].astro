@@ -1,0 +1,9 @@
+---
+import { Image } from "astro:assets";
+import { getCollection, render } from "astro:content";
+
+export const getStaticPaths = async () => (await getCollection("notes")).map((note) => ({ params: { id: note.id }, props: { note } }));
+const { note } = Astro.props;
+const { Content } = await render(note);
+---
+<html lang="en"><body><h1>{note.data.title}</h1><Image src={note.data.cover} alt="" /><Content /><a href={Astro.url.pathname}>{Astro.url.pathname}</a></body></html>

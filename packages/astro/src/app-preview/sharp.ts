@@ -33,7 +33,7 @@ class Picture {
   async toBuffer(): Promise<Bytes> {
     const { input } = this;
     const made = typeof input === "string" || input instanceof Uint8Array ? await micaHost.picture(input, this.#change) : null;
-    if (!made) throw new Error("The preview in the app cannot make this picture.");
+    if (!made) throw new Error("The preview cannot make this picture.");
     return new Bytes(made);
   }
   async metadata() {
@@ -41,7 +41,7 @@ class Picture {
     return known ?? {};
   }
   composite(): never {
-    throw new Error("The preview in the app cannot put pictures together.");
+    throw new Error("The preview cannot put pictures together.");
   }
 }
 

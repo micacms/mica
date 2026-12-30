@@ -3,7 +3,7 @@ import * as realCrypto from "node:crypto";
 import * as realPath from "node:path/posix";
 import { test } from "node:test";
 
-import { createHash } from "../src/app-preview/node-crypto.js";
+import { ownHash } from "../src/app-preview/node-crypto.js";
 import * as path from "../src/app-preview/node-path.js";
 
 test("the hashes in the app are the ones of Node, also at the edges of a block", () => {
@@ -11,12 +11,12 @@ test("the hashes in the app are the ones of Node, also at the edges of a block",
     for (const length of [0, 1, 55, 56, 63, 64, 65, 119, 120, 1000]) {
       const text = "é".repeat(length);
       for (const kind of ["hex", "base64", "base64url"] as const) {
-        assert.equal(createHash(name).update(text).digest(kind), realCrypto.createHash(name).update(text).digest(kind), `${name} ${length} ${kind}`);
+        assert.equal(ownHash(name).update(text).digest(kind), realCrypto.createHash(name).update(text).digest(kind), `${name} ${length} ${kind}`);
       }
     }
   }
-  assert.equal(createHash("sha256").update("a").update("b").digest("hex"), realCrypto.createHash("sha256").update("ab").digest("hex"));
-  assert.throws(() => createHash("md5"), /no hash md5/);
+  assert.equal(ownHash("sha256").update("a").update("b").digest("hex"), realCrypto.createHash("sha256").update("ab").digest("hex"));
+  assert.throws(() => ownHash("md5"), /no hash md5/);
 });
 
 test("the paths in the app are the ones of Node", () => {
