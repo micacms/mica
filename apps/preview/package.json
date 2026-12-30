@@ -3,7 +3,7 @@
   "version": "0.18.1",
   "private": true,
   "type": "module",
-  "description": "The live preview's image for the self-hosted Mica: runs the website's astro dev from Mica's clone, on its drafts.",
+  "description": "The live preview's image for the self-hosted Mica: makes the website's pages from its templates and the drafts in Mica's clone.",
   "license": "MIT",
   "homepage": "https://mica.build",
   "repository": {
@@ -17,6 +17,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "node --test --import tsx test/*.test.ts"
+  },
+  "dependencies": {
+    "@micacms/astro": "workspace:*",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",

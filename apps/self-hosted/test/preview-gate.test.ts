@@ -32,6 +32,7 @@ describe("the preview gate", () => {
   before(async () => {
     upstream = createServer((request, response) => {
       if (request.url === "/restarting/") return void request.socket.destroy();
+      if (request.url === "/waits/") return void (seen = { url: request.url, headers: request.headers });
       seen = { url: request.url ?? "", headers: request.headers };
       response.writeHead(200, { "content-type": "text/html", "x-frame-options": "DENY", "content-security-policy": "img-src 'self'" });
       response.end("<h1>Services</h1>");
@@ -175,5 +176,14 @@ describe("the preview gate", () => {
     assert.match(answer, /ping$/);
     assert.equal(seen?.url, "/?token=vite");
     assert.equal(seen?.headers.cookie, undefined);
+  });
+
+  // The last test: the gate is closed after it.
+  it("ends an answer that waits, so that Mica can stop", async () => {
+    const cookie = cookieOf(await signIn(gate.handover("person-1")));
+    const waits = send("/waits/", { headers: { cookie } }).then(() => "an answer", () => "ended");
+    while (seen?.url !== "/waits/") await new Promise((resolve) => setTimeout(resolve, 10));
+    gate.close();
+    assert.equal(await waits, "ended");
   });
 });

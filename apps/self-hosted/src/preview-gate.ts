@@ -1,12 +1,13 @@
 /**
  * The live preview of the self-hosted Mica (ADR 38): a gate on a host name of
- * its own, on Mica's port, in front of the website's `MICA_PREVIEW=1 astro dev`,
- * which runs in another container on the clone's content. The website's
- * scripts run on that origin, so they never get the editor's cookies or its API.
+ * its own, on Mica's port, in front of the preview container, which makes the
+ * website's pages with the clone's content: from a bundle of the templates
+ * (ADR 61), or with `MICA_PREVIEW=1 astro dev`. The website's scripts run on
+ * that origin, so they never get the editor's cookies or its API.
  *
  * The editor's browser comes in with a short token from `/api/admin/preview`,
  * which it posts to `/__mica/session`; the gate answers with a cookie of its own
- * origin. Every other request needs that cookie and goes to the dev server: the
+ * origin. Every other request needs that cookie and goes to the container: the
  * plain requests, and the WebSocket of Vite's reload, which closes when the
  * cookie that opened it expires.
  */
@@ -29,7 +30,7 @@ export interface PreviewGateOptions {
   editorOrigin: string;
   /** The preview's public origin, such as `https://preview.cms.example.com`, on another host than the editor. */
   previewOrigin: string;
-  /** The dev server inside the network, such as `http://preview:4321`. */
+  /** The preview container inside the network, such as `http://preview:4321`. */
   upstream: string;
   /** MICA_SESSION_SECRET: the gate derives a key of its own from it. */
   secret: string;
@@ -101,7 +102,9 @@ export function createPreviewGate(options: PreviewGateOptions): PreviewGate {
     });
   };
 
-  /** To the dev server, without Mica's cookies; only the editor can frame the answer. */
+  /** The answers that are not complete, such as one of a page that waits for the next change. */
+  const open = new Set<ServerResponse>();
+  /** To the preview container, without Mica's cookies; only the editor can frame the answer. */
   const forward = (request: IncomingMessage, response: ServerResponse) => {
     if (!passOf(request)) return end(response, 401, "Open the preview from the editor.");
     const outgoing = httpRequest(
@@ -114,19 +117,23 @@ export function createPreviewGate(options: PreviewGateOptions): PreviewGate {
         headers["content-security-policy"] = [...(own === undefined ? [] : [own].flat()), `frame-ancestors ${options.editorOrigin}`];
         headers["cache-control"] = "private, no-store";
         response.writeHead(answer.statusCode ?? 502, headers);
-        // Either side that stops ends the other: no connection to the dev server stays open.
+        // Either side that stops ends the other: no connection to the container stays open.
         pipeline(answer, response, () => {});
       },
     );
     outgoing.on("error", (error) => {
-      // The browser left: that is no fault of the dev server.
+      // The browser left: that is no fault of the preview.
       if (response.destroyed || response.writableEnded) return;
-      options.logger.warn("The preview's dev server does not answer", { upstream: options.upstream, error: error.message });
+      options.logger.warn("The preview container does not answer", { upstream: options.upstream, error: error.message });
       // A page that loads while the dev server starts again has no script of Vite to load it later: the browser tries again.
       if (!response.headersSent) end(response, 502, "The preview is not ready. This page loads again by itself.", { refresh: "2" });
       else response.destroy();
     });
-    response.on("close", () => outgoing.destroy());
+    open.add(response);
+    response.on("close", () => {
+      open.delete(response);
+      outgoing.destroy();
+    });
     pipeline(request, outgoing, () => {});
   };
 
@@ -180,7 +187,7 @@ export function createPreviewGate(options: PreviewGateOptions): PreviewGate {
     request: handle,
     upgrade,
     close() {
-      for (const socket of upgraded) socket.destroy();
+      for (const one of [...upgraded, ...open]) one.destroy();
     },
   };
 }
@@ -207,7 +214,7 @@ function cookies(request: IncomingMessage): Map<string, string> {
   );
 }
 
-/** The request's headers for the dev server: a host that it answers, and none of Mica's cookies, which the website must not see. */
+/** The request's headers for the preview container: a host that it answers, and none of Mica's cookies, which the website must not see. */
 function upstreamHeaders(request: IncomingMessage, host: string): Record<string, string | string[]> {
   const headers: Record<string, string | string[]> = {};
   for (const [name, value] of Object.entries(request.headers)) if (value !== undefined && name !== "cookie" && name !== "host") headers[name] = value;

@@ -176,15 +176,17 @@ jobs:
         working-directory: tests/browser
         run: ./node_modules/.bin/playwright test
 
-      # The live preview of the self-hosted Mica (ADR 38): the example website's
-      # astro dev in a container of its own, behind Mica's gate on another host
-      # name — see tests/preview/README.md.
+      # The live preview of the self-hosted Mica (ADR 38 and 61): the pages of the
+      # example website from a container of its own, behind Mica's gate on another
+      # host name — see tests/preview/README.md.
       # The example website with the packed packages, as a user's repository has it.
       - name: Prepare the website of the live preview
         run: |
           # Rush packs every published package, so the plugin is installed too.
           node common/scripts/install-run-rush.js install --to @micacms/editor --to @micacms/astro --to @micacms/plugin-spellcheck --to @micacms/browser-test
           node tests/preview/prepare-site.mjs
+          # The test runs `mica preview push`.
+          node common/scripts/install-run-rush.js build --to @micacms/editor
 
       # A new stack: the seed runs once, on an empty Git host.
       - name: Start the live preview

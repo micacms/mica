@@ -1,5 +1,5 @@
-# Automated updates for the GitHub Actions and the image's base (#134). npm
-# packages are not here: Dependabot cannot update the Rush lockfile
+# Automated updates for the GitHub Actions, the image's base (#134), and the native
+# packages of the preview image, which have an npm lock file. The other npm packages are not here: Dependabot cannot update the Rush lockfile
 # (common/config/rush/pnpm-lock.yaml); .github/workflows/dependencies.yml does.
 version: 2
 updates:
@@ -21,4 +21,12 @@ updates:
         update-types: ["version-update:semver-major"]
     groups:
       base-image:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /apps/preview/image
+    schedule:
+      interval: weekly
+    groups:
+      preview-image:
         patterns: ["*"]

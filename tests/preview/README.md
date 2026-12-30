@@ -1,6 +1,7 @@
 # Live preview of the self-hosted Mica
 
-The test stack for [ADR 38](../../docs/adr/0038-self-hosted-live-preview.md),
+The test stack for [ADR 38](../../docs/adr/0038-self-hosted-live-preview.md)
+and [ADR 61](../../docs/adr/0061-the-hosted-preview-runs-the-bundle.md),
 on top of the [OIDC test stack](../oidc/README.md):
 
 - `preview` is Mica's preview image (`apps/preview`), set up as the
@@ -17,7 +18,10 @@ on top of the [OIDC test stack](../oidc/README.md):
 in, checks that the gate refuses a browser without its cookie, clicks a text in
 the preview, types, and waits for the preview to show the draft. Then it changes
 a template on the Git host: Mica syncs every five seconds here, and the preview
-shows the change, with the draft still in it. CI runs it in
+shows the change, with the draft still in it. At last, it runs
+`mica preview push` in a checkout, as the website's CI does: the container
+changes over from `astro dev` to the bundle, and a draft changes the page without
+a load. CI runs it in
 `image.yml`, after the OIDC and browser tests.
 
 ## Run it
@@ -30,5 +34,6 @@ docker compose -f tests/oidc/compose.yml -f tests/preview/compose.yml down -v
 ```
 
 When port 3000 is in use, set `FORGEJO_PORT=3001` for the compose and the test
-commands. `prepare-site.mjs` builds and packs the packages, and needs the npm
+commands. The test needs a built `@micacms/editor` for `mica preview push`.
+`prepare-site.mjs` builds and packs the packages, and needs the npm
 registry.

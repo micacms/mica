@@ -1,8 +1,15 @@
 /**
  * The live preview of the self-hosted Mica, on the stack of tests/preview: the
- * example website's `astro dev` in a container of its own, behind Mica's gate
- * on another host name. Only with MICA_PREVIEW_STACK=1. See ../preview/README.md.
+ * pages of the example website from a container of its own, behind Mica's gate
+ * on another host name, first with `astro dev`, then from the bundle that
+ * `mica preview push` makes. Only with MICA_PREVIEW_STACK=1. See ../preview/README.md.
  */
+
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
@@ -14,7 +21,7 @@ const PREVIEW = "http://preview.cms.localhost:6422";
 test.skip(!process.env["MICA_PREVIEW_STACK"], "Runs on the stack of tests/preview.");
 
 test("an editor sees the drafts beside the form, behind the preview's gate", async ({ page, browser, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
   // Without the editor's sign-in, the gate lets nobody to the website's dev server.
   const stranger = await browser.newPage();
@@ -67,4 +74,41 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
   await expect(preview.getByText("Changed in the template")).toBeVisible({ timeout: 90_000 });
   // The draft is still there.
   await expect(preview.getByText(intro)).toBeVisible();
+
+  // The website's CI pushes a bundle of the templates: the container takes it in place of the dev server.
+  pushBundle();
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        return preview.locator("html").getAttribute("data-mica-version", { timeout: 10_000 }).catch(() => null);
+      },
+      { timeout: 90_000, intervals: [3_000] },
+    )
+    .toBeTruthy();
+  await expect(preview.getByText("Changed in the template")).toBeVisible();
+  await expect(preview.getByText(intro)).toBeVisible();
+  await heading.click();
+  await expect(page.getByRole("textbox", { name: "Title (required)" })).toBeFocused();
+
+  // A draft changes only its text: the page does not load again.
+  await preview.locator("body").evaluate(() => void Object.assign(window, { stays: true }));
+  const next = `Typed on the page from the bundle at ${Date.now()}.`;
+  await page.getByRole("textbox", { name: "Introduction" }).fill(next);
+  await expect(preview.locator("[data-mica-changed]", { hasText: next })).toBeVisible({ timeout: 30_000 });
+  expect(await preview.locator("body").evaluate(() => "stays" in window)).toBe(true);
 });
+
+/** As a job in the website's CI: a checkout, its packages, and the command. */
+function pushBundle(): void {
+  const site = mkdtempSync(join(tmpdir(), "mica-preview-push-"));
+  const run = (command: string, ...args: string[]) => execFileSync(command, args, { cwd: site, stdio: "inherit" });
+  try {
+    run("git", "-c", `http.extraHeader=Authorization: ${FORGEJO_AUTH}`, "clone", "--quiet", FORGEJO.replace("/api/v1/repos", "") + ".git", ".");
+    run("git", "config", "http.extraHeader", `Authorization: ${FORGEJO_AUTH}`);
+    run("npm", "ci", "--no-audit", "--no-fund");
+    run(process.execPath, fileURLToPath(new URL("../../apps/local-editor/dist/cli.js", import.meta.url)), "preview", "push");
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
+}
