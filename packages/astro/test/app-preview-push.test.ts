@@ -31,6 +31,7 @@ test("the bundle has a place for each branch, a clone does not get it, and the s
   assert.equal(branchToPush(site), "main");
   assert.equal(branchToPush(site, "staging"), "staging");
   assert.throws(() => branchToPush(site, "mian"), /has no branch `mian`/);
+  assert.throws(() => branchToPush(site, "--upload-pack=touch x"), /is no name of a branch/);
   git("-C", site, "checkout", "--quiet", "--detach");
   assert.throws(() => branchToPush(site), /is on no branch/);
 

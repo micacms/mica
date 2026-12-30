@@ -27,6 +27,11 @@ type Git = (args: string[], env?: Record<string, string>) => string;
 const gitIn = (folder: string): Git => (args, env = {}) =>
   execFileSync("git", args, { cwd: folder, env: { ...process.env, ...env }, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 
+/** Git would take a name that starts with a dash as an option. */
+function checkName(branch: string): void {
+  if (branch.startsWith("-")) throw new Error(`\`${branch}\` is no name of a branch.`);
+}
+
 /** Runs Git, and gives a message for a person when it fails. Git's own one is above it. */
 function orSay<T>(work: () => T, message: string): T {
   try {
@@ -45,13 +50,15 @@ export function branchToPush(content: string, named?: string): string {
   const branch = named ?? orSay(() => git(["rev-parse", "--abbrev-ref", "HEAD"]), `${content} is in no Git repository with a commit.`);
   // As in CI: a guess could put the templates of a pull request into the preview of the website.
   if (branch === "HEAD") throw new Error("The repository with the content is on no branch, as often in CI. Name the branch that Mica edits: --branch main");
-  const found = orSay(() => git(["ls-remote", "origin", `refs/heads/${branch}`]), "Git could not read the remote `origin` of the repository with the content. Its message is above.");
+  checkName(branch);
+  const found = orSay(() => git(["ls-remote", "--", "origin", `refs/heads/${branch}`]), "Git could not read the remote `origin` of the repository with the content. Its message is above.");
   if (!found) throw new Error(`The remote \`origin\` has no branch \`${branch}\`. Name the branch that Mica edits: --branch main`);
   return branch;
 }
 
 /** Pushes the bundle in `folder` to the remote `origin` of the Git repository that holds `content`, for one branch of it. Git uses the sign-in of that repository. */
 export function pushBundle(folder: string, content: string, branch: string): PushedBundle {
+  checkName(branch);
   const { format } = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8")) as Manifest;
   if (format !== FORMAT) throw new Error(`The bundle has the format ${format}, and this command pushes ${FORMAT}. Build it again.`);
   const temporary = mkdtempSync(join(tmpdir(), "mica-preview-"));
@@ -69,11 +76,11 @@ export function pushBundle(folder: string, content: string, branch: string): Pus
     const ref = previewRefOf(branch);
     own("-C", resolve(folder), "add", "--all", "--force", ".");
     const commit = own("commit-tree", own("write-tree"), "-m", "Preview bundle");
-    const isNew = !git(["ls-remote", "origin", ref]).startsWith(commit);
+    const isNew = !git(["ls-remote", "--", "origin", ref]).startsWith(commit);
     // The hooks of the repository are for its branches.
     if (isNew) {
       orSay(
-        () => git(["push", "--quiet", "--force", "--no-verify", "origin", `${commit}:${ref}`]),
+        () => git(["push", "--quiet", "--force", "--no-verify", "--", "origin", `${commit}:${ref}`]),
         "Git could not push to the remote `origin`. Its message is above. A CI job needs the right to write: in GitHub Actions `permissions: contents: write`, in GitLab the setting that lets job tokens push to the repository.",
       );
     }
