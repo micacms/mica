@@ -1,5 +1,5 @@
-# The live preview of the self-hosted Mica (ADR 38), on top of the OIDC test
-# stack: Mica's preview image runs the example website from Mica's clone, behind
+# The live preview of the self-hosted Mica (ADR 38 and 61), on top of the OIDC test
+# stack: Mica's preview image shows the example website with the drafts, behind
 # Mica's gate on another host name. Run `node tests/preview/prepare-site.mjs`
 # first. See README.md.
 #
@@ -21,7 +21,7 @@ services:
       # The test changes a template on the Git host: Mica brings it in soon.
       MICA_REPOSITORY_SYNC_SECONDS: "5"
 
-  # Set up as mica.build/docs/self-hosting/ tells a user to: the image, Mica's volume read-only, and a cache.
+  # Set up as mica.build/docs/self-hosting/ tells a user to: the image, and Mica's volume read-only.
   preview:
     image: micacms/preview:ci
     build:
@@ -34,8 +34,6 @@ services:
       MICA_PUBLIC_URL: http://cms.localhost:6422
     volumes:
       - mica-data:/mica:ro
-      - preview-cache:/cache
 
 volumes:
   mica-data:
-  preview-cache:

@@ -10,7 +10,7 @@ describe("the state of the self-hosted preview", () => {
 
   it("is live while the preview answers, and gives its address", async () => {
     const preview = upstreamPreview({ upstream: "http://preview:4321", address, fetcher: async () => new Response(null, { status: 403 }) });
-    // An image of one's own: no report on port 4380, only an answer of the dev server.
+    // An image of one's own: no report on port 4380, only an answer.
     assert.deepEqual(await preview(), { state: "live", address, detail: null });
   });
 
@@ -43,7 +43,7 @@ describe("the state of the self-hosted preview", () => {
   });
 
   it("takes the state, the reason and the lines from the report of Mica's preview image (ADR 40)", async () => {
-    let report: object = { state: "installing", reason: null, lines: ["npm ci", "added 812 packages"] };
+    let report: object = { state: "waiting", reason: "The preview waits for the templates of the website.", lines: ["Content root: content"] };
     let up = false;
     const preview = upstreamPreview({
       upstream: "http://preview:4321",
@@ -59,15 +59,15 @@ describe("the state of the self-hosted preview", () => {
       },
     });
 
-    const installing = await preview();
-    assert.equal(installing.state, "starting");
-    assert.match(installing.detail ?? "", /installs the packages/);
-    assert.deepEqual(installing.lines, ["npm ci", "added 812 packages"]);
+    const waiting = await preview();
+    assert.equal(waiting.state, "starting");
+    assert.equal(waiting.detail, "The preview waits for the templates of the website.");
+    assert.deepEqual(waiting.lines, ["Content root: content"]);
 
-    report = { state: "failed", reason: "The install failed.", lines: [] };
+    report = { state: "failed", reason: "The website has no templates.", lines: [] };
     const failed = await preview();
     assert.equal(failed.state, "stopped");
-    assert.equal(failed.detail, "The install failed. Tell the person who runs Mica.");
+    assert.equal(failed.detail, "The website has no templates. Tell the person who runs Mica.");
 
     report = { state: "running", reason: null, lines: [] };
     up = true;

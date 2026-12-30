@@ -61,7 +61,7 @@ export function previewBundle({ git, dataDir, branch, logger, clean, inUse }: Pr
     await git.run(["checkout-index", "--all", "--force"], { env });
     await rm(folder, { recursive: true, force: true });
     await rename(unfinished, folder);
-    // With the dev server, the container names a commit of the website: that is no folder here.
+    // An image of one's own can name another commit, which is no folder here.
     const [running, there] = [await inUse(), await readdir(home)];
     const before = [running, last, previous].find((one) => one && one !== commit && there.includes(one)) ?? null;
     await writeMarker(marker, { commit, before });

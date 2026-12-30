@@ -75,11 +75,8 @@ RUN cd /deploy && node create-links.js create && cd packages/runtime \
 
 # ---------------------------------------------------------------- preview
 # The live preview's image: `docker build --target preview .`. It makes the
-# website's pages from a bundle of its templates (ADR 61), or runs the website's
-# `astro dev` when it has none (ADR 38). For that, it keeps the package managers
-# that the Mica image removes. On Debian, so that the website's native packages,
-# such as sharp, install as they do on a developer's computer. The Mica image
-# below stays the default target.
+# website's pages from a bundle of its templates (ADR 61). The Mica image below
+# stays the default target.
 FROM deps AS preview-build
 
 COPY tsconfig.base.json ./
@@ -98,19 +95,17 @@ RUN mkdir -p /preview/node_modules/@micacms/astro/dist/app-preview \
 
 FROM node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS preview
 
-# tini reaps the dev server's children and forwards SIGTERM. Debian's security
-# fixes go in at each build, also before the Node image has them. The working
-# copy and the package caches belong to the unprivileged `node` user.
+# Debian's security fixes go in at each build, also before the Node image has them.
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
- && apt-get install -y --no-install-recommends tini \
- && rm -rf /var/lib/apt/lists/* \
- && mkdir -p /work /cache \
- && chown node:node /work /cache
+ && rm -rf /var/lib/apt/lists/*
 
 # sharp for the platform of the image, from a lock file of its own (apps/preview/image).
+# The package managers are not needed at run time, so they go.
 COPY apps/preview/image/package.json apps/preview/image/package-lock.json /opt/mica-preview/
-RUN cd /opt/mica-preview && npm ci --no-audit --no-fund --cache /tmp/npm && rm -rf /tmp/npm
+RUN cd /opt/mica-preview && npm ci --no-audit --no-fund --cache /tmp/npm && rm -rf /tmp/npm \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 COPY --from=preview-build /preview /opt/mica-preview
 COPY LICENSE scripts/licenses/ /opt/mica-preview/licenses/
@@ -124,17 +119,14 @@ RUN { node /tmp/third-party-notices.mjs /opt/mica-preview; printf '\n%s\n%s\n' \
  && cd /opt/mica-preview && node --input-type=module -e "await import('./bundle/server.js')"
 
 USER node
-WORKDIR /work
-
-# The package managers' caches, for a website without a bundle: a volume here makes a restart take seconds.
-VOLUME ["/cache"]
+WORKDIR /opt/mica-preview
 EXPOSE 4321
 
-# Without a bundle, the first start installs the website's packages, which takes minutes. HEAD makes no page.
-HEALTHCHECK --interval=10s --timeout=5s --start-period=15m --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:4321/',{method:'HEAD'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+# Liveness only: a restart brings no templates. Mica reads the state of the preview on the same port.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4380/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/mica-preview/index.js"]
+ENTRYPOINT ["node", "/opt/mica-preview/index.js"]
 
 # ---------------------------------------------------------------- runtime
 FROM node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS runtime

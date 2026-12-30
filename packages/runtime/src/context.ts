@@ -94,7 +94,7 @@ export interface RuntimeContext {
    * unless `force`.
    */
   refreshModel(options?: { force?: boolean }): Promise<void>;
-  /** The website's dev server that shows the drafts: the local `astro dev`, or the self-hosted preview behind its gate. */
+  /** The pages of the website with the drafts: the local `astro dev`, or the self-hosted preview behind its gate. */
   preview(): Promise<PreviewStatus>;
   /** The origins that the editor may show in a frame for the live preview. Empty without a preview. */
   previewFrames: readonly string[];

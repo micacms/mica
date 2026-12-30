@@ -794,7 +794,7 @@ describe("publishing", () => {
 });
 
 describe("the sync loop", () => {
-  it("says once when its first sync ended, for the preview (ADR 39)", async () => {
+  it("says once when its first sync ended, for the preview (ADR 63)", async () => {
     const s = await setup();
     let calls = 0;
     await new Promise<void>((resolve) => s.workspace.start(() => {

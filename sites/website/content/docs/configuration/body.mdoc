@@ -62,9 +62,8 @@ The preview image `ghcr.io/micacms/preview` reads these variables. They are not 
 
 - `MICA_PUBLIC_URL`: the editor's address, the same value as for Mica. The page of the preview answers only that editor.
 - `MICA_CONTENT_PATH`: the content root, when the repository has more than one. The same as for Mica.
-- `MICA_PREVIEW_SITE_PATH`: the folder of the website in the repository, when no `astro.config` is above the content root.
 
-The other variables of the container reach the dev server, for a website that reads its own. When the CI of the website pushes the templates, `import.meta.env` does not have them: see [Add the live preview](/docs/self-hosting/). An image of your own sets `MICA_PREVIEW_EDITOR` to the editor's address instead of `MICA_PUBLIC_URL`. Mica does not read that variable.
+The templates do not get the other variables of the container: see [Add the live preview](/docs/self-hosting/). An image of your own sets `MICA_PREVIEW_EDITOR` to the editor's address instead of `MICA_PUBLIC_URL`. Mica does not read that variable.
 
 ## Self-hosted image: plugins
 

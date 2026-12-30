@@ -60,7 +60,7 @@ describe("public URL", () => {
 describe("live preview", () => {
   const preview = { ...base, MICA_PREVIEW_UPSTREAM: "http://preview:4321" };
 
-  it("takes the dev server in the network, and gives the preview the editor's name with preview. in front", () => {
+  it("takes the preview container in the network, and gives the preview the editor's name with preview. in front", () => {
     assert.equal(previewOrigin(loadConfig(preview)), "https://preview.cms.example.com");
     assert.equal(previewOrigin(loadConfig({ ...preview, MICA_PUBLIC_URL: "http://cms.localhost:6422" })), "http://preview.cms.localhost:6422");
     assert.equal(previewOrigin(loadConfig(base)), null);
@@ -70,11 +70,11 @@ describe("live preview", () => {
     assert.equal(previewOrigin(loadConfig({ ...preview, MICA_PREVIEW_URL: "https://drafts.example.com" })), "https://drafts.example.com");
   });
 
-  it("needs the dev server for a name", () => {
+  it("needs the preview container for a name", () => {
     refuses({ ...base, MICA_PREVIEW_URL: "https://preview.cms.example.com" }, /needs MICA_PREVIEW_UPSTREAM/);
   });
 
-  it("refuses the editor's host, also on another port, a path, plain HTTP to another machine, and a dev server over https", () => {
+  it("refuses the editor's host, also on another port, a path, plain HTTP to another machine, and a container over https", () => {
     refuses({ ...preview, MICA_PREVIEW_URL: "https://cms.example.com:8443" }, /another host name than MICA_PUBLIC_URL/);
     refuses({ ...preview, MICA_PREVIEW_URL: "https://preview.cms.example.com/site" }, /origin with no path/);
     refuses({ ...preview, MICA_PREVIEW_URL: "http://preview.cms.example.com" }, /needs https/);

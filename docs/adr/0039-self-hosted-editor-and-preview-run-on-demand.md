@@ -14,13 +14,13 @@ A stop loses nothing: the drafts are files on the volume ([7](0007-self-hosted-m
 - The documented setup puts both containers in one group. They start and stop together, so the start of the preview overlaps with the sign-in. A preview that runs at all times stays a choice, for a team that edits all day or a large site that starts slowly.
 - Mica does not start or stop containers. That needs the Docker socket, a right that Mica must not hold ([10](0010-git-on-the-server-is-isolated.md)), and Mica does not start the preview ([38](0038-self-hosted-live-preview.md)). Mica has no idle timer of its own: the starter decides when to stop.
 - Before it stops, Mica tries once more to push a publication that is committed but not pushed (`pending_push`), within its shutdown wait.
-- After a start, the preview waits a short time at most for Mica's first sync, so that it starts once, with the newest templates.
+- After a start, the preview shows the pages from the templates that are on the volume, and takes newer ones after Mica's first sync ([61](0061-the-hosted-preview-runs-the-bundle.md)).
 
 ## Consequences
 
 - While nobody edits, the server keeps the memory of both containers free, most of it the preview's. The CPU saving at rest is small. mica.build names a saving only after a measurement of the real containers.
-- The first request waits for the start: a few seconds for the editor, longer for the preview, which copies the website and installs from its cache. The form shows at once, and the page beside it when the dev server answers.
-- A template change costs nothing while both sleep: the preview copies the clone's newest commit at its start. While they run, it follows each sync, as in [38](0038-self-hosted-live-preview.md).
+- The first request waits for the start: a few seconds for the editor, and a little longer for the preview, which loads the templates and the content. The form shows at once, and the page beside it when the preview answers.
+- A template change costs nothing while both sleep: Mica brings in the newest templates with its first sync after a start. While they run, it does so with each timed sync, as in [61](0061-the-hosted-preview-runs-the-bundle.md).
 - While Mica sleeps, it does not sync. It finds conflicts at the next start, as after a long outage of the Git host. When the last push fails too, the publication waits for the next start, and the website changes later.
 - An uptime monitor on `/ready` keeps Mica awake. The guide says so, and the starter can leave out that path.
 - A hosted offer can use the same design: one group for each site, which scales to zero.

@@ -11,19 +11,17 @@ import type { PreviewStatus } from "@micacms/runtime";
 /** Short enough that a preview that just started shows soon, long enough to not ask on each request. */
 const CACHE_MS = 3000;
 
-/** A first install can take some minutes; after that, a preview that does not answer is stopped. */
+/** An image of one's own can take some minutes to start; after that, a preview that does not answer is stopped. */
 export const STOPPED_AFTER_MS = 5 * 60_000;
 
 /** The port of the preview image's report, beside its pages. */
 export const STATUS_PORT = 4380;
 
-const STEPS = ["waiting", "copying", "installing", "starting", "running", "failed"] as const;
+const STEPS = ["waiting", "starting", "running", "failed"] as const;
 type Step = (typeof STEPS)[number];
 
 const STEP_DETAIL: Record<Exclude<Step, "running" | "failed">, string> = {
   waiting: "The preview waits for Mica's copy of the website.",
-  copying: "The preview copies the website.",
-  installing: "The preview installs the packages of the website. This can take some minutes.",
   starting: "The preview starts the website.",
 };
 

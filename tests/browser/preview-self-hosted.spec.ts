@@ -1,8 +1,8 @@
 /**
  * The live preview of the self-hosted Mica, on the stack of tests/preview: the
  * pages of the example website from a container of its own, behind Mica's gate
- * on another host name, first with `astro dev`, then from the bundle that
- * `mica preview push` makes. Only with MICA_PREVIEW_STACK=1. See ../preview/README.md.
+ * on another host name, with the templates that `mica preview push` brings.
+ * Only with MICA_PREVIEW_STACK=1. See ../preview/README.md.
  */
 
 import { execFileSync } from "node:child_process";
@@ -21,9 +21,9 @@ const PREVIEW = "http://preview.cms.localhost:6422";
 test.skip(!process.env["MICA_PREVIEW_STACK"], "Runs on the stack of tests/preview.");
 
 test("an editor sees the drafts beside the form, behind the preview's gate", async ({ page, browser, request }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
 
-  // Without the editor's sign-in, the gate lets nobody to the website's dev server.
+  // Without the editor's sign-in, the gate lets nobody to the preview.
   const stranger = await browser.newPage();
   const refused = await stranger.goto(`${PREVIEW}/services/`);
   expect(refused?.status()).toBe(401);
@@ -36,30 +36,42 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
   await page.locator("button[type=submit]").click();
   await expect(page).toHaveURL(/\/admin\/$/);
 
+  // Without templates, there is no preview yet, and the form says why.
   await page.goto(`${EDITOR}/admin/collections/pages/services`);
+  await expect(page.getByRole("status").filter({ hasText: "The preview stopped" })).toContainText("no templates for the preview yet", { timeout: 60_000 });
+
+  // The website's CI pushes them: the container takes them by itself.
+  pushTemplates();
   const frame = page.locator('iframe[title="Preview of the page"]');
-  await expect(frame).toHaveAttribute("src", new RegExp(`^${PREVIEW}/`));
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        return frame.getAttribute("src", { timeout: 5_000 }).catch(() => null);
+      },
+      { timeout: 90_000, intervals: [3_000] },
+    )
+    .toMatch(new RegExp(`^${PREVIEW}/`));
   const preview = page.frameLocator('iframe[title="Preview of the page"]');
   const heading = preview.getByRole("heading", { level: 1, name: /^Services/ });
   await expect(heading).toBeVisible({ timeout: 60_000 });
 
   // The website's page never gets the editor's cookies: they are for another host.
-  // Asked again while Vite reloads the page once, on the first visit, after it optimized the dependencies.
-  await expect
-    .poll(() => preview.locator("body").evaluate(() => document.cookie).catch(() => "reloading"), { timeout: 15_000 })
-    .not.toMatch(/mica_|reloading/);
+  expect(await preview.locator("body").evaluate(() => document.cookie)).not.toContain("mica_");
 
   // Click to edit, as in the local editor.
   await expect(heading).toHaveAttribute("data-mica-field", /"title\.en"/);
   await heading.click();
   await expect(page.getByRole("textbox", { name: "Title (required)" })).toBeFocused();
 
-  // A draft reaches the preview through Mica's volume, and Vite's reload through the gate.
+  // A draft reaches the preview through Mica's volume, and changes only its text: the page does not load again.
+  await preview.locator("body").evaluate(() => void Object.assign(window, { stays: true }));
   const intro = `Typed in the self-hosted editor at ${Date.now()}.`;
   await page.getByRole("textbox", { name: "Introduction" }).fill(intro);
   await expect(preview.locator("[data-mica-changed]", { hasText: intro })).toBeVisible({ timeout: 30_000 });
+  expect(await preview.locator("body").evaluate(() => "stays" in window)).toBe(true);
 
-  // A developer changes a template: Mica's sync brings it into the clone, and the preview copies the website again.
+  // A developer changes a template, and the CI pushes the new ones: the open page shows it, with the draft still in it.
   const path = "src/components/SiteFooter.astro";
   const file = (await (await request.get(`${FORGEJO}/contents/${path}?ref=main`, { headers: { authorization: FORGEJO_AUTH } })).json()) as {
     content: string;
@@ -71,36 +83,18 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
     data: { branch: "main", sha: file.sha, message: "A developer changes the footer", content: Buffer.from(changed).toString("base64") },
   });
   expect(updated.ok(), await updated.text()).toBe(true);
+  pushTemplates();
   await expect(preview.getByText("Changed in the template")).toBeVisible({ timeout: 90_000 });
-  // The draft is still there.
   await expect(preview.getByText(intro)).toBeVisible();
-
-  // The website's CI pushes a bundle of the templates: the container takes it in place of the dev server.
-  pushBundle();
-  await expect
-    .poll(
-      async () => {
-        await page.reload();
-        return preview.locator("html").getAttribute("data-mica-version", { timeout: 10_000 }).catch(() => null);
-      },
-      { timeout: 90_000, intervals: [3_000] },
-    )
-    .toBeTruthy();
-  await expect(preview.getByText("Changed in the template")).toBeVisible();
-  await expect(preview.getByText(intro)).toBeVisible();
-  await heading.click();
-  await expect(page.getByRole("textbox", { name: "Title (required)" })).toBeFocused();
-
-  // A draft changes only its text: the page does not load again.
-  await preview.locator("body").evaluate(() => void Object.assign(window, { stays: true }));
-  const next = `Typed on the page from the bundle at ${Date.now()}.`;
-  await page.getByRole("textbox", { name: "Introduction" }).fill(next);
-  await expect(preview.locator("[data-mica-changed]", { hasText: next })).toBeVisible({ timeout: 30_000 });
-  expect(await preview.locator("body").evaluate(() => "stays" in window)).toBe(true);
+  // The page loaded again: a click counts only once the editor and the page know each other.
+  await expect(async () => {
+    await heading.click();
+    await expect(page.getByRole("textbox", { name: "Title (required)" })).toBeFocused({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
 });
 
 /** As a job in the website's CI: a checkout, its packages, and the command. */
-function pushBundle(): void {
+function pushTemplates(): void {
   const site = mkdtempSync(join(tmpdir(), "mica-preview-push-"));
   const run = (command: string, ...args: string[]) => execFileSync(command, args, { cwd: site, stdio: "inherit" });
   try {

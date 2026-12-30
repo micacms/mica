@@ -1,15 +1,14 @@
 /**
  * The live preview of the self-hosted Mica (ADR 38): a gate on a host name of
  * its own, on Mica's port, in front of the preview container, which makes the
- * website's pages with the clone's content: from a bundle of the templates
- * (ADR 61), or with `MICA_PREVIEW=1 astro dev`. The website's scripts run on
- * that origin, so they never get the editor's cookies or its API.
+ * website's pages with the clone's content, from a bundle of the templates
+ * (ADR 61). The website's scripts run on that origin, so they never get the editor's cookies or its API.
  *
  * The editor's browser comes in with a short token from `/api/admin/preview`,
  * which it posts to `/__mica/session`; the gate answers with a cookie of its own
  * origin. Every other request needs that cookie and goes to the container: the
- * plain requests, and the WebSocket of Vite's reload, which closes when the
- * cookie that opened it expires.
+ * plain requests, and the WebSocket of a dev server in an image of one's own,
+ * which closes when the cookie that opened it expires.
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -54,7 +53,7 @@ export function createPreviewGate(options: PreviewGateOptions): PreviewGate {
   const upstream = new URL(options.upstream);
   const previewHost = hostName(new URL(options.previewOrigin).hostname);
   const port = Number(upstream.port || 80);
-  // Vite answers only `localhost` and addresses, against DNS rebinding. Only the gate reaches the dev server.
+  // A dev server in an image of one's own answers only `localhost` and addresses, against DNS rebinding.
   const host = `localhost:${port}`;
   const secure = options.previewOrigin.startsWith("https:");
   // On https, `__Host-`: no other host of the site can set a cookie of that name for this one.
@@ -125,7 +124,7 @@ export function createPreviewGate(options: PreviewGateOptions): PreviewGate {
       // The browser left: that is no fault of the preview.
       if (response.destroyed || response.writableEnded) return;
       options.logger.warn("The preview container does not answer", { upstream: options.upstream, error: error.message });
-      // A page that loads while the dev server starts again has no script of Vite to load it later: the browser tries again.
+      // Such as while the container starts: the browser tries again.
       if (!response.headersSent) end(response, 502, "The preview is not ready. This page loads again by itself.", { refresh: "2" });
       else response.destroy();
     });
