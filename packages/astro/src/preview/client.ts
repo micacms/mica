@@ -73,23 +73,51 @@ export interface Models {
   main: { document: string; id: string } | null;
 }
 
+/** A marked element of an area: its field, and the part of a wanted path that its model has. */
+export interface Mark {
+  marker: FieldMarker;
+  field: string | null;
+  isHeading: boolean;
+}
+
+/** Whether the marks are of several entries of one collection, such as in a list. */
+function isList(marks: Mark[]): boolean {
+  const ids = new Map<string, string>();
+  return marks.some(({ marker: { document, id } }) => {
+    const first = ids.get(document) ?? id;
+    ids.set(document, first);
+    return first !== id;
+  });
+}
+
+/**
+ * The entry that an element means, from the marks of an area of the page: the
+ * form's document first. In a list of entries, only the one in the page's
+ * heading: which other one a section around them means is not known.
+ */
+export function entryOf(marks: Mark[], isInside: boolean, main: Models["main"]): Mark | null {
+  const found = marks.filter(({ field }) => field !== null);
+  // An element around several entries is a list or a section, also when only one of them has the field.
+  const isAmbiguous = isList(isInside ? marks : found);
+  return found.find(({ marker }) => !!main && marker.document === main.document && marker.id === main.id) ?? found.find(({ isHeading }) => isHeading || !isAmbiguous) ?? null;
+}
+
 /**
  * The nearest document around an element whose model has `path`, or a start of
- * it: in the smallest part of the page that shows one, the form's document
- * first; else the form's document anyway.
+ * it: in the smallest part of the page that shows one (`entryOf`); else the
+ * form's document anyway.
  */
 function nearestDocument(element: Element, path: string, models: Models): FieldMarker | null {
   const main = models.main;
   const fieldOf = (document: string) => modelPath(path, models.fields.get(document));
   for (let area: Element | null = element; area && area !== document.documentElement; area = area.parentElement) {
-    const found = [...area.querySelectorAll(`[${ATTRIBUTE}]`)]
-      .map((marked) => markerOfKey(marked.getAttribute(ATTRIBUTE)))
-      .flatMap((marker) => {
-        const field = marker ? fieldOf(marker.document) : null;
-        return marker && field ? [{ document: marker.document, id: marker.id, path: field }] : [];
-      });
-    const own = found.find((marker) => !!main && marker.document === main.document && marker.id === main.id);
-    if (own ?? found[0]) return own ?? found[0]!;
+    const marks = [...area.querySelectorAll(`[${ATTRIBUTE}]`)].flatMap((marked) => {
+      const marker = markerOfKey(marked.getAttribute(ATTRIBUTE));
+      return marker ? [{ marker, field: fieldOf(marker.document), isHeading: marked.closest("h1") !== null }] : [];
+    });
+    if (!marks.some(({ field }) => field !== null)) continue;
+    const chosen = entryOf(marks, area === element, main);
+    return chosen ? { document: chosen.marker.document, id: chosen.marker.id, path: chosen.field! } : null;
   }
   const field = main ? fieldOf(main.document) : null;
   return main && field ? { ...main, path: field } : null;

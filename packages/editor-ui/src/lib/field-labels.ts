@@ -74,9 +74,10 @@ function fieldAt(fields: FieldMap, path: string): AnyField | null {
   return found[0] ?? null;
 }
 
-/** Every field path of a model, nested ones too, as a template reads them: `venue.name`, and `facts.label` for a row's or a block's field. */
+/** Every field path of a model, nested ones too, as a template reads them: `venue.name`, and `facts.label` for a row's or a block's field. Not the ID: it is an address, and templates read it for links and lists. */
 export function fieldPaths(fields: FieldMap, prefix = ""): string[] {
   const paths = Object.entries(fields).flatMap(([key, field]) => {
+    if (field.kind === "id") return [];
     const path = prefix ? `${prefix}.${key}` : key;
     return [path, ...innerFields(field).flatMap((inner) => fieldPaths(inner, path))];
   });

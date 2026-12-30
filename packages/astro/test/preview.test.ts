@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 
 import { media, object, repeater, richText, id, text, textarea } from "@micacms/core/internal";
 
+import { entryOf, type Mark } from "../src/preview/client.js";
 import { markFields, previewMarkersEnabled } from "../src/preview/mark.js";
 import { decodeMarkers, encodeMarker, markerKey, markerOfKey, modelPath, splitMarkers } from "../src/preview/markers.js";
 import { renderRichText, validateRichText } from "../src/richtext.js";
@@ -115,5 +116,28 @@ describe("field markers", () => {
       if (before === undefined) delete process.env["MICA_PREVIEW"];
       else process.env["MICA_PREVIEW"] = before;
     }
+  });
+});
+
+describe("the entry that an element of a template means", () => {
+  const mark = (document: string, id: string, field: string | null, isHeading = false): Mark => ({ marker: { document, id, path: "title" }, field, isHeading });
+
+  it("is the entry of a card, also with other entries in it that do not have the field", () => {
+    const card = [mark("events", "fair", "startsAt"), mark("places", "hall", null)];
+    assert.equal(entryOf(card, true, null)?.marker.id, "fair");
+    // A date in the card: the card is the area around it.
+    assert.equal(entryOf([...card, mark("places", "yard", null)], false, null)?.marker.id, "fair");
+  });
+
+  it("is none for a section around several entries, such as links or cards", () => {
+    assert.equal(entryOf([mark("events", "fair", "startsAt"), mark("events", "talk", "startsAt")], true, null), null);
+    assert.equal(entryOf([mark("kinds", "music", "icon"), mark("events", "fair", null), mark("events", "talk", null)], true, null), null);
+    assert.equal(entryOf([mark("events", "fair", "startsAt"), mark("events", "talk", "startsAt")], false, null), null);
+  });
+
+  it("is the one of the page: of the open form, or in the heading", () => {
+    const page = [mark("events", "fair", "startsAt"), mark("events", "talk", "startsAt", true), mark("events", "walk", "startsAt")];
+    assert.equal(entryOf(page, false, null)?.marker.id, "talk");
+    assert.equal(entryOf(page, true, { document: "events", id: "walk" })?.marker.id, "walk");
   });
 });

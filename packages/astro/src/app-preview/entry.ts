@@ -263,9 +263,9 @@ export async function paths(): Promise<RoutePaths[]> {
 }
 
 const fieldPaths = (fields: FieldMap, before = ""): string[] =>
-  Object.entries(fields).flatMap(([key, field]) => [before + key, ...innerFields(field).flatMap((inner) => fieldPaths(inner, `${before}${key}.`))]);
+  Object.entries(fields).filter(([, { kind }]) => kind !== "id").flatMap(([key, field]) => [before + key, ...innerFields(field).flatMap((inner) => fieldPaths(inner, `${before}${key}.`))]);
 
-/** The paths of the fields of each collection and singleton, for a tap on the page. */
+/** The paths of the fields of each collection and singleton, for a tap on the page. Not the ID: it is an address, and templates read it for links and lists. */
 export const models: Record<string, string[]> = Object.fromEntries(
   Object.entries({ ...site.collections, ...site.singletons }).map(([name, { fields }]) => [name, [...new Set(fieldPaths(fields))]]),
 );

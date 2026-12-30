@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { object, relation, repeater, text } from "@micacms/core/internal";
+import { id, object, relation, repeater, text } from "@micacms/core/internal";
 
 import type { Edit } from "../src/lib/edits.js";
 import { fieldLabel, fieldPaths } from "../src/lib/field-labels.js";
@@ -27,6 +27,10 @@ describe("preview field labels", () => {
 
   it("lists every field path, nested ones too, as a template reads them", () => {
     assert.deepEqual(fieldPaths(fields), ["title", "metaTitle", "seo", "seo.description", "facts", "facts.label"]);
+  });
+
+  it("leaves out the ID, which templates read for links and lists", () => {
+    assert.deepEqual(fieldPaths({ id: id({ from: "title" }), title: text() }), ["title"]);
   });
 
   it("gives null for a path that the model does not have", () => {
