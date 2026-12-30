@@ -38,7 +38,7 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
 
   // Without templates, there is no preview yet, and the form says why.
   await page.goto(`${EDITOR}/admin/collections/pages/services`);
-  await expect(page.getByText(/no templates for the preview yet/).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("status").filter({ hasText: "The preview stopped" })).toContainText("no templates for the preview yet", { timeout: 60_000 });
 
   // The website's CI pushes them: the container takes them by itself.
   pushTemplates();
@@ -86,8 +86,11 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
   pushTemplates();
   await expect(preview.getByText("Changed in the template")).toBeVisible({ timeout: 90_000 });
   await expect(preview.getByText(intro)).toBeVisible();
-  await heading.click();
-  await expect(page.getByRole("textbox", { name: "Title (required)" })).toBeFocused();
+  // The page loaded again: a click counts only once the editor and the page know each other.
+  await expect(async () => {
+    await heading.click();
+    await expect(page.getByRole("textbox", { name: "Title (required)" })).toBeFocused({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
 });
 
 /** As a job in the website's CI: a checkout, its packages, and the command. */

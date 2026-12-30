@@ -16,7 +16,7 @@ on top of the [OIDC test stack](../oidc/README.md):
 
 [`preview-self-hosted.spec.ts`](../browser/preview-self-hosted.spec.ts) signs
 in, checks that the gate refuses a browser without its cookie, and that the form
-says that the website has no templates yet. Then it runs `mica preview push` in a
+says that there are no templates yet. Then it runs `mica preview push` in a
 checkout, as the website's CI does: Mica syncs every five seconds here, and the
 page shows. It clicks a text in the preview, types, and waits for the draft,
 which changes the page without a load. At last, it changes a template on the Git

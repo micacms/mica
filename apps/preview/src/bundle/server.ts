@@ -49,7 +49,7 @@ const LONGEST_RETRY = 300_000;
 /** The pictures in memory, in bytes. */
 const PICTURES = 128 * 1024 * 1024;
 const WIDEST = 2400;
-const NO_TEMPLATES = "The website has no templates for the preview yet. The CI of the website makes them with `mica preview push`.";
+const NO_TEMPLATES = "Mica has no templates for the preview yet. The CI of the website pushes them with `mica preview push`.";
 
 export interface BundlePreviewOptions {
   /** Mica's volume. */
@@ -95,6 +95,8 @@ export async function bundlePreview({ volume, content, editors, port, board, say
   let failed: { version: string; until: number; wait: number } | null = null;
   /** The newest templates, when they did not start, and the ones that run in their place until the next try. */
   let refused: { commit: string; instead: string; until: number; wait: number } | null = null;
+  /** Mica synced and brought no templates: the log says it once. */
+  let isMissing = false;
   let isBusy = false;
   let isAsked = false;
   let tookOver = -time.calm;
@@ -149,7 +151,12 @@ export async function bundlePreview({ volume, content, editors, port, board, say
   async function bringUpToDate(): Promise<void> {
     const newest = newestCommit(volume) ?? used?.commit;
     const commit = refused && refused.commit === newest && performance.now() < refused.until ? refused.instead : newest;
-    if (!commit) return isSynced(volume) ? board.set("failed", NO_TEMPLATES) : board.set("waiting", "The preview waits for the templates of the website.");
+    if (!commit) {
+      if (!isSynced(volume)) return board.set("waiting", "The preview waits for the templates of the website.");
+      if (!isMissing) say(NO_TEMPLATES);
+      isMissing = true;
+      return board.set("failed", NO_TEMPLATES);
+    }
     const schema = join(content, ".mica/schema.json");
     if (!existsSync(schema)) return current ? undefined : board.set("waiting");
     const some = named;

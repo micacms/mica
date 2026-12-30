@@ -10,7 +10,7 @@ import type { Bundle } from "./renderer.js";
 /** A lease without a heartbeat for this long has no Mica behind it, as for Mica itself. */
 const LEASE_FRESH_MS = 30_000;
 
-/** Whether a Mica runs on the volume and ended its first sync: without a bundle then, the website has none. */
+/** Whether a Mica runs on the volume and ended its first sync, also one that failed: without a bundle then, none comes soon. */
 export function isSynced(volume: string): boolean {
   try {
     const { at, syncedAt } = JSON.parse(readFileSync(join(volume, "lease.json"), "utf8")) as { at?: unknown; syncedAt?: unknown };
