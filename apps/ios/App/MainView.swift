@@ -87,6 +87,7 @@ struct WebsiteView: View {
     let workspace: Workspace
     @Environment(Shell.self) private var shell: Shell?
     @Environment(AppModel.self) private var app
+    @State private var preview: PreviewStart?
 
     var body: some View {
         let favourites = app.favourites
@@ -112,12 +113,14 @@ struct WebsiteView: View {
                 section(Text("Pages and details"), others.filter { !$0.collection })
             }
             Section {
+                Button("Preview the website", systemImage: "eye") { preview = PreviewStart() }
                 if let link = app.link() { Link(destination: link) { Label("Open the website", systemImage: "safari") }.accessibilityHint("Opens the browser") }
             } footer: {
                 if app.website?.address == nil { Text("This is a demo. Change what you like: it all stays on this phone.") }
             }
         }
         .navigationSubtitle(Text(workspace.summary.text))
+        .fullScreenCover(item: $preview) { PreviewScreen(workspace: workspace, start: $0) }
         .toolbar { ToolbarItem(placement: .topBarLeading) { WebsitesMenu() }.sharedBackgroundVisibility(.hidden) }
         .refreshable { _ = await workspace.update() }
     }

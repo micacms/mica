@@ -1,0 +1,286 @@
+{
+  "../../packages/astro/dist/app-preview/entry.js": {
+    "file": "prerender-entry.DexnNelA.mjs",
+    "name": "entry",
+    "src": "../../packages/astro/dist/app-preview/entry.js",
+    "isEntry": true,
+    "imports": [
+      "_shorthash_Dlk6SJki.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_schemas_c6jaV4Xq.mjs",
+      "_scope_B2YzrzU6.mjs",
+      "_mica_Bn9ghpXl.mjs",
+      "_content_BF1OEBa_.mjs",
+      "_markers_CtEwC9ib.mjs"
+    ],
+    "dynamicImports": [
+      "virtual:astro:page:src/pages/404@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/journal/[id]@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/journal/index@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/projects/[id]@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/projects/index@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/talks/[id]@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/talks/index@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/[id]@_@astro",
+      "virtual:astro:page:src/pages/[...locale]/index@_@astro",
+      "virtual:astro:actions/noop-entrypoint",
+      "noop-middleware",
+      "virtual:astro:session-driver",
+      "virtual:astro:server-island-manifest"
+    ]
+  },
+  "../../packages/astro/dist/app-preview/image-service.js": {
+    "file": "chunks/image-service_D57i_7Ol.mjs",
+    "name": "image-service",
+    "src": "../../packages/astro/dist/app-preview/image-service.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs"
+    ]
+  },
+  ".astro/content-assets.mjs": {
+    "file": "chunks/content-assets_M6YuZlWA.mjs",
+    "name": "content-assets",
+    "src": ".astro/content-assets.mjs",
+    "isDynamicEntry": true,
+    "imports": [
+      "_content_BF1OEBa_.mjs"
+    ]
+  },
+  "_Card_CyZSrd9j.mjs": {
+    "file": "chunks/Card_CyZSrd9j.mjs",
+    "name": "Card",
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs"
+    ]
+  },
+  "_Page.aVK9NxD0.css": {
+    "file": "_astro/Page.aVK9NxD0.css",
+    "src": "_Page.aVK9NxD0.css"
+  },
+  "_Page_BaLgD5E9.mjs": {
+    "file": "chunks/Page_BaLgD5E9.mjs",
+    "name": "Page",
+    "imports": [
+      "_shorthash_Dlk6SJki.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_schemas_c6jaV4Xq.mjs",
+      "_scope_B2YzrzU6.mjs",
+      "_mica_Bn9ghpXl.mjs"
+    ],
+    "dynamicImports": [
+      "../../packages/astro/dist/app-preview/image-service.js",
+      "astro:data-layer-content",
+      "astro:collection-storage",
+      "astro:collections-metadata",
+      ".astro/content-assets.mjs"
+    ],
+    "css": [
+      "_astro/Page.aVK9NxD0.css"
+    ]
+  },
+  "_Sections_BHjK4H5T.mjs": {
+    "file": "chunks/Sections_BHjK4H5T.mjs",
+    "name": "Sections",
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Words_DebNL_-N.mjs"
+    ]
+  },
+  "_Words_DebNL_-N.mjs": {
+    "file": "chunks/Words_DebNL_-N.mjs",
+    "name": "Words",
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_mica_Bn9ghpXl.mjs",
+      "_markers_CtEwC9ib.mjs",
+      "_Card_CyZSrd9j.mjs"
+    ],
+    "dynamicImports": [
+      "_Page_BaLgD5E9.mjs"
+    ]
+  },
+  "_console_Bkia3Lnl.mjs": {
+    "file": "chunks/console_Bkia3Lnl.mjs",
+    "name": "console",
+    "imports": [
+      "_shorthash_Dlk6SJki.mjs"
+    ]
+  },
+  "_content_BF1OEBa_.mjs": {
+    "file": "chunks/content_BF1OEBa_.mjs",
+    "name": "content"
+  },
+  "_markers_CtEwC9ib.mjs": {
+    "file": "chunks/markers_CtEwC9ib.mjs",
+    "name": "markers"
+  },
+  "_mica_Bn9ghpXl.mjs": {
+    "file": "chunks/mica_Bn9ghpXl.mjs",
+    "name": "mica",
+    "imports": [
+      "_schemas_c6jaV4Xq.mjs",
+      "_content_BF1OEBa_.mjs"
+    ]
+  },
+  "_schemas_c6jaV4Xq.mjs": {
+    "file": "chunks/schemas_c6jaV4Xq.mjs",
+    "name": "schemas",
+    "imports": [
+      "_shorthash_Dlk6SJki.mjs",
+      "_console_Bkia3Lnl.mjs"
+    ]
+  },
+  "_scope_B2YzrzU6.mjs": {
+    "file": "chunks/scope_B2YzrzU6.mjs",
+    "name": "scope"
+  },
+  "_shorthash_Dlk6SJki.mjs": {
+    "file": "chunks/shorthash_Dlk6SJki.mjs",
+    "name": "shorthash"
+  },
+  "astro:collection-storage": {
+    "file": "chunks/_astro_collection-storage_D8QZHt35.mjs",
+    "name": "_astro_collection-storage",
+    "src": "astro:collection-storage",
+    "isDynamicEntry": true
+  },
+  "astro:collections-metadata": {
+    "file": "chunks/_astro_collections-metadata_BUTDIUjM.mjs",
+    "name": "_astro_collections-metadata",
+    "src": "astro:collections-metadata",
+    "isDynamicEntry": true
+  },
+  "astro:data-layer-content": {
+    "file": "chunks/_astro_data-layer-content_C7R25Ot4.mjs",
+    "name": "_astro_data-layer-content",
+    "src": "astro:data-layer-content",
+    "isDynamicEntry": true,
+    "imports": [
+      "_content_BF1OEBa_.mjs"
+    ]
+  },
+  "noop-middleware": {
+    "file": "chunks/_noop-middleware_D5dhqGDj.mjs",
+    "name": "_noop-middleware",
+    "src": "noop-middleware",
+    "isDynamicEntry": true
+  },
+  "virtual:astro:actions/noop-entrypoint": {
+    "file": "chunks/noop-entrypoint_CxXy0p4B.mjs",
+    "name": "noop-entrypoint",
+    "src": "virtual:astro:actions/noop-entrypoint",
+    "isDynamicEntry": true
+  },
+  "virtual:astro:page:src/pages/404@_@astro": {
+    "file": "chunks/404_COWrJ10U.mjs",
+    "name": "404@_@astro",
+    "src": "virtual:astro:page:src/pages/404@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/[id]@_@astro": {
+    "file": "chunks/_id__B-KiiI5F.mjs",
+    "name": "_id_@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/[id]@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Sections_BHjK4H5T.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/index@_@astro": {
+    "file": "chunks/index_B-6tP0VF.mjs",
+    "name": "index@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/index@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Sections_BHjK4H5T.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/journal/[id]@_@astro": {
+    "file": "chunks/_id__DnIgLIPh.mjs",
+    "name": "_id_@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/journal/[id]@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Words_DebNL_-N.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/journal/index@_@astro": {
+    "file": "chunks/index_CtZwUvmp.mjs",
+    "name": "index@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/journal/index@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/projects/[id]@_@astro": {
+    "file": "chunks/_id__I8T4jnsT.mjs",
+    "name": "_id_@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/projects/[id]@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Words_DebNL_-N.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/projects/index@_@astro": {
+    "file": "chunks/index_BJUX0kE4.mjs",
+    "name": "index@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/projects/index@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Card_CyZSrd9j.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/talks/[id]@_@astro": {
+    "file": "chunks/_id__BF4s9E1H.mjs",
+    "name": "_id_@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/talks/[id]@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs",
+      "_Words_DebNL_-N.mjs"
+    ]
+  },
+  "virtual:astro:page:src/pages/[...locale]/talks/index@_@astro": {
+    "file": "chunks/index_s0HZLo9D.mjs",
+    "name": "index@_@astro",
+    "src": "virtual:astro:page:src/pages/[...locale]/talks/index@_@astro",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Page_BaLgD5E9.mjs",
+      "_console_Bkia3Lnl.mjs"
+    ]
+  },
+  "virtual:astro:server-island-manifest": {
+    "file": "chunks/_virtual_astro_server-island-manifest_BhTW5IeR.mjs",
+    "name": "_virtual_astro_server-island-manifest",
+    "src": "virtual:astro:server-island-manifest",
+    "isDynamicEntry": true
+  },
+  "virtual:astro:session-driver": {
+    "file": "chunks/_virtual_astro_session-driver_BWWe3pKI.mjs",
+    "name": "_virtual_astro_session-driver",
+    "src": "virtual:astro:session-driver",
+    "isDynamicEntry": true
+  }
+}

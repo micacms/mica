@@ -16,7 +16,7 @@ const link = object({
 
 export default defineSite({
   label: "Mira Solberg",
-  locales: LANGUAGE === "de" ? ["de", "en"] : ["en", "de"],
+  locales: (LANGUAGE === "de" ? ["de", "en"] : ["en", "de"]) as ["en", "de"],
   defaultLocale: LANGUAGE,
   groups: [
     { label: t("Pages", "Seiten"), items: ["home", "pages"] },

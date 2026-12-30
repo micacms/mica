@@ -18,6 +18,8 @@ struct FormScreen: View {
     @State private var discards = false
     @State private var copies = false
     @State private var failure: String?
+    @State private var preview: PreviewStart?
+    @Environment(\.isInPreview) private var isInPreview
     @Environment(\.dismiss) private var dismiss
     @Environment(Shell.self) private var shell: Shell?
     @Environment(AppModel.self) private var app: AppModel?
@@ -85,9 +87,11 @@ struct FormScreen: View {
         .toolbar(editor.isPiece ? .hidden : .automatic, for: .tabBar)
         .toolbar {
             KeyboardBar()
+            if canPreview { ToolbarItem(placement: .topBarTrailing) { Button("Preview", systemImage: "eye") { showPreview(languages.first?.id) } } }
             if isDocument { ToolbarItem(placement: .topBarTrailing) { more(languages.first?.id) } }
         }
         .asksRemoval($removal, of: editor.form.title) { remove($0, withFiles: $1) }
+        .fullScreenCover(item: $preview) { PreviewScreen(workspace: workspace, start: $0) }
         .sheet(isPresented: $copies) { if let id = editor.id { NewEntryView(workspace: workspace, part: editor.part, start: .copy(id)) } }
     }
 
@@ -133,6 +137,18 @@ struct FormScreen: View {
                 draft?.review.isNew == true ? Text("It is new, so nothing of it stays.") : Text("\(editor.form.title) goes back to what is on the website.")
             }
         }
+    }
+
+    /// The document has a page, and this form is not on top of it already.
+    private var canPreview: Bool {
+        !editor.isPiece && !isNew && !isInPreview && section == nil && (editor.id != nil || !editor.part.collection)
+            && workspace.previewPath(of: editor.part, editor.id) != nil
+    }
+
+    private func showPreview(_ first: String?) {
+        hideKeyboard()
+        editor.save()
+        preview = PreviewStart(part: editor.part, entry: editor.id, place: place, language: language ?? first)
     }
 
     private func link(_ language: String?) -> URL? {

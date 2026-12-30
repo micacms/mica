@@ -53,6 +53,7 @@ import { contentIsBuiltFrom } from "./built-commit.js";
 import { announceDevServer, type DevServerConfig } from "./dev-server.js";
 import { imagePathsFromEntry, richTextBlocks, richTextImageSources, textBlockDefinitions } from "./images.js";
 import { manifestFor } from "./manifest.js";
+import { previewModel } from "./preview/imported.js";
 import { markFields, previewMarkersEnabled } from "./preview/mark.js";
 import { publishReferences } from "./references.js";
 import { DEFAULT_CONTENT_ROOT, resolveContentRoot } from "./root.js";
@@ -237,6 +238,7 @@ export function micaCollections<S extends Site>(
   const announce = (context: LoaderContext): void => {
     if (announced || !context.watcher || options.source) return;
     announced = true;
+    if (markers(context)) previewModel(rootFor(context), site);
     try {
       announceDevServer(rootFor(context), context.config);
     } catch (error) {

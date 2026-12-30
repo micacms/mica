@@ -24563,7 +24563,7 @@ ${lead}`);
   }
 
   // apps/ios/Bridge/bridge.ts
-  var version2 = () => "0.18.0";
+  var version2 = () => "0.18.1";
   async function page(name, id, locale, isDraft) {
     let { url: url2 } = definition(name);
     if (url2 && isDraft && pagePlaceholders(url2).some((part) => part !== "id" && !(part === "locale" && site.locales))) return null;

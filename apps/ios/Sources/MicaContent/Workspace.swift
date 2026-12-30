@@ -91,6 +91,8 @@ public final class Workspace {
     public internal(set) var problems: [Problem] = []
     /// Counts the changes of the files, so that a list reads them again.
     public internal(set) var version = 0
+    /// The templates for the preview of the demo: they come with the app, and not from a host.
+    public var ownPreview: URL?
     /// Counts the images that arrived from Git LFS.
     public private(set) var arrived = 0
     /// Counts the moments when an image that did not arrive can get another try.
@@ -317,6 +319,9 @@ public final class Workspace {
             try await repository.commit([path], message: message, author: author)
         }
     }
+
+    var largeFiles: LargeFiles { site.largeFiles }
+    func reopened() throws -> Site { try site.reopened() }
 
     public func close() async { await site.largeFiles.close() }
 

@@ -2,12 +2,12 @@
   "productName": "Mica",
   "tagline": "Content editing for Astro, kept in Git",
   "description": "Mica gives your Astro website forms, a live preview and Publish. Content stays as JSON and Markdoc in Git, and Astro builds static pages. No database.",
-  "currentVersion": "0.18.0",
+  "currentVersion": "0.18.1",
   "githubUrl": "https://github.com/micacms/mica",
   "npmUrl": "https://www.npmjs.com/package/@micacms/editor",
   "announcement": {
-    "text": "Mica 0.18: the editor speaks English and German",
-    "href": "https://github.com/micacms/mica/releases/tag/v0.18.0"
+    "text": "Testers wanted: Mica for iPhone",
+    "href": "/app/"
   },
   "status": {
     "label": "experimental",

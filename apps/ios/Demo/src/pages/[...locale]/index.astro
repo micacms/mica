@@ -1,0 +1,11 @@
+---
+import Sections from "../../components/Sections.astro";
+import Page from "../../layouts/Page.astro";
+import { homeIn, inEachLocale } from "../../lib/site";
+
+export const getStaticPaths = () => inEachLocale();
+const { locale } = Astro.props;
+const { sections, search } = await homeIn(locale);
+---
+
+<Page locale={locale} title={search?.title} description={search?.description} path="/"><Sections locale={locale} sections={sections} /></Page>

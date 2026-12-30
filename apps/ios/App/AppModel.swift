@@ -1,5 +1,6 @@
 import MicaContent
 import MicaGit
+import MicaPreview
 import Observation
 import SwiftUI
 
@@ -49,6 +50,23 @@ final class AppModel {
         let new = Shell(Self.settings.dictionary(forKey: "places")?[id] as? Data)
         shells[id] = new
         return new
+    }
+
+    /// The preview of the website on the screen. It stays while the phone has the memory, so that the next look at a page is quick.
+    @ObservationIgnored private var shown: (workspace: ObjectIdentifier, engine: PreviewEngine)?
+    func preview(of workspace: Workspace) -> PreviewEngine {
+        if let shown, shown.workspace == ObjectIdentifier(workspace) { return shown.engine }
+        closePreview()
+        let engine = PreviewEngine()
+        shown = (ObjectIdentifier(workspace), engine)
+        return engine
+    }
+    /// Whether a preview is on the screen.
+    @ObservationIgnored var showsPreview = false
+    func freeMemory() { if showsPreview { shown?.engine.freeMemory() } else { closePreview() } }
+    func closePreview() {
+        shown?.engine.stop()
+        shown = nil
     }
 
     private static let settings = UserDefaults.standard, files = FileManager.default
@@ -157,6 +175,12 @@ final class AppModel {
                 folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
                 language: Speech.shared.language)
             workspace.page = Self.webAddress(typedAddress(of: website))
+            if website.address == nil, let model = Self.demoModels["en"].flatMap({ try? String(contentsOf: $0, encoding: .utf8) }),
+                Workspace.parts(in: model) == Set(workspace.parts.map(\.name))
+            {
+                // The demo of an older app can be another website, which these templates do not fit.
+                workspace.ownPreview = Bundle.main.url(forResource: "preview", withExtension: nil)
+            }
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
                 websites[index].name = name
@@ -505,6 +529,7 @@ final class AppModel {
 
     /// Takes the website off this phone. The key stays, for another connection later.
     func disconnect(_ website: Website) async {
+        if let workspace = workspaces[website.id], shown?.workspace == ObjectIdentifier(workspace) { closePreview() }
         await workspaces[website.id]?.close()
         workspaces[website.id] = nil
         problems[website.id] = nil

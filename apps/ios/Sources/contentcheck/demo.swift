@@ -84,6 +84,11 @@ import MicaContent
             site.groups?.flatMap(\.items).sorted() == site.parts.map(\.name).sorted() && site.groups?.first?.items == ["home", "pages"],
             "\(site.groups?.map(\.items) ?? [])")
         expect("its model names its parts", Workspace.parts(in: site.schema) == Set(site.parts.map(\.name)) && Workspace.parts(in: "{").isEmpty)
+        site.ownPreview = demo.appending(path: "preview")
+        let preview = try site.preview()
+        let path = site.previewPath(of: projects, "bird-atlas", language: language)
+        expect("it has a preview with no host", try await !site.updatePreview() && preview != nil && path == "/projects/bird-atlas", path ?? "-")
+        expect("the templates are for its model", language == "de" || preview?.bundle.isMade(for: site.schema) == true, "run scripts/demo-preview.sh")
         let list = try await site.entries(of: projects)
         let uses = try await site.uses()
         let files = await site.library()

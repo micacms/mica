@@ -2,6 +2,18 @@
   "name": "@micacms/runtime",
   "entries": [
     {
+      "version": "0.18.1",
+      "tag": "@micacms/runtime_v0.18.1",
+      "date": "Tue, 29 Dec 2026 07:32:03 GMT",
+      "comments": {
+        "none": [
+          {
+            "comment": "`/schema` gives the groups of the menu."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.18.0",
       "tag": "@micacms/runtime_v0.18.0",
       "date": "Mon, 28 Dec 2026 10:17:12 GMT",

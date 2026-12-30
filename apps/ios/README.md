@@ -33,6 +33,7 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `App/AppView.swift`: the page of the app itself, behind the icon of the website: the websites on this phone, the name of the person, the language, and the pages about Mica, help, privacy and licences. `App/SettingsView.swift` has only what belongs to one website.
 - `App/SiteIcon.swift` and `Sources/MicaContent/SiteIcon.swift`: the icon of a website. It comes from a `public` or `static` folder in its project, or from the website itself when a person gave its address. Without one, the app shows the first letters of the name.
 - `App/Zoom.swift`: an image as large as the screen.
+- `App/PreviewScreen.swift`, `App/PreviewEngine.swift`, `App/PreviewServer.swift`: a page of the website with the drafts, made on the phone. This is a trial: see [Preview.md](Preview.md).
 - `Sources/MicaContent/Speech.swift`: the language of the app. A person chooses it on the page of the app, or in the settings of iOS: both write the same value. The texts change at once; what comes from iOS itself changes at the next start. `String(localized:)` is the one of this file, and a date, a number or a size needs `Speech.shared.locale`.
 - `App/EntrySearch.swift`: the search and the filters above a list of entries, and above the choice of a linked entry. The filters come from the model, with the rules of the Mica editor (`packages/editor-ui/src/lib/list-view.ts`).
 - `App/SiteSearch.swift`, `Sources/MicaContent/Search.swift` and `Bridge/search.ts`: the search in the whole website, at the top of its first page. It looks for all the words in the titles, in each field that has text, in the titles of the entries that a field links to, and in the names of the media files. The bridge gives the texts of the documents that changed, by the model. The index is only in memory, in the `Reader`.
@@ -87,9 +88,10 @@ Measure each step with a large website. Without a folder, the script invents one
 
     scripts/check-speed.sh [<folder of a website>]
 
-Make the bridge, the models of `Fixture` and `Demo` and the licence texts again after a change in `Bridge`, to a `model.ts` or to the core. Run `rush build` first. Commit the result:
+Make the bridge, the models of `Fixture` and `Demo`, the licence texts and the preview of the demo again after a change in `Bridge`, to a `model.ts`, to the templates in `Demo/src` or to the core. Run `rush build` first. Commit the result:
 
     scripts/bundle.sh
+    scripts/demo-preview.sh
 
 Give the Swift files the form of `.swift-format`, with the formatter of Xcode. `--check` changes nothing and fails for a file with another form:
 

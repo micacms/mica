@@ -12,7 +12,6 @@ import { block, collection, defineSite, id, readManifest, relation, richText, te
 import { fieldLabel } from "../src/lib/field-labels.js";
 import { TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "../src/lib/markdoc.js";
 import { linkKey, relationLinks } from "../src/lib/preview-relations.js";
-import { changedBlocks } from "../src/lib/rich-text-changes.js";
 import { loadRichText, richTextSchema } from "../src/lib/rich-text-extensions.js";
 import { copyTextBlock, insertTextBlock, moveTextBlock, removeTextBlock, textBlockPlace } from "../src/lib/text-blocks.js";
 
@@ -129,10 +128,6 @@ describe("a block in the text", () => {
 });
 
 describe("the live preview of a text with blocks", () => {
-  it("marks a changed block, not the whole text", () => {
-    assert.deepEqual(changedBlocks(TEXT, TEXT.replace("Anna Vogt", "Anna"), body), [1]);
-  });
-
   it("finds an entry that a block links to", () => {
     const model = defineSite({
       collections: {

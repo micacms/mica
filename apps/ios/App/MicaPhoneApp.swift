@@ -34,6 +34,7 @@ struct MicaPhoneApp: App {
                 if now == .active { Task { await app.wake() } } else { app.saveAll() }
                 if now == .background { Background.finish(app) }
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in app.freeMemory() }
             .onChange(of: app.outdated, initial: true) { _, website in if let website { app.open(website) } }
         }
         .backgroundTask(.appRefresh(Background.id)) { await Background.wake(app) }

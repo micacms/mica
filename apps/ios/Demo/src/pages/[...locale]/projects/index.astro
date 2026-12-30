@@ -1,0 +1,15 @@
+---
+import Card from "../../../components/Card.astro";
+import Page from "../../../layouts/Page.astro";
+import { entriesOf, inEachLocale, wordsOf } from "../../../lib/site";
+
+export const getStaticPaths = () => inEachLocale();
+const { locale } = Astro.props;
+const projects = await entriesOf("projects", locale);
+const words = wordsOf(locale);
+---
+
+<Page locale={locale} title={words.projects} path="/projects/">
+  <div class="head"><h1>{words.projects}</h1></div>
+  <section class="projects"><div class="cards">{projects.map((project) => <Card locale={locale} project={project} />)}</div></section>
+</Page>

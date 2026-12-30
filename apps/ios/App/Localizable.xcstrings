@@ -402,6 +402,16 @@
         }
       }
     },
+    "A tap on a text opens its field.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tipp auf einen Text öffnet sein Feld."
+          }
+        }
+      }
+    },
     "A web address, or a page of this website, such as /contact/.": {
       "localizations": {
         "de": {
@@ -652,6 +662,16 @@
         }
       }
     },
+    "Applying the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung wird übernommen"
+          }
+        }
+      }
+    },
     "Around the map": {
       "localizations": {
         "de": {
@@ -708,6 +728,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Höchstens %@"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
           }
         }
       }
@@ -1502,6 +1532,16 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        }
+      }
+    },
     "Entries": {
       "localizations": {
         "de": {
@@ -2072,6 +2112,16 @@
         }
       }
     },
+    "Load again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
     "Loading…": {
       "localizations": {
         "de": {
@@ -2098,6 +2148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wieder zum Entwurf machen"
+          }
+        }
+      }
+    },
+    "Making the page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite wird erstellt"
           }
         }
       }
@@ -2572,6 +2632,16 @@
         }
       }
     },
+    "No preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vorschau"
+          }
+        }
+      }
+    },
     "No version yet": {
       "localizations": {
         "de": {
@@ -2982,6 +3052,26 @@
         }
       }
     },
+    "Preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
+    "Preview the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau der Website"
+          }
+        }
+      }
+    },
     "Previous field": {
       "localizations": {
         "de": {
@@ -3168,6 +3258,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zitat"
+          }
+        }
+      }
+    },
+    "Reading the content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalte werden gelesen"
           }
         }
       }
@@ -3762,6 +3862,16 @@
         }
       }
     },
+    "Starting the design": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestaltung wird gestartet"
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "de": {
@@ -4072,6 +4182,16 @@
         }
       }
     },
+    "The design of the preview is older than the fields of the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Design der Vorschau ist älter als die Felder der Website."
+          }
+        }
+      }
+    },
     "The file is empty.": {
       "localizations": {
         "de": {
@@ -4192,6 +4312,16 @@
         }
       }
     },
+    "The page is made on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seite entsteht auf diesem iPhone"
+          }
+        }
+      }
+    },
     "The phone could not open the website.": {
       "localizations": {
         "de": {
@@ -4242,6 +4372,26 @@
         }
       }
     },
+    "The preview of this website does not work at the moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau dieser Website funktioniert im Moment nicht."
+          }
+        }
+      }
+    },
+    "The preview of this website needs another version of this app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau dieser Website braucht eine andere Version dieser App."
+          }
+        }
+      }
+    },
     "The search looks at the titles, the texts, the linked entries and the names of the files.": {
       "localizations": {
         "de": {
@@ -4268,6 +4418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Übersetzungen und die Beschreibungen von Fotos kommen von Modellen auf diesem iPhone. Dafür verlässt kein Text und kein Foto das Gerät."
+          }
+        }
+      }
+    },
+    "The website cannot make this page on the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website kann diese Seite auf dem iPhone nicht erstellen."
           }
         }
       }
@@ -4578,6 +4738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Website lässt sich nicht öffnen."
+          }
+        }
+      }
+    },
+    "This website has no preview for the app yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website hat noch keine Vorschau für die App."
           }
         }
       }
@@ -4992,6 +5162,16 @@
         }
       }
     },
+    "Whole form": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Formular"
+          }
+        }
+      }
+    },
     "Without a description: %lld": {
       "localizations": {
         "de": {
@@ -5158,6 +5338,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Inhalte sind dabei"
+          }
+        }
+      }
+    },
+    "Your last change does not show here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine letzte Änderung erscheint hier nicht"
           }
         }
       }
