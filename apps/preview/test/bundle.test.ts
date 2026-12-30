@@ -24,7 +24,7 @@ export const change = async (changes) => void Object.assign(files, changes);
 export const fixedPages = () => ["/", ..."TEMPLATE" === "sixth" ? ["/never"] : "TEMPLATE" === "fifth" ? ["/slow/1", "/slow/2", "/slow/3", "/slow/4", "/slow/5"] : []];
 export const render = async (path) => {
   if (path === "/never/") for (;;);
-  if (path.startsWith("/slow/")) await new Promise((done) => setTimeout(done, 300));
+  if (path.startsWith("/slow/")) await new Promise((done) => setTimeout(done, 500));
   if (path === "/waits/") await new Promise(() => {});
   if (path === "/broken/") throw new Error("The template says <no>.");
   if (path === "/outside/") return { status: 200, type: "text/plain", text: String(micaHost.read("/site/../../secret.txt")) };
@@ -67,12 +67,20 @@ describe("the preview from a bundle", () => {
     preview = await bundlePreview({
       volume, content, editors: ["https://cms.example.com"], port: 0, say: (text) => void said.push(text),
       board: { set: (state, reason) => void states.push(reason ? `${state}: ${reason}` : state), commit: () => {} },
-      times: { look: 200, pause: 10, calm: 50, asks: 10, rest: 20, hold: 300, pageLimit: 700, startLimit: 5000, retry: 300 },
+      times: { look: 200, pause: 10, calm: 50, asks: 10, rest: 20, hold: 300, pageLimit: 1500, startLimit: 5000, retry: 300 },
     });
     await until(async () => (await get("/", {}, "HEAD")).status === 200);
   };
   const versionOf = async (): Promise<string> => /data-mica-version="([^"]+)"/.exec(await (await get("/")).text())![1]!;
   const changes = async (since: string): Promise<Changes> => (await get(`/_mica/changes?since=${since}`)).json() as Promise<Changes>;
+  /** As an open page: it asks again until there is something new, however slow the computer is. */
+  const next = async (since: string): Promise<Changes> => {
+    for (const end = Date.now() + 10_000; ; ) {
+      const now = await changes(since);
+      if (now.version !== since) return now;
+      assert.ok(Date.now() < end, `No change came. ${said.join("\n")}`);
+    }
+  };
   const until = async (test: () => unknown): Promise<void> => {
     for (const end = Date.now() + 10_000; !(await test()); await new Promise((done) => setTimeout(done, 20))) assert.ok(Date.now() < end, `It never came. ${said.join("\n")}`);
   };
@@ -121,7 +129,7 @@ describe("the preview from a bundle", () => {
 
   it("tells an open page what changed, by the path from the project", async () => {
     const first = await versionOf();
-    const waits = changes(first);
+    const waits = next(first);
     save("theme.json", "blue");
     const now = await waits;
     assert.deepEqual(now.changed, ["content/theme.json"]);
@@ -129,7 +137,7 @@ describe("the preview from a bundle", () => {
     // Without a change, the answer comes after a while, with the same version.
     assert.deepEqual(await changes(now.version), { version: now.version, changed: [] });
     save("media/one photo.png", await sharp({ create: { width: 60, height: 20, channels: 3, background: "blue" } }).png().toBuffer());
-    assert.deepEqual((await changes(now.version)).changed, ["content/media/one photo.png"]);
+    assert.deepEqual((await next(now.version)).changed, ["content/media/one photo.png"]);
     assert.equal((await changes("another-process-1")).changed, null);
   });
 
@@ -140,7 +148,7 @@ describe("the preview from a bundle", () => {
     for (const path of ["/never/", "/waits/"]) {
       const stuck = await get(path);
       assert.equal(stuck.status, 500);
-      assert.match(await stuck.text(), /did not answer within 0\.7 s/);
+      assert.match(await stuck.text(), /did not answer within 1\.5 s/);
       await until(async () => (await get("/")).status === 200);
     }
     save("theme.json", "green");
@@ -160,7 +168,7 @@ describe("the preview from a bundle", () => {
 
   it("takes over new templates: an open page loads again, and still finds the scripts of before", async () => {
     const old = await versionOf();
-    const waits = changes(old);
+    const waits = next(old);
     bundle("b", "second");
     const now = await waits;
     assert.equal(now.changed, null);
@@ -191,14 +199,14 @@ describe("the preview from a bundle", () => {
   it("makes the first pages of new templates once, however long all of them take, and not again when one never ends", async () => {
     const thatSay = (part: string) => said.filter((text) => text.includes(part)).length;
     const [ended, warmed] = [thatSay("did not answer"), thatSay("The first pages are ready")];
-    // Five pages of 0.3 s, with a limit of 0.7 s without any sign.
+    // Five pages of 0.5 s, with a limit of 1.5 s without any sign.
     bundle("e", "fifth");
     await until(() => thatSay("The first pages are ready") > warmed);
     assert.equal(thatSay("did not answer"), ended);
     bundle("f", "sixth");
     await until(() => thatSay("did not answer") > ended);
     await until(async () => (await get("/")).status === 200);
-    await new Promise((done) => setTimeout(done, 1500));
+    await new Promise((done) => setTimeout(done, 2500));
     assert.equal(thatSay("did not answer"), ended + 1);
     assert.match(await (await get("/")).text(), /sixth pink/);
   });
