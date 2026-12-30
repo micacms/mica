@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "A trial: a small server makes the live preview of a self-hosted Mica from the bundle of `appPreviewConfig()`, without a dev server.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

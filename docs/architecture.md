@@ -337,6 +337,9 @@ image copies the website from the clone and follows each sync. Mica never render
 a page, and the website never calls Mica. In the self-hosted app, a gate in the
 Mica process answers on an origin of its own and lets only the editors'
 browsers through, so the website's scripts never run with an editor's rights.
+As a trial, a small server can take the place of the dev server in the
+self-hosted app: it makes the pages from a bundle of the templates
+([60](adr/0060-hosted-preview-from-a-bundle.md)).
 
 ### Agents are a second interface, not a second app
 

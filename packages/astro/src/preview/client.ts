@@ -32,18 +32,18 @@ import { decodeMarkers, FIELDS_ATTRIBUTE as FIELDS, markerKey as keyOf, markerOf
 
 const FROM_EDITOR = "mica-editor";
 const FROM_PAGE = "mica-preview";
-const ATTRIBUTE = "data-mica-field";
+export const ATTRIBUTE = "data-mica-field";
 /** The other fields that an element shows, as a JSON list of `data-mica-field` values: buttons in its label. */
-const ALSO = "data-mica-also";
+export const ALSO = "data-mica-also";
 const CHANGED = "data-mica-changed";
 /** On the elements of the field that has the focus in the form. */
 const FOCUSED = "data-mica-focused";
 /** The place of a block of rich text, of an image in a gallery, or of another item of a list. */
-const BLOCK = "data-mica-block";
+export const BLOCK = "data-mica-block";
 /** On an element that the page could not give to a document with the current models: it is not tried again until they change. */
-const UNRESOLVED = "data-mica-unresolved";
+export const UNRESOLVED = "data-mica-unresolved";
 /** On an element whose template fields the page has given out. */
-const RESOLVED = "data-mica-resolved";
+export const RESOLVED = "data-mica-resolved";
 /** On the root element in Browse mode: the page then acts as the website does. */
 const BROWSE = "data-mica-browse";
 
@@ -54,7 +54,7 @@ function isMarker(value: unknown): value is FieldMarker {
 }
 
 /** Whether a marker names a field or a part of it, such as a row of a list or a value of a block in a rich text. An empty path has every field of the document. */
-const isIn = (marker: FieldMarker | null, field: FieldMarker): boolean =>
+export const isIn = (marker: FieldMarker | null, field: FieldMarker): boolean =>
   !!marker && marker.document === field.document && marker.id === field.id && (field.path === "" || `${marker.path}.`.startsWith(`${field.path}.`));
 
 /** Whether the field of an element, or a field around it, has its frame already: one field has one frame, also a rich text with many blocks. */
@@ -68,7 +68,7 @@ export function isPart(element: Element, selector: string): boolean {
 }
 
 /** What the editor tells about the models: the field paths of each collection or singleton, and the form's document. */
-interface Models {
+export interface Models {
   fields: Map<string, Set<string>>;
   main: { document: string; id: string } | null;
 }
@@ -109,21 +109,21 @@ function itemOf(marker: FieldMarker, fields: ReadonlySet<string> | undefined): F
 }
 
 /** The controls of a page: a click on one inside a section that only the template marked stays the page's. */
-const CONTROLS = "a[href], button, summary, input, select, textarea, label, [role=button]";
+export const CONTROLS = "a[href], button, summary, input, select, textarea, label, [role=button]";
 
 /**
  * The marked element of a click or a pointer: the nearest one around the
  * target. Not a section that the template marked when the target is in an
  * unmarked control of it, such as a button of a carousel or a fixed link.
  */
-function fieldElement(target: EventTarget | null): Element | null {
+export function fieldElement(target: EventTarget | null): Element | null {
   const element = target instanceof Element ? target.closest(`[${ATTRIBUTE}]`) : null;
   if (!element || !element.hasAttribute(RESOLVED) || !(target instanceof Element)) return element;
   const control = target.closest(CONTROLS);
   return control && control !== element && element.contains(control) ? null : element;
 }
 
-const alsoOf = (element: Element): string[] => {
+export const alsoOf = (element: Element): string[] => {
   try {
     const keys: unknown = JSON.parse(element.getAttribute(ALSO) ?? "[]");
     return Array.isArray(keys) ? keys.filter((key) => typeof key === "string") : [];
@@ -182,7 +182,7 @@ function resolveFields(models: Models): void {
 const fromText = new WeakMap<Element, string>();
 
 /** Marks the parent element of each text with a marker, and each image whose alt text has one. Returns every marker in the page, also the other fields of elements. */
-function scan(models: Models): FieldMarker[] {
+export function scan(models: Models): FieldMarker[] {
   const markers = new Map<string, FieldMarker>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const seen = new Set<Element>();
