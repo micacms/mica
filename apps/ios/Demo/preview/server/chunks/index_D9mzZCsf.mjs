@@ -1,4 +1,4 @@
-import { b as __exportAll, c as inEachLocale, d as pathIn, g as $$Image, i as entriesOf, m as wordsOf, r as dateIn, t as $$Page, v as createAstro, y as createComponent } from "./Page_C9attr6w.mjs";
+import { b as __exportAll, c as inEachLocale, d as pathIn, g as $$Image, i as entriesOf, m as wordsOf, r as dateIn, t as $$Page, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
 import { _ as maybeRenderHead, b as addAttribute, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
 // src/pages/[...locale]/journal/index.astro
 var journal_exports = /* @__PURE__ */ __exportAll({

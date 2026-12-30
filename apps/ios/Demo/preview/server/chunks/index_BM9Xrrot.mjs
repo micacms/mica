@@ -1,6 +1,6 @@
-import { b as __exportAll, c as inEachLocale, i as entriesOf, m as wordsOf, t as $$Page, v as createAstro, y as createComponent } from "./Page_C9attr6w.mjs";
+import { b as __exportAll, c as inEachLocale, i as entriesOf, m as wordsOf, t as $$Page, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
 import { _ as maybeRenderHead, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Card } from "./Card_BQYDh1a8.mjs";
+import { t as $$Card } from "./Card_0eDoLAyU.mjs";
 // src/pages/[...locale]/projects/index.astro
 var projects_exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Index,

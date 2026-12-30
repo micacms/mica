@@ -1823,7 +1823,7 @@ var cssFitValues = [
 var configuredImageService;
 async function getConfiguredImageService() {
 	if (!configuredImageService) {
-		const { default: service } = await import("./image-service_BNkZ0OIX.mjs").catch((e) => {
+		const { default: service } = await import("./image-service_BtM_yOxJ.mjs").catch((e) => {
 			const error = new AstroError(InvalidImageService);
 			error.cause = e;
 			throw error;
@@ -2020,7 +2020,7 @@ var $$Image = createComponent(async ($$result, $$props, $$slots) => {
 		...image.attributes
 	};
 	return renderTemplate`${maybeRenderHead($$result)}<img${addAttribute(image.src, "src")}${spreadAttributes(attributes)}${addAttribute(className, "class")}>`;
-}, "/private/tmp/claude-502/s/566587560068/scratchpad/mica-verify/common/temp/node_modules/.pnpm/astro@7.5.3_@types+node@22.20.8_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.16_yaml@2.9.1/node_modules/astro/components/Image.astro", void 0);
+}, "/repository/common/temp/node_modules/.pnpm/astro@7.5.3_@types+node@22.20.8_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.16_yaml@2.9.1/node_modules/astro/components/Image.astro", void 0);
 // node_modules/astro/dist/assets/fonts/infra/remote-runtime-font-file-url-resolver.js
 /**
 * In development, font files are served through a Vite middleware.
@@ -2066,7 +2066,7 @@ var _runtimeLogger = {
 var imageConfig = {
 	"endpoint": { "route": "/_image" },
 	"service": {
-		"entrypoint": "/private/tmp/claude-502/s/566587560068/scratchpad/mica-verify/packages/astro/dist/app-preview/image-service.js",
+		"entrypoint": "/repository/packages/astro/dist/app-preview/image-service.js",
 		"config": {}
 	},
 	"dangerouslyProcessSVG": false,

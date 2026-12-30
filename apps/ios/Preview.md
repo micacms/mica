@@ -1,15 +1,13 @@
 # Preview of a page in the app
 
-This is a trial (issue #468). Decision record 60 has the bundle and its limits. The question: can the app show a page of the website with the drafts on the phone, with no server, no Node and no network?
-
-The answer is yes, for a website whose pages come from Astro and Mica only. The templates of the website run on the phone, in WebKit.
+The app shows a page of the website with the drafts on the phone, with no server, no Node and no network. The templates of the website run on the phone, in WebKit. The self-hosted preview runs the same bundle. Decision record 60 has the bundle and its limits, and issue #468 has the start of the idea.
 
 ## How it works
 
 | Step | Where | What |
 | --- | --- | --- |
-| 1 | CI or a computer | `astro build` with `appPreviewConfig()` (`@micacms/astro/app-preview`) makes a bundle and no pages: the templates as JavaScript, the styles, scripts and fonts, and the few other files that the templates read. The content is not in it. |
-| 2 | CI or a computer | `push.js` puts the bundle at `refs/mica/previews/<branch>` of the repository with the content. The same bundle is not pushed again. It is one commit without a past, and no branch: a clone does not get it. |
+| 1 | CI or a computer | `mica preview build` makes a bundle and no pages: the templates as JavaScript, the styles, scripts and fonts, and the few other files that the templates read. The content is not in it. The website needs only `micaPreview()` in its `astro.config`. |
+| 2 | CI or a computer | `mica preview push` does the same, and puts the bundle at `refs/mica/previews/<branch>` of the repository with the content. The same bundle is not pushed again. It is one commit without a past, and no branch: a clone does not get it. |
 | 3 | The phone | The app gets this ref with the access that it has already, and reads the files from the Git objects. |
 | 4 | The phone | A web view that nobody sees, without a network, takes the content with the drafts and runs the templates. |
 | 5 | The phone | A second web view shows the page. The app answers each of its requests: pages, styles, images. Only the `hosts` of the bundle are open. |
@@ -20,7 +18,7 @@ Code can import a JSON file of the content directly, such as the words of the in
 
 The demo of the app has a website of its own in `Demo/src`. Its bundle is in the app (`Demo/preview`), so the demo shows a preview with no host. `scripts/demo-preview.sh` makes it again.
 
-- `packages/astro/src/app-preview`: the integration, the start of the renderer (`entry.ts`), and what stands in for `node:fs`, `node:path`, `node:crypto` and `sharp`.
+- `packages/astro/src/app-preview`: the integration, the start of the renderer (`entry.ts`), and what stands in for `node:fs`, `node:path`, `node:crypto` and `sharp`. `apps/local-editor/src/preview-bundle.ts`: the commands.
 - `Sources/MicaGit/Site+Preview.swift`: the ref. `Sources/MicaContent/Preview.swift`: the bundle and the content for it. `PreviewPicture.swift`: an image in the size that the page asks for.
 - `Sources/MicaPreview/PreviewEngine.swift`: the renderer. `PreviewServer.swift` beside it: the answers. `App/PreviewScreen.swift`: the page with its fields.
 - `Sources/previewcheck`: runs the renderer and a page with the website of the demo in the WebKit of a Mac. `scripts/check.sh` starts it.

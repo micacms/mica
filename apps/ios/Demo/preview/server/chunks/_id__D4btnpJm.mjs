@@ -1,6 +1,6 @@
-import { a as entryOf, b as __exportAll, d as pathIn, f as sheet, g as $$Image, m as wordsOf, n as chosen, o as entryPaths, p as wordFor, t as $$Page, v as createAstro, y as createComponent } from "./Page_C9attr6w.mjs";
+import { a as entryOf, b as __exportAll, d as pathIn, f as sheet, g as $$Image, m as wordsOf, n as chosen, o as entryPaths, p as wordFor, t as $$Page, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
 import { _ as maybeRenderHead, b as addAttribute, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { i as $$Gallery, t as $$Words } from "./Words_D-d-Itqt.mjs";
+import { i as $$Gallery, t as $$Words } from "./Words_CUMpwshu.mjs";
 // src/pages/[...locale]/projects/[id].astro
 var _id__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Id,

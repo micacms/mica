@@ -1,8 +1,8 @@
-import { g as $$Image, l as locales, n as chosen, v as createAstro, y as createComponent } from "./Page_C9attr6w.mjs";
+import { g as $$Image, l as locales, n as chosen, v as createAstro, y as createComponent } from "./Page_DXIJ8mlm.mjs";
 import { S as unescapeHTML, _ as maybeRenderHead, b as addAttribute, c as Fragment, g as renderTemplate, i as spreadAttributes, s as renderComponent } from "./console_Bkia3Lnl.mjs";
 import { c as tagSources, u as Markdoc } from "./mica_C814y9Dh.mjs";
 import { n as markerKey, r as splitMarkers } from "./markers_CtEwC9ib.mjs";
-import { t as $$Card } from "./Card_BQYDh1a8.mjs";
+import { t as $$Card } from "./Card_0eDoLAyU.mjs";
 // ../../packages/astro/dist/richtext.js
 /**
 * Rendering a rich-text field.
@@ -40,7 +40,7 @@ var needsFile = (src) => src.startsWith("/media/") || src !== "" && !src.startsW
 var astroGetImage;
 /** Astro's `getImage`, or null outside an Astro build, such as in a plain test. */
 function loadGetImage() {
-	astroGetImage ??= import("./Page_C9attr6w.mjs").then((n) => n.h).then((assets) => assets.getImage, () => null);
+	astroGetImage ??= import("./Page_DXIJ8mlm.mjs").then((n) => n.h).then((assets) => assets.getImage, () => null);
 	return astroGetImage;
 }
 var warned = /* @__PURE__ */ new Set();
@@ -274,7 +274,7 @@ var $$RichText = createComponent(async ($$result, $$props, $$slots) => {
 		"data-mica-fields": "parts",
 		...part.props
 	})}</div>`)}</article>`}`;
-}, "/private/tmp/claude-502/s/566587560068/scratchpad/mica-verify/packages/astro/components/RichText.astro", void 0);
+}, "/repository/packages/astro/components/RichText.astro", void 0);
 // src/components/Words.astro
 createAstro("https://mirasolberg.example");
 var $$Words = createComponent(($$result, $$props, $$slots) => {
