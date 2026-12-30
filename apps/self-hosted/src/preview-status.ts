@@ -14,7 +14,7 @@ const CACHE_MS = 3000;
 /** A first install can take some minutes; after that, a preview that does not answer is stopped. */
 export const STOPPED_AFTER_MS = 5 * 60_000;
 
-/** The port of the preview image's report, beside its dev server. */
+/** The port of the preview image's report, beside its pages. */
 export const STATUS_PORT = 4380;
 
 const STEPS = ["waiting", "copying", "installing", "starting", "running", "failed"] as const;
@@ -48,8 +48,25 @@ export function readReport(value: unknown): Report | null {
   return { state: raw["state"] as Step, reason: text(raw["reason"], 300), lines };
 }
 
+const statusOf = (upstream: string): URL => {
+  const url = new URL("/status", upstream);
+  url.port = String(STATUS_PORT);
+  return url;
+};
+
+/** The commit of the templates that the preview runs, as it says itself, or null. */
+export async function commitInUse(upstream: string, fetcher: typeof fetch = fetch): Promise<string | null> {
+  try {
+    const response = await fetcher(statusOf(upstream), { signal: AbortSignal.timeout(800) });
+    const { commit } = (await response.json()) as { commit?: unknown };
+    return typeof commit === "string" && /^[0-9a-f]{40,64}$/.test(commit) ? commit : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface UpstreamPreviewOptions {
-  /** `MICA_PREVIEW_UPSTREAM`: the dev server in the network. */
+  /** `MICA_PREVIEW_UPSTREAM`: the preview container in the network. */
   upstream: string;
   /** The preview's origin, which the editor shows. */
   address: string;
@@ -60,8 +77,7 @@ export interface UpstreamPreviewOptions {
 export function upstreamPreview(options: UpstreamPreviewOptions): () => Promise<PreviewStatus> {
   const fetcher = options.fetcher ?? fetch;
   const now = options.now ?? Date.now;
-  const statusUrl = new URL("/status", options.upstream);
-  statusUrl.port = String(STATUS_PORT);
+  const statusUrl = statusOf(options.upstream);
   /** Since when the preview has not answered: Mica's start, or the last answer. */
   let quietSince = now();
   let cached: { at: number; status: Promise<PreviewStatus> } | null = null;

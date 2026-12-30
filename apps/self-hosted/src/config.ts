@@ -134,15 +134,15 @@ export function previewOrigin(env: { MICA_PUBLIC_URL?: string | undefined; MICA_
   return editor.origin;
 }
 
-/** The live preview: the dev server in the network, and a host name of its own on the editor's site. */
+/** The live preview: its container in the network, and a host name of its own on the editor's site. */
 function checkPreview(env: z.infer<typeof schema>, problems: string[]): void {
   const { MICA_PREVIEW_URL: url, MICA_PREVIEW_UPSTREAM: upstream } = env;
   if (!upstream) {
-    if (url) problems.push("MICA_PREVIEW_URL needs MICA_PREVIEW_UPSTREAM, the address of the website's dev server.");
+    if (url) problems.push("MICA_PREVIEW_URL needs MICA_PREVIEW_UPSTREAM, the address of the preview container.");
     return;
   }
   if (new URL(upstream).protocol !== "http:") {
-    problems.push(`MICA_PREVIEW_UPSTREAM is ${upstream}, but it must be the http:// address of the dev server in the network, such as http://preview:4321.`);
+    problems.push(`MICA_PREVIEW_UPSTREAM is ${upstream}, but it must be the http:// address of the preview container in the network, such as http://preview:4321.`);
   }
   if (!env.MICA_PUBLIC_URL) return;
   const editor = hostName(new URL(env.MICA_PUBLIC_URL).hostname);

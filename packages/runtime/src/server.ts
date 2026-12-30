@@ -18,7 +18,7 @@ export interface BesideTheApp {
   handles(request: IncomingMessage): boolean;
   request(request: IncomingMessage, response: ServerResponse): void;
   upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void;
-  /** Ends its open connections, such as WebSockets: the server's close waits for them. */
+  /** Ends its open connections, such as WebSockets and answers that wait: the server's close waits for them. */
   close(): void;
 }
 
@@ -77,7 +77,7 @@ export function startServer(options: StartServerOptions): void {
     shuttingDown = true;
     logger.info("Shutting down", { signal });
 
-    // Its open WebSockets first: else the close waits for them, and the clean shutdown below never runs.
+    // Its open connections first: else the close waits for them, and the clean shutdown below never runs.
     options.beside?.close();
     server.close(() => {
       void options.shutdown().then(() => {

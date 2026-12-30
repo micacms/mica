@@ -66,8 +66,9 @@ jobs:
       - name: Audit the shipped dependencies
         run: node scripts/audit.mjs
 
+      # The tests of the preview image start its built server.
       - name: Build packages
-        run: node common/scripts/install-run-rush.js build --to tag:packages
+        run: node common/scripts/install-run-rush.js build --to tag:packages --to @micacms/preview
 
       # The licenses of the bundled packages require their notices; the image build writes its own.
       - name: Assert the editor bundle carries its third-party notices
@@ -100,6 +101,11 @@ jobs:
             echo "::error::The static output references the CMS."
             exit 1
           fi
+
+      # The preview bundle uses parts of Astro without a public API: each page
+      # from it must be the page of the build.
+      - name: Test the preview bundle with the example website
+        run: node scripts/app-preview-test.mjs
 
       # The build publishes the content model for Mica to read. A diff here
       # means someone changed a collection and did not commit the result, which
@@ -158,7 +164,7 @@ jobs:
           key: rush-${{ runner.os }}-${{ hashFiles('rush.json', 'common/config/rush/pnpm-lock.yaml') }}
           restore-keys: rush-${{ runner.os }}-
       - run: node common/scripts/install-run-rush.js install
-      - run: node common/scripts/install-run-rush.js build --to tag:packages
+      - run: node common/scripts/install-run-rush.js build --to tag:packages --to @micacms/preview
       # Verbose: Rush shows only the end of a failed test otherwise.
       - run: node common/scripts/install-run-rush.js test --verbose ${{ matrix.tests }}
 

@@ -37,10 +37,11 @@ import { runCheck } from "./check.js";
 import { runCompact } from "./compact.js";
 import { operationalInfo } from "./operational.js";
 import { createPreviewGate } from "./preview-gate.js";
-import { previewOff, upstreamPreview } from "./preview-status.js";
+import { commitInUse, previewOff, upstreamPreview } from "./preview-status.js";
 import { readiness } from "./readiness.js";
 import { currentToken, loadConfig, previewOrigin, type SelfHostedConfig } from "./config.js";
 import { cloneLayout, CloneRefusal, openClone } from "./workspace/clone.js";
+import { previewBundle } from "./workspace/preview-bundle.js";
 import { coarseGroups, contentGroups, revalidator } from "./workspace/content-groups.js";
 import { redact } from "./workspace/credentials.js";
 import { classifyFailure, describeFailure } from "./workspace/failures.js";
@@ -239,6 +240,7 @@ async function serve(): Promise<void> {
     revalidate: (paths) => revalidate.run(paths),
     secrets,
     syncSeconds,
+    ...(gate ? { afterSync: previewBundle({ git, dataDir: layout.dataDir, branch, logger, clean, inUse: () => commitInUse(config.MICA_PREVIEW_UPSTREAM!) }) } : {}),
     // Before the runtime exists, the start reads the model after the first sync anyway.
     onModelChange: async () => {
       await ctx?.refreshModel({ force: true });

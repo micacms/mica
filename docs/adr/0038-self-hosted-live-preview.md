@@ -1,6 +1,6 @@
 # 38. A live preview for the self-hosted Mica, on an origin of its own
 
-**Status:** Accepted. Replaces the decision of [37](0037-live-preview.md) for the self-hosted Mica.
+**Status:** Accepted. Replaces the decision of [37](0037-live-preview.md) for the self-hosted Mica. With a bundle of the templates, the container runs no dev server: [61](0061-the-hosted-preview-runs-the-bundle.md). The gate, the address and the variables stay.
 
 ## Context
 

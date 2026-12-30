@@ -242,9 +242,14 @@ Editors commit more frequently than developers. To keep expensive CI jobs away f
 
 The live preview shows the drafts of the editors on the real templates of the website. It is optional. You run one more container, the preview, from the image `ghcr.io/micacms/preview`, and give it a name of its own. You write no Dockerfile. Mica does not start, stop or build the preview. For what the editor shows, see [Preview changes](/docs/previews/).
 
-The preview container runs the dev server of the website: `MICA_PREVIEW=1 astro dev`. It reads Mica's data volume, read-only. It gets none of Mica's secrets, and Mica's image does not change. A gate in the Mica process answers the requests for the preview's name, on Mica's own port, and forwards them to the dev server.
+The preview container makes the pages from the templates of the website and the drafts of now. The templates come to it in one of two ways:
 
-To set it up, you do three things: add the `preview` service and `MICA_PREVIEW_UPSTREAM`, make a DNS record for the preview's name, and add that name to the reverse proxy.
+- **Your CI pushes them.** The container then installs nothing, needs no network and starts in seconds. This is the way for a server.
+- **The container runs the dev server of the website,** `MICA_PREVIEW=1 astro dev`. It does so as long as your CI pushes no templates. It then installs all packages of the website, which takes some minutes and more memory.
+
+The container changes from one way to the other by itself. In both, it reads Mica's data volume, read-only. It gets none of Mica's secrets, and Mica's image does not change. A gate in the Mica process answers the requests for the preview's name, on Mica's own port, and forwards them to the container.
+
+To set it up, you do four things: add the `preview` service and `MICA_PREVIEW_UPSTREAM`, make a DNS record for the preview's name, add that name to the reverse proxy, and add a job to the CI of the website.
 
 The website needs `micaPreview()` in `astro.config`: see [Preview changes](/docs/previews/).
 
@@ -275,7 +280,7 @@ volumes:
   preview-cache:
 ```
 
-- The `preview` service mounts the whole volume of Mica, read-only, at `/mica`. The image refuses to start when it can write to the volume. The volume `preview-cache` holds the caches of the package manager.
+- The `preview` service mounts the whole volume of Mica, read-only, at `/mica`. The image refuses to start when it can write to the volume. The volume `preview-cache` holds the caches of the package manager, for the dev server. When your CI pushes the templates, you can leave it out.
 - `MICA_PUBLIC_URL` of the `preview` service is the address of the editor. The page script of the preview answers only that editor.
 - Do not publish a port of `preview`. Only Mica's gate talks to it.
 - `MICA_PREVIEW_UPSTREAM` turns the preview on. You can set it in `.env` instead of `compose.yml`.
@@ -283,7 +288,81 @@ volumes:
 - With the preview on, `MICA_PUBLIC_URL` must have a host name, not `localhost`, an IP address or a name of one label, such as `cms`. Mica refuses these, because a name beside them is on another site.
 - For a trial on one computer, set `MICA_PUBLIC_URL=http://cms.localhost:6422`. The preview is then `http://preview.cms.localhost:6422`. Browsers send every `*.localhost` name to the computer itself, and plain HTTP is allowed for them.
 
-### What the image does
+### Push the templates from CI
+
+`npx mica preview push` builds the templates of the website and puts them beside its content. The drafts are not part of it: they come from Mica, so a change of a text needs no new push.
+
+1. Install `@micacms/editor` as a development dependency, in the version of `@micacms/astro`. The website needs Astro 7.4 or newer.
+2. Run `npx mica preview build` on your computer. It tries one page of each route, and says what does not work in the preview. It pushes nothing.
+3. If your pages load something from other hosts, such as map tiles, name the hosts in `micaPreview({ hosts: ["https://tiles.example.com"] })`. The preview blocks all other hosts. The command names the ones that it finds in the HTML and the styles. It cannot see what a script asks for later.
+4. Add a job to the CI of the website. It runs for each push to the branch that Mica edits, and never for a pull request.
+
+For GitHub Actions:
+
+```yaml
+# .github/workflows/preview.yml
+name: Preview templates
+on:
+  push:
+    branches: [main]
+    # A change of the content needs no new templates.
+    paths: ["**", "!content/**", "content/.mica/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mica-preview
+  cancel-in-progress: true
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true          # only when the content uses Git LFS
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx --no mica preview push --branch main
+```
+
+For GitLab CI:
+
+```yaml
+# .gitlab-ci.yml
+mica-preview:
+  image: node:24
+  resource_group: mica-preview
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: ["src/**/*", "public/**/*", "content/.mica/**/*", "astro.config.*", "package*.json"]
+  script:
+    - npm ci
+    - npx --no mica preview push --branch "$CI_COMMIT_BRANCH"
+```
+
+In GitLab, the job may push only after you turn on **Allow Git push requests to the repository** in **Settings > CI/CD > Job token permissions**. The person whose push starts the job needs the right to push.
+
+The templates go to `refs/mica/previews/<branch>` in the repository with the content. This is no branch: a clone does not get it, it starts no pipeline, and the history of the content does not change. When the content is in a repository of its own, the job needs a token that can push there. Mica fetches the templates with its next sync, and the container takes them over by itself. The System page shows their number, the same one that the command prints. When new templates do not start, such as after an update of `@micacms/astro` without an update of the images, the container keeps the templates before and still shows the drafts. The System page says why.
+
+The preview makes each page as `astro build` does, also redirects, pages on demand and server islands. Some things are different, because the container has only the templates and the content:
+
+- A file outside the folder of the website, such as in another package of the repository, is there only when a template imports it, not when it reads it with `fs`.
+- A private variable, `import.meta.env` without `PUBLIC_` or a secret of `astro:env`, is not set. A file that Git ignores, such as `.env`, is not there.
+- The server adapter does not run: there is no `POST`, no session and no query in the address.
+- The result of an integration that runs after the build, such as a sitemap or a search index, is not there.
+- A package with native code does not run. `sharp` works for making images smaller.
+- From Node's own modules, the ones that read files or only compute work, such as `fs`, `path`, `crypto` and `buffer`. `child_process` does not.
+- A page can load data from the network only when the container has a network.
+- A collection that Mica does not edit has the entries of the last push.
+
+The command stops when a page does not work, and pushes nothing. If you can do without that page in the preview, use `--allow-problems`. If most pages need such a thing, push no templates, and the container keeps the dev server.
+
+To go back to the dev server, remove the job and run `git push origin --delete refs/mica/previews/main`. The container changes over after the next sync.
+
+### What the image does with the dev server
+
+Without templates from your CI, the image does this:
 
 1. It waits for the clone of Mica, and finds the content root as Mica does. Set `MICA_CONTENT_PATH` when the repository has more than one.
 2. It waits up to 30 seconds for the first sync of Mica after Mica's start. Thus, when both start together, it copies the newest version of the website once.
@@ -306,12 +385,12 @@ The limits:
 - The first start installs the packages for some minutes. With the cache, a restart takes seconds.
 - The image has no `git` and no compiler. A package from a Git URL does not install. A package that builds native code from source does not install.
 - In the copy, a symbolic link is a plain file, and a Git LFS file outside the content root is a pointer file.
-- When the content is in a Git submodule, the clone of Mica has no website. Such a site uses an image of your own.
+- When the content is in a Git submodule, the clone of Mica has no website, so there is no dev server. Push the templates from CI.
 - It runs the code of the branch, as the build of the website in CI does. It has no secret of Mica.
 
 ### Give the preview a name
 
-Make a DNS record for the preview's name, such as `preview.cms.example.com`, or one wildcard record. Put the name in the reverse proxy, with TLS. The certificate must cover both names. The proxy sends the preview's name to the same port as the editor's name, 6422. It must pass WebSockets, because the reload of the dev server uses one, and the `Host` header of the browser. Caddy does this by default:
+Make a DNS record for the preview's name, such as `preview.cms.example.com`, or one wildcard record. Put the name in the reverse proxy, with TLS. The certificate must cover both names. The proxy sends the preview's name to the same port as the editor's name, 6422. It must pass the `Host` header of the browser. It must also pass WebSockets when the container runs the dev server. Caddy does all this by default:
 
 ```text
 cms.example.com, preview.cms.example.com {
@@ -325,15 +404,15 @@ Then run `docker compose up -d`, open an entry in the editor, and check that the
 
 ### Sign-in and updates
 
-- The editor gets a token from Mica for the signed-in person. The token is valid for one minute. The editor posts it to the preview's origin, and the gate answers with a cookie of that origin for ten minutes. The editor renews it when the person types or clicks, at most every five minutes. A tab that nobody uses does not renew it. The reload connection of the dev server closes when the cookie ends.
+- The editor gets a token from Mica for the signed-in person. The token is valid for one minute. The editor posts it to the preview's origin, and the gate answers with a cookie of that origin for ten minutes. The editor renews it when the person types or clicks, at most every five minutes. A tab that nobody uses does not renew it. Open connections of the preview close when the cookie ends.
 - A person whom the admission rules no longer admit keeps the preview for ten minutes at most.
 - The website never sees the cookies of Mica, and only the editor's origin can frame the preview.
-- The preview shows a draft about two seconds after typing. The autosave and the reload of the dev server take this time.
-- A change of a template shows in the preview after the next sync of Mica, every 60 seconds by default. The dev server starts again, and the page shows the change a few seconds later.
+- The preview shows a draft about two seconds after typing. While somebody types on, it changes at most every three seconds.
+- A change of a template shows in the preview after the job in your CI and the next sync of Mica, every 60 seconds by default. With the dev server, it shows after the next sync.
 
 ### An image of your own
 
-Use an image of your own for another Node version, a private registry or Bun. It needs the same mount and settings as the image of Mica:
+Use an image of your own when your CI pushes no templates and the dev server needs another Node version, a private registry or Bun. It needs the same mount and settings as the image of Mica:
 
 - the volume of Mica, read-only: `mica-data:/mica:ro`;
 - `MICA_PREVIEW=1`;

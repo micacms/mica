@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`micaPreview()` takes the options `hosts`, `integrations` and `model` for `mica preview`, which builds the templates of the website (Astro 7.4 or newer) for a preview without a dev server.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

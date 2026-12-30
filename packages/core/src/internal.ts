@@ -24,6 +24,7 @@ export * from "./text-blocks.js";
 export * from "./texts.js";
 export * from "./media-types.js";
 export * from "./page-url.js";
+export * from "./preview-bundle.js";
 export * from "./references.js";
 export * from "./row-key.js";
 export * from "./walk.js";

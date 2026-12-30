@@ -1,0 +1,10 @@
+{
+  "name": "mica-preview-image",
+  "private": true,
+  "type": "module",
+  "description": "The packages with native code in the preview image, for its own platform: the Rush lock file installs only those of the build machine.",
+  "license": "MIT",
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

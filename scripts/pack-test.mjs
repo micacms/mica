@@ -9,7 +9,9 @@
  * (`examples/starter`) to a temporary folder, installs the tarballs there
  * instead of the registry versions, and then runs what a user runs first:
  * `mica --version`, `mica check`, `astro build`, and `mica start` until the
- * editor answers. It needs the network for the other dependencies, such as
+ * editor answers. Then it tests the preview bundle with the usual features of
+ * Astro (`tests/preview-bundle`), with the oldest version of Astro that has it
+ * and with the newest one. It needs the network for the other dependencies, such as
  * Astro. It changes nothing in the repository.
  */
 
@@ -74,6 +76,26 @@ async function startAndStop() {
   }
 }
 
+/** The oldest version that `mica preview` takes (`packages/astro/src/app-preview/index.ts`). */
+const OLDEST = { astro: "7.4.0", node: "11.1.11" };
+const NEWEST = { astro: "7", node: "11" };
+const SECRET = "private-value-of-the-test";
+
+/** Each page from the preview bundle must be the page of the build, with one version of Astro. */
+function testPreview({ astro, node }) {
+  // npm keeps a version that is there and fits, also when another package needs a newer one.
+  for (const name of ["node_modules", "package-lock.json"]) rmSync(path.join(site, name), { recursive: true, force: true });
+  run("npm", ["install", "--no-audit", "--no-fund", `astro@${astro}`, `@astrojs/node@${node}`], site);
+  rmSync(path.join(site, "dist"), { recursive: true, force: true });
+  run(bin("astro"), ["build"], site);
+  run(bin("mica"), ["preview", "build"], site);
+  const bundle = path.join(site, "node_modules/.mica/preview-bundle");
+  const files = readdirSync(bundle, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).map((one) => path.join(one.parentPath, one.name));
+  const open = files.filter((file) => file.endsWith(".env") || readFileSync(file, "utf8").includes(SECRET));
+  if (open.length > 0) throw new Error(`A private value is in the preview bundle: ${open.join(", ")}`);
+  run("node", [path.join(ROOT, "scripts/preview-bundle.mjs"), site, path.join(site, "dist/client"), "/base/server/x/", "The island of x"], ROOT);
+}
+
 try {
   // What it packs must be built: a tarball without `dist/` installs, but has no `mica` command.
   run("node", ["common/scripts/install-run-rush.js", "build", "--to", "@micacms/editor", "--to", "@micacms/astro", "--to", "@micacms/plugin-spellcheck"], ROOT);
@@ -118,6 +140,9 @@ try {
   run(bin("mica"), ["check"], site);
   run(bin("astro"), ["build"], site);
   await startAndStop();
+  cpSync(path.join(ROOT, "tests/preview-bundle"), site, { recursive: true });
+  writeFileSync(path.join(site, ".env"), `MICA_TEST_PRIVATE=${SECRET}\n`);
+  for (const versions of [OLDEST, NEWEST]) testPreview(versions);
   console.log("\nThe packed packages work in a new Astro project.");
 } finally {
   rmSync(work, { recursive: true, force: true });

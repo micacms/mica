@@ -94,6 +94,8 @@ export interface ManagedWorkspaceOptions {
   onModelChange?(): Promise<void>;
   /** Why this image cannot read a content model (the text of `.mica/schema.json`), or null. */
   modelProblem?(manifest: string): Promise<string | null>;
+  /** After each timed sync, with the remote lock: more to bring in from the host. It must not throw. */
+  afterSync?(): Promise<void>;
 }
 
 export interface ManagedWorkspace {
@@ -710,6 +712,7 @@ export function createManagedWorkspace(options: ManagedWorkspaceOptions): Manage
         if (syncing) return;
         syncing = true;
         sync()
+          .then(() => options.afterSync && locks.remote.run(options.afterSync))
           .catch((error: unknown) => logger.error("Sync crashed", { error: String(error) }))
           .finally(() => {
             syncing = false;

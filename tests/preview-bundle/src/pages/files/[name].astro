@@ -1,0 +1,10 @@
+---
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+export const getStaticPaths = () => ["one", "two"].map((name) => ({ params: { name } }));
+const file = join(process.cwd(), "src/facts", `${Astro.params.name}.json`);
+// As a package for variables does: the file must not get into the bundle.
+if (existsSync(".env")) readFileSync(".env", "utf8");
+---
+<html lang="en"><body><p>{JSON.parse(readFileSync(file, "utf8")).text}, {String(statSync(file).isFile())}</p></body></html>

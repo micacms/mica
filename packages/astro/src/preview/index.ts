@@ -27,14 +27,15 @@ import { devServerListening } from "../dev-server.js";
 import { annotateFields, placesFields, type ParseAstro } from "./fields.js";
 import { importedPlugin } from "./imported.js";
 import { previewMarkersEnabled } from "./mark.js";
+import { withOptions, type BundleOptions } from "./options.js";
 
 export type { FieldMarker } from "./markers.js";
+export type { BundleOptions } from "./options.js";
 
-/** Adds the preview script to each page, in `astro dev` with `MICA_PREVIEW` only. In each `astro dev`, it gives the editor the port that the server listens on. A build gets `mica.json`, with the commit of its content. */
-export function micaPreview(): AstroIntegration {
-  return {
-    name: "@micacms/astro/preview",
-    hooks: {
+/** Adds the preview script to each page, in `astro dev` with `MICA_PREVIEW` only. In each `astro dev`, it gives the editor the port that the server listens on. A build gets `mica.json`, with the commit of its content. The options are for `mica preview`, which builds the templates for a preview without a dev server. */
+export function micaPreview(options: BundleOptions = {}): AstroIntegration {
+  return withOptions(
+    {
       "astro:config:setup": async ({ command, injectScript, logger, updateConfig }) => {
         if (!previewMarkersEnabled(command === "dev")) return;
         updateConfig({ vite: { plugins: [importedPlugin()] } });
@@ -64,7 +65,8 @@ export function micaPreview(): AstroIntegration {
         if (!(await writeBuiltCommit(dir))) logger.info(`No ${BUILT_COMMIT_FILE}: Git does not know the commit of the content.`);
       },
     },
-  };
+    options,
+  );
 }
 
 /**

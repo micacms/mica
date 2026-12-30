@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "New commands `mica preview build` and `mica preview push`: they build the templates of the website as a bundle, and push it to where the self-hosted Mica finds it.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

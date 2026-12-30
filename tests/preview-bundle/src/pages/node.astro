@@ -1,0 +1,11 @@
+---
+import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
+import { format } from "node:util";
+
+import { actions } from "astro:actions";
+
+// Some packages leave a timer.
+setInterval(() => {}, 1000);
+---
+<html lang="en"><body><p>{Buffer.from("Mica").toString("base64")} {format("%d", 1)} {createHash("md5").update("Mica").digest("hex")}</p><form method="POST" action={actions.hello}></form></body></html>
