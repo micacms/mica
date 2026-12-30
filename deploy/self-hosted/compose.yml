@@ -23,7 +23,7 @@
 
 services:
   mica:
-    image: ghcr.io/micacms/mica:0.18.1
+    image: ghcr.io/micacms/mica:0.19.0
     restart: unless-stopped
 
     # Written from .env.example. Everything the deployment needs is in there.
@@ -97,7 +97,7 @@ services:
   # registry, some minutes for the first start, and the cache below.
   #
   # preview:
-  #   image: ghcr.io/micacms/preview:0.18.1
+  #   image: ghcr.io/micacms/preview:0.19.0
   #   restart: unless-stopped
   #   environment:
   #     MICA_PUBLIC_URL: ${MICA_PUBLIC_URL}

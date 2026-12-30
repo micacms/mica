@@ -10,6 +10,46 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.19.0] — 2026-12-30
+
+This version brings a self-hosted live preview that needs no dev server, and an
+Overview that starts with what needs you.
+
+An existing site needs no change. Update all `@micacms/*` packages and both
+images together. A self-hosted live preview goes on with `astro dev` until the
+CI of the website pushes its templates.
+
+### Added
+
+- **A live preview from the templates of the website.** The CI of the website
+  runs `mica preview push`. Mica fetches the templates, and the preview container
+  makes the pages from them and the drafts. It then installs no packages, needs
+  no network and starts in seconds. The website needs Astro 7.4 or newer.
+  [Push the templates from CI](https://mica.build/docs/self-hosting/) has the CI
+  job and what this preview cannot do (`@micacms/editor`, `@micacms/runtime`).
+- **`mica preview build`** tests the same templates on your computer. It tries
+  one page of each route and pushes nothing (`@micacms/editor`).
+- **`hosts`, `integrations` and `model` for `micaPreview()`.** They set up the
+  preview from the templates, such as the hosts from which a page can load
+  something (`@micacms/astro`).
+
+### Changed
+
+- **The Overview starts with what needs you**: a conflict, a publication that is
+  not on the website yet, or saved changes to publish. It also says when the
+  published content changed last (`@micacms/editor`, `@micacms/runtime`).
+- In the live preview, a rich text with changes has one outline around the whole
+  text, and not one around each paragraph (`@micacms/astro`,
+  `@micacms/editor`).
+
+### Fixed
+
+- The live preview also marks the texts of content files that code imports as
+  JSON, such as the words of a filter. It keeps its marks on a website with
+  Astro's `ClientRouter` (`@micacms/astro`).
+- In the live preview, a section around several entries no longer opens a field
+  of the first one, such as its ID (`@micacms/astro`, `@micacms/editor`).
+
 ## [0.18.1] — 2026-12-29
 
 This version lets a website group its content in the editor's menu.
