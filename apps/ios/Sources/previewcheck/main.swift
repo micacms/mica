@@ -1,15 +1,18 @@
 import AppKit
 import MicaContent
+import MicaGit
 import MicaPreview
 import WebKit
 
 // Checks the preview with the website of the demo and its templates: the code that runs on the phone, in the WebKit of this Mac.
 // Use: previewcheck <folder of the demo> <empty folder>
+// Or, for the templates of a real host: previewcheck host <address> <empty folder> [<file of a deploy key>], or with the variable MICA_TOKEN.
 
 setvbuf(stdout, nil, _IONBF, 0)
 let arguments = CommandLine.arguments
+let isHost = arguments[1] == "host"
 let demo = URL(filePath: arguments[1])
-let work = URL(filePath: arguments[2])
+let work = URL(filePath: arguments[isHost ? 3 : 2])
 nonisolated(unsafe) var failed = 0
 
 @MainActor func expect(_ name: String, _ isTrue: Bool, _ detail: String = "") {
@@ -231,10 +234,42 @@ final class Ear: NSObject, WKScriptMessageHandler {
     await expectPage("a stopped preview makes no page", engine, "/", has: "ERROR")
 }
 
+/// The way of the app with a website on GitHub or GitLab: the templates come from there, and make the first page.
+@MainActor func checkHost() async throws {
+    let address = Address(arguments[2])!
+    let token = ProcessInfo.processInfo.environment["MICA_TOKEN"]
+    let remote =
+        if let token { GitHub(id: "", secret: "", slug: "").remote(of: address, token: token) } else {
+            try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: URL(filePath: arguments[4]))))
+        }
+    let folder = work.appending(path: "website")
+    _ = try Site.clone(remote, to: folder)
+    let site = try Workspace(folder: folder, remote: remote, author: "Test Person")
+    expect("a clone does not bring the templates", try site.preview() == nil)
+    let answer = await site.update()
+    guard site.offersPreview else { return print("      This website has no templates for the preview.") }
+    expect("the usual question says that there are templates", answer == .published, "\(answer)")
+    let begin = Date.now
+    let isNew = try await site.updatePreview()
+    print("      \(Int(Date.now.timeIntervalSince(begin) * 1000)) ms")
+    expect("they come from the host", isNew)
+    let isSame = try await !site.updatePreview()
+    expect("and only once", isSame)
+    let window = NSWindow(contentRect: .init(x: 0, y: 0, width: 400, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+    let engine = PreviewEngine()
+    window.contentView!.addSubview(engine.stage)
+    window.orderBack(nil)
+    await engine.start(try site.preview()!, schema: site.schema)
+    expect("they start", engine.state == .ready, "\(engine.state)")
+    let page = try await engine.page("/")
+    expect("and make the first page", page.status == 200 && page.text.contains("<html") && page.text.contains("data-mica"), page.text)
+    engine.stop()
+}
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 Task { @MainActor in
-    do { try await check() } catch { expect("the check runs to its end", false, "\(error)") }
+    do { try await isHost ? checkHost() : check() } catch { expect("the check runs to its end", false, "\(error)") }
     print(failed == 0 ? "The preview works." : "\(failed) failed.")
     exit(failed == 0 ? 0 : 1)
 }

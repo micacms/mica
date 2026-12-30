@@ -22,9 +22,12 @@ $here/scripts/libgit2.sh; swift build --package-path $here -q
 tool=$here/.build/debug
 mkdir $tmp/work
 if [[ -n $web ]]; then
-  MICA_TOKEN=$(gh auth token) $tool/contentcheck web $address $tmp/work ${2:+write}
+  export MICA_TOKEN=$(gh auth token)
+  $tool/contentcheck web $address $tmp/work ${2:+write}
+  mkdir $tmp/preview; $tool/previewcheck host $address $tmp/preview
   exit
 fi
 ids+=$(add "Mica check (temporary, read)" "$($tool/gitcheck key $tmp/reader)" true)
 [[ $2 != --write ]] || ids+=$(add "Mica check (temporary, write)" "$($tool/gitcheck key $tmp/writer)" false)
 $tool/contentcheck host $address $tmp/work $tmp/reader ${2:+$tmp/writer}
+mkdir $tmp/preview; $tool/previewcheck host $address $tmp/preview $tmp/reader
