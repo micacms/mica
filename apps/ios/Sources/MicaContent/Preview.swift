@@ -144,7 +144,8 @@ public final class PreviewSource: Sendable {
         }
         return try JSONSerialization.data(
             withJSONObject: [
-                "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths, "beside": bundle.manifest.files ?? [], "sizes": known,
+                "root": bundle.manifest.root, "pointers": now.pointers(without: large), "files": now.texts, "list": now.paths,
+                "beside": bundle.manifest.files ?? [], "sizes": known,
                 "others": String(decoding: others, as: UTF8.self),
                 // An entry that the templates do not take, such as after a change of the model, is left out.
                 "tolerant": true,
