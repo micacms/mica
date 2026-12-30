@@ -63,7 +63,7 @@ const labelOf = (definitions: Record<string, { label?: string }> | undefined, na
  * The field at a dotted path, or null. A row's index is skipped. A path does not name the block of an item: with the
  * same key in two blocks, the first one counts.
  */
-export function fieldAt(fields: FieldMap, path: string): AnyField | null {
+function fieldAt(fields: FieldMap, path: string): AnyField | null {
   let maps = [fields];
   let found: AnyField[] = [];
   for (const part of path.split(".")) {
