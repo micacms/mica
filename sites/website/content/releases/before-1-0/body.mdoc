@@ -1,4 +1,4 @@
-Mica is experimental and not ready for production. The API and the content format can still change before 1.0. This is what Mica does today, at 0.18. A site on 0.17 needs no change in its model or its content: update the packages and the image together, and commit `.mica/schema.json` after the next build. A site on 0.16 must change its content: the [upgrade guide](https://github.com/micacms/mica/blob/main/packages/astro/setup/upgrade-0.17.md) has the steps and a script.
+Mica is experimental and not ready for production. The API and the content format can still change before 1.0. This is what Mica does today, at 0.19. A site on 0.17 or 0.18 needs no change in its model or its content: update the packages and the images together, and commit `.mica/schema.json` after the next build. A site on 0.16 must change its content: the [upgrade guide](https://github.com/micacms/mica/blob/main/packages/astro/setup/upgrade-0.17.md) has the steps and a script.
 
 ## The model and the website
 
@@ -59,6 +59,8 @@ Mica is experimental and not ready for production. The API and the content forma
 - The entry that you want to link to is not there yet? "New" at the end of the list asks only what it needs, and then chooses it. Your form stays open.
 - The preview unloads its page while it is folded away, or while its tab stays hidden for 30 seconds, and loads it again when you show it. With many forms open, a save does not make the website render every page again.
 - The live preview shows the real page of the website beside the form, with the drafts in it. A click on a text, an image, a date or an option in the page opens its field. The self-hosted editor shows it with the optional preview container `ghcr.io/micacms/preview`.
+- The preview container makes the pages from the templates that your CI pushes with `mica preview push`, and needs no dev server then. Without them, it runs the website's `astro dev`. See [Push the templates from CI](/docs/self-hosting/).
+- The Overview starts with what needs you: a conflict, a publication that is not on the website yet, or saved changes to publish.
 - Coding agents can edit the content over MCP, and they follow the same rules as the editor. An agent needs your consent, and the consent page waits one second before it accepts Allow.
 
 ## Content in Git
