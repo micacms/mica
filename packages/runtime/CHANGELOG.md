@@ -1,6 +1,13 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Wed, 30 Dec 2026 22:16:49 GMT and should not be manually modified.
+This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+
+## 0.19.2
+Wed, 30 Dec 2026 23:01:43 GMT
+
+### Patches
+
+- The preview image has no dev server. It makes pages only from the templates that the CI of the website pushes with `mica preview push`, and the editor says when there are none yet. A self-hosted preview without that job shows no page any more: add the job. The volume for `/cache` and the variable `MICA_PREVIEW_SITE_PATH` have no use.
 
 ## 0.19.1
 Wed, 30 Dec 2026 22:16:49 GMT

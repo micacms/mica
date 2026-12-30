@@ -2,6 +2,18 @@
   "name": "@micacms/runtime",
   "entries": [
     {
+      "version": "0.19.2",
+      "tag": "@micacms/runtime_v0.19.2",
+      "date": "Wed, 30 Dec 2026 23:01:43 GMT",
+      "comments": {
+        "patch": [
+          {
+            "comment": "The preview image has no dev server. It makes pages only from the templates that the CI of the website pushes with `mica preview push`, and the editor says when there are none yet. A self-hosted preview without that job shows no page any more: add the job. The volume for `/cache` and the variable `MICA_PREVIEW_SITE_PATH` have no use."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.19.1",
       "tag": "@micacms/runtime_v0.19.1",
       "date": "Wed, 30 Dec 2026 22:16:49 GMT",

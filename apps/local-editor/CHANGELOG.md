@@ -1,6 +1,13 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Wed, 30 Dec 2026 22:16:49 GMT and should not be manually modified.
+This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+
+## 0.19.2
+Wed, 30 Dec 2026 23:01:43 GMT
+
+### Updates
+
+- The editor says in German, too, when there are no templates for the preview yet.
 
 ## 0.19.1
 Wed, 30 Dec 2026 22:16:49 GMT

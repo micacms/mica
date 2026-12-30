@@ -10,6 +10,32 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.19.2] — 2026-12-31
+
+The self-hosted live preview has no dev server any more. It starts in seconds,
+needs less memory, and runs no `npm install` and no Vite on your server.
+
+**Before you update a self-hosted live preview:** the website's CI must push the
+templates with `mica preview push`. Without that job, the preview shows no page,
+and the editor says that Mica has no templates yet.
+[Previews](https://mica.build/docs/previews/) has the job. A site without a
+self-hosted preview needs no change, and the local editor still uses
+`astro dev`. Update all `@micacms/*` packages and both images together.
+
+### Changed
+
+- **The preview image makes pages only from the templates that CI pushes.** It
+  waits for Mica's first sync, and takes the first templates by itself when they
+  arrive (`ghcr.io/micacms/preview`).
+- The editor says when there are no templates for the preview yet, in English and
+  German (`@micacms/editor`).
+
+### Removed
+
+- The fallback to `astro dev` in the preview image. The volume for `/cache` and
+  the variable `MICA_PREVIEW_SITE_PATH` have no use: remove them from your
+  Compose file (`ghcr.io/micacms/preview`).
+
 ## [0.19.1] — 2026-12-30
 
 In the live preview of this version, more of a page opens its field with a
