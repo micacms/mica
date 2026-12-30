@@ -160,6 +160,7 @@ const manifest: Manifest = {
   hosts,
   model: createHash("sha256").update(readFileSync(join(root, ".mica/schema.json"))).digest("hex"),
   astro: (need("./package.json") as { version: string }).version,
+  files,
   problems,
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));

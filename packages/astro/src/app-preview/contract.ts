@@ -39,6 +39,8 @@ export interface Manifest {
   model: string;
   /** The version of Astro. */
   astro: string;
+  /** The paths in `files/`, from the project: a host that cannot look into a folder needs the names. */
+  files: string[];
   /** The pages that do not work, one for each route, with the reason. */
   problems: string[];
 }
