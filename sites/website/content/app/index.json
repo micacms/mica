@@ -1,7 +1,7 @@
 {
   "eyebrow": "Mica for iPhone",
   "title": "Your website, from your pocket. Testers wanted.",
-  "lead": "Fix a text, add a photo or write a post on your iPhone, and publish it to your Git repository. The app is experimental, and we are looking for a small group of people who try it on their own website.",
+  "lead": "Fix a text, add a photo or write a post on your iPhone, see it on the page, and publish it to your Git repository. The app is experimental, and we are looking for a small group of people who try it on their own website.",
   "contact": {
     "button": "Become a tester",
     "email": "app@mica.build",
@@ -14,22 +14,26 @@
   "images": [
     {
       "path": "/media/app/iphone-app-content.webp",
-      "alt": "The start page of a website in the app, with the groups Pages, Content and General and an icon for each part."
-    },
-    {
-      "path": "/media/app/iphone-app-projects.webp",
-      "alt": "The list of projects in the app, with a small picture, the title, the kind and the year of each project."
+      "alt": "The start page of a website in the app, with the groups Pages, Content and General, and a button for the preview of the website."
     },
     {
       "path": "/media/app/iphone-app-form.webp",
-      "alt": "The form of a project in the app, in English and German, with its general fields, the cover, the story and a gallery."
+      "alt": "The form of the project Autumn Jazz in the app, in English and German, with its general fields, the cover, the story and a gallery."
+    },
+    {
+      "path": "/media/app/iphone-app-preview.webp",
+      "alt": "The preview of the same project in the app: its page on the website, with the title, the summary and the poster."
     }
   ],
   "benefitsTitle": "The editor, made for the phone.",
   "benefits": [
     {
       "title": "Your forms, already there",
-      "text": "The app reads your content model and shows the same fields as the editor on your computer. You set up nothing twice."
+      "text": "The app reads your content model and shows the same fields as the editor on your computer. Photos come from the camera or the share menu."
+    },
+    {
+      "title": "See the page first",
+      "text": "The preview shows the real page with your changes, before you publish. Tap a text on the page to open its field."
     },
     {
       "title": "Works without a network",
@@ -38,10 +42,6 @@
     {
       "title": "Straight to Git",
       "text": "The app talks to GitHub or GitLab directly. There is no Mica server between them, and no account with us."
-    },
-    {
-      "title": "At home on the iPhone",
-      "text": "Take a photo for an entry, send one from the share menu, or find the entries near you."
     }
   ],
   "needsTitle": "What you need",
@@ -54,6 +54,9 @@
     },
     {
       "text": "Its repository on github.com or gitlab.com, and the right to change it"
+    },
+    {
+      "text": "To preview your own website: Mica 0.19 or newer, and a job in its CI. The demo needs neither"
     },
     {
       "text": "No website with Mica yet? The app contains a demo, and your first impression helps too"
