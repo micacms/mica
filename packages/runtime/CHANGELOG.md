@@ -1,6 +1,11 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Thu, 31 Dec 2026 15:11:30 GMT and should not be manually modified.
+This log was last generated on Thu, 31 Dec 2026 16:08:34 GMT and should not be manually modified.
+
+## 0.20.1
+Thu, 31 Dec 2026 16:08:34 GMT
+
+_Version update only_
 
 ## 0.20.0
 Thu, 31 Dec 2026 15:11:30 GMT

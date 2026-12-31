@@ -10,13 +10,14 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
-## [0.20.0] — 2026-12-31
+## [0.20.1] — 2026-12-31
 
 Mica is a public beta, and the first hour with it is better: a new starter, a
 setup that names the live preview, and an import that keeps your dates.
 
 An existing site needs no change. Update all `@micacms/*` packages and both
-images together.
+images together. There is no 0.20.0 on npm: its release stopped at a test, when
+Astro 7.5.6 came out.
 
 **If you moved a website to Mica with `mica import`, look at the dates.** Astro
 reads a date such as `Jul 08 2022` in the time zone of your computer. East of UTC,
@@ -44,6 +45,8 @@ as `2022-07-08` are correct.
 
 ### Fixed
 
+- The self-hosted live preview and `mica preview build` work with Astro 7.5.6:
+  each page with an image from the content gave an error (`@micacms/astro`).
 - `mica import` keeps the day of a date that Astro read in local time
   (`@micacms/editor`).
 - `mica init` gives the posts an address, so that the live preview shows beside a
