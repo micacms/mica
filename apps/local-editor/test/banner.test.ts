@@ -12,10 +12,10 @@ describe("how to add Mica to an agent", () => {
   });
 
   it("repeats the options of mica mcp, quoted for the shell", () => {
-    const [command, json] = agentSetup({ args: ["mica", "mcp", "./my content", "--allow-publish"] }, false);
-    assert.match(command!, /claude mcp add mica -- npx mica mcp '\.\/my content' --allow-publish$/);
+    const [command, json] = agentSetup({ args: ["@micacms/editor", "mcp", "./my content", "--allow-publish"] }, false);
+    assert.match(command!, /claude mcp add mica -- npx @micacms\/editor mcp '\.\/my content' --allow-publish$/);
     const config = JSON.parse(json!.replace(/^\s*\.mcp\.json\s*/, ""));
-    assert.deepEqual(config.mcpServers.mica, { command: "npx", args: ["mica", "mcp", "./my content", "--allow-publish"] });
+    assert.deepEqual(config.mcpServers.mica, { command: "npx", args: ["@micacms/editor", "mcp", "./my content", "--allow-publish"] });
   });
 
   it("is in the banner of mica start", () => {

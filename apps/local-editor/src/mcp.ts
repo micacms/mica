@@ -79,7 +79,8 @@ function howToConnect(options: string[]): string {
     `  ${c.brand("◆")} ${c.bold("Mica")} ${c.dim(VERSION)} ${c.dim("— the tools for coding agents, over stdio")}`,
     "",
     `  ${c.dim("An agent starts this command itself. Add it to your agent:")}`,
-    ...agentSetup({ args: ["mica", "mcp", ...options] }, useColor),
+    // Not `mica`: an agent can start this before the installation, and npx then takes another package from npm.
+    ...agentSetup({ args: ["@micacms/editor", "mcp", ...options] }, useColor),
     "",
     `  ${c.dim("With the editor open, use the /mcp address that npx mica start shows instead.")}`,
     `  ${c.dim("This process now waits for an agent on stdin. Ctrl+C stops it.")}`,

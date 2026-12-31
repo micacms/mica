@@ -19,6 +19,8 @@ installed version.
 - Do not change `README.md` or other documentation unless the user asks.
 - Do not delete or overwrite content until `npx mica check` reports 0 errors
   and the user agrees.
+- Run `npx mica` only in the project folder, after step 4. Before that, npx
+  installs and starts the package `mica` from npm, which is not Mica.
 - Do not commit, push or deploy unless the user asks you to.
 - Use the package manager that the project uses (npm, pnpm, yarn or bun). The
   commands below use npm.

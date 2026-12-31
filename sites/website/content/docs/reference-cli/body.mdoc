@@ -4,6 +4,8 @@ Mica, the editor for Astro websites, has a command line. This page lists the com
 
 Install the editor in the project with `npm install --save-dev @micacms/editor`, then run each command with `npx mica <command>`. Before it is installed, `npx @micacms/editor <command>` does the same. `npx mica --help` shows the same list.
 
+> **Run `npx mica` only in a project that has `@micacms/editor`.** Without it, npx takes the package `mica` from npm, which is not Mica. If npx asks to install `mica`, answer `n`.
+
 The content root is the folder with the content. A path without an option is always the content root. Without a path, Mica takes the first of these:
 
 1. `MICA_CONTENT_ROOT`;

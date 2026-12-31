@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The setup reference says when `npx mica` is not Mica.",
+      "type": "none",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

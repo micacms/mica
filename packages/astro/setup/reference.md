@@ -12,6 +12,10 @@ The guides link here. Read the section that a step names.
 | `npx mica import` | Moves Astro collections into Mica, from Astro's data store. See [content-collections.md](./content-collections.md#6-convert-the-entries) |
 | `npx mica start` | Opens the editor in the browser. Only for the user; do not run it yourself |
 
+Run `npx mica` only in the project folder, after `@micacms/editor` is
+installed. Without it, npx installs and starts the package `mica` from npm,
+which is not Mica. `npx @micacms/editor <command>` is always Mica.
+
 `mica check` reads the model from `content/.mica/schema.json`. After every
 change to `src/mica.ts`, run `npx astro sync` before `npx mica check`.
 

@@ -8,7 +8,7 @@ The Mica tools for agents, over the [Model Context Protocol](https://modelcontex
 (revision 2026-07-28, and the 2025 revisions for older clients). One set of
 tools on the runtime's services, and two transports:
 
-- **stdio:** `npx mica mcp`, which an agent starts itself.
+- **stdio:** `npx @micacms/editor mcp`, which an agent starts itself.
 - **Streamable HTTP:** `/mcp`, in `npx mica start` and in the self-hosted image.
 
 It has no authentication of its own. The composing app puts a gate in front of
