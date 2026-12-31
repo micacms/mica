@@ -1,6 +1,13 @@
 # Change Log - @micacms/core
 
-This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+This log was last generated on Thu, 31 Dec 2026 15:11:30 GMT and should not be manually modified.
+
+## 0.20.0
+Thu, 31 Dec 2026 15:11:30 GMT
+
+### Updates
+
+- The README says that Mica is a public beta.
 
 ## 0.19.2
 Wed, 30 Dec 2026 23:01:43 GMT

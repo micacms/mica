@@ -1,6 +1,14 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+This log was last generated on Thu, 31 Dec 2026 15:11:30 GMT and should not be manually modified.
+
+## 0.20.0
+Thu, 31 Dec 2026 15:11:30 GMT
+
+### Patches
+
+- `mica import` keeps the day of a date that Astro read in local time, such as `Jul 08 2022`: east of UTC, it stored the day before. `mica init` names the live preview, starts it with `npm run mica`, and writes the commands of the project's package manager. Without a content folder, `mica start` says how to begin.
+- `mica init` gives the posts an address, so that the live preview shows beside a post. The README says that Mica is a public beta.
 
 ## 0.19.2
 Wed, 30 Dec 2026 23:01:43 GMT

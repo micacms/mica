@@ -1,0 +1,66 @@
+/* The whole look of the website. Change the colours and the fonts here. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#fbf8f1, #141a18);
+  --panel: light-dark(#f1eadb, #1e2623);
+  --ink: light-dark(#1c2522, #f1ebdd);
+  --muted: light-dark(#55615c, #a9a291);
+  --accent: light-dark(#17694f, #6cc9a1);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  background: var(--ground);
+  color: var(--ink);
+  font: 1.0625rem/1.65 system-ui, sans-serif;
+}
+
+h1, h2, h3 { margin: 0; font-family: var(--serif); font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 7vw, 4.25rem); letter-spacing: -0.02em; }
+h2 { font-size: 1.9rem; }
+h3 { font-size: 1.35rem; }
+a { color: var(--accent); }
+img { display: block; width: 100%; height: auto; border-radius: 0.75rem; }
+time, figcaption, footer { color: var(--muted); font-size: 0.9375rem; }
+
+.top { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between; align-items: baseline; padding: 1.75rem 0; }
+.top a { color: inherit; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.top nav a:hover, .top nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
+.name { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }
+
+main { display: grid; gap: clamp(3rem, 8vw, 5.5rem); padding: clamp(1.5rem, 5vw, 3.5rem) 0; }
+.intro { display: grid; gap: 1.25rem; max-width: 46rem; }
+.intro p { margin: 0; color: var(--muted); font-size: 1.25rem; line-height: 1.5; }
+
+.image-text { display: grid; gap: 2rem 3.5rem; align-items: center; }
+@media (min-width: 46rem) {
+  .image-text { grid-template-columns: 1fr 1fr; }
+  .image-text.left > img { order: -1; }
+}
+
+.quote { margin: 0; padding: clamp(1.5rem, 5vw, 3rem); border-radius: 0.75rem; background: var(--panel); }
+.quote blockquote { margin: 0; font-family: var(--serif); font-size: 1.5rem; line-height: 1.4; }
+.quote figcaption { margin-top: 1rem; }
+
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 2.5rem 2rem; margin: 1.75rem 0 0; padding: 0; list-style: none; }
+.posts img { aspect-ratio: 16 / 9; margin-bottom: 1rem; object-fit: cover; }
+.posts h3 a { color: inherit; text-decoration: none; }
+.posts h3 a:hover { text-decoration: underline; }
+.posts p { margin: 0.5rem 0 0; color: var(--muted); }
+
+.text { max-width: 42rem; }
+.text > * { margin-block: 1.25rem; }
+.text > h2 { margin-top: 2.5rem; }
+.text table { width: 100%; border-collapse: collapse; }
+.text :is(th, td) { padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--panel); text-align: left; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.tags li { padding: 0.15rem 0.75rem; border-radius: 1rem; background: var(--panel); font-size: 0.875rem; }
+
+footer { padding: 2rem 0 3rem; border-top: 1px solid var(--panel); }

@@ -129,7 +129,7 @@ A `date()` field gives a text, such as `2026-10-13`. Format it with the time zon
 const formatted = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(new Date(post.data.publishDate));
 ```
 
-With `includeTime: true`, the value also has a time and its offset, such as `2026-11-12T18:30:00+01:00`.
+With `includeTime: true`, the value is a date with a time. The editor saves it in UTC, such as `2026-11-12T17:30:00.000Z`. Format it in the time zone of your website, such as `timeZone: "Europe/Zurich"`.
 
 ## Places on a map
 

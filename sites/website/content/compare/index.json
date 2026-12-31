@@ -104,22 +104,5 @@
       "label": "AI agents",
       "mica": "MCP server built in, local and self-hosted. Agents save drafts. Publishing by an agent is off by default."
     }
-  ],
-  "guideTitle": "Which approach fits you?",
-  "guide": [
-    {
-      "title": "Choose Mica",
-      "text": "You build with Astro and want content as plain files in Git, single-language or multilingual, a local or self-hosted editor, a live preview of the real page, and agents through MCP, with no database."
-    },
-    {
-      "title": "Choose a hosted CMS",
-      "text": "Managed infrastructure, support, roles or approval steps matter more to you than an editor that you run yourself."
-    },
-    {
-      "title": "Choose another Git editor",
-      "text": "Its Git hosts, localization, editing experience or way to integrate fit your project better."
-    }
-  ],
-  "productsTitle": "Product by product",
-  "linkText": "Mica vs. {name}"
+  ]
 }

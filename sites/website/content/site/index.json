@@ -2,7 +2,7 @@
   "productName": "Mica",
   "tagline": "The editor for your Astro website",
   "description": "Mica is the editor for Astro websites. Your team gets forms with a live preview, and each publish is one commit in your Git repository. No database.",
-  "currentVersion": "0.19.2",
+  "currentVersion": "0.20.0",
   "githubUrl": "https://github.com/micacms/mica",
   "npmUrl": "https://www.npmjs.com/package/@micacms/editor",
   "shareImage": {
@@ -14,9 +14,5 @@
     "bannerTitle": "Public beta",
     "bannerText": "Mica is ready to try on your Astro website. We are looking for early adopters.",
     "bannerLink": "See what is new"
-  },
-  "announcement": {
-    "text": "Testers wanted: Mica for iPhone",
-    "href": "/app/"
   }
 }

@@ -1,0 +1,27 @@
+---
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import { inEditorOrder } from "@micacms/astro";
+
+import Day from "./Day.astro";
+
+const { heading } = Astro.props;
+// The model sorts the posts by date, the newest first.
+const posts = (await getCollection("posts")).sort(inEditorOrder);
+---
+
+<section>
+  <h2>{heading}</h2>
+  <ul class="posts">
+    {
+      posts.map(({ data: post }) => (
+        <li>
+          {post.cover && <Image {...post.cover} alt="" width={640} />}
+          <Day date={post.publishDate} />
+          <h3><a href={`/posts/${post.id}/`}>{post.title}</a></h3>
+          {post.excerpt && <p>{post.excerpt}</p>}
+        </li>
+      ))
+    }
+  </ul>
+</section>

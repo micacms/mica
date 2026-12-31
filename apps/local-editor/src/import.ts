@@ -302,8 +302,9 @@ function convert(field: AnyField, value: unknown, at: string, context: Context):
 }
 
 /**
- * A date as `YYYY-MM-DD` in UTC (a local-time date would give the day before
- * east of UTC), or a full ISO timestamp for `date({ includeTime: true })`.
+ * A date as `YYYY-MM-DD`, or a full ISO timestamp for `date({ includeTime: true })`.
+ * JavaScript reads `2022-07-08` as midnight in UTC, but `Jul 08 2022` as midnight
+ * on this computer: `localDay` finds the day that the author wrote.
  */
 function toDate(value: unknown, where: string, context: Context, withTime: boolean): string | null {
   if (value == null || value === "") return null;
@@ -317,7 +318,16 @@ function toDate(value: unknown, where: string, context: Context, withTime: boole
     context.problems.push(`${where}: "${String(value)}" is not a date.`);
     return null;
   }
-  return withTime ? parsed.toISOString() : parsed.toISOString().slice(0, 10);
+  if (withTime) return parsed.toISOString();
+  return (value instanceof Date && localDay(value)) || parsed.toISOString().slice(0, 10);
+}
+
+/** The day on this computer, when the date is midnight here and not in UTC. */
+function localDay(date: Date): string | null {
+  const midnightUtc = date.getTime() % 86_400_000 === 0;
+  const midnightHere = date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0 && date.getMilliseconds() === 0;
+  if (midnightUtc || !midnightHere) return null;
+  return [String(date.getFullYear()).padStart(4, "0"), ...[date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0"))].join("-");
 }
 
 /** Copies a media file into the media library, by default into the folder of the entry, and gives the stored path. */

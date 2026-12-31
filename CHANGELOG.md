@@ -10,6 +10,45 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.20.0] — 2026-12-31
+
+Mica is a public beta, and the first hour with it is better: a new starter, a
+setup that names the live preview, and an import that keeps your dates.
+
+An existing site needs no change. Update all `@micacms/*` packages and both
+images together.
+
+**If you moved a website to Mica with `mica import`, look at the dates.** Astro
+reads a date such as `Jul 08 2022` in the time zone of your computer. East of UTC,
+the import of an earlier version stored the day before. Dates that were written
+as `2022-07-08` are correct.
+
+### Added
+
+- **Mica is a public beta.** A patch version contains no breaking change. A minor
+  version can contain one, and this file then names it with a guide.
+  [Versions and support](https://mica.build/docs/versions/) has the rules.
+- **A new starter** for `npm create astro`: a home page and pages from sections,
+  posts with images and quotes in the text, a menu that follows the order in the
+  editor, and a look of its own in light and dark.
+
+### Changed
+
+- `mica init` names the live preview, starts it with `npm run mica`, and writes
+  the commands of the project's package manager: npm, pnpm, yarn or bun
+  (`@micacms/editor`).
+- The live preview hides Astro's toolbar, which covered the page beside the form
+  (`@micacms/astro`).
+- The setup guides for coding agents cover dates with a time, texts that are in
+  the code, images without alt text, and curly quotes (`@micacms/astro`).
+
+### Fixed
+
+- `mica import` keeps the day of a date that Astro read in local time
+  (`@micacms/editor`).
+- `mica init` gives the posts an address, so that the live preview shows beside a
+  post (`@micacms/editor`).
+
 ## [0.19.2] — 2026-12-31
 
 The self-hosted live preview has no dev server any more. It starts in seconds,

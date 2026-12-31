@@ -28,7 +28,8 @@ installed version.
 - A Node.js version that Mica supports: compare `node --version` with
   `npm view @micacms/editor engines`.
 - Git. Mica works on a Git working tree. If the directory is not a Git
-  repository yet, ask the user whether to run `git init`.
+  repository yet, ask the user whether to run `git init`. For a new project,
+  run it after step 3, because step 3 needs an empty directory.
 
 ## 2. Find the situation
 
@@ -79,10 +80,8 @@ Astro version that Mica does not support yet. Install the Astro version that
 `npm view @micacms/astro peerDependencies` names, then install Mica again.
 
 The guides are in `node_modules/@micacms/astro/setup/`. If that directory does
-not exist, the release does not have the guides yet. Install all three
-packages with the `@next` tag instead (`@micacms/astro@next`,
-`@micacms/core@next`, `@micacms/editor@next`). If the directory is still
-missing, stop and tell the user.
+not exist, the installed version is too old. Install the `@latest` version of
+all three packages. If the directory is still missing, stop and tell the user.
 
 ## 5. Follow the guide
 

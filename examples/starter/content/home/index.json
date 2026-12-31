@@ -1,0 +1,25 @@
+{
+  "heading": "A website that you can edit",
+  "intro": "Click a text in the preview, and its field opens in the form. Every word on this page comes from the content.",
+  "image": {
+    "path": "/media/home/morning.jpg",
+    "alt": "A yellow sun behind hills in orange, green and black"
+  },
+  "sections": [
+    {
+      "_key": "k4m2xa",
+      "_block": "imageText",
+      "heading": "Built from sections",
+      "image": {
+        "path": "/media/home/sheet.jpg",
+        "alt": "Waves in green, blue and black, one on top of the other"
+      },
+      "side": "right"
+    },
+    {
+      "_key": "k9t7bd",
+      "_block": "latestPosts",
+      "heading": "Latest posts"
+    }
+  ]
+}

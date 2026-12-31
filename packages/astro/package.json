@@ -1,6 +1,6 @@
 {
   "name": "@micacms/astro",
-  "version": "0.19.2",
+  "version": "0.20.0",
   "type": "module",
   "description": "Content editor and Git-based CMS for Astro: forms with a live preview, typed content collections and localized content. Open source, with no database.",
   "license": "MIT",

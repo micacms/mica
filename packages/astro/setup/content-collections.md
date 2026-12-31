@@ -1,8 +1,8 @@
 # Move Astro content collections to Mica
 
 For an Astro project whose content is in Astro content collections, usually
-Markdown or MDX files with frontmatter. `SETUP.md` has already installed the
-packages. The commands are in [reference.md](./reference.md#commands).
+Markdown or MDX files with frontmatter. The setup file has already installed
+the packages. The commands are in [reference.md](./reference.md#commands).
 
 Mica stores content in its own format (JSON and Markdoc in `content/`), so the
 entries are converted once. The website then reads them through
@@ -10,8 +10,9 @@ entries are converted once. The website then reads them through
 
 ## 1. Prepare
 
-- The Git working tree must be clean (`git status`). If it is not, ask the
-  user to commit or stash first.
+- The Git working tree must be clean (`git status`), except for `package.json`
+  and the lock file, which the installation of Mica changed. If it is not, ask
+  the user to commit or stash first.
 - Ask the user whether to work on a new branch, and make it if they agree.
 - Build the website once, and copy two results to a temporary directory
   outside the project: the website, which step 8 compares with, and Astro's
@@ -94,7 +95,13 @@ here may change later. The usual items:
   and Mica requires it. The page then reads `entry.data.<image>.src` and
   `.alt`, or `<Image {...entry.data.<image>} />`. Other option: keep the
   separate field. The page then changes only where it reads the image:
-  `entry.data.<image>.src`.
+  `entry.data.<image>.src`. If the images have no alt text (`alt=""` in the
+  template), ask: decorative images get `media({ accept: "image" })`, and for
+  images that carry meaning, somebody writes the texts after the import.
+- **Texts in the code.** The site title and other texts can be constants, such
+  as in `src/consts.ts`. If editors should change them, propose a singleton.
+  `mica import` does not move them: write `content/<singleton>/index.json`, and
+  read it on the pages with `getEntry("<singleton>", "<singleton>")`.
 - **Dates.** A date becomes text such as `2026-01-15`. Each page that formats
   or sorts it changes (step 7). Visitors see the same date.
 - **Bodies.** The Markdown body becomes Markdoc: `<Content />` is replaced
@@ -180,7 +187,7 @@ lowerCamelCase.
 `mica import` reads the copy of the data store from step 1, where Astro keeps
 every entry after its own loader and schema. Each field of the Mica model takes
 the value with the same name. The command converts it to the stored form: a
-date to `"YYYY-MM-DD"` in UTC, a reference to an ID, an `image()` path to a
+date to `"YYYY-MM-DD"`, a reference to an ID, an `image()` path to a
 copy in the media library, and the Markdown body to the rich-text field `body`.
 It makes each ID from the entry id, and writes the files the way the editor does.
 
@@ -266,6 +273,7 @@ reason: a changed URL with a redirect, or a decision of the user. Expect these
 differences, and tell the user about them:
 
 - headings without `id`, and code blocks without highlighting;
+- straight quotes in the bodies where Astro made curly ones;
 - body images from `public/`, which Astro does not optimize;
 - dates that showed the local day and now show the stored day, and times in
   `<time datetime>` and the RSS feed that are now midnight UTC.

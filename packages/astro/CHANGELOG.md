@@ -1,6 +1,17 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+This log was last generated on Thu, 31 Dec 2026 15:11:30 GMT and should not be manually modified.
+
+## 0.20.0
+Thu, 31 Dec 2026 15:11:30 GMT
+
+### Minor changes
+
+- Mica is a public beta: a patch version contains no breaking change, and the changelog names each one in a minor version. The package has the keywords of Astro's integrations directory.
+
+### Patches
+
+- The live preview hides Astro's toolbar, which covered the page beside the form. The setup guides cover dates with a time, texts in the code, images without alt text and curly quotes.
 
 ## 0.19.2
 Wed, 30 Dec 2026 23:01:43 GMT

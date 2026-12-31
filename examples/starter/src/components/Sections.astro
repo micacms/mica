@@ -1,0 +1,25 @@
+---
+/** The sections of a page, in the editor's order. A new block needs its fields in src/mica.ts and its look here. */
+import type { CollectionEntry } from "astro:content";
+
+import ImageText from "./ImageText.astro";
+import LatestPosts from "./LatestPosts.astro";
+import Quote from "./Quote.astro";
+
+interface Props {
+  /** The data of the page or of the home page. */
+  from: CollectionEntry<"pages">["data"] | CollectionEntry<"home">["data"];
+}
+
+const { from } = Astro.props;
+---
+
+{
+  from.sections.map((section) => (
+    <>
+      {section._block === "imageText" && <ImageText {...section} from={from} />}
+      {section._block === "quote" && <Quote {...section} />}
+      {section._block === "latestPosts" && <LatestPosts {...section} />}
+    </>
+  ))
+}

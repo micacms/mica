@@ -204,6 +204,29 @@ describe("mica import", () => {
 });
 
 describe("mica import, edge cases", () => {
+  it("keeps the day of a date that Astro read as midnight on this computer, such as `Jul 08 2022`", async () => {
+    const zone = process.env["TZ"];
+    try {
+      for (const TZ of ["Europe/Zurich", "America/New_York", "UTC"]) {
+        process.env["TZ"] = TZ;
+        const from = store({
+          blog: [
+            { id: "words", data: { title: "Words", published: new Date("Jul 08 2022") } },
+            { id: "iso", data: { title: "ISO", published: new Date("2022-07-08") } },
+          ],
+        });
+        await importCollections({ root, project, store: from, only: ["blog"] });
+        for (const name of ["words", "iso"]) {
+          assert.equal(JSON.parse(readFileSync(path.join(root, `blog/${name}/index.json`), "utf8")).published, "2022-07-08", `${name} in ${TZ}`);
+        }
+        rmSync(path.join(root, "blog"), { recursive: true });
+      }
+    } finally {
+      if (zone === undefined) delete process.env["TZ"];
+      else process.env["TZ"] = zone;
+    }
+  });
+
   it("keeps the time of a date with time, fills an object from a flat key, and maps the body", async () => {
     const from = store({
       blog: [{ id: "a", data: { title: "A", updated: new Date("2026-03-05T10:00:00Z"), metaTitle: "Meta" }, body: "Text.", filePath: "src/content/blog/a.md" }],

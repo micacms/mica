@@ -129,7 +129,7 @@ in the entry list; `"optional"` offers a column that each editor can add), `read
 | `repeater()` | array of objects | `fields` (required), `min`, `max`, `itemLabel`, `addLabel` |
 | `blocks()` | array of `{ "_key", "_block": "quote", …values }` | `blocks` (required: names from the site's `blocks`), `min`, `max`, `addLabel` |
 | `relation()` | the ID of an entry | `collection` (required), `multiple` |
-| `media()` | `{ path }`, or `{ path, alt }` with `alt` | `accept: "image" \| "document" \| "any"`, `multiple`, `max`, `alt: "required" \| "optional"` |
+| `media()` | `{ path }`, or `{ path, alt }` with `alt` | `accept: "image" \| "document" \| "any"`, `multiple`, `max`, `alt: "required" \| "optional"`. `alt: "required"` asks for the alt text of an image that is there; `required: true` asks for the image |
 | `color()` | `"#rrggbb"` | `presets`, `default` |
 | `location()` | a GeoJSON Feature: `{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [8.54, 47.37] }, "properties": {} }`, with the longitude first. `coordinatesOf(value)` from `@micacms/core` gives `{ latitude, longitude }` | `map`: a map in the editor to pick the place. `"liberty"`, `"bright"` or `"positron"` (OpenFreeMap styles), or `{ style, hosts }` with `https` addresses. Without `map`, there is no map |
 | `tags()` | `["design", "web"]` | `max`, `maxLength`, `suggestions`, `default` |
@@ -268,6 +268,10 @@ const body = await renderRichText(article.data.body, article.data);
 - A date is a `"YYYY-MM-DD"` string. `new Date()` reads it as UTC midnight,
   so format it in UTC, or it shows the day before west of UTC:
   `new Date(value).toLocaleDateString("en-GB", { timeZone: "UTC" })`.
+- With `includeTime: true`, the value is a moment. The editor saves it in UTC,
+  such as `"2026-11-12T17:30:00.000Z"`, and shows it in the time zone of the
+  person's computer. Format it in the time zone of the website, not in UTC:
+  `new Date(value).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Zurich" })`.
 - A relation is an ID. `related` from `@micacms/astro/relations` returns the
   entry, typed, and leaves out a missing one with a warning in `astro dev`:
   `await related("team", article.data.author)`. `relatedAll` does the same for
@@ -360,4 +364,6 @@ const { cover } = article.data; // media({ accept: "image", alt: "required" })
   https://markdoc.dev/docs/nodes. Ask the user first.
 - Raw HTML, MDX components and footnotes are not rendered. `mica check` warns
   about them.
+- Quotes and dashes stay as they are typed. Astro's Markdown makes `Don’t` from
+  `Don't`. Type the curly character in the content if the website needs it.
 - A `{% tag %}` renders only if `config.tags` declares it.
