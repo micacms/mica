@@ -31,7 +31,7 @@ try {
   run("node", ["common/scripts/install-run-rush.js", "publish", "--include-all", "--pack", "--publish", "--release-folder", packed], ROOT);
 
   rmSync(site, { recursive: true, force: true });
-  cpSync(path.join(ROOT, "examples/company-site"), site, {
+  cpSync(path.join(ROOT, "examples/portfolio"), site, {
     recursive: true,
     filter: (source) => !/[\\/](node_modules|dist|\.astro|rush-logs|\.env)([\\/]|$)/.test(path.relative(ROOT, source)),
   });

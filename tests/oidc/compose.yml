@@ -71,7 +71,7 @@ services:
     volumes:
       - forgejo-data:/data
       - ./forgejo-seed.sh:/seed.sh:ro
-      - ../../examples/company-site/content:/seed:ro
+      - ../../examples/portfolio/content:/seed:ro
 
   mica:
     image: micacms/editor:ci
@@ -113,7 +113,7 @@ services:
       MICA_OIDC_CLIENT_SECRET: oidc-test-client-secret-not-for-production
 
       MICA_ADMIT_EMAILS: alice@gmail.com
-      MICA_ADMIT_DOMAINS: harborlane.example
+      MICA_ADMIT_DOMAINS: mirasolberg.example
       # Dex sends the groups claim only for the `groups` scope (#140).
       MICA_ADMIT_GROUPS: mica-editors
       MICA_OIDC_SCOPE: openid profile email groups

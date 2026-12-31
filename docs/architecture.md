@@ -59,8 +59,8 @@ work.
 | `@micacms/editor`         | `apps/local-editor` — the `npx` composition: loopback, no auth, no database           |
 | `@micacms/self-hosted`    | `apps/self-hosted` — the Docker composition: runtime + UI behind OIDC, on its own clone |
 | `@micacms/preview`        | `apps/preview` — the live preview's image: the website's pages with the drafts in Mica's clone |
-| `examples/company-site` | A complete Astro site that uses every field kind: an example to read, not a dependency |
-| `examples/starter`      | The minimal starter for `npm create astro -- --template micacms/mica/examples/starter` |
+| `examples/portfolio` | A complete Astro site that uses every field kind: an example to read, not a dependency |
+| `examples/starter`      | The small starter for `npm create astro -- --template micacms/mica/examples/starter` |
 
 Six packages are published: `@micacms/core`, `@micacms/astro`, `@micacms/editor`,
 `@micacms/runtime`, `@micacms/mcp` and `@micacms/plugin-spellcheck`, which is

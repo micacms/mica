@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The README and the tests use the new example website.",
+      "type": "none",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

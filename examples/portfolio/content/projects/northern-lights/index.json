@@ -1,0 +1,48 @@
+{
+  "title": {
+    "en": "Northern lights",
+    "de": "Nordlicht"
+  },
+  "id": "northern-lights",
+  "cover": {
+    "path": "/media/projects/northern-lights/northern-lights-1.jpg",
+    "alt": "Green and violet northern lights over mountains, night 1"
+  },
+  "summary": {
+    "en": "Six nights in the north, from memory.",
+    "de": "Sechs Nächte im Norden, aus der Erinnerung."
+  },
+  "kind": "poster",
+  "year": 2025,
+  "technique": "screen-print",
+  "tags": [
+    "nature",
+    "screen print"
+  ],
+  "colour": "#1f3a5f",
+  "people": [],
+  "link": null,
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/northern-lights/northern-lights-2.jpg",
+      "alt": "Green and violet northern lights over mountains, night 2"
+    },
+    {
+      "path": "/media/projects/northern-lights/northern-lights-3.jpg",
+      "alt": "Green and violet northern lights over mountains, night 3"
+    },
+    {
+      "path": "/media/projects/northern-lights/northern-lights-4.jpg",
+      "alt": "Green and violet northern lights over mountains, night 4"
+    },
+    {
+      "path": "/media/projects/northern-lights/northern-lights-5.jpg",
+      "alt": "Green and violet northern lights over mountains, night 5"
+    },
+    {
+      "path": "/media/projects/northern-lights/northern-lights-6.jpg",
+      "alt": "Green and violet northern lights over mountains, night 6"
+    }
+  ]
+}

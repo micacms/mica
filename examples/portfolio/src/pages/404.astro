@@ -1,0 +1,11 @@
+---
+import Page from "../layouts/Page.astro";
+import { locales, pathIn, wordsOf } from "../lib/site";
+
+const locale = locales[0]!;
+const words = wordsOf(locale);
+---
+
+<Page locale={locale} title={words.missing} path="/">
+  <div class="head"><h1>{words.missing}</h1><p><a href={pathIn(locale, "/")}>{words.home}</a></p></div>
+</Page>

@@ -24,7 +24,7 @@ const POCKET_ID = "http://localhost:1411";
 /** The people of dex.yaml, for Pocket ID: the same five, with the same groups. */
 const POCKET_ID_USERS = [
   { username: "alice", email: "alice@gmail.com", groups: [] },
-  { username: "bob", email: "bob@harborlane.example", groups: [] },
+  { username: "bob", email: "bob@mirasolberg.example", groups: [] },
   { username: "carol", email: "carol@pinecrest.example", groups: ["mica-editors"] },
   { username: "dave", email: "dave@pinecrest.example", groups: ["everyone"] },
   { username: "mallory", email: "mallory@gmail.com", groups: [] },
@@ -95,7 +95,7 @@ async function forgejo(path, raw = false) {
 }
 
 const headOfMain = async () => (await forgejo("branches/main")).commit.id;
-const publishedSite = async () => JSON.parse(await forgejo("raw/content/general/index.json?ref=main", true));
+const publishedSite = async () => JSON.parse(await forgejo("raw/content/settings/index.json?ref=main", true));
 
 /** One person's browser: a cookie jar and a redirect loop. */
 class Browser {
@@ -207,7 +207,7 @@ describe(`signing in through ${PROVIDER_NAME}`, () => {
 
   it("admits an address in an admitted domain", async () => {
     const bob = new Browser();
-    await bob.signIn("bob@harborlane.example");
+    await bob.signIn("bob@mirasolberg.example");
     assert.equal((await bob.api("/api/auth/me")).status, 200);
   });
 
@@ -244,29 +244,29 @@ describe("an admitted session", () => {
     const alice = new Browser();
     await alice.signIn("alice@gmail.com");
 
-    const current = await alice.api("/api/admin/singletons/general");
+    const current = await alice.api("/api/admin/singletons/settings");
     assert.equal(current.status, 200);
     const { data, revision } = await current.json();
 
-    const tagline = `Edited through ${PROVIDER_NAME} at ${new Date().toISOString()}`;
-    // The tagline has a value for each locale: the edit changes the English one.
-    const edit = { data: { ...data, tagline: { ...data.tagline, en: tagline } }, revision };
+    const job = `Edited through ${PROVIDER_NAME} at ${new Date().toISOString()}`;
+    // The line about the job has a value for each locale: the edit changes the English one.
+    const edit = { data: { ...data, job: { ...data.job, en: job } }, revision };
 
-    const forged = await alice.api("/api/admin/singletons/general", { method: "PUT", body: edit, csrf: false });
+    const forged = await alice.api("/api/admin/singletons/settings", { method: "PUT", body: edit, csrf: false });
     assert.equal(forged.status, 403);
 
     const before = await headOfMain();
-    const saved = await alice.api("/api/admin/singletons/general", { method: "PUT", body: edit });
+    const saved = await alice.api("/api/admin/singletons/settings", { method: "PUT", body: edit });
     assert.equal(saved.status, 200);
 
     // Saved is not published: the repository has not moved.
     assert.equal(await headOfMain(), before);
-    assert.notEqual((await publishedSite()).tagline.en, tagline);
+    assert.notEqual((await publishedSite()).job.en, job);
 
     // Publish sends back what the editor reviewed, as the Publish page does.
     const status = await (await alice.api("/api/admin/changes")).json();
     const paths = Object.fromEntries(status.changes.map((change) => [change.path, change.revision ?? null]));
-    const message = `Publish the tagline (${tagline})`;
+    const message = `Publish the job (${job})`;
     const published = await alice.api("/api/admin/publish", { method: "POST", body: { message, paths } });
     assert.equal(published.status, 200, await published.clone().text());
     assert.equal((await published.json()).state, "published");
@@ -278,32 +278,32 @@ describe("an admitted session", () => {
     assert.deepEqual(commit.parents.map((parent) => parent.sha), [before]);
     assert.equal(commit.commit.author.email, "alice@gmail.com");
     assert.equal(commit.commit.committer.name, "Mica");
-    assert.equal((await publishedSite()).tagline.en, tagline);
+    assert.equal((await publishedSite()).job.en, job);
   });
 
   it("shows a change made on the website as a conflict, and publishes the version the editor keeps", async () => {
     const alice = new Browser();
     await alice.signIn("alice@gmail.com");
 
-    const current = await (await alice.api("/api/admin/singletons/general")).json();
+    const current = await (await alice.api("/api/admin/singletons/settings")).json();
     const mine = `Mine, at ${new Date().toISOString()}`;
-    const saved = await alice.api("/api/admin/singletons/general", {
+    const saved = await alice.api("/api/admin/singletons/settings", {
       method: "PUT",
-      body: { data: { ...current.data, tagline: { ...current.data.tagline, en: mine } }, revision: current.revision },
+      body: { data: { ...current.data, job: { ...current.data.job, en: mine } }, revision: current.revision },
     });
     assert.equal(saved.status, 200);
 
     // A developer changes the same file on the website, through the Git host.
-    const file = await forgejo("contents/content/general/index.json?ref=main");
+    const file = await forgejo("contents/content/settings/index.json?ref=main");
     const stored = JSON.parse(Buffer.from(file.content, "base64").toString());
-    const theirs = { ...stored, tagline: { ...stored.tagline, en: "Theirs" } };
-    const updated = await fetch(`${FORGEJO}/contents/content/general/index.json`, {
+    const theirs = { ...stored, job: { ...stored.job, en: "Theirs" } };
+    const updated = await fetch(`${FORGEJO}/contents/content/settings/index.json`, {
       method: "PUT",
       headers: { authorization: FORGEJO_AUTH, "content-type": "application/json" },
       body: JSON.stringify({
         branch: "main",
         sha: file.sha,
-        message: "A developer edits the tagline",
+        message: "A developer edits the job",
         content: Buffer.from(`${JSON.stringify(theirs, null, 2)}\n`).toString("base64"),
       }),
     });
@@ -313,16 +313,16 @@ describe("an admitted session", () => {
     const synced = await (await alice.api("/api/admin/sync", { method: "POST" })).json();
     assert.deepEqual(
       synced.sync.conflicts.map((conflict) => [conflict.group, conflict.upstream]),
-      [["singleton:general", "changed"]],
+      [["singleton:settings", "changed"]],
     );
     assert.equal(synced.publish.enabled, false);
 
-    const compared = await (await alice.api("/api/admin/changes/compare?kind=singleton&name=general&against=origin")).json();
-    assert.equal(compared.before.tagline.en, "Theirs");
-    assert.equal(compared.after.tagline.en, mine);
+    const compared = await (await alice.api("/api/admin/changes/compare?kind=singleton&name=settings&against=origin")).json();
+    assert.equal(compared.before.job.en, "Theirs");
+    assert.equal(compared.after.job.en, mine);
 
     const resolved = await (
-      await alice.api("/api/admin/changes/resolve", { method: "POST", body: { group: "singleton:general", choice: "mine" } })
+      await alice.api("/api/admin/changes/resolve", { method: "POST", body: { group: "singleton:settings", choice: "mine" } })
     ).json();
     assert.deepEqual(resolved.sync.conflicts, []);
     assert.equal(resolved.head, developerCommit);
@@ -330,10 +330,10 @@ describe("an admitted session", () => {
     const paths = Object.fromEntries(resolved.changes.map((change) => [change.path, change.revision ?? null]));
     const published = await alice.api("/api/admin/publish", {
       method: "POST",
-      body: { message: "Keep my tagline", paths },
+      body: { message: "Keep my line", paths },
     });
     assert.equal(published.status, 200, await published.clone().text());
-    assert.equal((await publishedSite()).tagline.en, mine);
+    assert.equal((await publishedSite()).job.en, mine);
     const commit = await forgejo(`git/commits/${await headOfMain()}`);
     assert.deepEqual(commit.parents.map((parent) => parent.sha), [developerCommit]);
   });

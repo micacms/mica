@@ -537,7 +537,7 @@ export interface SiteOptions {
    * a Mica deployment is told where content lives by its own configuration.
    */
   root?: string;
-  /** The website's name for its editors, such as "Harbor Lane Consulting": the editor shows it at the top of its menu. */
+  /** The website's name for its editors, such as "Mira Solberg": the editor shows it at the top of its menu. */
   label?: string;
   /** The locales of the site, such as `["de", "en"]`, as in Astro's `i18n.locales`. A `localized` field has a value for each. */
   locales?: string[];

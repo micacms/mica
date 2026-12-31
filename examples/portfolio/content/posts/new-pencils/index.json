@@ -1,0 +1,15 @@
+{
+  "title": {
+    "en": "New pencils, old habits",
+    "de": "Neue Stifte, alte Gewohnheiten"
+  },
+  "id": "new-pencils",
+  "date": "2025-11-08",
+  "topic": "studio",
+  "cover": {
+    "path": "/media/posts/new-pencils/pencils.jpg",
+    "alt": "Coloured pencils in a row"
+  },
+  "text": {},
+  "related": []
+}

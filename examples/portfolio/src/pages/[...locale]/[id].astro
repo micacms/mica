@@ -1,0 +1,14 @@
+---
+import Sections from "../../components/Sections.astro";
+import Page from "../../layouts/Page.astro";
+import { entryOf, entryPaths } from "../../lib/site";
+
+export const getStaticPaths = () => entryPaths("pages");
+const { locale, id } = Astro.props;
+const { title, intro, sections } = (await entryOf("pages", id, locale))!.data;
+---
+
+<Page locale={locale} title={title} description={intro} path={`/${id}/`}>
+  <div class="head"><h1>{title}</h1>{intro && <p>{intro}</p>}</div>
+  <Sections locale={locale} sections={sections} />
+</Page>

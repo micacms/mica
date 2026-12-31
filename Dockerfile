@@ -34,7 +34,7 @@ COPY apps/local-editor/package.json apps/local-editor/
 COPY apps/self-hosted/package.json apps/self-hosted/
 COPY apps/preview/package.json apps/preview/
 COPY sites/website/package.json sites/website/
-COPY examples/company-site/package.json examples/company-site/
+COPY examples/portfolio/package.json examples/portfolio/
 COPY tests/browser/package.json tests/browser/
 
 # Installs only the closures the images need: the preview's adds nothing to the

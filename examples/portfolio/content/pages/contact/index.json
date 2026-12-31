@@ -1,0 +1,24 @@
+{
+  "title": {
+    "en": "Contact",
+    "de": "Kontakt"
+  },
+  "id": "contact",
+  "intro": {
+    "en": "The door of the studio is open on Thursdays.",
+    "de": "Am Donnerstag steht die Tür zum Atelier offen."
+  },
+  "sections": [
+    {
+      "_key": "k90e19",
+      "_block": "imageText",
+      "heading": {
+        "en": "How to find the studio",
+        "de": "So findest du ins Atelier"
+      },
+      "text": {},
+      "image": null,
+      "side": "right"
+    }
+  ]
+}

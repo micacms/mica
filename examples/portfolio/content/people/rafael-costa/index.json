@@ -1,0 +1,13 @@
+{
+  "name": "Rafael Costa",
+  "id": "rafael-costa",
+  "role": {
+    "en": "Runs the Corner Coffee roastery",
+    "de": "Führt die Kaffeerösterei Corner Coffee"
+  },
+  "portrait": {
+    "path": "/media/people/rafael-costa/portrait.jpg",
+    "alt": "Rafael Costa in a blue shirt"
+  },
+  "website": "https://corner-coffee.example"
+}
