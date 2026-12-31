@@ -12,6 +12,7 @@ hosting.
 
 ![The Mica editor: a form for a page on the left, and the live preview of the same page on the right](./sites/website/content/media/live-preview.webp)
 
+[Demo](https://demo.mica.build/) ·
 [Documentation](https://mica.build/docs/) ·
 [Getting started](https://mica.build/docs/getting-started/) ·
 [Example website](./examples/portfolio/README.md) ·

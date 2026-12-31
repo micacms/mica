@@ -8,8 +8,8 @@
       "href": "/docs/getting-started/"
     },
     "secondary": {
-      "label": "See how it works",
-      "href": "#editor"
+      "label": "Try the demo",
+      "href": "https://demo.mica.build/"
     },
     "image": {
       "path": "/media/live-preview.webp",
