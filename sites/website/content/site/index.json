@@ -7,7 +7,7 @@
   "npmUrl": "https://www.npmjs.com/package/@micacms/editor",
   "shareImage": {
     "path": "/media/live-preview.webp",
-    "alt": "The Mica editor: on the left the form of the Services page, on the right the live preview of the page. The page heading has an outline with the label Title."
+    "alt": "The Mica editor: on the left the form of the project Bird atlas, on the right the live preview of its page. The field Title has the focus, and the heading on the page has an outline with the label Title."
   },
   "status": {
     "label": "public beta",

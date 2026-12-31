@@ -13,7 +13,7 @@
     },
     "image": {
       "path": "/media/live-preview.webp",
-      "alt": "The Mica editor: on the left the form of the Services page, on the right the live preview of the page. The page heading has an outline with the label Title."
+      "alt": "The Mica editor: on the left the form of the project Bird atlas, on the right the live preview of its page. The field Title has the focus, and the heading on the page has an outline with the label Title."
     }
   },
   "editor": {
@@ -34,7 +34,7 @@
     ],
     "image": {
       "path": "/media/publish.webp",
-      "alt": "The Publish page of the Mica editor: one saved change to the page Services with its old and its new title, a message, and the Publish button."
+      "alt": "The Publish page of the Mica editor: one saved change to the project Bird atlas with its old and its new summary, a message, and the Publish button."
     }
   },
   "files": {
