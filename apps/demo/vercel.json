@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd ../.. && node common/scripts/install-run-rush.js install --to @micacms/demo",
+  "buildCommand": "cd ../.. && node common/scripts/install-run-rush.js build --to @micacms/demo",
+  "outputDirectory": "dist",
+  "ignoreCommand": "base=\"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\"; git cat-file -e \"$base^{commit}\" 2>/dev/null && git diff --quiet \"$base\" HEAD -- :/apps/demo :/apps/local-editor :/examples/portfolio :/packages :/rush.json :/common/config/rush && exit 0; exit 1",
+  "redirects": [
+    { "source": "/site/:path*", "destination": "/", "permanent": false },
+    {
+      "source": "/admin/((?!assets/|brand/|fonts/|index\\.html$|THIRD_PARTY_NOTICES\\.txt$).*)",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(_astro|demo|admin/assets|templates/chunks)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ]
+}

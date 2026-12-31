@@ -1,0 +1,61 @@
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../../../packages/editor-ui/src/assets/fonts/InstrumentSans-Variable.woff2") format("woff2");
+}
+
+/* The Mica brand tokens (docs/brand/tokens.json): the Stone theme, and Basalt in dark mode. */
+:root {
+  --mica-ground: #f4f0e6;
+  --mica-surface: #fffcf4;
+  --mica-ink: #1c2522;
+  --mica-ink-muted: #3a4642;
+  --mica-line: #e2d6be;
+  --mica-line-strong: #857b69;
+  --mica-primary: #17694f;
+  --mica-primary-hover: #0e4a37;
+  --mica-on-primary: #fffcf4;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mica-ground: #121816;
+    --mica-surface: #1a2320;
+    --mica-ink: #f1ebdd;
+    --mica-ink-muted: #cfc7b6;
+    --mica-line: #2f3a36;
+    --mica-line-strong: #76837d;
+    --mica-primary: #6cc9a1;
+    --mica-primary-hover: #8ddbb8;
+    --mica-on-primary: #0e1f18;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--mica-ground); color: var(--mica-ink); font: 14px/1.4 "Instrument Sans", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--mica-line); background: var(--mica-surface); }
+.logo { display: flex; }
+#says { flex: 1; min-width: 0; margin: 0; color: var(--mica-ink-muted); }
+#says strong { color: var(--mica-ink); font-weight: 600; }
+button, .use { flex: none; border: 1px solid var(--mica-line-strong); border-radius: 999px; padding: 5px 12px; background: none; color: var(--mica-ink); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
+.use { border-color: var(--mica-primary); background: var(--mica-primary); color: var(--mica-on-primary); }
+.use:hover { border-color: var(--mica-primary-hover); background: var(--mica-primary-hover); }
+:focus-visible { outline: 2px solid var(--mica-primary); outline-offset: 2px; }
+main { flex: 1; min-height: 0; display: grid; }
+main > p { place-self: center; max-width: 40ch; padding: 24px; text-align: center; color: var(--mica-ink-muted); }
+main > iframe { grid-area: 1 / 1; width: 100%; height: 100%; border: 0; }
+
+/* A page of the website over the editor, on a narrow screen. */
+dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--mica-ground); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog div { padding: 8px 16px; border-bottom: 1px solid var(--mica-line); }
+dialog iframe { flex: 1; width: 100%; border: 0; }
+
+@media (max-width: 700px) {
+  header { padding: 8px 12px; gap: 8px; }
+  #says { font-size: 13px; line-height: 1.25; }
+  .logo, .wide { display: none; }
+  button, .use { padding: 5px 10px; }
+}
