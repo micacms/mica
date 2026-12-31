@@ -285,7 +285,13 @@ export const site = defineSite({
                 text: textarea({ label: "Text", required: true, rows: 2, maxLength: 200 }),
               },
             }),
-            image: media({ label: "Screenshot", accept: "image", alt: "required", required: true }),
+            image: media({
+              label: "Still picture of the video",
+              description: "Shows until the video plays. The alternative text says what the video shows.",
+              accept: "image",
+              alt: "required",
+              required: true,
+            }),
           },
         }),
         files: object({

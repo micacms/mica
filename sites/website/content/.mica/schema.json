@@ -761,7 +761,8 @@
             },
             "image": {
               "kind": "media",
-              "label": "Screenshot",
+              "label": "Still picture of the video",
+              "description": "Shows until the video plays. The alternative text says what the video shows.",
               "accept": "image",
               "alt": "required",
               "required": true
