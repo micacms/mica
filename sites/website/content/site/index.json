@@ -14,9 +14,5 @@
     "bannerTitle": "Public beta",
     "bannerText": "Mica is ready to try on your Astro website. We are looking for early adopters.",
     "bannerLink": "See what is new"
-  },
-  "announcement": {
-    "text": "Testers wanted: Mica for iPhone",
-    "href": "/app/"
   }
 }
