@@ -8,6 +8,7 @@
       "name": "posts",
       "label": "Posts",
       "labelSingular": "Post",
+      "url": "/posts/{id}",
       "defaultSort": {
         "field": "publishDate",
         "direction": "desc"

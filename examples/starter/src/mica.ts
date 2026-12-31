@@ -12,6 +12,8 @@ export const site = defineSite({
     posts: collection({
       label: "Posts",
       labelSingular: "Post",
+      // The address of a post's page: the live preview shows it beside the form.
+      url: "/posts/{id}",
       defaultSort: { field: "publishDate", direction: "desc" },
       fields: {
         title: text({ label: "Title", required: true, maxLength: 120, listed: true }),
