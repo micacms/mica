@@ -1,7 +1,7 @@
 # Set up Mica in a new or empty Astro project
 
-For an Astro project that has no content collections yet. `SETUP.md` has
-already created the project if there was none, and installed the packages.
+For an Astro project that has no content collections yet. The setup file
+has already created the project if there was none, and installed the packages.
 The commands are in [reference.md](./reference.md#commands).
 
 ## 1. Ask the user about the content
@@ -23,7 +23,9 @@ Ask these questions, and wait for the answers:
    `media({ accept: "image" })`. `accept: "image"` makes the field an Astro
    image on the pages, `{ src, alt }`; without it, the field is `{ path, alt }`,
    for a PDF or another file.
-6. Do they want example content, so that the pages show something at once?
+6. Which texts of the pages stay in the code, such as an About page that
+   nobody edits? Recommend content for each text that can change.
+7. Do they want example content, so that the pages show something at once?
 
 Then show one proposal, and wait for a short approval or correction before
 you write a file. Write for a reader who is new to Mica and may know little
