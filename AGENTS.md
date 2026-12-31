@@ -109,6 +109,7 @@ The agents in `.claude/agents/` do recurring work. Use them where they fit:
 - `apps/local-editor`: the `npx @micacms/editor` composition — loopback, no auth, no database.
 - `apps/self-hosted`: the Docker composition — runtime and UI behind OIDC, on a Git clone that it keeps, syncs and pushes itself.
 - `apps/preview`: the live preview's image (`docker build --target preview`) — the website's pages from the templates that its CI pushes and the drafts in Mica's clone, beside the self-hosted Mica.
+- `apps/demo`: Mica to try in a browser — the runtime, the UI and the example website as static files, with the content in the tab. Not published.
 - `sites/website`: public Mica website, and the canonical user documentation (`content/docs`).
 - `examples/portfolio`: example website and evolving reference project.
 - `examples/starter`: the minimal starter for `npm create astro -- --template micacms/mica/examples/starter`. It installs the published packages, so it is not a Rush project; each release sets its versions.

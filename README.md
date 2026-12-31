@@ -212,7 +212,8 @@ packages/
 └── auth/oidc/   the server-only OIDC gate
 apps/
 ├── local-editor/  @micacms/editor — the npx composition: loopback, no auth, no database
-└── self-hosted/   @micacms/self-hosted — the Docker composition, behind OIDC
+├── self-hosted/   @micacms/self-hosted — the Docker composition, behind OIDC
+└── demo/          Mica to try in a browser, as static files
 sites/
 └── website/             the public mica.build website
 examples/
@@ -230,8 +231,8 @@ tests/
 └── browser/             an automated browser test of the editor UI
 ```
 
-`packages/*` are reusable libraries and `apps/*` are the two things you run;
-all of them are published under one lockstep version.
+`packages/*` are reusable libraries and `apps/*` are the things you run; all of
+them but the demo are published under one lockstep version.
 `examples/portfolio` is a site to copy and redesign, not a dependency —
 the design is the part that should differ between projects.
 

@@ -114,6 +114,12 @@
       "projectFolder": "examples/portfolio",
       "tags": ["sites"]
     },
+    // The editor and the example website on one static page, to try Mica in a browser.
+    {
+      "packageName": "@micacms/demo",
+      "projectFolder": "apps/demo",
+      "tags": ["sites"]
+    },
 
     // ------------------------------------------------------------- tests
     // Never published. Runs only against the OIDC test stack, so it has no
