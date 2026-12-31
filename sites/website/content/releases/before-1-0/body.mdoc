@@ -1,4 +1,4 @@
-Mica is experimental and not ready for production. The API and the content format can still change before 1.0. This is what Mica does today, at 0.19. A site on 0.17 or 0.18 needs no change in its model or its content: update the packages and the images together, and commit `.mica/schema.json` after the next build. A site on 0.16 must change its content: the [upgrade guide](https://github.com/micacms/mica/blob/main/packages/astro/setup/upgrade-0.17.md) has the steps and a script.
+Mica is a public beta. Before 1.0, a minor version can break the API or the content format, and [Versions and support](/docs/versions/) has the rules. This is what Mica does today, at 0.19. A site on 0.17 or 0.18 needs no change in its model or its content: update the packages and the images together, and commit `.mica/schema.json` after the next build. A site on 0.16 must change its content: the [upgrade guide](https://github.com/micacms/mica/blob/main/packages/astro/setup/upgrade-0.17.md) has the steps and a script.
 
 ## The model and the website
 
@@ -46,7 +46,7 @@ Mica is experimental and not ready for production. The API and the content forma
 - The editor speaks English and German. It follows the language of the browser, and each person can choose one at the end of the menu.
 - The local editor runs with `npx mica start`. It has no sign-in and listens only on your machine. `npx mica start --preview` also starts the website's `astro dev`, and it finds the right address when port 4321 is busy.
 - The self-hosted editor is one Docker container with OpenID Connect sign-in. Editors who are not developers use it. With Google, a domain rule admits only accounts of your Workspace domain.
-- The sign-in works behind a reverse proxy that ends TLS, such as Traefik, Caddy or nginx. If you have no sign-in provider, we suggest [Pocket ID](/docs/other-providers/).
+- The sign-in works behind a reverse proxy that ends TLS, such as Traefik, Caddy or nginx. If you have no sign-in provider, we suggest [Pocket ID](/docs/sign-in/).
 - A long list shows 50 entries a page, and the page and the search stay in the address. A list sends only the fields that it shows, and the server does the search, so a collection of more than 1,000 entries opens fast. A collection in manual order shows all its entries, so that each one can move.
 - A click on a column's header sorts the list. **Columns** shows or hides columns, also the optional ones that the model offers with `listed: "optional"`. A filter shows the entries with one value of a select, yes/no, relation or date column. The browser keeps each editor's columns and order for each collection.
 - The media library and the media picker show 60 files a page. The dashboard and the System page read no file sizes, so they open fast on a large site.

@@ -2,6 +2,5 @@
   "title": "Command line",
   "id": "reference-cli",
   "section": "reference",
-  "summary": "Every command and option of the local editor and of the self-hosted image, with the exit codes.",
-  "readTime": 5
+  "summary": "Each command of the local editor and of the self-hosted image, with its options and exit codes."
 }

@@ -1,76 +1,79 @@
-Some websites keep the content in a repository of its own. The history, the size and the access rights of the content are then separate from the code. You mount the content repository in the website as a Git submodule.
+Mica edits the content of an Astro website, and that content can be in a Git repository of its own. The history, the size and the access rights of the content are then separate from the code. The website holds the content repository as a Git submodule.
 
-Mica works in the repository that holds the content root. It never commits in the website repository.
+Mica commits and pushes in the content repository only. It never commits in the website repository.
 
 ## Set it up
 
-Add the content repository as a submodule. The submodule folder is the content root:
+1. In the content repository, put the content in a folder, such as `content/`. The self-hosted editor refuses a repository that has the content at its top.
+2. In the website repository, add the content repository as a submodule:
 
 ```bash
-git submodule add https://github.com/acme/website-content.git content
+git submodule add https://github.com/acme/website-content.git site-content
 git commit -m "Add the content as a submodule"
 ```
 
-The model says where the content is:
+3. In `src/mica.ts`, say where the content is:
 
 ```ts
-export const site = defineSite({ root: "./content", collections: { /* … */ } });
+export const site = defineSite({ root: "./site-content/content", collections: { /* … */ } });
 ```
 
-The Astro build writes `.mica/schema.json` into the content root, so into the submodule. Commit and push it in the submodule. Then commit the new submodule pointer in the website repository:
+## After each model change
+
+The Astro build writes the model to `.mica/` in the content, so into the submodule. A model change thus needs 2 commits. First the content repository:
 
 ```bash
-git -C content add .mica/schema.json
-git -C content commit -m "Update the model"
-git -C content push
-git add content && git commit -m "Use the new model"
+git -C site-content add content/.mica
+git -C site-content commit -m "Update the model"
+git -C site-content push
 ```
 
-For the self-hosted editor, the content must be in a folder of the content repository, such as `content/` inside it. Mica refuses a content repository whose top is the content root. Then the submodule is at `site-content`, and the model has `root: "./site-content/content"`.
+Then the website repository, with the model and the new submodule commit:
+
+```bash
+git add src/mica.ts site-content
+git commit -m "Update the model"
+```
+
+The self-hosted editor shows the old model until the first commit is in the content repository. Before you rename or remove a field, read [Change the model](/docs/model-changes/).
 
 ## The local editor
 
-Run `npx @micacms/editor start` as usual. Save, Publish and the push go to the content repository, because Mica finds the repository with `git rev-parse --show-toplevel` in the content root.
+Start the local editor in the website as usual. Save and **Publish** work in the submodule.
 
-A submodule is usually on a detached HEAD after `git submodule update`. A commit on a detached HEAD is on no branch, so no push can send it, and the next `git submodule update` hides it. So Mica does not publish then. The start banner and the Publish page give the command that fixes it:
+After `git submodule update`, a submodule is on no branch (a "detached HEAD"). The next update hides a commit that you make there. So Mica does not publish then, and your drafts stay drafts. The Publish page and the terminal show the command that puts the submodule on its branch:
 
 ```bash
-git -C content switch main
+git -C site-content switch main
 ```
 
-After that, Publish works. Your drafts stay drafts until then.
+Then publish again.
+
+## The self-hosted editor
+
+- Set `MICA_REPOSITORY_URL` to the URL of the content repository, not of the website.
+- Set `MICA_CONTENT_PATH` only when the repository has more than one content folder.
+- Mica does not fetch submodules inside the content repository.
+
+For the other steps, see [Set up the self-hosted editor](/docs/self-hosting/).
 
 ## The website build
 
-Mica never changes the submodule pointer in the website repository. The build gets the newest content itself:
-
-```bash
-git submodule update --init --remote content
-```
-
-In GitHub Actions, `actions/checkout` with `submodules: true` checks out the pointer of the website commit. Add the `--remote` update for the newest content:
+Mica never changes which commit of the submodule the website uses. The build must get the newest content itself. In GitHub Actions:
 
 ```yaml
 - uses: actions/checkout@v4
   with:
     submodules: true
     lfs: true   # only when the content uses Git LFS
-- run: git submodule update --init --remote content
+- run: git submodule update --init --remote site-content
 ```
 
-A publish pushes to the content repository, so the website does not build by itself. Mica adds no build webhook. Let a workflow in the content repository start the website build, or build the website on a schedule.
+For a private content repository, the build needs the right to read it.
 
-## The self-hosted editor
-
-- `MICA_REPOSITORY_URL` is the URL of the content repository, not of the website.
-- The content must be in a folder of that repository. Set `MICA_CONTENT_PATH` if there is more than one content root.
-- Mica clones the content repository only. It never fetches submodules.
-- A model change needs two commits: the `.mica/schema.json` in the content repository, and the new pointer in the website. The editor shows the old model until the schema is in the content repository.
-
-## Git LFS
-
-Git LFS works in the content repository. See [Large files with Git LFS](/docs/git-lfs/).
+**Publish** pushes to the content repository, so it does not start the build of the website. Let a workflow in the content repository start that build, or build the website on a schedule.
 
 ## Next
 
-Set up the self-hosted editor: [Self-hosting](/docs/self-hosting/). Move the content of an existing site: [Add Mica to an existing site](/docs/existing-site/).
+- Keep large photos out of the Git history: [Large files with Git LFS](/docs/git-lfs/).
+- Show the drafts of a self-hosted editor in your pages: [Preview on a server](/docs/preview-server/).

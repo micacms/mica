@@ -1,18 +1,22 @@
 {
   "productName": "Mica",
-  "tagline": "Content editing for Astro, kept in Git",
-  "description": "Mica gives your Astro website forms, a live preview and Publish. Content stays as JSON and Markdoc in Git, and Astro builds static pages. No database.",
+  "tagline": "The editor for your Astro website",
+  "description": "Mica is the editor for Astro websites. Your team gets forms with a live preview, and each publish is one commit in your Git repository. No database.",
   "currentVersion": "0.19.2",
   "githubUrl": "https://github.com/micacms/mica",
   "npmUrl": "https://www.npmjs.com/package/@micacms/editor",
+  "shareImage": {
+    "path": "/media/live-preview.webp",
+    "alt": "The Mica editor: on the left the form of the Services page, on the right the live preview of the page. The page heading has an outline with the label Title."
+  },
+  "status": {
+    "label": "public beta",
+    "bannerTitle": "Public beta",
+    "bannerText": "Mica is ready to try on your Astro website. We are looking for early adopters.",
+    "bannerLink": "See what is new"
+  },
   "announcement": {
     "text": "Testers wanted: Mica for iPhone",
     "href": "/app/"
-  },
-  "status": {
-    "label": "experimental",
-    "bannerTitle": "Under development",
-    "bannerText": "Mica is experimental and not ready for production. The API and the content format can still change, so read the release notes before you upgrade.",
-    "bannerLink": "Follow the releases"
   }
 }

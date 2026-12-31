@@ -1,7 +1,6 @@
 {
   "title": "Security",
   "id": "security",
-  "section": "operate",
-  "summary": "What Mica protects, who it trusts, the risks it accepts, and how to harden a self-hosted deployment. How to report a vulnerability.",
-  "readTime": 8
+  "section": "host",
+  "summary": "What the self-hosted Mica protects, who it trusts, the risks it accepts, how to harden it, and how to report a vulnerability. Mica is not independently audited."
 }

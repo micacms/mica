@@ -1,30 +1,10 @@
-A coding agent, such as Claude Code, Cursor or VS Code, can read and change the content of your website. It connects to Mica over the Model Context Protocol (MCP), and it follows the same rules as the editor: it reads the content model, it validates every value, and it saves drafts. The website changes only when the drafts are published.
+Mica is an editor for Astro websites, and a coding agent can use it too. An agent such as Claude Code, Cursor or VS Code reads the content of your website and changes it with the same checks as the editor. By default, its Mica tools save drafts and cannot publish. The connection uses the Model Context Protocol (MCP).
 
-## What an agent can do
+This page is about an agent that edits content. For an agent that adds Mica to a website, see [Getting started](/docs/getting-started/).
 
-| Tool | What it does |
-| --- | --- |
-| `describe_model` | Reads the collections, the settings, their fields and the format of each value. It names the [reference sets](/docs/reference-data/) and the [blocks](/docs/reference-fields/) too. |
-| `list_entries`, `get_entry`, `get_singleton` | Reads the content. |
-| `find_references`, `list_media` | Finds the links to an entry, and lists the media files. |
-| `find_reference_items` | Searches the items of a reference set, to find the id that a relation stores. |
-| `save_entry`, `save_singleton` | Creates or changes an entry or the settings, as a draft. |
-| `delete_entry`, `reorder_entries` | Deletes an entry or changes the order, as a draft. |
-| `upload_media` | Adds an image, a PDF, or another file that the field accepts: GPX, KML, GeoJSON, ZIP or CSV. For a file that the library has already, it gives the path of that file. |
-| `get_changes`, `discard_changes` | Shows the drafts, or throws them away. |
-| `publish` | Publishes drafts. Only when you allow it: see below. |
+## On your computer, with the editor open
 
-Every read gives a revision, and every save sends it back. If you saved the same entry in the editor in the meantime, Mica refuses the agent's save, and the agent reads your version first. An agent never overwrites your work.
-
-On a multilingual site, a field with `localized` is an object with a value for each locale, such as `{ "en": "About us", "de": "Über uns" }`. `describe_model` shows the locales of each such field, so an agent can write a translation into the right one. `list_entries` gives `missingTranslations` for each entry, such as `{ "de": 2 }`, and `missing: "de"` lists only the entries that miss German translations.
-
-Mica also refuses every write while a newer content model cannot be read. The answer says why. The agent must stop, and you upgrade Mica or correct the model.
-
-## On your own machine
-
-There is no sign-in, as for the local editor. Choose one of two ways.
-
-**With the editor open.** `npx mica start` also serves the tools at `/mcp`. Add this address to your agent:
+`npm run mica` or `npx mica start` also serves the tools for agents, at `/mcp`. Put this address into `.mcp.json` in your project:
 
 ```json
 {
@@ -34,9 +14,17 @@ There is no sign-in, as for the local editor. Choose one of two ways.
 }
 ```
 
-For Claude Code, put this in `.mcp.json` in the project, or run `claude mcp add --transport http mica http://localhost:6422/mcp`. Use the port that `npx mica start` shows. This is the better way when you also edit in the browser: the editor and the agent then work in one process.
+For Claude Code, you can run this command instead:
 
-**Without the editor.** The agent starts Mica itself, with `npx mica mcp`:
+```bash
+claude mcp add --transport http mica http://localhost:6422/mcp
+```
+
+Use this way when you and the agent work at the same time. There is no sign-in. The agent has the tools only while the editor runs.
+
+## On your computer, without the editor
+
+The agent can start Mica itself. The starter has this `.mcp.json`:
 
 ```json
 {
@@ -46,15 +34,15 @@ For Claude Code, put this in `.mcp.json` in the project, or run `claude mcp add 
 }
 ```
 
-`npx mica mcp ./path/to/content` names the content directory when Mica cannot find it. Do not run `npx mica mcp` and `npx mica start` on one project at the same time: two processes on one directory can miss a save that happens at the same moment.
+If Mica does not find the content, add its folder: `"args": ["mica", "mcp", "./path/to/content"]`.
 
-**Publish.** By default, the agent saves drafts, and you publish them in the editor or commit them with Git. To let the agent publish too, use `npx mica mcp --allow-publish`, or start the editor with `MICA_MCP_PUBLISH=true`.
+> **Do not edit in the browser while an agent changes content through `mica mcp`.** The two are separate processes on the same files. Mica refuses a save that is based on an old version, also between them. But when both save the same entry at the same moment, one change can be lost. To work at the same time, change `.mcp.json` to the address of the open editor.
 
-If the content stores files with Git LFS, `npx mica mcp` stops until Git LFS is set up. See [Large files with Git LFS](/docs/git-lfs/).
+It is safe to open the editor after the agent has finished, to read and publish its drafts.
 
-## On a self-hosted Mica
+## On a self-hosted editor
 
-The operator turns agents on with `MICA_MCP=true`. Then add the address of your Mica to your agent:
+The person who runs Mica sets `MICA_MCP=true`. Then add the address of your Mica to your agent:
 
 ```json
 {
@@ -64,22 +52,44 @@ The operator turns agents on with `MICA_MCP=true`. Then add the address of your 
 }
 ```
 
-The first time, your browser opens:
+At the first use, your browser opens:
 
-1. You sign in, as for the editor.
-2. Mica shows which app asks for access, what it can do, and when the access ends.
-3. Select **Allow**. The browser goes back to the app, and the agent can work.
+1. Sign in, as for the editor.
+2. Read which app asks for access, what it can do, and when the access ends.
+3. Select **Allow**. The agent can then work.
 
-The agent acts as you: Mica uses your name for the changes that it publishes. The access ends after `MICA_SESSION_TTL_HOURS` (8 hours by default). Then the browser opens again. When the operator changes the rules so that they do not admit you, and restarts Mica, the agent stops at its next request. A change of your groups at the identity provider counts when the access ends.
+The agent acts as you. The access ends 8 hours after you signed in, or after `MICA_SESSION_TTL_HOURS`. Then the browser opens again. If you sign out of the editor, the agent keeps its access until that time.
 
-An app that registered itself, and has no address of its own, shows "Mica cannot confirm its name". Allow only an app that you started yourself.
+When you see "Mica cannot confirm its name", the app registered itself. Allow only an app that you started yourself.
 
-**Publish.** An agent can publish only when the operator sets `MICA_MCP_PUBLISH=true`. The agent then asks for it separately, and Mica asks you again.
+## What an agent can do
+
+| Tool | What it does |
+| --- | --- |
+| `describe_model` | Reads the collections, their fields and the format of each value. |
+| `list_entries`, `get_entry`, `get_singleton` | Reads the content. Can list only the entries with missing translations in one language. |
+| `find_references`, `find_reference_items` | Finds the links to an entry, and items of [reference data](/docs/content-model/). |
+| `list_media`, `upload_media` | Lists the media files, and adds a file. |
+| `save_entry`, `save_singleton` | Creates or changes an entry or settings, as a draft. |
+| `delete_entry`, `reorder_entries` | Deletes an entry or changes the order, as a draft. |
+| `get_changes`, `discard_changes` | Shows the drafts, or discards them. A discard cannot be undone. |
+| `publish` | Publishes drafts. Only when you allow it. |
+
+If somebody saved an entry after the agent read it, Mica refuses the agent's save. The agent must read the new version first.
+
+## Let an agent publish
+
+An agent cannot publish until you turn it on:
+
+- For `mica mcp`: add `"--allow-publish"` to `args`.
+- For the local editor: start it with `MICA_MCP_PUBLISH=true`.
+- For a self-hosted editor: set `MICA_MCP_PUBLISH=true`. Each person must then also allow it in the browser.
 
 ## Keep it safe
 
-- **Read the drafts before you publish.** The Publish page of the editor shows every change, before and after. An agent can save a draft that is not complete: the answer tells it what stops the publication.
-- **Content can contain instructions.** An agent reads the content, and a text in it can try to tell the agent what to do. Drafts by default limit what such a text can do.
-- **Do not give the access to somebody else.** The agent's token is like your session: Mica cannot end one token. To end all of them, the operator changes `MICA_SESSION_SECRET`.
+- **Read the drafts before you publish.** The Publish page shows each change, before and after.
+- **Content can contain instructions.** A text in the content can try to tell the agent what to do. Leave publishing off, so that a person checks each result.
+- **An agent sees and changes all content.** It can also discard the drafts of other people.
+- **Mica cannot end the access of one agent.** To end the access of all agents and editors at once, change `MICA_SESSION_SECRET` and restart Mica.
 
-More about the risks is in [Security](/docs/security/). The settings are in [Configuration](/docs/configuration/).
+[Security](/docs/security/) has more about the risks.

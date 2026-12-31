@@ -1,68 +1,85 @@
-A saved change is a draft in Mica. The website shows it after Publish, when the host builds the site again. There are three ways to see a change before or right after that.
+The live preview shows the page of your website beside the form in Mica. Editors see a change about one second after they stop typing, before they publish it. A click on a text in the page opens its field.
 
-## Open the page on the website
+![The editor with the form of the page Services on the left and the live preview on the right. The field Title has the focus. In the preview, the heading Services has a green outline and the label "Title (EN)", the rest of the page is dimmed, and the introduction has a dashed yellow outline.](/media/live-preview.webp)
 
-Give a collection or a singleton the address of its page, and give Mica the address of the website:
+This page is about the preview on your computer. For the preview of a self-hosted Mica, see [Preview on a server](/docs/preview-server/).
 
-```ts
-news: collection({ label: "News", url: "/news/{id}", fields: { … } }),
-about: singleton({ label: "About", url: "/about", fields: { … } }),
-```
+## Set it up
 
-Set `MICA_SITE_URL` to the website's address, such as `https://example.com`. Then an entry shows "Open on website" at the top, and the Publish page links to each page that it published. A new entry gets the link after its first Publish, because its page does not exist before.
+The [starter](/docs/getting-started/) has all of this already.
 
-An address can also name other fields, such as `/{activity}/{id}`. Then an entry with a draft shows no "Open on website", because the draft can move its page. The Publish page links to such a page when the change's comparison has loaded.
+1. Give each collection that has pages its `url` in `src/mica.ts`. A singleton with a page of its own takes a `url` too:
 
-On a multilingual site, an address can name `{locale}`, such as `/{locale}/news/{id}`. Then the link and the preview show the page in the language of the form. See [Localization](/docs/multilingual/).
+   ```ts
+   posts: collection({ label: "Posts", url: "/posts/{id}", fields: { /* … */ } }),
+   about: singleton({ label: "About", url: "/about", fields: { /* … */ } }),
+   ```
 
-The link opens the published page. After a Publish, the host needs a few minutes to build it.
+2. Add `micaPreview()` to the Astro configuration:
 
-## Preview with the local editor
+   ```js
+   // astro.config.mjs
+   import { defineConfig } from "astro/config";
+   import { micaPreview } from "@micacms/astro/preview";
 
-Start the local editor with `npx mica start --preview`. It also starts the website's `astro dev`, and stops it when the editor stops. You can also run `astro dev` in another terminal. The dev server reads the saved drafts, so it shows a change about one second after you stop typing, before Publish. With a `url` in the model, the editor shows the page beside the form while the dev server runs, also for a new entry. The divider between them changes the width, and its button folds the page away. The page unloads while it is folded away, or while its tab stays hidden for 30 seconds. It loads again when you show it. On a small screen, **Preview** opens the page in a new tab.
+   export default defineConfig({ integrations: [micaPreview()] });
+   ```
 
-The local editor finds the dev server at the base path of the Astro config, on the port that the dev server listens on. When the port of the config is busy, Astro takes another one. `mica start --preview` reads the address that its `astro dev` prints, and `micaPreview()` in `astro.config` tells the editor the port of each `astro dev`. Without either, the editor uses the port of the config, `4321` by default. It then shows **Preview not confirmed** and a note above the page, because another website can answer there.
+3. Start the editor with the preview:
 
-The top of the editor's menu shows the state of the preview: **Preview live**, **Preview starting**, **Preview stopped** or **No preview**. A click on the status, or the pointer on it, tells why and what to do. While the preview is live, it shows the preview's address and opens the preview in a new tab. When a form has a page and the preview starts or stopped, the place of the page says so, and why. The System page shows the last lines of the dev server that `mica start --preview` started.
+   ```bash
+   npx mica start --preview
+   ```
 
-## Preview in the self-hosted Mica
+This starts the editor on `http://localhost:6422` and the `astro dev` of your website. Open an entry: its page is beside the form. A form without a `url` in the model has no preview.
 
-The self-hosted Mica shows the same preview beside the form. The page comes from a preview container. It makes the page from the templates of the website and the drafts of Mica's data volume. The preview shows a draft about two seconds after you stop typing. Click to edit and the outline of changes that are not published work as in the local editor.
+`micaPreview()` marks the pages only for this preview. The pages of your published website do not change.
 
-The preview has a host name of its own, such as `preview.cms.example.com` beside `cms.example.com`. When an editor opens an entry, Mica gives the editor's browser a pass for that address. The pass ends after ten minutes. The editor renews it when the person types or clicks, at most every five minutes. A tab that nobody uses does not renew it. The website never sees the cookies of Mica, and only the editor can frame the preview.
+To start the website yourself, run `MICA_PREVIEW=1 npx astro dev` in one terminal and `npx mica start` in another. On Windows, use `npx mica start --preview`.
 
-The templates come from the CI of the website, with `npx mica preview push`. A change of a template shows after that job and Mica's next sync of the branch, by default within a minute. When it does not show, look if the job passed, then compare the number that it printed with the one on the System page. Mica does not start, stop or build the preview. The setup is in [Add the live preview](/docs/self-hosting/).
+## Edit and Browse
 
-Mica's preview image tells Mica its state on a port inside the network. So the menu shows **Preview starting** while it starts, **Preview live** when it answers, and **Preview stopped** with the reason when it failed or when there are no templates yet. The System page shows the reason and its last lines. With an image of your own that does not tell its state, Mica sees only whether the preview answers: **Preview starting** for five minutes, then **Preview stopped**. Without `MICA_PREVIEW_UPSTREAM`, the menu shows **No preview**.
+In **Edit** mode, a click goes to the field:
 
-## Click a text to edit it
+- A click on a text or an image opens its field. In a rich text, the cursor goes to the paragraph that you clicked.
+- A click on a text of another entry opens that entry. A text without a page of its own, such as the navigation, opens its form over the current one.
+- A click on the name of a linked entry, such as an author, goes to the field that links to it. The button beside the label opens the entry itself.
+- Some parts show more than one field, such as a link with a text and an address. The other fields are buttons in the label.
+- Hold Alt and click to follow a link.
 
-Add `micaPreview()` from `@micacms/astro/preview` to `astro.config`. Then start the editor with `npx mica start --preview`, or start the dev server with `MICA_PREVIEW=1 astro dev`. The preview then marks the fields of the page:
+![A click on the company name in the header of the page. The form of the General settings is open over the form of the page, with "Back to page Services" at the top. In the preview, the name has a green outline and the label "Company name".](/media/live-preview-overlay.webp)
 
-![The form of the Services page beside its live preview. The heading of the page has an outline and the label Title. The introduction, which has a change that is not published, has a dashed yellow outline.](/media/live-preview.webp)
+In **Browse** mode, the page acts as the website does. Go to another page there and select **Edit** again: the form of that page opens.
 
-- In **Edit** mode, a click on a text opens its field. A text of another entry with a page opens that entry. A text without a page of its own, such as the navigation, opens its form over the current one. Alt-click follows a link.
-- When you point at a field, it gets an outline, the rest of the page dims, and a label names the field.
-- Some parts of a page show more than one field, such as a map with the place of an event and the word "Map" from the labels. A click opens the field of the entry that you edit. The other fields are buttons in the label. A link also offers its address there.
-- A section or a list that has fields of its own, such as the layout of a section, offers them in its space around the texts and images inside it.
-- A rich text has one outline. A click on a paragraph puts the cursor in that paragraph. When the cursor moves to another paragraph, the preview shows it.
-- A click on an image opens its media field. In a gallery, the form goes to that image.
-- A click on the name of a linked entry, such as the author of an article, goes to the field that links to it, such as **Author**. The label also has a button with the entry's name: it opens the entry over the current form, to edit it. In the field, **Edit** next to a chosen entry does the same.
-- In **Browse** mode, the page acts as the website does. Back in Edit mode, the form of the page that the preview shows opens, in the language of that page.
-- A field with changes that are not published has a yellow outline. A rich text has one yellow outline around the whole text, also when only one paragraph changed.
-- When you click in a field of the form, the preview scrolls to it, and the rest of the page dims. For a field that links to other entries, it shows the linked entry.
+It also works the other way: click in a field of the form, and the preview scrolls to its place on the page. A dashed yellow outline marks what is not published yet.
 
-![A click on the company name in the page header: the form of the General settings opens over the form of the page, with "Back to page Services" at the top. In the preview, the name has an outline and the label Company name.](/media/live-preview-overlay.webp)
+Drag the divider to change the width, or fold the preview away with its button. On a small screen, **Preview** opens the page in a new tab.
 
-Texts, rich text and images with alt text carry invisible marks. This includes the texts of a content file that the website's code imports as JSON, such as the words of a filter. Dates, numbers, options, tags, maps and other values do not: the preview finds their fields from the texts beside them in the same entry. You change nothing in your templates for this. A value whose field is not clear cannot be clicked: change it in the form. See [@micacms/astro](/docs/reference-astro/) for the setup.
+## What cannot be clicked
 
-## Use a staging site
+Some values cannot be clicked in the page. Change them in the form:
 
-For a check before the real website changes, run a second Mica on a staging branch:
+- **Dates, numbers, options and maps, with Astro older than 7.3.** The preview finds these values in the templates, and this needs Astro 7.3 or newer.
+- **A value that stands alone.** The preview finds a date or a number with the help of a text of the same entry. Without such a text, it cannot know the field.
+- **Values inside React, Preact, Svelte and Solid components**, and inside components of a package. Texts work there. Dates, numbers and options do not.
+- **Rich text that you render without** `RichText` or `renderRichText`.
 
-1. Make a branch, such as `staging`, and let the host build it as a second site.
-2. Start a second self-hosted Mica with `MICA_REPOSITORY_BRANCH=staging`.
-3. Editors publish there and check the staging site.
-4. A developer merges `staging` into `main` when the changes are ready.
+In the preview, texts carry invisible characters that name their field. If a template compares a text or makes an address from it, the preview can differ from the website. See [@micacms/astro](/docs/reference-astro/).
 
-The deploy previews of hosts such as Netlify, Vercel and Cloudflare Pages build branches and pull requests. They show published changes on a branch. They cannot show drafts, because a draft is not on any branch.
+## When the preview does not show
+
+The top of the menu shows the state of the preview. Select it to see the reason and what to do.
+
+| State | Meaning |
+| --- | --- |
+| **Preview live** | The website runs, and the editor shows it. |
+| **Preview starting** | The website does not answer yet. |
+| **Preview stopped** | `astro dev` ended. The **System** page shows its last lines. |
+| **Preview not confirmed** | Mica does not know if the address is the one of your website. Add `micaPreview()` to the Astro configuration. |
+| **No preview** | No `astro dev` runs. Start the editor with `--preview`. |
+
+If the state is **Preview live** and an entry has no page beside it, its collection has no `url`, or a field in the `url` is empty.
+
+## Link to the published page
+
+Set `MICA_SITE_URL` to the address of your website, such as `https://example.com`. Then an entry with a `url` shows **Open on website** after its first Publish, and the Publish page links to the pages that it published.

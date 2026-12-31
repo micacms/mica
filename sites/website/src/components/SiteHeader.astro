@@ -4,7 +4,7 @@ import Logo from "./Logo.astro";
 import { getNavigation, getSite } from "@/lib/content";
 const [navigation, site] = await Promise.all([getNavigation(), getSite()]);
 const current = Astro.url.pathname;
-const isActive = (href: string) => href !== "/" && current.startsWith(href);
+const isActive = (href: string) => !href.startsWith("/#") && current.startsWith(href);
 ---
 
 <header class="sticky top-0 z-50 border-b border-line bg-ground/90 backdrop-blur-md">

@@ -1,92 +1,94 @@
-This page states what Mica protects, who it trusts, and which risks it accepts. It also tells you how to harden a self-hosted deployment.
+This page says what Mica, the editor for your Astro website, protects, who it trusts, and which risks stay with you.
 
-> Mica is a hobby project of one maintainer and is not independently audited. Read this page before you put a self-hosted Mica on the internet.
+> Mica is a hobby project of one maintainer and is **not independently audited**. Read this page before you put a self-hosted Mica on the internet.
 
 ## Report a vulnerability
 
-Do not open a public issue. Use GitHub private vulnerability reporting: open the repository's **Security** tab and select **Report a vulnerability**. The full policy is in [SECURITY.md](https://github.com/micacms/mica/blob/main/SECURITY.md).
+Do not open a public issue. Open the **Security** tab of the [repository](https://github.com/micacms/mica) and select **Report a vulnerability**. Name the version, the steps and the effect. There are no response times, and only the latest release gets fixes. The full policy is in [SECURITY.md](https://github.com/micacms/mica/blob/main/SECURITY.md).
 
 ## What Mica protects
 
-- **The repository token.** It can write to the content repository. The self-hosted Mica keeps it in its environment and never sends it to the browser. Mica gives it only to the Git host, and to the Git LFS host when you set `MICA_REPOSITORY_LFS_URL`. It never writes the token into the clone.
-- **The session secret.** `MICA_SESSION_SECRET` encrypts the session cookie (AES-256-GCM). A person who knows it can create a session for any editor.
-- **The drafts.** Saved, unpublished changes are files in the Git clone on the data volume. They are not in the repository until somebody publishes them.
-- **The content repository.** Only an admitted editor can publish, and only to the configured branch.
+- **The repository token.** Mica never sends it to the browser, and never writes it into the clone or a log. It gives it only to the Git host, and to the host in `MICA_REPOSITORY_LFS_URL` if you set one.
+- **The session secret.** `MICA_SESSION_SECRET` encrypts the sessions. A person who knows it can create a session for any editor.
+- **The drafts.** They exist only on the data volume until somebody publishes them.
+- **The repository.** Only an admitted editor can publish, and only to the configured branch.
 
 ## Who Mica trusts
 
-- **The identity provider.** It decides who a person is. Mica decides who may edit, from the rules in `MICA_ADMIT_*`. A provider that issues a false identity or false claims gets that person in.
-- **An admitted editor.** Every admitted editor can do everything, Publish included. There are no roles.
-- **A contributor to the content repository.** Anything in the repository reaches the editor: content, media and the content model. Give write access to the repository only to people you would also admit as editors.
-- **A plugin.** Plugins are experimental. A plugin runs inside Mica with the rights of Mica: it can read the repository token and the session secret. Mica shows the hosts and the variables that a plugin declares, and does not enforce them. The self-hosted Mica loads a plugin only when the content model names it and you permit it in `MICA_PLUGINS`. See [Plugins](/docs/plugins/).
-- **The reverse proxy.** It terminates TLS. With `MICA_TRUST_PROXY=true`, Mica believes the client address in `X-Forwarded-For`.
-- **Processes on a developer's machine.** The local editor has no sign-in. It listens only on loopback and answers only to `localhost`, `127.0.0.1` and `[::1]`.
-
-## Risks Mica accepts
-
-- **Removal at the provider applies at the next sign-in.** Mica checks the provider's claims when a person signs in. A person you remove from a group at the provider keeps working until the session ends: at most 8 hours, or 4 hours without activity, by default. To stop a person sooner, change `MICA_ADMIT_SUBJECTS` or the other rules, and restart Mica: it checks the rules on every request.
-- **No server-side session revocation.** Sessions are encrypted cookies. Mica has no database. To end every session at once, change `MICA_SESSION_SECRET` and restart. Every editor must then sign in again.
-- **The local editor is open to local processes.** Any process on the developer's machine can call the local API. Such a process can already change the files in the working tree.
-- **An agent's access cannot be ended one by one.** On a self-hosted Mica with `MICA_MCP=true`, an agent's token is sealed like a session, and Mica stores no list of them. It ends after `MICA_SESSION_TTL_HOURS`, or at the next request after the rules change and Mica restarts. A copied refresh token works until then too. To end all of them, change `MICA_SESSION_SECRET`.
-- **Content can give instructions to an agent.** A text in the content can try to direct an agent that reads it. By default, an agent only saves drafts; `MICA_MCP_PUBLISH` lets it publish.
-- **A publish is immediate.** There is no review step. If you need one, point Mica at a staging branch and merge on your own schedule.
-- **No roles.** Every admitted editor can save, publish, discard and delete.
-- **Rate limits are in the process.** Each Mica counts on its own, and a restart resets the counts.
-- **A contributor can already run code.** A person who can change the website's `package.json` runs code in its build and on developers' computers. Mica adds no new way to do that.
-- **The website's templates decide whether an editor can run script.** Rich text cannot add script: Markdoc escapes HTML. A template can still do it. Do not put a script address in a field, for example for analytics: every editor could then load their own script on every page. Keep such addresses in code. When a template writes content into a `<script>` element, for example JSON-LD, replace each `<` with its JSON Unicode escape, so that a text cannot end the element.
-- **A map loads tiles from another host.** A location field with a map makes the editor's browser load tiles from OpenFreeMap, or from the hosts of a style that the model names. The model comes from the repository, so only a contributor can change those hosts.
+- **The identity provider.** It says who a person is. If it sends a false identity or a false group, that person gets in.
+- **Each editor.** There are no roles. Each admitted person can save, publish, discard and delete everything.
+- **Each person who can push to the repository.** Content, media and the content model come from there. Give write access only to people whom you would also admit as editors. Such a person can also run code in your website's build. That is so without Mica too.
+- **Each plugin.** Plugins are experimental. A plugin runs with the rights of Mica: it can read the repository token and the session secret. Mica shows which hosts and variables a plugin declares, but does not enforce this. The self-hosted Mica loads a plugin only when the content model names it and `MICA_PLUGINS` permits it. See [Plugins](/docs/plugins/).
+- **The reverse proxy.** It ends TLS, and with `MICA_TRUST_PROXY=true` Mica believes the client address that it sends.
+- **Your own computer.** The local editor has no sign-in. It listens only on this computer, but each program there can use it. Such a program can already change your files.
 
 ## What the repository token can reach
 
-Mica writes only below the content root. The token can do more: it can push to the whole repository, the website's code and its CI files included, such as `.github/workflows/` or `.gitlab-ci.yml`. A CI file runs with the secrets of your CI. So a person who steals the token can change what your build does. The content root is not a limit for the token. When the content is in its own repository, the token reaches that repository only. This is a reason to use one: the website's code and CI files are in another repository.
+Mica writes only below the content folder. The token can do more: **it can push to the whole repository**, the website's code and its CI files included, such as `.github/workflows/` or `.gitlab-ci.yml`. A CI file runs with the secrets of your CI. So a person who steals the token can change what your build does.
 
-- Keep the token only in the container's environment, give it an expiry, and replace it when a person who saw it leaves.
-- Let the production deployment run only from a protected branch, with its own secrets, for example with a GitHub environment or a GitLab protected environment.
-- For the strongest separation, point Mica at a staging branch, and let a person merge it into the production branch.
+To limit the damage:
 
-## Website visitors
+- Give the token access to one repository, only the rights that it needs, and an expiry date. Replace it when a person who saw it leaves.
+- Keep the [content in its own repository](/docs/content-in-its-own-repository/). The token then reaches no code of the website.
+- Let the production deployment run only from a protected branch with its own secrets, such as a GitHub environment.
+- For the strongest separation, point Mica at a staging branch, and let a person merge it.
 
-Mica is not on a visitor's path: your website is the output of your build. Editors decide what visitors see, so a stolen editor session can change the website until you notice. Every publication is a Git commit: revert it to undo it. Whether an editor can run script on your website depends on your templates (see the accepted risks above).
+## Risks that Mica accepts
 
-## Availability
+**Access**
 
-When Mica is down, your website stays up: the website does not call Mica. Mica limits sign-in attempts and the size of requests: an upload to `MICA_MAX_UPLOAD_BYTES`, a JSON request to 2 MB, a request to `/oauth/*` to 64 kB, and a request to `/mcp` to the upload limit with its base64 encoding. The content model comes from the repository, so only a person who can push to it can change the model, for example a slow regular expression in `text({ pattern })`.
+- **A removal at the provider counts from the next sign-in.** A person whom you remove from a group can go on until the session ends: at most 8 hours, or 4 hours without use, by default. [Sign-in](/docs/sign-in/#remove-a-person) says how to stop a person at once.
+- **No single session can be ended.** Sessions are encrypted cookies, and Mica keeps no list of them. Sign-out clears the cookie in that browser only: a copy of it works until it expires. A new `MICA_SESSION_SECRET` ends all sessions.
+- **The same is true for agents.** With `MICA_MCP=true`, the access of an agent ends after `MICA_SESSION_TTL_HOURS`, or when the rules no longer admit the person. A copied token works until then.
+- **The limit for sign-in attempts starts again at a restart.** Mica counts in memory.
+- **Names and email addresses are in Git and in the log.** Each publish has the editor as its author. In a public repository, everybody can read this.
 
-## The supply chain
+**Content**
 
-- The image is signed without a key, with GitHub's OIDC identity, and carries an SBOM and build provenance. [Self-hosting](/docs/self-hosting/) has the command that verifies it.
-- The npm packages carry provenance from the release workflow when the repository is public.
-- A plugin in an image of your own is not part of this. You choose it, you pin its version, and you watch its security reports.
-- CI audits the dependencies that Mica ships, the libraries in the editor's bundle included, on every change and every week.
+- **A publish is immediate.** There is no review step. For a review, let Mica publish to a staging branch. A stolen editor session can change the website until you notice. Each publish is one commit that you can [undo](/docs/operations/#undo-a-publish).
+- **Content can give instructions to an agent.** An agent that reads a text can follow it. By default, agents only save drafts. `MICA_MCP_PUBLISH=true` lets them publish.
+- **Your templates decide if an editor can run a script on the website.** Rich text cannot add one, because Markdoc escapes HTML. But a field with the address of a script lets each editor load their own script: keep such addresses in code. When a template writes content into a `<script>` element, such as JSON-LD, replace each `<` with `\u003c`.
+- **The model can slow Mica down.** For example, a slow regular expression in `text({ pattern })`. Only a person who can push can change it.
+- **A map loads from another host.** The browser of an editor gets the map images of a location field from OpenFreeMap, or from the hosts of the style in your model.
 
-## Which claims of the identity provider Mica trusts
+**Live preview**
 
-- **Subject:** the `sub` claim with the issuer. It never changes for a person. The subject rule is the strictest.
-- **Groups:** the claim in `MICA_OIDC_GROUPS_CLAIM`, as the provider sends it. Whoever can change a group at the provider can admit a person. Make sure that only your administrators can create a group with an admitted name. For example, the GitHub connector of Dex puts GitHub organisation names into the groups claim, and each GitHub user can create an organisation: see [Other sign-in providers](/docs/other-providers/).
-- **Email and domain:** only with `email_verified`. The provider vouches for the address, not for the person who owns the domain. Google reports a personal Google account with an address at your domain as verified. So with Google, a domain rule also needs the Workspace domain of the account (the `hd` claim) in `MICA_ADMIT_DOMAINS`. When Google is behind a broker, such as Dex or Keycloak, the broker is the issuer, and Mica cannot check `hd`: limit the broker to your Workspace domain (in Dex, `hostedDomains`), or use a group or subjects. With another public provider, use a group or subjects.
+- **The preview runs the website's templates on your server.** The container gets no secret of Mica and can only read the volume. Keep it so. Who can push to the repository with the content can push templates, and branch protection does not cover them. See [Preview on a server](/docs/preview-server/).
+
+## Which claims of the provider count
+
+- **Subject:** the strictest rule. A subject never changes and is never given to another person.
+- **Group:** as strong as the control over the groups. Whoever can create or change a group at the provider can admit a person. With the GitHub connector of Dex, each GitHub user can create such a group.
+- **Email and domain:** only when the provider says that it verified the address. This proves the address, and not that the person still belongs to your organisation. With Google, Mica also needs the Workspace domain (`hd`) for a domain rule. When Google is behind a broker, such as Dex or Keycloak, Mica cannot check it.
+
+[Sign-in](/docs/sign-in/) has the safe settings for each case.
+
+## Harden your deployment
+
+1. Put Mica behind a reverse proxy with HTTPS. Mica refuses an `http://` address, except on this computer.
+2. Set `MICA_TRUST_PROXY=true` only behind a proxy that you control. Otherwise, a client can send a false address in `X-Forwarded-For` and avoid the limit for sign-in attempts. Mica takes the last address in that header, which is correct for one proxy. Behind a CDN and a proxy, all clients have the address of the CDN.
+3. Do not make port 6422 public. The compose file opens it only on the server itself.
+4. Make `MICA_SESSION_SECRET` with `openssl rand -base64 48`, and keep `.env` out of Git.
+5. Admit as few people as you need. Prefer a group at your provider to a whole domain.
+6. Limit the token: see [above](#what-the-repository-token-can-reach).
+7. Permit only the plugins that you need, each with a fixed version. Watch their security reports yourself.
+8. Pin the version of the image, and update it soon after each release. You can [verify the image](/docs/operations/#verify-the-image) first.
+9. [Back up the drafts](/docs/operations/#back-up-and-restore).
+
+Keep the limits of the compose file: a read-only file system except `/data` and `/tmp`, no Linux capabilities, `no-new-privileges`, and a memory limit.
 
 ## What Mica does for you
 
-- It signs in with the OIDC authorization code flow, with PKCE, `state` and `nonce`.
-- Session cookies are `HttpOnly` and `SameSite=Lax`. Over https they are also `Secure`, with a `__Host-` name, so that another subdomain cannot set or replace them.
-- Over https, every response carries `Strict-Transport-Security`. The self-hosted Mica refuses to start with an `http://` public address, except on this machine.
-- The editor's API and the consent page for agents refuse a write from another origin. Each write of the editor but the sign-out needs a matching CSRF token. The sign-out needs none, so that it works also with an expired session. The agent endpoints `/mcp`, `/oauth/token` and `/oauth/register` take a bearer token or the OAuth flow instead, as OAuth requires.
-- On the consent page for an agent, **Allow** works only one second after the page opens, and Mica refuses a sooner one. A click that a page on another site hides behind a pop-up window cannot allow an agent.
-- Sign-in attempts are rate limited.
-- Responses carry a `Content-Security-Policy` that allows the same origin only, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`. Only when the model has a location field with a map does the policy also allow the hosts of that map for images and connections, and `blob:` workers for MapLibre.
-- The editor loads nothing from another origin. Its fonts are served by Mica itself. The one exception is a map, as above.
-- Mica refuses SVG files, because they can contain scripts: it does not accept them as uploads and does not show them in the editor. Mica checks the type of each upload from its bytes, and stores only the types of its table: images, PDF, GPX, KML, GeoJSON, ZIP and CSV. Media files are served in a sandbox, and files that are not images are sent as downloads.
-- The self-hosted Mica refuses to start when no admission rule is set.
-- Git runs with its hooks off, and with Git LFS as the only filter. A `.lfsconfig` in the repository cannot send the files to another server. The self-hosted Mica never fetches submodules.
+- **Sign-in:** the OpenID Connect code flow with PKCE, `state` and `nonce`, and a limit for attempts.
+- **Cookies:** `HttpOnly` and `SameSite=Lax`, and over HTTPS also `Secure`, with a name that another subdomain cannot set.
+- **Requests:** the editor refuses a write from another origin or without its CSRF token. Only the sign-out needs no token. Agents use a bearer token.
+- **Agents:** a person allows each one on a consent page. **Allow** works only after one second, so that a hidden click cannot allow an agent.
+- **The browser:** a Content Security Policy for its own origin, plus the hosts of a map and of your preview when you use them. No other page can show the editor in a frame.
+- **Uploads:** Mica checks the type from the bytes. It accepts images, PDF, GPX, KML, GeoJSON, ZIP and CSV. It refuses SVG, because an SVG file can contain a script.
+- **Size limits:** `MICA_MAX_UPLOAD_BYTES` for an upload, and 2 MB for another request of the editor.
+- **Git:** hooks are off, Git LFS is the only filter, and a `.lfsconfig` file cannot send files to another server.
+- **The supply chain:** the images have a signature, an SBOM and build provenance, and the npm packages have provenance. CI audits the dependencies on every change and every week. This does not include plugins of other authors.
 
-## Hardening a self-hosted deployment
+## When Mica is down
 
-1. Put Mica behind a reverse proxy with HTTPS.
-2. Set `MICA_PUBLIC_URL` to the `https://` address. Mica refuses anything else, except an address on this machine for a trial.
-3. Set `MICA_TRUST_PROXY=true` only behind a proxy that you control. Otherwise, clients can spoof their address and avoid the rate limit.
-4. Give the repository token access to that one repository only: on GitHub, a fine-grained token with Contents read and write; on GitLab, a project access token with `read_repository` and `write_repository`. The token can push anything in that repository, CI files included: see "What the repository token can reach" above.
-5. Generate `MICA_SESSION_SECRET` with at least 32 random characters, for example `openssl rand -base64 48`, and keep it out of Git.
-6. Admit as few people as you need. Prefer a group at your provider to a whole domain.
-7. Keep the image up to date. Only the latest release gets security fixes.
-8. Permit only the plugins that you need, each with a fixed version. See [Plugins](/docs/plugins/).
-9. Back up the data volume. It holds the clone and the drafts. Publish first or stop the container, then copy the volume.
+Your website stays up, because it never calls Mica. Editors cannot work until Mica runs again: see [Run and repair](/docs/operations/).

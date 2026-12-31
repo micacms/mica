@@ -4,7 +4,7 @@
   "title": "Mica vs. CloudCannon",
   "website": "https://cloudcannon.com/",
   "checkedOn": "2026-10-21",
-  "summary": "CloudCannon is a commercial managed CMS with visual editing, roles, support and DAM integrations. Mica is a free, experimental tool that you run yourself. The trade-off is control and simplicity against managed workflows; CloudCannon suits teams that want a supported service for their editors.",
+  "summary": "CloudCannon is a commercial managed CMS with visual editing, roles, support and DAM integrations. Mica is a free tool in public beta that you run yourself. The trade-off is control and simplicity against managed workflows; CloudCannon suits teams that want a supported service for their editors.",
   "chooseMica": [
     {
       "text": "You want open source under the MIT licence, with no vendor service and no per-user price."

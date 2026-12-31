@@ -1,184 +1,159 @@
-This guide is for the people who write and change the content of a website in Mica. You need no technical knowledge. "Help for editors" in the menu of Mica opens this page.
+Mica is the editor for the content of your website. This page is for the people who write and change that content. You need no technical knowledge. **Help for editors** in the menu of Mica opens this page.
 
-## Save and Publish
+## Save and publish
 
-Mica has two steps.
+Mica has two steps:
 
-1. **Save**: Mica saves your changes by itself, about one second after you stop typing, and when you leave a field. The status below the title shows "Saving…", then "Saved". The website does not change yet.
-2. **Publish** sends your saved changes to the website. The website is built again, which usually takes a few minutes.
+1. **Save.** Mica saves your changes by itself, about one second after you stop typing. The website does not change yet.
+2. **Publish.** You send your saved changes to the website. The website usually shows them after a few minutes.
 
-![The form of a project, with its status Saved below the title, and the folded preview at the right edge](/media/docs/editing/entry.webp)
+A saved change is safe. You can close the browser and continue tomorrow.
 
-A saved change is safe: you can close the browser and come back tomorrow.
+## Change an entry
 
-The status below the title tells you two things:
+Select a list in the menu, such as News, then an entry. Change the fields. A field with a red star (*) needs a value before you can publish. A grey field is read-only.
 
-- Its colour and its word tell you if your changes are saved. It is grey while Mica saves, green when your changes are saved, yellow when a field has a problem, and red when Mica cannot save.
-- A yellow dot tells you that the entry has changes that are not published. A warning sign tells you that you cannot publish the entry yet, for example because a required field is empty.
+![The form of a project. Below its title is the status Saved, and at the right edge is the folded preview.](/media/docs/editing/entry.webp)
 
-Select the status to see when Mica saved the entry and what stops its publication, and to discard the changes.
+The status below the title tells you if your work is saved:
 
-Two changes wait for a button:
+| Status | What it means |
+| --- | --- |
+| **Saving…** | Wait a moment. |
+| **Saved** | Your changes are saved. A yellow dot tells you that some are not published yet. |
+| **Not saved: check the fields** | A value is not correct. The field says why. Correct it, and Mica saves again. |
+| **Not saved** | Mica could not save. Select **Try again**. |
 
-- **A new entry**: write its title, then select **Create**. After that, Mica saves the entry by itself.
-- **A new ID** of an entry: select **Change ID**. Until then, the status shows "Saved · new ID waits". The note above the form names the old and the new URL of the page. Mica can then also change the links in other entries to the new ID. **Keep the old ID** undoes the change. Your other changes save as usual.
+A warning sign tells you that you cannot publish the entry yet. Select the status to see the reason.
 
-The ID field shows the page's URL under it, such as "URL: /news/hello". The collection list and the pickers of relations show the URL too. You change only the ID. The other parts of the URL come from the website, and some from other fields of the entry, such as a category: they change when you change that field.
+**To add an entry**, select the **New** button above the list. Write the title, then select **Create**. After that, Mica saves by itself.
 
-When Mica cannot save, the page shows "Not saved". When a field has a problem, the field shows it: correct the value, and Mica saves again. For other problems, select **Try again**.
+**To delete an entry**, use the button at the end of its form. The page leaves the website when you publish.
 
-A field with a red star (*) is required. Mica saves the entry without it, but you cannot publish until it has a value. A grey field is read-only: you can read it, but not change it.
+**To change the address of a page**, change its ID, then select **Change ID**. Mica shows the old and the new address, and can change the links in other entries. The old address stops working after you publish: ask your developer for a redirect. **Keep the old ID** cancels the change.
 
-## Other editors see your saved changes
+## See the page beside the form
 
-All editors of a website work on the same saved changes. A colleague sees your saved change on the Publish page, and can publish it. Because Mica saves by itself, this includes changes that you have not finished. Tell your team before you publish changes that are not yours.
+When your website has a live preview, you see the page beside the form, with your saved changes. Visitors do not see them yet.
 
-## See your change on the website
+- Select a text or an image on the page. Its field opens in the form.
+- Select **Browse** above the page to use its links as on the website. **Edit** goes back.
+- A yellow outline marks what is not published yet.
+- Drag the line between the form and the page to change the width. The button on the line folds the page away.
 
-When your developer has set it up, an entry shows **Open on website** at the top. It opens the page as it is on the website now. After Publish, the page shows a link to each page that you published. The website needs a few minutes to show the change. A new entry gets the link after its first Publish.
+The status at the top of the menu shows if the preview works. With **Preview starting**, wait a moment. With **Preview stopped** or **No preview**, tell your developer.
 
-When your developer has set up the live preview, the page is beside the form, with your saved changes in it, before Publish. A click on a text in the page opens its field. See [Preview changes](/docs/previews/).
+**Open on website** shows the page as visitors see it now.
 
-The top of the menu shows the name of your website. A click on it opens the Overview, and a click on the address below it opens the website. The Overview starts with what needs you: a conflict, a publication that is not on the website yet, or saved changes to publish. Below its title, it says when the published content changed last. Below that, a status says how the preview is: **Preview live**, **Preview starting**, **Preview stopped** or **No preview**. Select the status to see why and what to do. While the preview is live, you can open it in a new tab there. **Preview starting** means that it shows in a moment. With **Preview stopped** or **No preview**, tell your developer.
+## Publish
 
-## Publish your changes
+Open **Publish** in the menu.
 
-Open **Publish** in the menu. The page shows each saved change, with the value **Before** and **After**.
+![The Publish page: one saved change with its value before and after, and below it the field Say what changed and the button Publish.](/media/docs/editing/publish.png)
 
-![The Publish page: one saved change, its value before and after, and the field "Say what changed"](/media/docs/editing/publish.png)
+1. Read each change. Mica shows the value **Before** and **After**.
+2. Choose the changes to publish. The others stay saved.
+3. Write a short note in **Say what changed**, or keep the text that Mica suggests.
+4. Select **Publish**.
 
-1. Choose the changes to publish. The changes that you do not choose stay saved.
-2. Write a short note in **Say what changed**, for example "New opening hours".
-3. Select **Publish**.
+Mica publishes a new image together with the text that uses it. When a change cannot be published yet, the page says what to correct. You can publish the others without it.
 
-Mica then says "Your website is being rebuilt now." When the website is ready depends on your hosting, usually a few minutes. If Mica says "Published in Mica, not on the website yet", it tries again every minute. You do not have to do anything.
-
-Mica publishes a file together with the text that links to it. It does not let you publish the deletion of a file that a text still links to.
+If you see "Published in Mica, not on the website yet", Mica tries again every minute. If the message stays, tell your developer.
 
 ## Discard a change
 
-To remove a saved change, select the status of the entry, then **Discard changes**. You can also select **Discard** next to the change on the Publish page. The entry goes back to the version on the website.
+Select the status of the entry, then **Discard changes**. You can also select **Discard** on the Publish page. The entry goes back to its last published version. A new entry is deleted. You cannot undo this.
 
-Mica discards, deletes and publishes only what you saw. When a colleague saved the entry or moved an entry in the list after you opened it, Mica stops and shows the newer version. Look at it, then try again.
+## Work with colleagues
 
-## Two saves at the same time
+**Everybody sees all saved changes.** A colleague can publish your change, also when you have not finished it. Ask before you publish a change that is not yours.
 
-When a colleague saved the same entry while you were editing it, Mica shows "Somebody else saved this while you were editing", with their version and yours. Choose:
+**Two people change the same entry.** Mica shows "Somebody else saved this while you were editing", with both versions:
 
-- **Keep mine**: your version replaces theirs. Mica notes who chose it.
-- **Use theirs**: your changes go, and you see their version.
+- **Keep mine** replaces their version with yours.
+- **Use theirs** removes your changes.
 
-When the website changed after you saved, for example because a developer changed the same text, the Publish page shows it. Choose **Keep my version** or **Use the website's version**.
-
-## When your session ends
-
-After some hours, you must sign in again. When that happens while you edit, Mica keeps your changes in the browser tab. Sign in again, and select **Restore them**.
-
-## Translations
-
-When your website is multilingual, the top of the form has a **Language** switcher, for example DE, EN and FR. It stays in view while you scroll. The first language is the main language of the website.
-
-- Select a language to see its texts. A field that is the same in each language, such as a date, shows in each language.
-- The number on a language tells you how many texts of that language are empty while the main language has them. Point to the number to read it in words. A closed group or row shows the same number for the texts in it.
-- A field that has a translation has a language button at the end of its label. Select it to see the field in the other languages. Select **Use** to put the text of another language into the field, and then change it.
-- A yellow language button tells you that the field has no translation, and the website shows the text of another language. An empty text field shows that text in grey. A red language button with "!" tells you that the website shows nothing, for example for legal text.
-- A required field needs a value in the main language only.
-- A red "!" on a language tells you that one of its fields needs attention. A click on the problem above the form opens that language.
-- When your developer has set it up, the preview and **Open on website** show the page in the language that you selected. When the preview shows a page in another language, the form changes to that language.
-- Mica keeps your language when you open the next entry.
-- To find what still needs a translation, look at the list of a collection: each entry shows its languages with missing translations, such as **DE 2**. Select **Missing DE translations** above the list to see only those entries. An entry that you open from there opens in German.
-- The **Overview** lists, for each language, the lists and the pages with missing translations.
-- All languages of an entry publish together.
+**The website changed while you edited**, for example because a developer changed the same text. Choose **Keep my version** or **Use the website's version** on the Publish page. Until you choose, nobody can publish.
 
 ## Images and files
 
-![The Media page: the files in folders, with a preview and a box to select each one](/media/docs/editing/media.png)
+Drop a file on its field, or select **Add** to choose one from the library. You can drop many photos at once. You can use one file on many pages. If the library has the file already, Mica uses that one.
 
-- Upload an image in its field, or on the **Media** page. You can also drop files on the field.
-- To add many photos, drop them all at once. Mica shows the progress of each one. If one file fails, Mica goes on with the others, and you can try the failed files again.
-- All files are in one library, so you can use a photo on more than one page. When you choose a file, Mica shows the files of the open page first, then all others. Search for a name, or open a folder, to see fewer files.
-- When you upload a file that is in the library already, Mica uses that file again and tells you. You do not get a second copy.
-- Some fields take other files than images, for example a GPX track, a KML or GeoJSON file, a ZIP file or a CSV file. The field says which types it takes, and Mica checks the type of each file.
-- Write the alt text in the field, under the image. The alt text tells people who cannot see the image what it shows. It belongs to the place where the image is used, so the same image can have a different alt text on another page.
-- When an image has no alt text yet, Mica shows the text that the same image has in another place. Select it to use it.
+Write the alt text under each image. It says what the image shows, for people who cannot see it. The same image can have a different alt text on each page.
 
-On the **Media** page:
+![The Media page: files in their folders, each with a picture and a box to select it, and the button Upload files.](/media/docs/editing/media.png)
 
-- A new file goes into the main folder. To add files to another folder, open it first, then upload.
-- Some websites have a folder for each entry, for example for each project. A file that you upload in the form of a project then goes into the folder of that project. The window to choose a file says where new files go.
-- To make a folder, select **New folder** and add a file. Mica does not keep an empty folder.
-- Each file shows in how many places it is used. Select the file to see these places.
-- To move files, select their boxes, then **Move**. To rename a file, select it, then **Rename**. To rename a folder, open it, then select **Rename folder**. Mica corrects all pages that use the files.
-- To show another photo in all places at once, select the file, then **Replace**.
-- The filter **Not used** shows the files that no entry and no settings page uses. You can delete only these files. Mica does not see a file that only the code of the website uses: when you are not sure, ask the person who built the website.
-- When you delete an entry, Mica asks whether to delete the files that only this entry uses.
-- A page of the list shows 60 files.
+On the **Media** page, you can:
 
-A move, a new name and a delete wait on the Publish page, like all other changes. When another website links to a file, that link stops after a move.
+- **Upload files** into the open folder.
+- **Make a folder** with **New folder**. Add a file at once, because Mica does not keep an empty folder.
+- **See where a file is used**: select the file.
+- **Move** files: select their boxes. **Rename** a file: select it. **Rename folder**: open the folder. Mica corrects all pages that use the files.
+- **Replace** a file: all pages that use it show the new one.
+- **Delete** a file that nothing uses. The filter **Not used** finds these files. Mica cannot see a file that only the code of the website uses. If you are not sure, ask your developer.
+
+These changes wait on the Publish page too. If another website links to a file, that link stops after you move or rename the file.
+
+Mica does not take videos or SVG files. Put a video on a video service, and link to it.
+
+## Tables and images in a text
+
+When a text field has the buttons **Table** and **Image**, you can add them to the text.
+
+- **Table** adds a table. Put the cursor in it to see the buttons for rows and columns. A cell holds one line of text.
+- **Image** opens the library. To change the alt text later, select the image, then **Image** again.
+
+Mica cannot edit some forms of text, such as an image inside a line. The field is then read-only and says why.
+
+## Blocks
+
+Some pages are a list of blocks, such as a quote or a text with an image. Each block has a card.
+
+- **Add a block** with the button below the list.
+- **Change a block**: select its card.
+- **Move a block** by its handle on the left, or with the arrows on the right.
+- **Copy or remove a block** with the buttons on the right.
+
+Some texts can have blocks between their paragraphs. Put the cursor in a paragraph, then select **Add block** above the text. Create a new entry before you upload a file into such a block.
+
+If a card has no form, this list does not permit the block. Remove it, or ask your developer.
+
+## Lists and order
+
+- **Search** finds a text in all fields of the entries.
+- **Sort**: select the header of a column. **Default order** or **Manual order** goes back.
+- **Filter**: use the menus above the list.
+- **Columns** shows and hides columns.
+
+In some lists, you decide the order for the website. Drag a row by its handle (⋮⋮), or use the arrows at its end. With the keyboard, press Space on the handle, move with the arrow keys, and press Space again. You can move entries only when the list has no search, no filter and no sort.
+
+## Links between entries
+
+Some fields link to another entry, such as the author of an article. Type a part of the name to find it. If it does not exist yet, select **New** at the end of the list. The new entry is a saved change of its own.
+
+## Translations
+
+If your website has more than one language, the form has a **Language** switcher at the top. All languages of an entry publish together.
+
+- Select a language to edit its texts. A yellow number tells you how many translations are missing.
+- The language button beside a field shows the text in the other languages. **Use** copies one of them into the field.
+- When a translation is missing, the website shows another language. The field shows that text in grey. A red button with "!" tells you that the website shows nothing there.
+- To find missing translations, look at the **Overview**, or choose **Missing DE translations** above a list.
 
 ## A place on a map
 
-A field for a place can show a map under the two number fields.
+Select a place on the map, or drag the pin. You can also type the two numbers. To zoom with the scroll wheel, hold Ctrl, or Cmd on a Mac. The website shows the map with the same zoom.
 
-- Select a place on the map, or drag the pin, to set the place.
-- To zoom with the scroll wheel, hold Ctrl (Windows) or Cmd (Mac). Without it, the page scrolls as usual.
-- Mica saves the zoom with the place. The website shows the same view.
-- You can also type the numbers. If the map cannot load, the number fields still work.
+## Sign-in, language and colours
 
-## Tables and images in the text
+After some hours, you must sign in again. Your changes stay in the browser tab. Sign in, open the entry again and select **Restore them**.
 
-When a text field shows the Table and Image buttons, you can add them to the text.
-
-- **Table** adds a table with a header row. In a table, a second row of buttons adds and deletes rows and columns. Each cell holds one line of text.
-- **Image** opens the media library. Choose or upload an image, then write its alt text. To change the alt text later, select the image and select **Image** again.
-
-Some tables and images that a developer wrote stay read-only, for example an image inside a line of text. Mica then says why.
-
-## The parts of a page
-
-Some pages have a list of parts, such as a text with an image, a quote or a button. Each part is a block, and has a card with its title.
-
-- **Add a block**: select the button below the list, and choose the block. It opens at the end of the list.
-- **Change a block**: select its card. The form of the block opens below it.
-- **Move a block**: drag the handle at its left, or use the arrows at its right. With the keyboard, press Space on the handle, then the arrow keys, and Space again.
-- **Copy or remove a block**: use the buttons at its right.
-
-A page has the same blocks in each language. You translate the texts in them.
-
-Some texts can have blocks too, such as a quote between two paragraphs. The text field then has an **Add block** button above the text:
-
-- **Add a block**: put the cursor in a paragraph, select **Add block**, and choose the block. It opens below that paragraph.
-- **Change, copy or remove a block**: use its card, as in a list of blocks.
-- **Move a block**: use the arrows at its right. Each step moves it over one paragraph, list or block.
-
-Create a new page or article once before you upload a file in such a block.
-
-A card without a form is a block that this list does not permit, for example because the website changed. Mica keeps its content, but you cannot publish the page with it. Remove the block, or ask the person who builds the website.
-
-## Order and links between entries
-
-- A long list shows 50 entries on a page. The page and the search are in the address of the browser, so the way back from an entry shows the same entries. The search finds the text in the title, the ID and any value of an entry. A collection in manual order shows all its entries, so that you can move each one.
-- Select the header of a column to sort the list by it. A second click sorts the other way, and a third click goes back to the order of the model. In a collection in manual order, **Manual order** resets the sort. In other lists, **Default order** does the same.
-- **Columns** shows or hides the columns. It offers the columns that your developer chose, and some can be added. **Columns and order of the model** goes back to the columns and the order that your developer set. Your browser keeps your choice for each collection.
-- Above the list, a filter shows only the entries with one value. A column that holds a choice, a yes/no value, a link to another entry or a date (by year) can have a filter, when the column is shown. The filters are in the address of the browser, so you can send the address to a colleague.
-- In a collection in manual order, you can move entries only when the list has no sort, no search and no filter.
-- In a list that has a handle (⋮⋮) at the start of each row, drag the rows into the order of the website. This is the same everywhere: the entries of a collection, a list of items in a form, the chosen entries of a field such as the team of a project, and the files of a media field. With the keyboard, press Space on the handle, move with the arrow keys, and press Space again. The arrows at the end of a row move it one step. For files, they move it one step earlier or later.
-- A field that names other entries, such as the team of a project, finds an entry as you type its name. The same is true for a field that names an item of a long list, such as a list of places: type a part of its name.
-- When the entry is not there yet, select **New** at the end of the list in such a field. A window asks only what the entry needs before you can publish it. After **Create**, the field names the new entry, and your form stays open. The new entry is a saved change of its own: it stays when you discard the changes of the form.
-- A field that names one entry, such as the author of an article, shows that entry. To choose another one, select **Change**, and type a part of its name. **Remove** empties the field.
-
-## Light or dark
-
-The editor follows the light or dark mode of your computer. To choose one, select **Light** or **Dark** under **Appearance** at the end of the menu. **System** follows your computer again. Your browser keeps the choice.
-
-## Language
-
-The editor speaks English and German, and follows the language of your browser. To choose one, select **EN** or **DE** under **Language** at the end of the menu. The first button follows your browser again. Your browser keeps the choice. The names of the collections and the fields do not change: they come from your developer.
+At the end of the menu, you choose the language of Mica, English or German, and light or dark colours. The names of lists and fields do not change with the language.
 
 ## Undo a published change
 
-To undo a change that is on the website, change the entry back and publish again. To undo a whole publish, ask your developer: Git has each version of the website, and a developer can restore one. See [Scope](/docs/scope/).
+Change the entry back, and publish again. To undo a whole publish, ask your developer: every published version is kept. Your developer finds the steps in [Run and repair](/docs/operations/).
 
 ## When something does not work
 
-Open **System** in the menu, and select **Copy report**. Send the report to your developer. It contains no passwords and no email addresses. It also has the last warnings and errors of Mica, which the System page lists under **Warnings and errors**.
+Open **System** in the menu, select **Copy report**, and send the report to your developer. It contains no passwords and no email addresses.

@@ -1,7 +1,6 @@
 {
-  "title": "Build a page from blocks",
+  "title": "Page blocks",
   "id": "page-blocks",
   "section": "build",
-  "summary": "Let editors put a page together from parts that you define, such as a text with an image, a quote or a button.",
-  "readTime": 4
+  "summary": "Let editors build a page from parts that you define, such as quotes and images, also inside a text."
 }

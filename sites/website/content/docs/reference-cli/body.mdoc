@@ -1,12 +1,14 @@
-This page lists the commands of `@micacms/editor` (the local editor) and of the self-hosted image.
+Mica, the editor for Astro websites, has a command line. This page lists the commands of the local editor (`@micacms/editor`) and of the self-hosted image.
 
 ## The local editor
 
 Install the editor in the project with `npm install --save-dev @micacms/editor`, then run each command with `npx mica <command>`. Before it is installed, `npx @micacms/editor <command>` does the same. `npx mica --help` shows the same list.
 
-A path without an option is always the content root. Each command takes only its own options, and refuses the others with exit code 64.
+The content root is the folder with the content. A path without an option is always the content root. Without a path, Mica takes the first of these:
 
-The content root is the path that you give, or `MICA_CONTENT_ROOT`, or the directory with a `.mica/schema.json`, or `./content`, in this order. Mica looks for `.mica/schema.json` at most three levels below the current directory, and not in `node_modules` or a hidden directory. If it finds more than one, give the path.
+1. `MICA_CONTENT_ROOT`;
+2. the folder with a `.mica/schema.json`, at most 3 levels below the current folder, and not in `node_modules` or a hidden folder. If there is more than one, give the path;
+3. `./content`.
 
 ### start
 
@@ -14,28 +16,22 @@ The content root is the path that you give, or `MICA_CONTENT_ROOT`, or the direc
 npx mica start [content dir]
 ```
 
-Opens the editor on this machine. It has no sign-in, and it listens only on loopback.
+Starts the editor on this computer. It has no sign-in, so only this computer can open it.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `-c`, `--content <dir>` | Found by its `.mica/schema.json` | The content root. A path without a flag does the same. |
+| `-c`, `--content <dir>` | See above | The content root. |
 | `-p`, `--port <number>` | `PORT`, else `6422` | The port to listen on. |
-| `--host <address>` | `HOST`, else `127.0.0.1` | The address to bind. |
+| `--host <address>` | `HOST`, else `127.0.0.1` | The address to listen on. It must be on this computer. |
 | `--open`, `--no-open` | open in an interactive terminal, not in CI | Opens the browser, or does not. |
-| `--preview` | off | Also starts the project's `astro dev` with `MICA_PREVIEW=1`, for the live preview. |
+| `--preview` | off | Also starts the `astro dev` of the project, for the [live preview](/docs/previews/). Both stop together. |
 | `-h`, `--help` | | Shows the help. |
 | `-v`, `--version` | | Shows the version. |
 
-`start` stops with exit code 64 when the content directory does not exist, and with 78 when `.mica/schema.json` is missing. Run `npx astro sync` to write the model.
-
-`start` also serves the tools for coding agents at `http://localhost:<port>/mcp`. See [Edit with an agent](/docs/agents/).
-
-Also:
-
-- `start` stops with exit code 78 when the content root stores files with Git LFS and Git LFS is not installed or not set up. The message says what to do. See [Large files with Git LFS](/docs/git-lfs/).
-- When `astro dev` runs, the editor shows **Preview** beside an entry. See [Preview changes](/docs/previews/).
-- With `--preview`, `start` runs `astro dev` in the Astro project of the content: the nearest directory at or above the content root with an `astro.config.*`. It uses the project's own Astro. The dev server stops when the editor stops. When the dev server fails, the editor stops too, with the exit code of the dev server. `start` stops with exit code 78 when it finds no Astro project or Astro is not installed.
-- When the content is in a Git submodule on a detached HEAD, the banner names the command that checks out the branch, such as `git -C content switch main`, and Publish waits until the branch is checked out. See [Content in its own repository](/docs/content-in-its-own-repository/).
+- Without a `.mica/schema.json`, `start` stops. Run `npx astro sync` to write the model.
+- With `--preview`, `start` runs `astro dev` in the nearest folder at or above the content root that has an `astro.config.*`.
+- `start` also serves the tools for coding agents, at `http://localhost:<port>/mcp`. See [Edit with an agent](/docs/agents/).
+- When the content uses Git LFS, this computer needs it too. See [Large files with Git LFS](/docs/git-lfs/).
 
 ### init
 
@@ -43,7 +39,7 @@ Also:
 npx mica init
 ```
 
-Adds Mica to the Astro project in the current directory. It writes a starter model in `src/mica.ts` and the collections in `src/content.config.ts`. Then it tells you which scripts (`mica`, `check`) to set in `package.json`. It never overwrites a file. It takes no options.
+Adds Mica to the Astro project in the current folder. It writes a starter model in `src/mica.ts` and the collections in `src/content.config.ts`, and never overwrites a file. Then it shows the next steps: the packages to install, and the scripts for `package.json`. It takes no options. See [Add Mica to an existing site](/docs/existing-site/).
 
 ### check
 
@@ -51,13 +47,19 @@ Adds Mica to the Astro project in the current directory. It writes a starter mod
 npx mica check [content dir]
 ```
 
-Checks every entry against the model: fields that do not validate, missing media, relations to entries that do not exist, files that Mica does not read, and media folders with more than 1,000 files. For a relation to a [reference set](/docs/reference-data/), it checks each id against the index in `.mica/references/`, and it names a set that has no index. It prints each problem. It exits with 0 when there is no error, 1 when there is one, and 78 when it cannot read the model.
+Compares all content with the model, and prints each problem:
+
+- **Errors:** a value that is not valid, a missing media file, a relation to an entry or an item that does not exist, a reference set without its index, a part of the model that this version of Mica does not know, and a plugin that does not load.
+- **Warnings:** files, keys and Markdoc tags that Mica does not read, raw HTML in a text, and media folders with more than 1,000 files.
+- **Information:** the number of missing translations.
+
+It exits with 0 when there is no error, 1 when there is one, and 78 when it cannot read the model.
 
 | Option | Effect |
 | --- | --- |
-| `-c`, `--content <dir>` | The content root. A path without a flag does the same. |
+| `-c`, `--content <dir>` | The content root. |
 
-Use it in CI as `npm run check` or `npx --no mica check`: when `@micacms/editor` is missing, for example because CI installs no development dependencies, a plain `npx mica` can download and run an unrelated package called `mica`.
+In CI, use `npm run check` or `npx --no mica check`. If `@micacms/editor` is not installed there, a plain `npx mica` can download and run a different package with the name `mica`.
 
 ### import
 
@@ -65,11 +67,11 @@ Use it in CI as `npm run check` or `npx --no mica check`: when `@micacms/editor`
 npx mica import [content dir] [options]
 ```
 
-Moves Astro content collections into Mica, from Astro's data store. Without `--collection`, it imports every collection that the model defines. It exits with 78 when it cannot read the model. See [Add Mica to an existing site](/docs/existing-site/).
+Moves the content of Astro collections into Mica, from Astro's data store. Without `--collection`, it imports each collection of the model. It stops when the content root already has a folder for the collection. See [Add Mica to an existing site](/docs/existing-site/).
 
 | Option | Effect |
 | --- | --- |
-| `-c`, `--content <dir>` | The content root. A path without a flag does the same. |
+| `-c`, `--content <dir>` | The content root. |
 | `--collection <name>` | Imports only this collection. Use it more than once. |
 | `--from <file>` | Astro's data store. Default: `node_modules/.astro/data-store.json`, else `.astro/data-store.json`. |
 | `--map <c.field=key>` | Takes a Mica field from another key. `@body` is the Markdown body. Use it more than once. |
@@ -82,14 +84,12 @@ Moves Astro content collections into Mica, from Astro's data store. Without `--c
 npx mica mcp [content dir] [options]
 ```
 
-Serves the tools for coding agents over stdio, without the editor. The agent starts this command itself: put it in the agent's MCP configuration. It writes its log to stderr. When you start it in a terminal yourself, it shows the configuration to give to your agent. `start` shows the same for its `/mcp` address. See [Edit with an agent](/docs/agents/).
+Gives a coding agent the tools to edit the content, without the editor. The agent starts this command itself, over stdio. Run it in a terminal to see the configuration for your agent. See [Edit with an agent](/docs/agents/).
 
 | Option | Effect |
 | --- | --- |
-| `-c`, `--content <dir>` | The content root. A path without a flag does the same. |
-| `--allow-publish` | Offers the `publish` tool too. Without it, the agent saves drafts, and you publish them. `MICA_MCP_PUBLISH=true` does the same. |
-
-`mcp` stops with the same exit codes as `start` when there is no content directory, no model, or no Git LFS for content that needs it.
+| `-c`, `--content <dir>` | The content root. |
+| `--allow-publish` | Lets the agent publish too. Without it, the agent saves drafts, and you publish them. `MICA_MCP_PUBLISH=true` does the same. |
 
 ### preview
 
@@ -98,30 +98,33 @@ npx mica preview build [content dir]
 npx mica preview push [content dir]
 ```
 
-`preview build` builds the templates of the website for a preview without a dev server, in `node_modules/.mica`. It tries one page of each route, and names the pages that do not work, the hosts that the preview blocks, and the integrations that it leaves out. `preview push` does the same, and then pushes the templates to the remote `origin` of the repository with the content, at `refs/mica/previews/<branch>`. Run it in the CI of the website: see [Add the live preview](/docs/self-hosting/).
+These commands are for the [preview on a server](/docs/preview-server/), and need Astro 7.4 or later. Run `push` in the CI of the website.
+
+- `preview build` builds the templates of the website in `node_modules/.mica`. It tries one page of each route. It names the pages that do not work, the hosts that the preview blocks, and the integrations that it leaves out.
+- `preview push` does the same, and then pushes the templates to the remote `origin` of the repository with the content, at `refs/mica/previews/<branch>`. After an error, it pushes nothing.
 
 | Option | Effect |
 | --- | --- |
-| `-c`, `--content <dir>` | The content root. A path without a flag does the same. |
-| `--branch <name>` | `push`: the branch that Mica edits. Default: the branch of the checkout. In CI, a checkout is often on no branch: then you must give it. |
+| `-c`, `--content <dir>` | The content root. |
+| `--branch <name>` | `push`: the branch that Mica edits. Default: the branch of the checkout. In CI, a checkout is often on no branch, and then this option is necessary. |
 | `--allow-problems` | Goes on when a page does not work in the preview. |
 
-The commands use the `@micacms/astro` of the website, and its options in `micaPreview()`. Both exit with 0 when they are done, and with 1 when Astro cannot build the templates, a page does not work or Git cannot push. After an exit code other than 0, nothing was pushed.
+Both use the options of `micaPreview()` in the Astro config. See [@micacms/astro](/docs/reference-astro/#micapreview).
 
 ### Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | `0` | Done. `check` found no error. |
-| `1` | `check` found an error or no model, `import` or `preview` failed, or `start` could not start, for example because the port is in use. |
-| `64` | Wrong use: an unknown command or option, a missing value, no content directory, or `init` cannot run here. |
-| `78` | Configuration: `start` found no content model, a model that it cannot read, a setting that the local editor does not allow, such as a `HOST` that is not on this computer, content that needs Git LFS when Git LFS is not set up, or, with `--preview`, no Astro project. |
+| `1` | `check` found an error, `import` or `preview` failed, or `start` could not start, for example because the port is in use. |
+| `64` | Wrong use: an unknown command or option, a missing value, no content folder, more than one content folder and no path, or `init` cannot run here. |
+| `78` | Configuration: no content model or one that Mica cannot read, a `HOST` or `MICA_PUBLIC_URL` that is not on this computer, content that needs Git LFS without Git LFS on this computer, or, with `--preview`, no Astro project. |
 
-With `--preview`, `start` can also stop with the exit code of a dev server that failed.
+When the dev server of `start --preview` fails, `start` stops with the exit code of the dev server.
 
 ## The self-hosted image
 
-Without a command, or with `serve`, the image serves the editor. `check` tests the configuration, and `compact` makes the clone small again. Another command exits with 64.
+Without a command, or with `serve`, the image runs the editor. An unknown command exits with 64. The settings are in [Configuration](/docs/configuration/).
 
 ### check
 
@@ -129,17 +132,18 @@ Without a command, or with `serve`, the image serves the editor. `check` tests t
 docker compose run --rm mica check
 ```
 
-Tests the configuration in a temporary clone, while the server can run:
+Tests the configuration. The editor can run at the same time. It prints one line for each check, `ok` or `FAIL`:
 
-- the configuration loads;
-- the identity provider answers discovery, with the configured issuer. The line also shows the redirect URI to register;
+- the configuration is complete and valid;
+- the identity provider answers, with the correct issuer. The line also shows the redirect URI to register there;
 - the token can read the branch;
-- the token may push (a dry run, which cannot see branch protection or server hooks);
-- the content root, and its model at `.mica/schema.json` loads;
-- Git LFS: the line says when the content root does not use it, and otherwise that the image has Git LFS. It cannot prove write access to the LFS storage of the host: a dry run sends no request, and the first publication shows a refusal;
-- the data volume is writable and has a layout that this version knows. If there is a clone, the line shows its head, the number of drafts, a commit that is not pushed, and work that the next start finishes.
+- the token can push. The test cannot see branch protection or the hooks of the server;
+- the content root, and its model in `.mica/schema.json`;
+- Git LFS, if the content uses it. The test cannot see if the token can write large files;
+- each plugin that the model names;
+- the data volume: Mica can write to it and knows its layout. The line also shows the number of drafts, and a commit that is not pushed.
 
-It prints one line for each check, `ok` or `FAIL`, and exits with 0 when all pass, 1 when a check fails, and 78 when the configuration does not load. The settings are in [Configuration](/docs/configuration/). The endpoints are in [Health endpoints](/docs/reference-health/).
+It exits with 0 when all checks pass, 1 when a check fails, and 78 when the configuration is not valid.
 
 ### compact
 
@@ -149,4 +153,8 @@ docker compose run --rm mica compact
 docker compose start mica
 ```
 
-Makes a new clone on the data volume, with only the current files. The clone grows with each media change on the website, and a new clone is often much smaller. With Git LFS, it also drops the old versions of the large files from the store. It refuses a clone with drafts or with a publication that is not pushed yet: start Mica, publish or discard them, and stop it again. While another Mica uses the volume, it waits up to 45 seconds, then refuses. It exits with 0 when it compacted the clone or found none, 1 when the clone holds work, and 78 when the configuration does not load or another Mica uses the volume.
+Makes a new clone on the data volume, with only the current files. The volume grows with each change of a media file, so the new clone is often much smaller.
+
+Mica must be stopped. While it runs, `compact` waits up to 45 seconds, and then refuses. It also refuses when there are drafts or a commit that is not pushed: start Mica, publish or discard them, and stop it again.
+
+It exits with 0 when it is done or there is no clone, 1 when there is unpublished work, and 78 when the configuration is not valid or Mica runs. See [Run and repair](/docs/operations/).

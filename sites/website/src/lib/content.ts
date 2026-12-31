@@ -24,9 +24,10 @@ export const getCompare = () => getSingleton(site, "compare");
 /** The sections of the documentation, in the order the index and the sidebar show them. */
 export const DOC_SECTIONS = [
   { key: "start", label: "Start here" },
-  { key: "build", label: "Build" },
   { key: "edit", label: "Edit" },
-  { key: "operate", label: "Operate" },
+  { key: "build", label: "Build" },
+  { key: "host", label: "Host" },
+  { key: "advanced", label: "Advanced" },
   { key: "reference", label: "Reference" },
 ] as const;
 

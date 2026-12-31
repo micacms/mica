@@ -1,7 +1,6 @@
 {
   "title": "Large files with Git LFS",
   "id": "git-lfs",
-  "section": "operate",
-  "summary": "Keep photos and other large media in Git LFS: the setup, the local editor, the self-hosted editor, the website build, the volume and the quotas of your host.",
-  "readTime": 5
+  "section": "advanced",
+  "summary": "Keep photos and other large media in Git LFS: the setup, the local and the self-hosted editor, and the website build."
 }

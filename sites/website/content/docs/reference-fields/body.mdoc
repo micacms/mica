@@ -1,4 +1,4 @@
-Import the builders from `@micacms/core`. Each builder gives plain data, so the editor can read the model from `.mica/schema.json`.
+This page lists each field that the Mica editor can show in a form, with all its options and the value that it stores. You use the fields in the content model, `src/mica.ts`. Import the builders from `@micacms/core`. For an introduction, read [Content model](/docs/content-model/).
 
 ## Options of every field
 
@@ -6,38 +6,42 @@ Import the builders from `@micacms/core`. Each builder gives plain data, so the 
 | --- | --- |
 | `label` | The label in the editor. Default: the key, as words. |
 | `description` | Help text below the field. |
-| `required` | An empty value cannot be published. Editors can save it before that. |
+| `required` | An empty value cannot be published. Editors can save it before that. A required list needs at least one item. |
 | `listed` | `true` shows the value as a default column in the list of a collection. `"optional"` offers the column, but hides it until an editor adds it with **Columns**. A list sends only the listed and optional fields, so any other value is not in the list. A listed or optional select, yes/no, relation or date field can also be a filter. `defaultSort` of the collection sets the default order of the list. |
 | `readonly` | The editor shows the value, but cannot change it. |
 | `hidden` | Mica keeps the value, but the editor does not show it. |
-| `group` | Fields with the same group show in one box. |
-| `width` | `"full"`, `"half"` or `"third"` of the form row. |
+| `group` | Fields with the same group, one after another, show in one box. |
+| `width` | `"full"`, `"half"` or `"third"` of the form row. Default: `"full"`. |
 | `localized` | A value for each locale of the site, stored as `{ "de": …, "en": … }`. `required` and `default` apply to the default locale. `{ fallback: false }` keeps a missing value empty on the website. Not for `object()`, `repeater()`, `blocks()` and the ID of a collection. See [Localization](/docs/multilingual/). |
 
-The build stops on an option that is not in these tables, for example a typo. A field with an option from a newer `@micacms/astro` is read-only in an older Mica until you upgrade it.
+The build stops on an option that is not in these tables, for example a typo.
 
 ## The builders
 
 | Builder | Stores | Options |
 | --- | --- | --- |
 | `text()` | A string. | `minLength`, `maxLength`, `placeholder`, `default`, `pattern` (a regular expression; it must match the whole value, with the `u` flag; a group that repeats cannot contain a repeat, so `(a+)+` is refused, but `(-[0-9]+)?` is allowed), `patternMessage`. |
-| `textarea()` | A string with line breaks. | `minLength`, `maxLength`, `rows`, `placeholder`, `default`. |
-| `richText()` | Markdoc, in a `<key>.mdoc` file beside the entry. | `toolbar`: `"minimal"` (bold, italic, link), `"default"` (also headings and lists), `"full"` (also `strike`, `blockquote`, `horizontalRule`, `table`, `image`), or a list of these features. `blocks`: a list of names from `blocks` of `defineSite()`, see [Blocks](#blocks). Also `maxLength`, `default`. |
+| `textarea()` | A string with line breaks. | `minLength`, `maxLength`, `rows` (default: 4), `placeholder`, `default`. |
+| `richText()` | Markdoc, in a `<key>.mdoc` file beside the entry. | `toolbar`: `"minimal"` (`bold`, `italic`, `link`), `"default"` (also `heading`, `bulletList`, `orderedList`), `"full"` (also `strike`, `blockquote`, `horizontalRule`, `table`, `image`), or a list of these features. Default: `"default"`. `blocks`: a list of names from `blocks` of `defineSite()`, see [Blocks](#blocks). `maxLength` (counts the Markdoc source), `default`. |
 | `number()` | A number. | `min`, `max`, `step`, `integer`, `unit` (shown in the field, for example `"m²"`), `default`. |
-| `boolean()` | `true` or `false`, never empty. | `default`. |
+| `boolean()` | `true` or `false`, never empty. | `default` (default: `false`). |
 | `date()` | `"2026-10-13"`, or with `includeTime` a date and time with its offset. | `includeTime`, `min`, `max`, `default`. |
-| `email()` | An email address. | `placeholder`, `default`. |
-| `url()` | A web address. | `placeholder`, `default`. |
-| `id()` | Lower-case letters, digits and hyphens. | `from`: the key of the field that gives the ID while the editor types. `maxLength`. |
+| `email()` | An email address, in lower case. | `placeholder`, `default`. |
+| `url()` | A web address that starts with `http://` or `https://`. | `placeholder`, `default`. |
+| `id()` | Lower-case letters, digits and hyphens. | `from`: the key of the field that gives the ID while the editor types. A localized `id()` cannot have it. `maxLength` (default: 96). |
 | `select({ options })` | The `value` of the choice, or a list with `multiple`. | `options`: a list of `{ label, value }`. `multiple`, `default`. |
-| `object({ fields })` | An object with the given fields. | `fields`, `collapsible`, `collapsed`. |
-| `repeater({ fields })` | A list of objects. | `fields`, `min`, `max`, `itemLabel` (the key of the field that names a row: a text, or a single relation, which shows the title of its entry), `addLabel`. |
-| `blocks({ blocks })` | A list of blocks, whose fields can differ: `{ "_block": "quote", … }`. See [Blocks](#blocks). | `blocks`: a list of names from `blocks` of `defineSite()`. `min`, `max`, `addLabel`. |
+| `object({ fields })` | An object with the given fields. | `fields`, `collapsible`, `collapsed` (closed at first; needs `collapsible`). |
+| `repeater({ fields })` | A list of objects. | `fields`, `min`, `max`, `itemLabel` (the key of the field that names a row: a text, or a single relation, which shows the title of its entry), `addLabel` (default: "Add item"). |
+| `blocks({ blocks })` | A list of blocks, whose fields can differ: `{ "_block": "quote", … }`. See [Blocks](#blocks). | `blocks`: a list of names from `blocks` of `defineSite()`. `min`, `max`, `addLabel` (default: "Add block"). |
 | `relation({ collection })` | The ID of an entry, or a list with `multiple`. For a reference set, the id of an item. | `collection`: a collection of the model, or a reference set. `multiple`. |
-| `media()` | An object with the path of a file: `{ path }`, or `{ path, alt }` with `alt`. A list of them with `multiple`. | `accept`: `"image"` (JPEG, PNG, GIF, WebP, AVIF), `"document"` (PDF), `"any"` (every type that Mica knows), or a list of `image`, `pdf`, `gpx`, `kml`, `geojson`, `zip` and `csv`. `multiple`, `max`, `alt`: `"required"` or `"optional"`. |
-| `color()` | A hex colour, for example `"#0f766e"`. | `presets`: colours to choose from. `default`. |
-| `location()` | A GeoJSON Feature: `{ type: "Feature", geometry: { type: "Point", coordinates: [8.54, 47.37] }, properties: {} }`, with the longitude first. With a map also `properties.zoom`, from 0 to 22. | `map`: `"liberty"`, `"bright"` or `"positron"` (OpenFreeMap), or `{ style, hosts }` for a style of your own, with `https` only. The editor's browser loads the tiles from that host. |
-| `tags()` | A list of short words, never null: no tags is `[]`. | `max`, `maxLength`, `suggestions`, `default`. |
+| `media()` | An object with the path of a file: `{ path }`, or `{ path, alt }` with `alt`. A list of them with `multiple`. | `accept`: `"image"` (JPEG, PNG, GIF, WebP, AVIF), `"document"` (PDF), `"any"` (every type that Mica knows), or a list of `image`, `pdf`, `gpx`, `kml`, `geojson`, `zip` and `csv`. Default: `"any"`. `multiple`, `max`, `alt`: `"required"` or `"optional"`. |
+| `color()` | A hex colour with 3, 6 or 8 digits, for example `"#0f766e"`. | `presets`: colours to choose from. `default`. |
+| `location()` | A GeoJSON Feature: `{ type: "Feature", geometry: { type: "Point", coordinates: [8.54, 47.37] }, properties: {} }`, with the longitude first. With a map also `properties.zoom`, from 0 to 22. | `map`: `"liberty"`, `"bright"` or `"positron"` (OpenFreeMap), or `{ style, hosts }` for a style of your own: `style` is its `https` address, and `hosts` lists the other `https` origins that it loads from. The editor's browser loads the map from these hosts. The address is public, and a key in it too. |
+| `tags()` | A list of short words, each one time, never null: no tags is `[]`. | `max`, `maxLength`, `suggestions`, `default`. |
+
+## Names
+
+A field, collection, singleton, reference set or block has a lowerCamelCase name, such as `publishDate`. Collections, singletons and reference sets have one list of names: each name is unique, and two names cannot differ only in upper and lower case. They cannot be `collections`, `singletons`, `references`, `media`, `protocolVersion` or `generatedBy`.
 
 ## Defaults and empty values
 
@@ -45,17 +49,15 @@ A `default` fills the field of a new entry, and of a singleton that has no file 
 
 ## Values that the model does not have
 
-A save keeps a key in `index.json` and a `.mdoc` file that the model does not declare, for example content for a field that a newer model adds. Your templates do not get them, and `npx mica check` warns about them. To delete them, see [Change the model](/docs/model-changes/). A key in a list row without `_key` is not kept, because such a row has no identity when the order changes.
+A save keeps a key in `index.json` and a `.mdoc` file that the model does not declare, for example content for a field that a newer model adds. Your templates do not get them, and `npx mica check` warns about them. A key in a list row without `_key` is not kept. See [Change the model](/docs/model-changes/).
 
 ## The ID of a collection
 
 The first `id()` among the fields of a collection is the entry's ID. It is also the name of the entry's folder, so it is never empty, and it cannot be localized. A second `id()` among the same fields stops the build. An `id()` in an object or in a singleton, or a localized `id()`, is an ordinary value, for example one page name for each language. A localized `id()` among the fields of a collection must be unique in each locale: `npx mica check` and Publish report a value that another entry has.
 
-## Where an entry is stored
+## Where rich text is stored
 
-Each entry is a folder `<id>/` with `index.json` and the `.mdoc` files, and each singleton is a folder `<name>/` with the same files. All media are in `media/`. See [Content model](/docs/content-model/).
-
-Each rich-text field has its own `.mdoc` file, named by the field's path: `body.mdoc`, `seo.intro.mdoc`, and `body.de.mdoc` for a localized field. In a `repeater()`, each row with rich text has a key, `_key`, in `index.json`, and the file names the row by its key: `sections.k3f9a2.body.mdoc`. Then a new order of the rows changes only `index.json`. Each block of a `blocks()` field has such a key too: `parts.k7f3a9.text.mdoc`. Mica writes the key; do not change it. Your templates do not get it.
+Each rich-text field has its own `.mdoc` file in the folder of the entry, named by the field's path: `body.mdoc`, `seo.intro.mdoc`, and `body.de.mdoc` for a localized field. A row of a `repeater()` with rich text, and each block of a `blocks()` field, has a key, `_key`, in `index.json`. The file names the row by this key: `sections.k3f9a2.body.mdoc`. Mica writes the key; do not change it. For the other files, see [Content model](/docs/content-model/).
 
 ## Collections and singletons
 
@@ -81,19 +83,41 @@ export const site = defineSite({
 | `fields` | The fields. |
 | `titleField` | The key that names an entry in lists. Default: `title`, else the first `text()`, else the ID. |
 | `idField` | The key of the ID. Default: the first `id()`. |
-| `defaultSort` | `{ field, direction }` for the list in the editor. `field` is a field of the collection or `"position"`. Text sorts alphabetically in English, and a date with a time by its instant. `_mica.position` on the website follows it too: sort your pages with `inEditorOrder` from `@micacms/astro`. |
+| `defaultSort` | `{ field, direction }` for the list in the editor. `field` is a field of the collection or `"position"`. Text sorts alphabetically in English, a date with a time by its instant, and an empty value comes last. `inEditorOrder` of [@micacms/astro](/docs/reference-astro/) gives your pages the same order. |
 | `sortable` | Editors can put the entries in an order. Mica keeps it in `_order.json`. |
-| `url` | The page of an entry on the website, with `{id}` once, such as `/news/{id}`. It can also name other fields of the collection with one value, each as a whole part of the path between two `/`: a `select()` or `relation()` without `multiple`, or a `date()` without a time, such as `/{activity}/{id}`. A relation gives the ID of its entry. The address has the saved value, percent-encoded. While one of the fields is empty, the entry has no page. On a site with locales, it can name `{locale}` once, as a whole part of the path, such as `/{locale}/news/{id}`: the editor then shows the page of the form's language. With `MICA_SITE_URL`, an entry shows "Open on website". See [Preview changes](/docs/previews/). |
+| `url` | The page of an entry on the website, with `{id}` once, such as `/news/{id}`. Without it, the collection has no live preview. It can also name other fields of the collection with one value, each as a whole part of the path between two `/`: a `select()` or `relation()` without `multiple`, or a `date()` without a time, such as `/{activity}/{id}`. A relation gives the ID of its entry. The address has the saved value, percent-encoded. While one of the fields is empty, the entry has no page. On a site with locales, it can name `{locale}` once, as a whole part of the path, such as `/{locale}/news/{id}`: the editor then shows the page of the form's language. See [Live preview](/docs/previews/). |
 
-`singleton()` takes `label`, `description`, `icon`, `fields` and `url` (its page, such as `/about` or `/{locale}/about`, without `{id}`). `defineSite()` takes `root`, `label`, `collections`, `singletons`, `groups` (see [Groups in the menu](/docs/content-model/)), `references`, `blocks` and `plugins`, and for a multilingual site `locales`, `defaultLocale` (default: the first locale), `fallback` and `prefixDefaultLocale` (default: `false`, as in Astro: the default locale's address has no prefix). See [Localization](/docs/multilingual/).
+`singleton()` takes `label`, `description`, `icon`, `fields` and `url` (its page, such as `/about` or `/{locale}/about`, without `{id}`).
+
+| Option of `defineSite()` | Effect |
+| --- | --- |
+| `root` | The content folder, from the root of the Astro project. Default: `./content`. |
+| `label` | The name of the website in the editor, with at most 60 characters. |
+| `collections`, `singletons` | The parts of the content, by name. |
+| `groups` | The headings of the menu: a list of `{ label, items }`. See [Content model](/docs/content-model/). |
+| `references` | The reference sets, by name. See [Reference sets](#reference-sets). |
+| `blocks` | The blocks, by name. See [Blocks](#blocks). |
+| `plugins` | The plugins. See [Plugins](#plugins). |
+| `locales`, `defaultLocale` | The languages of the content, and the main one. Default: the first locale. |
+| `fallback` | The locale that gives a missing value before the default locale does, such as `{ "de-ch": "de" }`. |
+| `prefixDefaultLocale` | `true`: the addresses of the default locale also start with the locale. Default: `false`, as in Astro. Needs `locales`. |
+
+For the last 3 rows, see [Localization](/docs/multilingual/).
 
 ## Reference sets
 
-`referenceSet({ label, file, id, title })` declares data of the website that Mica never edits, and that a `relation()` can point to. It goes in `references` of `defineSite()`, under the name of the website's own Astro collection for that file. `file` is the file from the project root, `id` the key of an item's id (default `id`), and `title` the key that the editor shows. See [Reference data](/docs/reference-data/).
+`referenceSet()` declares data of the website that Mica never edits, and that a `relation()` can point to. It goes in `references` of `defineSite()`, under the name of the Astro collection that reads the file. For the steps, see [Content model](/docs/content-model/).
+
+| Option | Effect |
+| --- | --- |
+| `label` | The name in the editor. Required. |
+| `file` | The file, from the root of the Astro project. Required. JSON (a list, or an object by ID), or CSV with a header row and commas or semicolons. |
+| `id` | The key of an item's ID. Default: `id`. |
+| `title` | The key that editors see. Default: `title`, else the ID. |
 
 ## Blocks
 
-A block is a named set of fields for a part of a page, such as a quote or a call to action. `blocks` of `defineSite()` defines each block one time:
+A block is a named set of fields for a part of a page, such as a quote. `blocks` of `defineSite()` defines each block one time, and a `blocks()` or `richText()` field names the blocks that it permits. For the steps, and the components on your pages, see [Page blocks](/docs/page-blocks/).
 
 ```ts
 export const site = defineSite({
@@ -122,29 +146,7 @@ export const site = defineSite({
 });
 ```
 
-A `blocks()` field is a list of these blocks, in any order. Editors add blocks from a menu, and each block has a card with its own form. For a list of parts with the same fields, use a `repeater()`.
-
-A `blocks()` field goes in a collection, a singleton or an `object()`, not in a `repeater()` or in a block. A page has the same blocks in each language: localize the fields in the block.
-
-Mica gives your page the values, and you write a component for each block. `_block` is the name of the block, and TypeScript knows the fields that belong to it:
-
-```astro
-{page.data.parts.map((part) => (
-  <>
-    {part._block === "quote" && <Quote {...part} />}
-  </>
-))}
-```
-
-A `richText()` field can permit the same blocks between its paragraphs, with the option `blocks`: `richText({ blocks: ["quote"] })`. In the editor, each block is a card in the text.
-
-For a full example, see [Build a page from blocks](/docs/page-blocks/).
-
-When you remove a block from the model, Mica keeps the values of the pages that use it. Publish, `npx mica check` and the build report each of them until you remove it from the content or put the block back.
-
-The definition describes the card of the block in the editor as data, without CSS or HTML:
-
-| Option | What it is |
+| Option of `block()` | Effect |
 | --- | --- |
 | `label` | The name of the block for editors. Required. |
 | `description` | A help text. |
@@ -154,7 +156,11 @@ The definition describes the card of the block in the editor as data, without CS
 | `thumbnailField` | The `media()` field that gives the image. It must accept images. |
 | `fields` | The fields of the block. Required. |
 
-`titleField` and `summaryFields` take a field of the kind `text`, `textarea`, `number`, `date`, `email`, `url`, `id`, `select`, `relation` or `tags`. The name of a block is lowerCamelCase, and it cannot be `else`, `if`, `partial`, `slot` or `table`, because these are tags of Markdoc.
+`titleField` and `summaryFields` take a field of the kind `text`, `textarea`, `number`, `date`, `email`, `url`, `id`, `select`, `relation` or `tags`. A block cannot have the name `else`, `if`, `partial`, `slot` or `table`.
+
+- A `blocks()` field goes in a collection, a singleton or an `object()`, not in a `repeater()` or in a block. It cannot be localized: localize the fields in the block.
+- A block in a `richText()` field can have one rich-text field, and none in an `object()` or a `repeater()`. The name of a field in it cannot start with `true`, `false` or `null`. Each of its fields has one value there, also a localized one.
+- When you remove a block from the model, Mica keeps the values of the pages that use it, and Publish, `npx mica check` and the build report them.
 
 ## Icons
 
@@ -162,17 +168,13 @@ A collection, a singleton and a block can have an `icon`: `audio`, `award`, `bed
 
 ## Plugins
 
-`plugins` of `defineSite()` names the plugins of the site. Each item is plain data, which the model entry point of the plugin's package returns:
+`plugins` of `defineSite()` is a list of items, which the packages of the plugins return, such as `spellcheck({ dictionary: "glossary" })`. An item has these keys:
 
-```ts
-import spellcheck from "@micacms/plugin-spellcheck";
+| Key | What it is |
+| --- | --- |
+| `name` | Lower-case letters, digits and `-`, starting with a letter. Unique in the model. Required. |
+| `package` | The npm package. Required. |
+| `options` | JSON data for the plugin. It goes into the manifest, so never put a secret in it. |
+| `collections` | The collections whose entries the plugin reads. |
 
-export const site = defineSite({
-  plugins: [spellcheck({ dictionary: "glossary" })],
-  collections: { /* … */ },
-});
-```
-
-An item has `name` (lower-case letters, digits and `-`, starting with a letter, unique in the model), `package` (the npm package), `options` (JSON data, never a secret) and `collections` (the collections whose entries the plugin reads). The manifest carries the list. Mica does not run `src/mica.ts`.
-
-Plugins are experimental: the contract can change in a minor version. The local editor loads a plugin from the packages of the project. The self-hosted image loads it only when the operator installs and permits it. See [Plugins](/docs/plugins/). A plugin that Mica has not loaded makes only the parts that need it read-only: a field kind of the plugin makes its collection or singleton read-only.
+Plugins are experimental. To install and permit one, see [Plugins](/docs/plugins/).

@@ -40,16 +40,20 @@
               "value": "start"
             },
             {
-              "label": "Build",
-              "value": "build"
-            },
-            {
               "label": "Edit",
               "value": "edit"
             },
             {
-              "label": "Operate",
-              "value": "operate"
+              "label": "Build",
+              "value": "build"
+            },
+            {
+              "label": "Host",
+              "value": "host"
+            },
+            {
+              "label": "Advanced",
+              "value": "advanced"
             },
             {
               "label": "Reference",
@@ -63,14 +67,6 @@
           "required": true,
           "rows": 2,
           "maxLength": 200
-        },
-        "readTime": {
-          "kind": "number",
-          "label": "Read time",
-          "unit": "min",
-          "integer": true,
-          "min": 1,
-          "max": 60
         },
         "body": {
           "kind": "richText",
@@ -300,24 +296,13 @@
           "required": true,
           "width": "third"
         },
-        "announcement": {
-          "kind": "object",
-          "label": "Announcement",
+        "shareImage": {
+          "kind": "media",
+          "label": "Share image",
+          "accept": "image",
+          "alt": "required",
           "required": true,
-          "fields": {
-            "text": {
-              "kind": "text",
-              "label": "Text",
-              "required": true,
-              "width": "half"
-            },
-            "href": {
-              "kind": "text",
-              "label": "Link",
-              "required": true,
-              "width": "half"
-            }
-          }
+          "description": "Shown when somebody shares a page. The website cuts it to 1200 × 630."
         },
         "status": {
           "kind": "object",
@@ -483,36 +468,10 @@
           "label": "Status note",
           "rows": 2
         },
-        "guideTitle": {
-          "kind": "text",
-          "label": "Title of the guide",
-          "required": true
-        },
-        "guide": {
-          "kind": "repeater",
-          "label": "Which approach fits",
-          "description": "Shown on the overview before the products and the table.",
-          "itemLabel": "title",
-          "min": 2,
-          "max": 4,
-          "fields": {
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "text": {
-              "kind": "textarea",
-              "label": "Text",
-              "required": true,
-              "rows": 2
-            }
-          }
-        },
         "links": {
           "kind": "repeater",
           "label": "Next steps",
-          "description": "Shown after the guide on the overview and at the end of every comparison page.",
+          "description": "Shown at the end of every comparison page.",
           "itemLabel": "label",
           "max": 3,
           "fields": {
@@ -529,12 +488,6 @@
               "width": "half"
             }
           }
-        },
-        "productsTitle": {
-          "kind": "text",
-          "label": "Title of the products",
-          "required": true,
-          "width": "half"
         },
         "checkedLabel": {
           "kind": "text",
@@ -553,13 +506,6 @@
           "label": "Header of the first column",
           "required": true,
           "width": "half"
-        },
-        "linkText": {
-          "kind": "text",
-          "label": "Link text to a comparison page",
-          "required": true,
-          "width": "half",
-          "description": "Use {name} for the product."
         },
         "backLabel": {
           "kind": "text",
@@ -726,17 +672,14 @@
               "label": "Headline",
               "required": true,
               "rows": 2,
-              "maxLength": 120
+              "maxLength": 60
             },
             "lead": {
-              "kind": "richText",
+              "kind": "textarea",
               "label": "Lead",
               "required": true,
-              "toolbar": [
-                "bold",
-                "italic",
-                "link"
-              ]
+              "rows": 3,
+              "maxLength": 220
             },
             "primary": {
               "kind": "object",
@@ -775,19 +718,61 @@
                   "width": "half"
                 }
               }
+            },
+            "image": {
+              "kind": "media",
+              "label": "Screenshot of the editor",
+              "accept": "image",
+              "alt": "required",
+              "required": true
             }
           }
         },
-        "architecture": {
+        "editor": {
           "kind": "object",
-          "label": "How Mica fits into Astro",
+          "label": "The editor",
           "required": true,
           "fields": {
-            "eyebrow": {
+            "title": {
               "kind": "text",
-              "label": "Eyebrow",
+              "label": "Title",
               "required": true
             },
+            "steps": {
+              "kind": "repeater",
+              "label": "Steps",
+              "itemLabel": "title",
+              "min": 2,
+              "max": 3,
+              "fields": {
+                "title": {
+                  "kind": "text",
+                  "label": "Title",
+                  "required": true
+                },
+                "text": {
+                  "kind": "textarea",
+                  "label": "Text",
+                  "required": true,
+                  "rows": 2,
+                  "maxLength": 200
+                }
+              }
+            },
+            "image": {
+              "kind": "media",
+              "label": "Screenshot",
+              "accept": "image",
+              "alt": "required",
+              "required": true
+            }
+          }
+        },
+        "files": {
+          "kind": "object",
+          "label": "Model and files",
+          "required": true,
+          "fields": {
             "title": {
               "kind": "text",
               "label": "Title",
@@ -797,38 +782,14 @@
               "kind": "textarea",
               "label": "Lead",
               "required": true,
-              "rows": 3
-            },
-            "flow": {
-              "kind": "repeater",
-              "label": "Steps of the diagram",
-              "itemLabel": "title",
-              "min": 3,
-              "max": 4,
-              "fields": {
-                "title": {
-                  "kind": "text",
-                  "label": "Title",
-                  "required": true,
-                  "width": "half"
-                },
-                "detail": {
-                  "kind": "text",
-                  "label": "Detail",
-                  "required": true,
-                  "width": "half"
-                },
-                "note": {
-                  "kind": "text",
-                  "label": "Who works here",
-                  "required": true
-                }
-              }
+              "rows": 3,
+              "maxLength": 300
             },
             "examples": {
               "kind": "repeater",
               "label": "Examples",
               "itemLabel": "caption",
+              "min": 2,
               "max": 2,
               "fields": {
                 "caption": {
@@ -864,41 +825,29 @@
                   "description": "For a change, start lines with + or -."
                 }
               }
-            }
-          }
-        },
-        "benefits": {
-          "kind": "object",
-          "label": "Benefits",
-          "required": true,
-          "fields": {
-            "eyebrow": {
+            },
+            "moreTitle": {
               "kind": "text",
-              "label": "Eyebrow",
+              "label": "Title above the links",
               "required": true
             },
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "items": {
+            "more": {
               "kind": "repeater",
-              "label": "Benefits",
-              "itemLabel": "title",
-              "min": 2,
-              "max": 4,
+              "label": "Links to more",
+              "itemLabel": "label",
+              "max": 6,
               "fields": {
-                "title": {
+                "label": {
                   "kind": "text",
-                  "label": "Title",
-                  "required": true
-                },
-                "text": {
-                  "kind": "textarea",
-                  "label": "Text",
+                  "label": "Label",
                   "required": true,
-                  "rows": 3
+                  "width": "half"
+                },
+                "href": {
+                  "kind": "text",
+                  "label": "Link",
+                  "required": true,
+                  "width": "half"
                 }
               }
             }
@@ -909,28 +858,24 @@
           "label": "Start",
           "required": true,
           "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
             "title": {
               "kind": "text",
               "label": "Title",
               "required": true
             },
-            "text": {
+            "lead": {
               "kind": "textarea",
-              "label": "Text",
+              "label": "Lead",
               "required": true,
-              "rows": 3
+              "rows": 2,
+              "maxLength": 200
             },
             "paths": {
               "kind": "repeater",
               "label": "Ways to start",
               "itemLabel": "label",
               "min": 1,
-              "max": 6,
+              "max": 3,
               "fields": {
                 "label": {
                   "kind": "text",
@@ -966,229 +911,10 @@
                   "required": true,
                   "rows": 6,
                   "description": "In commands, lines that start with # are comments."
-                }
-              }
-            },
-            "link": {
-              "kind": "object",
-              "label": "Link",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            }
-          }
-        },
-        "preview": {
-          "kind": "object",
-          "label": "Live preview",
-          "required": true,
-          "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "lead": {
-              "kind": "textarea",
-              "label": "Lead",
-              "required": true,
-              "rows": 3
-            },
-            "image": {
-              "kind": "media",
-              "label": "Screenshot",
-              "accept": "image",
-              "alt": "required",
-              "required": true
-            },
-            "points": {
-              "kind": "repeater",
-              "label": "Points",
-              "itemLabel": "text",
-              "max": 4,
-              "fields": {
-                "text": {
-                  "kind": "text",
-                  "label": "Point",
-                  "required": true
-                }
-              }
-            },
-            "link": {
-              "kind": "object",
-              "label": "Link",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            }
-          }
-        },
-        "languages": {
-          "kind": "object",
-          "label": "Localization",
-          "required": true,
-          "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "lead": {
-              "kind": "textarea",
-              "label": "Lead",
-              "required": true,
-              "rows": 3
-            },
-            "points": {
-              "kind": "repeater",
-              "label": "Points",
-              "itemLabel": "text",
-              "max": 5,
-              "fields": {
-                "text": {
-                  "kind": "text",
-                  "label": "Point",
-                  "required": true
-                }
-              }
-            },
-            "file": {
-              "kind": "text",
-              "label": "File path",
-              "description": "Shown above the code."
-            },
-            "code": {
-              "kind": "textarea",
-              "label": "Code",
-              "rows": 8
-            },
-            "link": {
-              "kind": "object",
-              "label": "Link",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            }
-          }
-        },
-        "run": {
-          "kind": "object",
-          "label": "Ways to run",
-          "required": true,
-          "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "lead": {
-              "kind": "textarea",
-              "label": "Lead",
-              "required": true,
-              "rows": 2
-            },
-            "needsTitle": {
-              "kind": "text",
-              "label": "Title above the needs",
-              "required": true
-            },
-            "options": {
-              "kind": "repeater",
-              "label": "Options",
-              "itemLabel": "title",
-              "min": 2,
-              "max": 2,
-              "fields": {
-                "title": {
-                  "kind": "text",
-                  "label": "Title",
-                  "required": true,
-                  "width": "half"
-                },
-                "audience": {
-                  "kind": "text",
-                  "label": "For whom",
-                  "required": true,
-                  "width": "half"
-                },
-                "text": {
-                  "kind": "textarea",
-                  "label": "Text",
-                  "required": true,
-                  "rows": 3
-                },
-                "command": {
-                  "kind": "text",
-                  "label": "Command or image",
-                  "required": true
-                },
-                "needs": {
-                  "kind": "repeater",
-                  "label": "What you need",
-                  "itemLabel": "text",
-                  "max": 5,
-                  "fields": {
-                    "text": {
-                      "kind": "text",
-                      "label": "Need",
-                      "required": true
-                    }
-                  }
                 },
                 "link": {
                   "kind": "object",
-                  "label": "Link",
+                  "label": "Link to the guide",
                   "required": true,
                   "fields": {
                     "label": {
@@ -1209,153 +935,41 @@
             }
           }
         },
-        "agents": {
+        "run": {
           "kind": "object",
-          "label": "Agents",
+          "label": "Ways to run",
           "required": true,
           "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
             "title": {
               "kind": "text",
               "label": "Title",
               "required": true
             },
-            "lead": {
-              "kind": "textarea",
-              "label": "Lead",
-              "required": true,
-              "rows": 3
-            },
-            "points": {
+            "options": {
               "kind": "repeater",
-              "label": "Points",
-              "itemLabel": "text",
-              "max": 5,
-              "fields": {
-                "text": {
-                  "kind": "text",
-                  "label": "Point",
-                  "required": true
-                }
-              }
-            },
-            "file": {
-              "kind": "text",
-              "label": "File path",
-              "description": "Shown above the code."
-            },
-            "code": {
-              "kind": "textarea",
-              "label": "Code",
-              "rows": 6
-            },
-            "link": {
-              "kind": "object",
-              "label": "Link",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            }
-          }
-        },
-        "capabilities": {
-          "kind": "object",
-          "label": "What it handles",
-          "required": true,
-          "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "lead": {
-              "kind": "textarea",
-              "label": "Lead",
-              "required": true,
-              "rows": 2
-            },
-            "items": {
-              "kind": "repeater",
-              "label": "Capabilities",
+              "label": "Options",
               "itemLabel": "title",
               "min": 2,
-              "max": 3,
+              "max": 2,
               "fields": {
                 "title": {
                   "kind": "text",
                   "label": "Title",
-                  "required": true
-                },
-                "icon": {
-                  "kind": "select",
-                  "label": "Icon",
                   "required": true,
-                  "options": [
-                    {
-                      "label": "Images",
-                      "value": "images"
-                    },
-                    {
-                      "label": "Map",
-                      "value": "map"
-                    },
-                    {
-                      "label": "Files",
-                      "value": "files"
-                    },
-                    {
-                      "label": "Reference data",
-                      "value": "database"
-                    },
-                    {
-                      "label": "Preview",
-                      "value": "eye"
-                    },
-                    {
-                      "label": "Git branch",
-                      "value": "git"
-                    },
-                    {
-                      "label": "Relations",
-                      "value": "relations"
-                    },
-                    {
-                      "label": "Repository",
-                      "value": "repository"
-                    }
-                  ]
+                  "width": "half"
+                },
+                "command": {
+                  "kind": "text",
+                  "label": "Command or image",
+                  "required": true,
+                  "width": "half"
                 },
                 "text": {
                   "kind": "textarea",
                   "label": "Text",
                   "required": true,
-                  "rows": 3
-                },
-                "tags": {
-                  "kind": "tags",
-                  "label": "Chips",
-                  "description": "Short words under the text, such as the field kinds."
+                  "rows": 2,
+                  "maxLength": 200
                 },
                 "link": {
                   "kind": "object",
@@ -1385,11 +999,6 @@
           "label": "Is Mica for you",
           "required": true,
           "fields": {
-            "eyebrow": {
-              "kind": "text",
-              "label": "Eyebrow",
-              "required": true
-            },
             "title": {
               "kind": "text",
               "label": "Title",
@@ -1399,149 +1008,14 @@
               "kind": "textarea",
               "label": "Lead",
               "required": true,
-              "rows": 2
+              "rows": 3,
+              "maxLength": 300
             },
-            "goodTitle": {
-              "kind": "text",
-              "label": "Good fit, title",
-              "required": true,
-              "width": "half"
-            },
-            "notTitle": {
-              "kind": "text",
-              "label": "Not a fit, title",
-              "required": true,
-              "width": "half"
-            },
-            "good": {
+            "links": {
               "kind": "repeater",
-              "label": "A good fit",
-              "itemLabel": "text",
-              "max": 6,
-              "fields": {
-                "text": {
-                  "kind": "text",
-                  "label": "Point",
-                  "required": true
-                }
-              }
-            },
-            "not": {
-              "kind": "repeater",
-              "label": "Not a good fit",
-              "itemLabel": "text",
-              "max": 6,
-              "fields": {
-                "text": {
-                  "kind": "text",
-                  "label": "Point",
-                  "required": true
-                }
-              }
-            },
-            "facts": {
-              "kind": "repeater",
-              "label": "Tested numbers",
+              "label": "Links",
               "itemLabel": "label",
-              "max": 4,
-              "fields": {
-                "value": {
-                  "kind": "text",
-                  "label": "Value",
-                  "required": true,
-                  "width": "half"
-                },
-                "label": {
-                  "kind": "text",
-                  "label": "What it counts",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            },
-            "factsNote": {
-              "kind": "text",
-              "label": "Note under the numbers"
-            },
-            "link": {
-              "kind": "object",
-              "label": "Link",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            },
-            "compareLink": {
-              "kind": "object",
-              "label": "Link to the comparison",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            }
-          }
-        },
-        "cta": {
-          "kind": "object",
-          "label": "Closing call to action",
-          "required": true,
-          "fields": {
-            "title": {
-              "kind": "text",
-              "label": "Title",
-              "required": true
-            },
-            "text": {
-              "kind": "textarea",
-              "label": "Text",
-              "required": true,
-              "rows": 2
-            },
-            "primary": {
-              "kind": "object",
-              "label": "Main action",
-              "required": true,
-              "fields": {
-                "label": {
-                  "kind": "text",
-                  "label": "Label",
-                  "required": true,
-                  "width": "half"
-                },
-                "href": {
-                  "kind": "text",
-                  "label": "Link",
-                  "required": true,
-                  "width": "half"
-                }
-              }
-            },
-            "secondary": {
-              "kind": "object",
-              "label": "Second action",
-              "required": true,
+              "max": 3,
               "fields": {
                 "label": {
                   "kind": "text",

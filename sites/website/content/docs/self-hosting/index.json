@@ -1,7 +1,6 @@
 {
-  "title": "Self-hosting",
+  "title": "Set up the self-hosted editor",
   "id": "self-hosting",
-  "section": "operate",
-  "summary": "Run one Mica container for editors: repository token, sign-in, who may edit, drafts, the site build, backups, upgrades, and troubleshooting.",
-  "readTime": 20
+  "section": "host",
+  "summary": "Run Mica, the editor for an Astro website, as one Docker container: the repository token, sign-in, HTTPS, the check, and the first publish."
 }

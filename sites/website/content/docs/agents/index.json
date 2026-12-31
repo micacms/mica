@@ -2,6 +2,5 @@
   "title": "Edit with an agent",
   "id": "agents",
   "section": "edit",
-  "summary": "Let a coding agent such as Claude Code read and change the content over MCP: on your own machine, or on a self-hosted Mica after you allow it.",
-  "readTime": 5
+  "summary": "Connect a coding agent such as Claude Code to the Mica editor over MCP, on your computer or on a server. It saves drafts, and you publish."
 }
