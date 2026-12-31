@@ -1,42 +1,46 @@
 # Mica
 
-> **Experimental.** Pre-1.0: APIs, the CLI and the content format can still
-> change without notice. Use it at your own risk. Mica is a hobby project of
-> one maintainer: see [GOVERNANCE.md](./GOVERNANCE.md).
+**The editor for your Astro website.**
 
-Content editing for Astro websites, kept in Git.
+Build with Astro, and hand it over with Mica: the people who run the website get
+forms with a live preview. You keep your code, your Git repository and your
+hosting.
 
-Editors get forms. What comes out when they publish is a commit: JSON, Markdoc
-and images in your repository, which your normal build turns into a static
-site. Saves accumulate in a draft workspace until then, so the history reads
-as publications, not keystrokes.
+[![npm](https://img.shields.io/npm/v/@micacms/editor)](https://www.npmjs.com/package/@micacms/editor)
+[![CI](https://github.com/micacms/mica/actions/workflows/ci.yml/badge.svg)](https://github.com/micacms/mica/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)](./LICENSE)
 
-Not a general-purpose CMS. It is the specific case of a content-driven business
-website — a handful of editors, a few hundred entries, a static frontend, and
-somebody who would rather not run four services to keep a brochure site
-current.
+![The Mica editor: a form for a page on the left, and the live preview of the same page on the right](./sites/website/content/media/live-preview.webp)
 
-```
-   editor
-     │  fills in a form, presses Publish
-     ▼
-┌──────────┐  one commit  ┌────────────────────┐   push    ┌────┐  astro build
-│   Mica   │ ───────────▶ │  your repository   │ ────────▶ │ CI │ ─────────────▶ static host
-└──────────┘              │  content/…         │           └────┘
-                          │  .mica/schema.json │
-                          └────────────────────┘
-```
+[Documentation](https://mica.build/docs/) ·
+[Getting started](https://mica.build/docs/getting-started/) ·
+[Example website](./examples/company-site/README.md) ·
+[Compare](https://mica.build/compare/)
 
-The website never contacts Mica. Mica never learns where the website is hosted.
-They meet in the repository.
+> **Public beta.** Mica is ready to try on your Astro website. Before 1.0, a
+> minor version can contain a breaking change. The
+> [changelog](./CHANGELOG.md) names it and says what to do. A patch version
+> contains none. One person maintains Mica, on a best-effort basis: see
+> [GOVERNANCE.md](./GOVERNANCE.md). Tell us what works and what does not in the
+> [discussions](https://github.com/micacms/mica/discussions).
 
-**Content lives in your Git repository, not in Mica's database.** Everything
-that follows from a commit follows for free: history, review, rollback,
-branching, and a website that can be rebuilt from the repository alone. Mica's
-deployed copy keeps its own Git clone on its data volume, and the pending
-drafts between Save and Publish are uncommitted files in it. There is no
-database, and Mica calls no provider API: it commits and pushes over HTTPS.
-Nothing published is ever only in there.
+## What you get
+
+- **Forms for editors**, made from a content model that you write in TypeScript.
+- **A live preview** of the real page. A click on a text opens its field.
+- **Pages from blocks** that you define. Your website keeps control of the look.
+- **Localized fields**, with a fallback to another language.
+- **Astro Content Collections**, with types and validation from the same model.
+- **Content in Git**, as JSON, Markdoc and media files. There is no database,
+  and your website does not depend on Mica at runtime.
+- **An editor where you need it**: on your machine with `npx`, or on your server
+  behind your identity provider.
+- **Tools for coding agents** over MCP. An agent saves drafts, and a person
+  publishes them.
+
+Mica is for a content-driven website with a few editors and some hundred
+entries. It has no roles, no approval steps and no free page builder: read the
+[scope](https://mica.build/docs/scope/) before you choose it.
 
 ---
 
@@ -106,6 +110,37 @@ export const collections = {
 Mica edits the ones in the model and does not know the others exist.
 
 Full walkthrough: **[mica.build/docs/getting-started](https://mica.build/docs/getting-started/)**.
+
+---
+
+## How it works
+
+Editors fill in forms. When they publish, Mica makes one commit: JSON, Markdoc
+and images in your repository, which your normal build turns into a static
+site. Until then, the saved changes are drafts, so the history has
+publications and not keystrokes.
+
+```
+   editor
+     │  fills in a form, presses Publish
+     ▼
+┌──────────┐  one commit  ┌────────────────────┐   push    ┌────┐  astro build
+│   Mica   │ ───────────▶ │  your repository   │ ────────▶ │ CI │ ─────────────▶ static host
+└──────────┘              │  content/…         │           └────┘
+                          │  .mica/schema.json │
+                          └────────────────────┘
+```
+
+The website never contacts Mica. Mica never learns where the website is hosted.
+They meet in the repository.
+
+**Content lives in your Git repository, not in Mica's database.** Everything
+that follows from a commit follows for free: history, review, rollback,
+branching, and a website that can be rebuilt from the repository alone. Mica's
+deployed copy keeps its own Git clone on its data volume, and the pending
+drafts between Save and Publish are uncommitted files in it. There is no
+database, and Mica calls no provider API: it commits and pushes over HTTPS.
+Nothing published is ever only in there.
 
 ---
 

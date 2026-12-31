@@ -31,6 +31,9 @@ on `@micacms/editor`: the private projects have no change files of their own.
 - Suggested bump: the largest type present (`major` > `minor` > `patch`);
   `none` entries never bump anything. While the major version is 0, that
   suggestion is usually right as-is — do not promote to major on your own.
+- A `patch` release contains no breaking change, and needs no change in a
+  website or a deployment. If a `patch` or `none` comment describes one, point
+  it out and suggest `minor`: see `docs/adr/0064-a-public-beta-before-1-0.md`.
 - From 1.0, a `major` entry on an internal package (`runtime`, `auth-oidc`,
   `editor-ui`) is a mistake: internal breaks are `minor`. Point
   it out and suggest `minor`, unless the comment also breaks the public
@@ -108,7 +111,7 @@ When the workflow is green, check what reached the user:
   package private: if the anonymous pull of the preview image fails, the
   maintainer makes the package public in its settings.
 - The keyless signatures and the SBOMs of both images verify with the
-  `cosign verify` and `imagetools inspect` commands on the self-hosting page of
+  `cosign verify` and `imagetools inspect` commands on the page Run and repair of
   mica.build.
   Without `cosign` on this machine, say so: the maintainer runs it.
 

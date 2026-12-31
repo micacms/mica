@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Mica is a public beta: a patch version contains no breaking change, and the changelog names each one in a minor version. The package has the keywords of Astro's integrations directory.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

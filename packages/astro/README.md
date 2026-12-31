@@ -1,7 +1,8 @@
 # @micacms/astro
 
-> **Public.** From 1.0, semver covers this package. Pre-1.0: the API and the
-> content format can still change in a minor release.
+> **Public.** From 1.0, semver covers this package. Public beta: before 1.0, a
+> minor version can break the API or the content format, and the changelog says
+> how.
 
 Reads a Mica content repository as Astro Content Collections, through the
 Content Layer API — and publishes the content model for Mica to read back.

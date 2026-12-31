@@ -1,7 +1,8 @@
 # Mica Editor
 
 > **Public.** From 1.0, semver covers the `mica` CLI (`init`, `check` and the
-> editor's flags). Pre-1.0: it can still change in a minor release.
+> editor's flags). Public beta: before 1.0, a minor version can break it, and
+> the changelog says how.
 
 The local Mica editor: `@micacms/runtime` and `@micacms/editor-ui` composed for
 a developer's own machine. No authentication, no user, no database — the
