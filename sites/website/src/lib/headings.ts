@@ -10,7 +10,8 @@ export function withHeadingIds(html: string): { html: string; headings: Heading[
   const headings: Heading[] = [];
   const used = new Map<string, number>();
   const out = html.replace(/<h([23])>(.*?)<\/h\1>/gs, (_match, level: string, inner: string) => {
-    const label = inner.replace(/<[^>]+>/g, "");
+    // Only the text between the tags: the label can contain no tag.
+    const label = Array.from(inner.matchAll(/(?:^|>)([^<>]+)/g), (match) => match[1]).join("");
     const base = label
       .toLowerCase()
       .replace(/&[a-z0-9#]+;/g, "")
