@@ -72,7 +72,7 @@ const shellWord = (word: string): string => (/^[\w@%+=:,./-]+$/.test(word) ? wor
 
 /**
  * How to add Mica to a coding agent: the Claude Code command, and the JSON
- * that most other agents take. `url` for `/mcp`, `args` for `npx mica mcp`.
+ * that most other agents take. `url` for `/mcp`, `args` for `mica mcp`.
  */
 export function agentSetup(server: { url: string } | { args: string[] }, useColor: boolean): string[] {
   const c = colors(useColor);

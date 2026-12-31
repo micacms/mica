@@ -29,12 +29,12 @@ The agent can start Mica itself. The starter has this `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "mica": { "command": "npx", "args": ["mica", "mcp"] }
+    "mica": { "command": "npx", "args": ["@micacms/editor", "mcp"] }
   }
 }
 ```
 
-If Mica does not find the content, add its folder: `"args": ["mica", "mcp", "./path/to/content"]`.
+If Mica does not find the content, add its folder: `"args": ["@micacms/editor", "mcp", "./path/to/content"]`.
 
 > **Do not edit in the browser while an agent changes content through `mica mcp`.** The two are separate processes on the same files. Mica refuses a save that is based on an old version, also between them. But when both save the same entry at the same moment, one change can be lost. To work at the same time, change `.mcp.json` to the address of the open editor.
 

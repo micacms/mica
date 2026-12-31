@@ -112,6 +112,7 @@ const USAGE = `
     $ npx mica preview push           build them and push them to where Mica finds them
 
   Before @micacms/editor is installed in the project: npx @micacms/editor <command>.
+  There, npx mica starts a different package from npm, which is not Mica.
 
   Options of start
     -c, --content <dir>      The content root (default: the directory with a .mica/schema.json)

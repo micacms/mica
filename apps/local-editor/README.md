@@ -30,7 +30,8 @@ npx mica start --preview   # also the project's astro dev, for the live preview
 
 The published package carries the API and the built admin, so this is one
 command and no clone. Before it is installed, `npx @micacms/editor start` does
-the same. It binds to **loopback** and refuses anything else,
+the same. Do not run `npx mica` there: npx then takes the package `mica` from
+npm, which is not Mica. The editor binds to **loopback** and refuses anything else,
 answers only to `localhost` / `127.0.0.1` / `[::1]` — any other Host gets a 403
 pointing at the self-hosted distribution — and prints a banner instead of
 startup log lines before opening a browser on the editor.
