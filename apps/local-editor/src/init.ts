@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/** The starter's model, the same as `examples/starter/src/mica.ts` (a test compares them). */
+/** A small first model: one collection and one page of settings. */
 export const MODEL = `/**
  * The content model. Mica builds the editor's forms from it, checks every save
  * against it, and gives the pages their types. Change it here, and the build
@@ -58,6 +58,10 @@ const MERGE = `  import { micaCollections } from "@micacms/astro";
   import { site } from "./mica";
 
   export const collections = { ...micaCollections(site), /* your collections */ };`;
+
+const PREVIEW = `  import { micaPreview } from "@micacms/astro/preview";
+
+  export default defineConfig({ integrations: [micaPreview(), /* your integrations */] });`;
 
 export interface InitResult {
   /** Files and directories made, relative to the project. */
@@ -118,31 +122,44 @@ export function initProject(project: string): InitResult {
     write(project, "src/content.config.ts", COLLECTIONS, result);
   }
 
+  const manager = packageManager(project);
   const missing = ["@micacms/astro", "@micacms/core"].filter((name) => !dependencies[name]);
-  if (missing.length > 0) result.next.push(`Install the packages: npm install ${missing.join(" ")}`);
-  if (!dependencies["@micacms/editor"]) result.next.push("Install the editor: npm install --save-dev @micacms/editor");
+  if (missing.length > 0) result.next.push(`Install the packages: ${manager.add} ${missing.join(" ")}`);
+  if (!dependencies["@micacms/editor"]) result.next.push(`Install the editor: ${manager.add} ${manager.dev} @micacms/editor`);
+  const astroConfig = existingFile(project, ["astro.config.mjs", "astro.config.ts", "astro.config.js", "astro.config.mts", "astro.config.cjs"]);
+  if (!astroConfig || !readFileSync(path.join(project, astroConfig), "utf8").includes("micaPreview")) {
+    result.next.push(`Add the live preview to ${astroConfig ?? "astro.config.mjs"}:\n\n${PREVIEW}`);
+  }
   const scripts = scriptsToSet(pkg.scripts ?? {}, Boolean(dependencies["@astrojs/check"]));
   if (scripts.length > 0) result.next.push(`Set in "scripts" in package.json:\n\n${scripts.map((line) => `  ${line}`).join(",\n")}`);
   result.next.push(
     model
       ? "Add the website's collections and singletons to the model in src/mica.ts."
       : "Replace the starter model in src/mica.ts (posts, site) with the website's model.",
-    "Write the model to content/.mica/schema.json: npx astro sync",
-    "Check the content: npm run check",
-    "When the content is in place, open the editor in a browser: npx mica start",
+    `Write the model to content/.mica/schema.json: ${manager.exec} astro sync`,
+    `Check the content: ${manager.run} check`,
+    `Open the editor, with the website beside the form: ${manager.run} mica`,
   );
   return result;
 }
 
-/** `npm run mica` opens the editor (`mica start`); `npm run check` checks the content, and the types when `@astrojs/check` is there. */
+/** `npm run mica` opens the editor and starts the website for the live preview; `npm run check` checks the content, and the types when `@astrojs/check` is there. */
 function scriptsToSet(scripts: Record<string, string>, astroCheck: boolean): string[] {
   const missing: string[] = [];
-  if (!scripts["mica"]) missing.push(`"mica": "mica start"`);
+  if (!scripts["mica"]) missing.push(`"mica": "mica start --preview"`);
   // Without @astrojs/check, `astro check` asks to install it, and a script cannot answer.
   const check = scripts["check"];
   if (!check) missing.push(`"check": "${astroCheck ? "mica check && astro check" : "mica check"}"`);
   else if (!check.includes("mica check")) missing.push(`"check": ${JSON.stringify(`mica check && ${check}`)}`);
   return missing;
+}
+
+/** The commands of the package manager whose lock file the project has. */
+function packageManager(project: string): { add: string; dev: string; run: string; exec: string } {
+  if (existingFile(project, ["pnpm-lock.yaml"])) return { add: "pnpm add", dev: "--save-dev", run: "pnpm run", exec: "pnpm exec" };
+  if (existingFile(project, ["yarn.lock"])) return { add: "yarn add", dev: "--dev", run: "yarn run", exec: "yarn" };
+  if (existingFile(project, ["bun.lock", "bun.lockb"])) return { add: "bun add", dev: "--dev", run: "bun run", exec: "bunx" };
+  return { add: "npm install", dev: "--save-dev", run: "npm run", exec: "npx" };
 }
 
 function existingFile(project: string, candidates: string[]): string | undefined {
