@@ -23,7 +23,7 @@ git add -A
 git commit -m "Start from the Mica starter"
 ```
 
-The starter is a small Astro website with a list of posts, a page for each post, and a settings page.
+The starter is a small Astro website with a home page and an About page built from sections, posts with images, and a settings page.
 
 ## 2. Start the editor
 
@@ -38,16 +38,19 @@ The command starts two things:
 
 Ctrl+C stops both.
 
-## 3. Change the post
+## 3. Change the home page
 
-1. Select **Posts** in the menu, then **Hello, world**. The form opens with the page beside it. If the preview is folded, select **Preview** at the right edge.
-2. Change the title. Mica saves by itself, about one second after you stop typing. The page shows the new title.
-3. Click a text in the preview. Its field opens in the form.
+1. Select **Home page** in the menu. The form opens with the page beside it. If the preview is folded, select **Preview** at the right edge.
+2. Click the heading in the preview. Its field opens in the form.
+3. Change the heading. Mica saves by itself, about one second after you stop typing. The page shows the new heading.
+4. Select **Add a section** in the form, then **Quote**. Write a text, and drag the quote to another place.
 
 A save writes to the files of your project. Run `git diff` to see the change:
 
 ```text
 content/
+├── home/index.json    the home page and its sections
+├── pages/             the other pages
 ├── posts/hello-world/
 │   ├── index.json     the fields
 │   └── body.mdoc      the text of the post

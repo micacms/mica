@@ -123,6 +123,8 @@ The command lists what it did not import, such as a key that the model does not 
 | Images in a body | Move the file to `content/media/` and write its path from there, such as `/media/blog/photo.jpg`. Put each image on a line of its own. |
 | Tables with aligned columns | Remove the alignment. With it, the field is read-only in the editor. |
 | Ids with folders, such as `2024/hello` | They become flat IDs, such as `2024-hello`, so the URL can change. Keep the old URL with Astro `redirects`. |
+| Curly quotes | Astro makes `Don’t` from `Don't`. Markdoc keeps what is in the file. Type the curly quote if your website needs it. |
+| Images without alt text | `mica check` names each one when the field has `alt: "required"`. Write the texts in the editor, or leave `alt` out of the field for decorative images. |
 | Heading ids and code highlighting | Markdoc does not add them. Add them in your own component if your pages use them. |
 
 If you use Tailwind CSS 4, exclude the model and the content from its class search. Otherwise a word in a text, such as "hidden", becomes CSS. For `src/styles/global.css`:

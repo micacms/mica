@@ -86,7 +86,7 @@
         "label": "New website",
         "kind": "commands",
         "instruction": "Run these commands in a terminal.",
-        "content": "npm create astro@latest -- --template micacms/mica/examples/starter\ncd your-project\n\n# The editor and your website, side by side\nnpm run mica",
+        "content": "npm create astro@latest my-website -- --template micacms/mica/examples/starter\ncd my-website\n\n# The editor and your website, side by side\nnpm run mica",
         "link": {
           "label": "Follow the guide",
           "href": "/docs/getting-started/"
@@ -96,7 +96,7 @@
         "label": "Existing Astro website",
         "kind": "prompt",
         "instruction": "Paste this prompt into your coding agent.",
-        "content": "Read https://mica.build/setup.md and extend this existing Astro project to work with Mica.",
+        "content": "Read https://mica.build/setup.md and set up Mica in this project.",
         "link": {
           "label": "Or do it by hand",
           "href": "/docs/existing-site/"
