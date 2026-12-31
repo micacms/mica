@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`mica import` keeps the day of a date that Astro read in local time, such as `Jul 08 2022`: east of UTC, it stored the day before. `mica init` names the live preview, starts it with `npm run mica`, and writes the commands of the project's package manager. Without a content folder, `mica start` says how to begin.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

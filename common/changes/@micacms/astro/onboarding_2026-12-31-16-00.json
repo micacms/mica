@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The live preview hides Astro's toolbar, which covered the page beside the form. The setup guides cover dates with a time, texts in the code, images without alt text and curly quotes.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}
