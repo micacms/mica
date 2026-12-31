@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url";
 
 import { build } from "vite";
 
+import { dependencyRoots, formatNotices, readPackage } from "../../../scripts/third-party-notices.mjs";
+
 const { resolve } = createRequire(import.meta.url);
 const packageOf = (name) => dirname(resolve(`${name}/package.json`));
 const dist = fileURLToPath(new URL("../dist", import.meta.url));
@@ -36,6 +38,21 @@ cpSync(join(editor, "brand"), join(dist, "brand"), { recursive: true });
 cpSync(join(bundle, "client"), dist, { recursive: true });
 cpSync(join(bundle, "server"), join(dist, "templates"), { recursive: true });
 for (const file of ["manifest.json", "others.txt"]) cpSync(join(bundle, file), join(dist, "templates", file));
+
+// The licenses of the packages in the templates require their notices. The bundle names the file of each part in a comment.
+const named = new Set(["maplibre-gl"]);
+for (const one of readdirSync(join(bundle, "server"), { recursive: true, withFileTypes: true })) {
+  if (!one.isFile() || !one.name.endsWith(".mjs")) continue;
+  for (const [, name] of readFileSync(join(one.parentPath, one.name), "utf8").matchAll(/^\/\/.*\bnode_modules\/((?:@[^/\s]+\/)?[^/.\s][^/\s]*)\//gm)) named.add(name);
+}
+if (!named.has("astro")) throw new Error("The bundle of the templates does not name its packages any more, so their notices are not known.");
+const packages = dependencyRoots(website).map((folder) => ({ folder, ...readPackage(folder) }));
+const bundled = packages.filter(({ name }) => named.has(name));
+const missing = [...named].filter((name) => !bundled.some((one) => one.name === name));
+if (missing.length > 0) throw new Error(`No package for the notices of ${missing.join(", ")}.`);
+// MapLibre ships its dependencies inside its own files.
+const inMapLibre = bundled.filter(({ name }) => name === "maplibre-gl").flatMap(({ folder }) => dependencyRoots(folder).map(readPackage));
+writeFileSync(join(dist, "templates/THIRD_PARTY_NOTICES.txt"), formatNotices([...bundled, ...inMapLibre]));
 
 const sizes = JSON.parse(readFileSync(join(bundle, "sizes.json"), "utf8"));
 const example = { texts: {}, media: {} };

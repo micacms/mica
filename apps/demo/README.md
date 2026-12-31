@@ -39,3 +39,9 @@ cd apps/demo && rushx preview
 The files are in `dist`. They must be at the root of a host name of their own,
 over HTTPS or on `localhost`: the service worker and the website's pages use
 addresses from the root.
+
+## Put it online
+
+`vercel.json` has the settings for a Vercel project of its own, with `apps/demo`
+as its root directory. An address that only the service worker knows, such as
+`/site/journal/`, leads a new visitor to `/`.
