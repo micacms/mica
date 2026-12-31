@@ -1,0 +1,8 @@
+---
+const { text, name } = Astro.props;
+---
+
+<figure class="quote">
+  <blockquote>{text}</blockquote>
+  {name && <figcaption>{name}</figcaption>}
+</figure>

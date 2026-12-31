@@ -1,0 +1,13 @@
+{
+  "title": "A picture in a text",
+  "id": "a-picture-in-a-text",
+  "publishDate": "2026-12-30",
+  "tags": [
+    "images"
+  ],
+  "cover": {
+    "path": "/media/posts/a-picture-in-a-text/cover.jpg",
+    "alt": "Stars above blue and green hills at night"
+  },
+  "excerpt": "Images, quotes and tables, between the paragraphs of a post."
+}

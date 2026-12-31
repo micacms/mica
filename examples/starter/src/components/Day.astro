@@ -1,0 +1,11 @@
+---
+/** A date from the content, such as 2026-10-13, as a person reads it. */
+interface Props {
+  date: string;
+}
+
+const { date } = Astro.props;
+const words = new Date(date).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" });
+---
+
+<time datetime={date}>{words}</time>

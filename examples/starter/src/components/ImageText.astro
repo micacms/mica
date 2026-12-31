@@ -1,0 +1,14 @@
+---
+import { Image } from "astro:assets";
+import RichText from "@micacms/astro/components/RichText.astro";
+
+const { heading, text, image, side, from } = Astro.props;
+---
+
+<section class:list={["image-text", side]}>
+  <div>
+    <h2>{heading}</h2>
+    <RichText text={text} from={from} />
+  </div>
+  {image && <Image {...image} width={800} />}
+</section>

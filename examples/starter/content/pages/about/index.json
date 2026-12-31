@@ -1,0 +1,13 @@
+{
+  "title": "About",
+  "id": "about",
+  "intro": "Say who you are and what this website is for. A new page gets its place in the menu by itself.",
+  "sections": [
+    {
+      "_key": "kq3h8s",
+      "_block": "quote",
+      "text": "The content is plain files in your own repository. The website works with or without the editor.",
+      "name": "Your next favourite quote goes here"
+    }
+  ]
+}

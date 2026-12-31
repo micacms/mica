@@ -1,0 +1,20 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+
+import Layout from "../components/Layout.astro";
+import Sections from "../components/Sections.astro";
+
+export async function getStaticPaths() {
+  return (await getCollection("pages")).map((page) => ({ params: { id: page.data.id }, props: { page } }));
+}
+
+const { data } = (Astro.props as { page: CollectionEntry<"pages"> }).page;
+---
+
+<Layout title={data.title}>
+  <div class="intro">
+    <h1>{data.title}</h1>
+    {data.intro && <p>{data.intro}</p>}
+  </div>
+  <Sections from={data} />
+</Layout>
