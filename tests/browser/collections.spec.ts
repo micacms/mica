@@ -51,16 +51,16 @@ test("an editor creates an entry with an image, changes its ID, discards another
   const stamp = Date.now().toString(36);
   const name = `Browser Tester ${stamp}`;
   const id = `moved-${stamp}`;
-  const folder = `content/team/${id}`;
+  const folder = `content/people/${id}`;
   // The folder of the ID that the entry had at the upload.
-  const image = `media/team/browser-tester-${stamp}/portrait-${stamp}.png`;
-  const taglineBefore = (JSON.parse(await publishedFile(request, "content/general/index.json")) as { tagline: unknown }).tagline;
+  const image = `media/people/browser-tester-${stamp}/portrait-${stamp}.png`;
+  const jobBefore = (JSON.parse(await publishedFile(request, "content/settings/index.json")) as { job: unknown }).job;
 
   await signIn(page);
 
   // Create. The bytes are new ones: the media library keeps one file for the same bytes.
-  await page.goto("/admin/collections/team");
-  await page.getByRole("link", { name: "New team member" }).click();
+  await page.goto("/admin/collections/people");
+  await page.getByRole("link", { name: "New person" }).click();
   await page.getByRole("textbox", { name: "Name (required)" }).fill(name);
   // The ID follows the name after a moment, and the image goes into the folder of that ID.
   await expect(page.getByLabel("ID", { exact: true })).toHaveValue(`browser-tester-${stamp}`);
@@ -75,24 +75,24 @@ test("an editor creates an entry with an image, changes its ID, discards another
   // Change the ID: it waits for its button, and the entry moves, and its image stays in the media library.
   await page.getByLabel("ID", { exact: true }).fill(id);
   await page.getByRole("button", { name: "Change ID" }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/collections/team/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/admin/collections/people/${id}$`));
   await expect(page.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();
 
   // Another edit, which the editor then discards on the Publish page.
-  await page.getByRole("complementary").getByRole("link", { name: "General" }).click();
+  await page.getByRole("complementary").getByRole("link", { name: "Contact and menu" }).click();
   // It saves by itself.
-  await page.getByLabel("Tagline").fill(`Not to be published ${stamp}`);
+  await page.getByLabel("What you do").fill(`Not to be published ${stamp}`);
   await expect(page.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();
 
   await page.getByRole("complementary").getByRole("link", { name: /Publish/ }).click();
-  await expect(page.getByRole("checkbox", { name: `Publish Team member: ${name}` })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: `Publish Person: ${name}` })).toBeChecked();
   await page
     .getByRole("listitem")
-    .filter({ has: page.getByRole("checkbox", { name: "Publish General" }) })
+    .filter({ has: page.getByRole("checkbox", { name: "Publish Contact and menu" }) })
     .getByRole("button", { name: "Discard" })
     .click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Publish General" })).toBeHidden();
+  await expect(page.getByRole("checkbox", { name: "Publish Contact and menu" })).toBeHidden();
 
   // Publish the new entry: its data and its image reach the repository, the discarded edit does not.
   await publish(page, `Add ${name}`);
@@ -101,13 +101,13 @@ test("an editor creates an entry with an image, changes its ID, discards another
     portrait: { path: `/${image}`, alt: "A test portrait" },
   });
   expect(await published(request, `content/${image}`)).toBe(true);
-  expect((JSON.parse(await publishedFile(request, "content/general/index.json")) as { tagline: unknown }).tagline).toEqual(taglineBefore);
+  expect((JSON.parse(await publishedFile(request, "content/settings/index.json")) as { job: unknown }).job).toEqual(jobBefore);
 
   // Delete it and publish the deletion.
-  await page.goto(`/admin/collections/team/${id}`);
-  await page.getByRole("button", { name: "Delete this team member" }).click();
+  await page.goto(`/admin/collections/people/${id}`);
+  await page.getByRole("button", { name: "Delete this person" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/collections\/team$/);
+  await expect(page).toHaveURL(/\/admin\/collections\/people$/);
   await publish(page, `Remove ${name}`);
   expect(await published(request, `${folder}/index.json`)).toBe(false);
   expect(await published(request, `content/${image}`)).toBe(true);
@@ -117,25 +117,25 @@ test("an editor makes a new entry from a relation field, and the form keeps its 
   const name = `Relation Tester ${Date.now().toString(36)}`;
   await signIn(page);
 
-  await page.goto("/admin/collections/projects/order-to-cash-review");
-  const team = page.getByRole("combobox", { name: /Team/ });
-  await team.fill(name);
-  await page.getByRole("option", { name: `New team member: “${name}”` }).click();
+  await page.goto("/admin/collections/projects/bird-atlas");
+  const people = page.getByRole("combobox", { name: /Made with/ });
+  await people.fill(name);
+  await page.getByRole("option", { name: `New person: “${name}”` }).click();
 
-  const dialog = page.getByRole("dialog", { name: "New team member" });
+  const dialog = page.getByRole("dialog", { name: "New person" });
   await expect(dialog.getByRole("textbox", { name: "Name (required)" })).toHaveValue(name);
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/order-to-cash-review$/);
+  await expect(page).toHaveURL(/bird-atlas$/);
   await expect(page.getByRole("button", { name: `Edit "${name}"` })).toBeVisible();
 
   // Both go back to how they were: the other tests use the same website.
   await page.getByRole("button", { name: `Remove "${name}"` }).click();
   await expect(page.getByRole("button", { name: `Edit "${name}"` })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Saved/ })).toBeVisible();
-  await page.goto("/admin/collections/team");
+  await page.goto("/admin/collections/people");
   await page.getByRole("link", { name }).click();
-  await page.getByRole("button", { name: "Delete this team member" }).click();
+  await page.getByRole("button", { name: "Delete this person" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/collections\/team$/);
+  await expect(page).toHaveURL(/\/admin\/collections\/people$/);
 });

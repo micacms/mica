@@ -1,0 +1,75 @@
+{
+  "title": {
+    "en": "Bird atlas",
+    "de": "Vogelatlas"
+  },
+  "id": "bird-atlas",
+  "cover": {
+    "path": "/media/projects/bird-atlas/bird-atlas-1.jpg",
+    "alt": "Bird made of simple shapes, plate 1"
+  },
+  "summary": {
+    "en": "Twelve birds from circles and triangles, one for each month.",
+    "de": "Zwölf Vögel aus Kreisen und Dreiecken, einer für jeden Monat."
+  },
+  "kind": "book",
+  "year": 2026,
+  "technique": "ink",
+  "tags": [
+    "ink",
+    "nature"
+  ],
+  "colour": "#1f3a5f",
+  "people": [
+    "asha-menon",
+    "jonas-berg"
+  ],
+  "link": "https://bird-atlas.example",
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-2.jpg",
+      "alt": "Bird made of simple shapes, plate 2"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-3.jpg",
+      "alt": "Bird made of simple shapes, plate 3"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-4.jpg",
+      "alt": "Bird made of simple shapes, plate 4"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-5.jpg",
+      "alt": "Bird made of simple shapes, plate 5"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-6.jpg",
+      "alt": "Bird made of simple shapes, plate 6"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-7.jpg",
+      "alt": "Bird made of simple shapes, plate 7"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-8.jpg",
+      "alt": "Bird made of simple shapes, plate 8"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-9.jpg",
+      "alt": "Bird made of simple shapes, plate 9"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-10.jpg",
+      "alt": "Bird made of simple shapes, plate 10"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-11.jpg",
+      "alt": "Bird made of simple shapes, plate 11"
+    },
+    {
+      "path": "/media/projects/bird-atlas/bird-atlas-12.jpg",
+      "alt": "Bird made of simple shapes, plate 12"
+    }
+  ]
+}

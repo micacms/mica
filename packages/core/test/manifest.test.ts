@@ -43,12 +43,12 @@ describe("readManifest", () => {
 
   it("keeps the site's label, and leaves out one that it cannot use, with a warning", () => {
     const named = defineSite({
-      label: "Harbor Lane Consulting",
+      label: "Mira Solberg",
       collections: { pages: collection({ label: "Pages", fields: { title: text(), id: id({ from: "title" }) } }) },
     });
     const manifest = JSON.parse(JSON.stringify(createManifest(named, "test")));
-    assert.equal(manifest.label, "Harbor Lane Consulting");
-    assert.equal(checkSchema(manifest).label, "Harbor Lane Consulting");
+    assert.equal(manifest.label, "Mira Solberg");
+    assert.equal(checkSchema(manifest).label, "Mira Solberg");
 
     for (const label of ["", "   ", 7, "x".repeat(61)]) {
       const read = readManifest({ ...validSite(), label });

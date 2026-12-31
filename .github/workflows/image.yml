@@ -26,7 +26,7 @@ on:
       - "scripts/api-extractor.base.json"
       - "scripts/licenses/**"
       # The test stack seeds its Git host with the example's content, and the preview runs the example site.
-      - "examples/company-site/**"
+      - "examples/portfolio/**"
       - ".github/workflows/image.yml"
   # Again on main after a merge, with the same paths (#304).
   push:
@@ -50,7 +50,7 @@ on:
       - "scripts/api-extractor.base.json"
       - "scripts/licenses/**"
       # The test stack seeds its Git host with the example's content, and the preview runs the example site.
-      - "examples/company-site/**"
+      - "examples/portfolio/**"
       - ".github/workflows/image.yml"
   workflow_dispatch:
 

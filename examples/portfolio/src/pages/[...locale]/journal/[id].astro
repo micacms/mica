@@ -1,0 +1,25 @@
+---
+import { Image } from "astro:assets";
+
+import Projects from "../../../components/Projects.astro";
+import Words from "../../../components/Words.astro";
+import Page from "../../../layouts/Page.astro";
+import { dateIn, entryOf, entryPaths, mapLink, wordFor, wordsOf } from "../../../lib/site";
+
+export const getStaticPaths = () => entryPaths("posts");
+const { locale, id } = Astro.props;
+const post = (await entryOf("posts", id, locale))!.data;
+const { title, date, topic, cover, place, text, related } = post;
+const words = wordsOf(locale);
+const map = mapLink(place);
+---
+
+<Page locale={locale} title={title} path={`/journal/${id}/`}>
+  <div class="head">
+    <h1>{title}</h1>
+    <p class="facts"><span>{dateIn(date, locale)}</span>{topic && <span>{wordFor(topic, locale)}</span>}{map && <a href={map}>{words.map}</a>}</p>
+  </div>
+  {cover?.src && <Image class="wide" src={cover.src} alt={cover.alt} width={960} loading="eager" />}
+  <Words text={text} from={post} />
+  {related && related.length > 0 && <Projects heading={words.inIt} projects={related} />}
+</Page>

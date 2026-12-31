@@ -1,0 +1,55 @@
+{
+  "title": {
+    "en": "Autumn Jazz",
+    "de": "Herbstjazz"
+  },
+  "id": "autumn-jazz",
+  "cover": {
+    "path": "/media/projects/autumn-jazz/autumn-jazz-1.jpg",
+    "alt": "Festival poster with circles, strings and notes, evening 1"
+  },
+  "summary": {
+    "en": "Posters for a festival with seven evenings and three inks.",
+    "de": "Plakate für ein Festival mit sieben Abenden und drei Farben."
+  },
+  "kind": "poster",
+  "year": 2026,
+  "technique": "screen-print",
+  "tags": [
+    "screen print",
+    "music"
+  ],
+  "colour": "#d9572b",
+  "people": [
+    "ngozi-ade",
+    "jonas-berg"
+  ],
+  "link": "https://autumn-jazz.example",
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/autumn-jazz/autumn-jazz-2.jpg",
+      "alt": "Festival poster with circles, strings and notes, evening 2"
+    },
+    {
+      "path": "/media/projects/autumn-jazz/autumn-jazz-3.jpg",
+      "alt": "Festival poster with circles, strings and notes, evening 3"
+    },
+    {
+      "path": "/media/projects/autumn-jazz/autumn-jazz-4.jpg",
+      "alt": "Festival poster with circles, strings and notes, evening 4"
+    },
+    {
+      "path": "/media/projects/autumn-jazz/autumn-jazz-5.jpg",
+      "alt": "Festival poster with circles, strings and notes, evening 5"
+    },
+    {
+      "path": "/media/projects/autumn-jazz/autumn-jazz-6.jpg",
+      "alt": "Festival poster with circles, strings and notes, evening 6"
+    },
+    {
+      "path": "/media/projects/autumn-jazz/autumn-jazz-7.jpg",
+      "alt": "Festival poster with circles, strings and notes, evening 7"
+    }
+  ]
+}

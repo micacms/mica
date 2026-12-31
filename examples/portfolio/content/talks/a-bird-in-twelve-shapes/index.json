@@ -1,0 +1,27 @@
+{
+  "title": {
+    "en": "A bird in twelve shapes",
+    "de": "Ein Vogel in zwölf Formen"
+  },
+  "id": "a-bird-in-twelve-shapes",
+  "start": "2027-04-24T10:00:00+02:00",
+  "venue": "Atelier Solberg, Bern",
+  "place": {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        7.4512,
+        46.9583
+      ]
+    },
+    "properties": {}
+  },
+  "seats": 10,
+  "price": 95,
+  "text": {},
+  "tickets": "https://tickets.example/bird",
+  "slides": {
+    "path": "/media/talks/a-bird-in-twelve-shapes/worksheet.pdf"
+  }
+}

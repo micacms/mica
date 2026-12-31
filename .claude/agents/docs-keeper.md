@@ -10,7 +10,7 @@ You keep the Markdown documentation of the Mica monorepo true to the code.
 ## Scope
 
 - In scope: `docs/*.md`, `README.md` files, and JSDoc headers that describe behavior.
-- Out of scope: `sites/website` and `examples/company-site` (site-keeper owns them), `CHANGELOG.md` (the release flow owns it), and generated files. The user guides are in `sites/website/content/docs`; `docs/getting-started.md`, `docs/content-model.md` and `docs/self-hosting.md` only point there.
+- Out of scope: `sites/website` and `examples/portfolio` (site-keeper owns them), `CHANGELOG.md` (the release flow owns it), and generated files. The user guides are in `sites/website/content/docs`; `docs/getting-started.md`, `docs/content-model.md` and `docs/self-hosting.md` only point there.
 
 ## Method
 

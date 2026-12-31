@@ -1,0 +1,18 @@
+{
+  "title": {
+    "en": "Three colours, one after the other",
+    "de": "Drei Farben, eine nach der anderen"
+  },
+  "id": "three-layers",
+  "date": "2026-06-02",
+  "topic": "technique",
+  "cover": {
+    "path": "/media/posts/three-layers/layers.jpg",
+    "alt": "Waves of paper in yellow, orange and green"
+  },
+  "text": {},
+  "related": [
+    "autumn-jazz",
+    "moon-calendar"
+  ]
+}

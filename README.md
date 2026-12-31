@@ -14,7 +14,7 @@ hosting.
 
 [Documentation](https://mica.build/docs/) ·
 [Getting started](https://mica.build/docs/getting-started/) ·
-[Example website](./examples/company-site/README.md) ·
+[Example website](./examples/portfolio/README.md) ·
 [Compare](https://mica.build/compare/)
 
 > **Public beta.** Mica is ready to try on your Astro website. Before 1.0, a
@@ -216,7 +216,7 @@ apps/
 sites/
 └── website/             the public mica.build website
 examples/
-├── company-site/       a complete site to read: every field kind, content, templates
+├── portfolio/          a complete site to read: every field kind, content, templates
 └── starter/            the minimal starter for `npm create astro --template`
 docs/                    for contributors; the user guides are on mica.build/docs
 ├── architecture.md      what Mica is, and why it is shaped this way
@@ -232,7 +232,7 @@ tests/
 
 `packages/*` are reusable libraries and `apps/*` are the two things you run;
 all of them are published under one lockstep version.
-`examples/company-site` is a site to copy and redesign, not a dependency —
+`examples/portfolio` is a site to copy and redesign, not a dependency —
 the design is the part that should differ between projects.
 
 ---
@@ -265,7 +265,7 @@ workflows, no mandatory cloud services.
 | ----------------------- | ---------------------------------------------------------------- |
 | `rush update`           | install — Rush fetches its own pinned pnpm, nothing global       |
 | `rush dev`              | build the packages, then run the CMS against the example project |
-| `rushx dev`             | the example website, from `examples/company-site`           |
+| `rushx dev`             | the example website, from `examples/portfolio`           |
 | `rush test`             | the tests of every package, with real Git on temporary repos     |
 | `rush typecheck`        | every package, including `.vue` and `.astro`                     |
 

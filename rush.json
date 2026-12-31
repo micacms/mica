@@ -110,8 +110,8 @@
       "tags": ["sites"]
     },
     {
-      "packageName": "@micacms/example-company-site",
-      "projectFolder": "examples/company-site",
+      "packageName": "@micacms/example-portfolio",
+      "projectFolder": "examples/portfolio",
       "tags": ["sites"]
     },
 
