@@ -2,6 +2,9 @@
 #
 #   - Every Monday, the audit of what Mica ships (scripts/audit.mjs). A finding
 #     opens one issue, or comments on the open one.
+#   - Every day, the packed packages in a new project with the newest Astro
+#     (scripts/pack-test.mjs). The preview uses parts of Astro without a public
+#     API, and a new version can change them. A failure opens one issue.
 #   - On the 3rd of each month, `rush update --full`: the newest versions inside
 #     the ranges in each package.json, as one pull request. Dependabot cannot
 #     update the Rush lockfile, so this does.
@@ -15,12 +18,13 @@ on:
   schedule:
     - cron: "17 5 * * 1" # the audit
     - cron: "41 5 3 * *" # the update
+    - cron: "23 4 * * *" # the newest Astro
   workflow_dispatch:
     inputs:
       job:
         description: What to run
         type: choice
-        options: [audit, update]
+        options: [audit, update, astro]
 
 permissions: {}
 
@@ -159,3 +163,59 @@ jobs:
             } > body.md
             gh pr create --base main --head "$branch" --title "Update the dependencies inside their ranges" --body-file body.md
           fi
+
+  astro:
+    if: github.event.schedule == '23 4 * * *' || inputs.job == 'astro'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      failed: ${{ steps.test.outputs.failed }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node common/scripts/install-run-rush.js install
+
+      - name: Test the packed packages with the newest Astro
+        id: test
+        run: |
+          npm view astro@7 version | tail -1 | tee astro.txt
+          if ! node scripts/pack-test.mjs > pack-test.txt 2>&1; then echo "failed=true" >> "$GITHUB_OUTPUT"; fi
+          cat pack-test.txt
+          tail -40 pack-test.txt >> astro.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: astro
+          path: astro.txt
+
+  report-astro:
+    needs: astro
+    if: needs.astro.outputs.failed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: astro
+
+      # The test runs each day: one open issue is enough, without a comment for each day.
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The packed packages fail with the newest Astro"
+          { echo "The daily test failed ($RUN). The first line is the version of Astro, and the end of the output follows."; echo; echo '```'; cat astro.txt; echo '```'; } > body.md
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -z "$number" ]; then gh issue create --title "$title" --label dependencies --body-file body.md; fi
