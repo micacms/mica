@@ -172,8 +172,9 @@ describe("running it", () => {
 
     assert.equal(result.status, 64);
     assert.match(result.stderr, /definitely-not-here/);
-    // And says what that directory is, rather than only that it is missing.
-    assert.match(result.stderr, /npx mica start \.\/path\/to\/content/);
+    // And says how to begin, with the package's own name: before the installation, `npx mica` is another package.
+    assert.match(result.stderr, /npx @micacms\/editor start \.\/path\/to\/content/);
+    assert.match(result.stderr, /npx @micacms\/editor init/);
   });
 
   it("says how to publish a model when the project has not", () => {

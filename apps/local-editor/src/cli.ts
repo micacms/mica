@@ -304,13 +304,13 @@ export async function main(): Promise<void> {
 function requireContent(content: string): void {
   if (!existsSync(content)) {
     report(`There is no content directory at ${content}.`, [
-      "Mica edits the directory your Astro project publishes content into —",
-      "the `root` in your `defineSite({ root: \"./content\" })`.",
+      "Mica edits the content of an Astro project. What do you have?",
       "",
-      "  npx mica start ./path/to/content",
+      "  A project with Mica        npx @micacms/editor start ./path/to/content",
+      "  An Astro project           npx @micacms/editor init",
+      "  Nothing yet                npm create astro@latest my-website -- --template micacms/mica/examples/starter",
       "",
-      "If this is a new project, create the directory and Mica writes the first",
-      "entry into it.",
+      "https://mica.build/docs/getting-started/ has the steps.",
     ]);
     process.exit(64); // EX_USAGE
   }
@@ -324,7 +324,7 @@ function requireContent(content: string): void {
       "",
       "  npx astro sync         # or build, or start the dev server once",
       "",
-      "If you have not defined a model yet, run `npx mica init`, or see",
+      "If you have not defined a model yet, run `npx @micacms/editor init`, or see",
       "https://mica.build/docs/getting-started/.",
     ]);
     process.exit(78); // EX_CONFIG
