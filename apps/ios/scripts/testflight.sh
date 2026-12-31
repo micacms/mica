@@ -16,6 +16,7 @@ export TMPDIR="$PWD/.build/tmp/"
 
 # App Store Connect accepts each build number once.
 build=$(date +%Y%m%d%H%M)
+version=$(sed -n 's/.*MARKETING_VERSION = \(.*\);/\1/p' MicaPhone.xcodeproj/project.pbxproj | head -1)
 team=$(sed -n 's/.*DEVELOPMENT_TEAM = \(.*\);/\1/p' MicaPhone.xcodeproj/project.pbxproj | head -1)
 
 set -- -allowProvisioningUpdates
@@ -47,7 +48,7 @@ run() {
 }
 
 scripts/libgit2.sh
-echo "Building $build"
+echo "Building $version ($build)"
 run archive -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath .build/xcode-release \
   -archivePath "$out/MicaPhone.xcarchive" CURRENT_PROJECT_VERSION="$build" MICA_GITHUB_SECRET="${MICA_GITHUB_SECRET:-}" "$@" archive
@@ -56,4 +57,4 @@ echo "Signing ($destination)"
 run export -exportArchive -archivePath "$out/MicaPhone.xcarchive" \
   -exportOptionsPlist "$out/options.plist" -exportPath "$out/export" "$@"
 
-echo "Done: 0.1 ($build), $destination"
+echo "Done: $version ($build), $destination"

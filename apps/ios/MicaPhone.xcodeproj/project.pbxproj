@@ -256,7 +256,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your website.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find entries near you, and use your location as a place on your website.";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				MICA_GITHUB_ID = Iv23liR6soHKWLykLIak;
 				MICA_GITHUB_SECRET = "";
 				MICA_GITHUB_SLUG = "mica-for-iphone";
@@ -293,7 +293,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo for your website.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find entries near you, and use your location as a place on your website.";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				MICA_GITHUB_ID = Iv23liR6soHKWLykLIak;
 				MICA_GITHUB_SECRET = "";
 				MICA_GITHUB_SLUG = "mica-for-iphone";
@@ -315,7 +315,7 @@
 				INFOPLIST_FILE = "Share-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Mica;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -335,7 +335,7 @@
 				INFOPLIST_FILE = "Share-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Mica;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
