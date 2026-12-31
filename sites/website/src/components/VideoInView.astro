@@ -1,0 +1,24 @@
+---
+/**
+ * A silent video that plays once when it scrolls into view. It loads only then.
+ * With reduced motion or without JavaScript, it waits for the play button.
+ */
+interface Props { src: string; poster: string; label: string; class?: string; }
+const { src, poster, label, class: className } = Astro.props;
+---
+
+<video class:list={["block aspect-video h-auto w-full rounded-lg border border-line", className]} {src} {poster} aria-label={label} width="1920" height="1080" controls muted playsinline preload="none" data-video-in-view></video>
+
+<script>
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        // A browser can refuse to start it, for example in low power mode. The controls stay.
+        (target as HTMLVideoElement).play().catch(() => {});
+      }
+    }, { threshold: 0.6 });
+    document.querySelectorAll("[data-video-in-view]").forEach((video) => observer.observe(video));
+  }
+</script>

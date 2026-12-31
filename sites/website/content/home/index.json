@@ -33,8 +33,8 @@
       }
     ],
     "image": {
-      "path": "/media/publish.webp",
-      "alt": "The Publish page of the Mica editor: one saved change to the project Bird atlas with its old and its new summary, a message, and the Publish button."
+      "path": "/media/editor-video.webp",
+      "alt": "Video without sound, 47 seconds: in the Mica editor, a click on the summary of the project Bird atlas opens its field. The new text shows on the page, first in English, then the German page. The change is published with a message and becomes one commit in Git. At the end, the same change in the iPhone app."
     }
   },
   "files": {

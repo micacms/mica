@@ -1,13 +1,16 @@
 ---
 import { ArrowRight } from "@lucide/astro";
-import { Image } from "astro:assets";
+import { getImage, Image } from "astro:assets";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CodeBlock from "@/components/CodeBlock.astro";
 import Rocket from "@/components/Rocket.astro";
 import StartPaths from "@/components/StartPaths.astro";
 import Strata from "@/components/Strata.astro";
+import VideoInView from "@/components/VideoInView.astro";
+import editorVideo from "@/assets/video/mica-in-47-seconds.mp4";
 import { getHome } from "@/lib/content";
 const { hero, editor, files, start, run, fit } = await getHome();
+const editorPoster = await getImage({ src: editor.image.src, width: 1920 });
 ---
 
 <BaseLayout>
@@ -33,19 +36,17 @@ const { hero, editor, files, start, run, fit } = await getHome();
   </section>
 
   <section id="editor" class="section scroll-mt-20 border-b border-line bg-surface">
-    <div class="wrap grid items-center gap-10 lg:grid-cols-[4fr_7fr] lg:gap-14">
-      <div>
-        <h2 class="title-1 m-0">{editor.title}</h2>
-        <ol class="m-0 mt-8 flex list-none flex-col gap-6 p-0">
-          {editor.steps.map((step) => (
-            <li class="border-l-2 border-primary pl-4">
-              <h3 class="m-0 font-sans text-[18px] leading-6 font-semibold text-ink">{step.title}</h3>
-              <p class="m-0 mt-1 text-ink-muted">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <Image {...editor.image} widths={[640, 960, 1440, 2240]} sizes="(min-width: 1120px) 640px, 92vw" class="h-auto w-full rounded-lg border border-line" />
+    <div class="wrap">
+      <h2 class="title-1 m-0">{editor.title}</h2>
+      <VideoInView class="mt-8 md:mt-10" src={editorVideo} poster={editorPoster.src} label={editor.image.alt} />
+      <ol class="m-0 mt-8 grid list-none gap-6 p-0 md:mt-10 md:grid-cols-3 md:gap-8">
+        {editor.steps.map((step) => (
+          <li class="border-l-2 border-primary pl-4">
+            <h3 class="m-0 font-sans text-[18px] leading-6 font-semibold text-ink">{step.title}</h3>
+            <p class="m-0 mt-1 text-ink-muted">{step.text}</p>
+          </li>
+        ))}
+      </ol>
     </div>
   </section>
 

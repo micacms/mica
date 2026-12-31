@@ -25,6 +25,8 @@ Open `http://localhost:6422/admin/`. Local mode has no authentication and listen
 
 The content model is in `src/mica.ts`. Mica-managed content is in `content/`. An Astro build writes `content/.mica/schema.json`; commit that file after each model change.
 
+Mica does not hold videos. The video on the home page is in `src/assets/video/`; its still picture and its description are in Mica.
+
 ## Build
 
 ```bash
