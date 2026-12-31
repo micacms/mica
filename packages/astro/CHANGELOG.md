@@ -1,6 +1,13 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Thu, 31 Dec 2026 15:11:30 GMT and should not be manually modified.
+This log was last generated on Thu, 31 Dec 2026 16:08:34 GMT and should not be manually modified.
+
+## 0.20.1
+Thu, 31 Dec 2026 16:08:34 GMT
+
+### Patches
+
+- The self-hosted live preview and `mica preview build` work with Astro 7.5.6, which changed how it notes the images of the content: each page with an image gave an error.
 
 ## 0.20.0
 Thu, 31 Dec 2026 15:11:30 GMT

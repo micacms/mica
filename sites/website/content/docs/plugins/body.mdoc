@@ -64,9 +64,9 @@ The image has no package manager, so build an image of your own:
 ```dockerfile
 FROM node:24-alpine AS plugins
 WORKDIR /opt/mica/plugins
-RUN npm install --omit=dev --ignore-scripts @micacms/plugin-spellcheck@0.20.0 @cspell/dict-de-de@4.1.5
+RUN npm install --omit=dev --ignore-scripts @micacms/plugin-spellcheck@0.20.1 @cspell/dict-de-de@4.1.5
 
-FROM ghcr.io/micacms/mica:0.20.0
+FROM ghcr.io/micacms/mica:0.20.1
 COPY --from=plugins /opt/mica/plugins /opt/mica/plugins
 ```
 
