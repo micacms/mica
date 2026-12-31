@@ -27,7 +27,7 @@ app.renderError = (request, options) => {
 /** The content root, from the project. */
 export const root = (site.root ?? "content").replace(/^\.\//, "").replace(/\/$/, "");
 const ROOT = `${root}/`;
-/** How Astro notes an image in its store. */
+/** Marks an image between the schema and the store. */
 const IMAGE = "__ASTRO_IMAGE_";
 
 /** The texts of the content, by their path from its root, and its folders. */
@@ -72,11 +72,15 @@ marks.add = (data, path) => {
   return markFields(fieldsOf(name), data as Record<string, unknown>, name, rest.slice(0, -1).join("/") || name);
 };
 
-/** Where the images of an entry are, as Astro's own store notes it. */
-function imagePaths(value: unknown, path: Array<string | number> = [], found: Array<Array<string | number>> = []) {
-  if (typeof value === "string" && value.startsWith(IMAGE)) found.push(path);
-  else if (value && typeof value === "object") {
-    for (const [key, inner] of Object.entries(value)) imagePaths(inner, [...path, Array.isArray(value) ? Number(key) : key], found);
+/** Takes the marks from the images of an entry, and gives the places of the images: Astro's own store has plain paths, with these places beside them. */
+function takeImages(value: unknown, path: Array<string | number> = [], found: Array<Array<string | number>> = []) {
+  if (!value || typeof value !== "object") return found;
+  for (const [key, inner] of Object.entries(value)) {
+    const place = [...path, Array.isArray(value) ? Number(key) : key];
+    if (typeof inner === "string" && inner.startsWith(IMAGE)) {
+      (value as Record<string, unknown>)[key] = inner.slice(IMAGE.length);
+      found.push(place);
+    } else takeImages(inner, place, found);
   }
   return found;
 }
@@ -97,7 +101,8 @@ async function load(name: string): Promise<void> {
       delete: (id: string) => entries.delete(id),
       set: ({ id, data }: Entry) => {
         const file = `${ROOT}${name in site.collections ? `${name}/${id}` : name}/index.json`;
-        entries.set(id, { id, data: marked ? markFields(fieldsOf(name), data, name, id) : data, filePath: file, imageImports: imagePaths(data), collection: name });
+        const imageImports = takeImages(data);
+        entries.set(id, { id, data: marked ? markFields(fieldsOf(name), data, name, id) : data, filePath: file, imageImports, collection: name });
         return true;
       },
     },

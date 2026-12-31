@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The self-hosted live preview and `mica preview build` work with Astro 7.5.6, which changed how it notes the images of the content: each page with an image gave an error.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}
