@@ -2,6 +2,5 @@
   "title": "Getting started",
   "id": "getting-started",
   "section": "start",
-  "summary": "Add Mica to an Astro 7 project and edit its content on your machine with the local editor.",
-  "readTime": 7
+  "summary": "Make a new Astro website with Mica from the starter, change a post in the editor beside its page, and publish the change with Git."
 }

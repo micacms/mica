@@ -1,7 +1,6 @@
 {
   "title": "Configuration",
   "id": "configuration",
-  "section": "operate",
-  "summary": "Every environment variable of the self-hosted image and the local editor, with its default.",
-  "readTime": 5
+  "section": "reference",
+  "summary": "Each environment variable of the self-hosted editor, its preview, the local editor and the dev server, with its default."
 }

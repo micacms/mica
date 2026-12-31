@@ -1,0 +1,6 @@
+{
+  "title": "Preview on a server",
+  "id": "preview-server",
+  "section": "host",
+  "summary": "Show the drafts of a self-hosted Mica on the pages of your website: the preview container, the CI job that pushes the templates, the host name, and the states."
+}

@@ -1,77 +1,53 @@
-This page states what Mica promises from version 1.0: which parts follow semantic versioning, how a part goes away, which versions get fixes, and which other software Mica supports.
+Mica is an editor for Astro websites, and it is in public beta. This page says what an update can change, which versions get fixes, and which software Mica supports.
 
-> Mica is experimental and not ready for production. Before 1.0, a minor version can break each part on this page, and the [changelog](/changelog/) says how. Pin the versions.
+## The public beta
 
-## Semantic versioning
+These rules are for the parts in [the table below](/docs/versions/#the-covered-parts), and for the setup of the self-hosted editor and its live preview.
 
-From 1.0, Mica follows [Semantic Versioning](https://semver.org). All packages and the image have one version.
+- A **patch** version contains no breaking change. You change nothing in your website, your content or your deployment.
+- A **minor** version can contain a breaking change. The [changelog](/changelog/) names it, and says what to do before the update. Pin the versions, so that an update is your decision.
+- Your content can always move to the next version. When its files must change, `@micacms/astro` has a guide for you or your coding agent, sometimes with a script. The newest guides are in the [`setup` folder](https://github.com/micacms/mica/tree/main/packages/astro/setup). Mica does not read an old form of the content, so follow the guides in order and leave none out.
+- Experimental parts can change in each minor version: plugins and the iPhone app.
+- Fixes, security fixes included, go into the next release only. Support is best effort, with no response times.
 
-- A **patch** version fixes defects.
-- A **minor** version adds features. It does not break a covered part.
-- A **major** version can break a covered part. The changelog says how to upgrade.
+## From version 1.0
+
+- Mica follows [Semantic Versioning](https://semver.org): only a **major** version can break a covered part.
+- A minor version deprecates a part first. The changelog says so, and Mica shows a warning when you use the part. The part goes away in the next major version.
+- Fixes go into the newest minor version only. 0.x gets no more fixes.
 
 ## The covered parts
 
 | Part | What is covered |
 | --- | --- |
-| Content format | The files in the content root and what they hold: entry folders, `index.json`, the `.mdoc` files, media, and `_order.json`. |
+| Content | The files in the content root: the folders of the entries, `index.json`, the `.mdoc` files, the media and `_order.json`. |
 | Manifest | `.mica/schema.json` and its `protocolVersion`. |
 | `@micacms/core` | The exports of `@micacms/core` and `@micacms/core/node`. |
-| `@micacms/astro` | The exports of `@micacms/astro`, `@micacms/astro/relations`, `@micacms/astro/components` and `@micacms/astro/preview`. |
-| Command line | The commands of `@micacms/editor`, their flags and their exit codes. See [Command line](/docs/reference-cli/). |
+| `@micacms/astro` | The exports of `@micacms/astro` and of its `/relations`, `/components` and `/preview`. |
+| Command line | The commands, their options and their exit codes. See [Command line](/docs/reference-cli/). |
 | Agents | The names and the inputs of the MCP tools. See [Edit with an agent](/docs/agents/). |
-| Configuration | The environment variables of the local editor and the image: their names, values and defaults. See [Configuration](/docs/configuration/). |
-| Image | The tags, port 6422, the `/data` volume and its layout version, the answers of `/health` and `/ready`, and the commands `check` and `compact`. |
+| Configuration | The names, values and defaults of the environment variables. See [Configuration](/docs/configuration/). |
+| Image | The tags, port 6422, the `/data` volume, the answers of `/health` and `/ready`, and the commands `check` and `compact`. |
 
-The repository has an API report for each public entry point of the two packages. A change to a report is always a decision in a pull request.
+All other parts can change in each release. Do not use them in your own code: the HTTP routes of the editor, its cookies, the files in the data volume, the words of messages and log lines, the bundle of `mica preview`, and the packages and exports that are not in the table.
 
-## The internal parts
+## Which versions fit together
 
-These parts can change in any release. Do not depend on them:
+All packages and the image have one version number. The build of your website uses `@micacms/astro`, which writes the manifest. The editor reads the manifest.
 
-- The HTTP routes of the editor (`/api/admin/*`, `/api/auth/*`) and their answers. Agents use the MCP tools.
-- The names of the cookies.
-- What `mica preview push` pushes, and `@micacms/astro/app-preview`, which the command uses.
-- The packages `@micacms/runtime` and `@micacms/mcp`, and `@micacms/core/internal`. The editor installs them; they are not for your own code.
-- Plugins, which are experimental: the plugin types of `@micacms/core`, the `plugins` key of the model and the manifest, `MICA_PLUGINS`, `MICA_PLUGIN_DIR`, and the package `@micacms/plugin-spellcheck`. A minor version can change them.
-- The files in the data volume. The volume as a whole, its mount point and its layout version are covered.
-- The words of messages and log lines.
+- **Local editor:** keep `@micacms/editor` and `@micacms/astro` at the same version.
+- **Self-hosted editor:** keep the image and `@micacms/astro` at the same minor version. Upgrade the image first, or both together, and commit the new manifest.
+- When the image does not know a field or an option in the manifest, that collection or page is read-only. When the content has another format than the image, all content is read-only. The editor says why.
 
-## Image tags
+Each release has the image `ghcr.io/micacms/mica:X.Y.Z`. `latest` is the newest release, never a pre-release. Pin one version in `compose.yml`. For the steps of an upgrade, see [Run and repair](/docs/operations/).
 
-Each release has the image `ghcr.io/micacms/mica:X.Y.Z`. `latest` is the newest release, never a pre-release. Pin a version in `compose.yml`, so that an upgrade is your decision.
-
-## When a part goes away
-
-1. A minor version deprecates the part. The changelog has a "Deprecated" section, and Mica shows a warning when you use the part.
-2. The part goes away only in the next major version.
-
-## Which versions get fixes
-
-- Fixes, security fixes included, go into the next release of the latest 1.x minor version. An earlier minor version gets no fixes: the upgrade inside 1.x is the fix, and it breaks no covered part.
-- 0.x ends when 1.0 ships. A 0.x version gets no more fixes.
-- Before 1.0, a minor version can change the content format or an API. When a project must follow, `@micacms/astro` has a guide for you or your coding agent, such as `setup/upgrade-0.17.md`, with a script for the content where one helps. Read it before you update: the newest guides are in the [`setup` folder](https://github.com/micacms/mica/tree/main/packages/astro/setup).
-- When 2.0 ships, its release notes say how long 1.x gets fixes.
-
-## The image and @micacms/astro
-
-Your website's build uses `@micacms/astro`, which writes the manifest. The image reads it. The two can have different versions:
-
-- The image reads each manifest with its protocol version. A new protocol version comes only with a major version.
-- When the manifest has a field kind or an option that the image does not know, the image still starts. That collection or settings page is read-only until you upgrade the image, and the editor says why.
-- So upgrade the image first, or at the same time as `@micacms/astro`. An older `@micacms/astro` with a newer image of the same major version always works.
-
-The local editor installs its own version. Keep `@micacms/editor` and `@micacms/astro` at the same version in your project.
-
-## Supported versions
-
-Mica supports only what CI tests.
+## Supported software
 
 | Software | Supported |
 | --- | --- |
-| Node.js | 24 or later. Mica removes a Node.js line in a minor version after the line's end of life, and the minor version before says so. |
-| Astro | 7. A new Astro major version comes in a Mica minor version when CI tests it. Mica removes an Astro major version only in a Mica major version. |
+| Node.js | 24 or later. A minor version can end the support for a Node.js version after its end of life. |
+| Astro | 7. The [preview on a server](/docs/preview-server/) needs 7.4 or later. |
 | The local editor | Linux, macOS and Windows. |
 | The image | `linux/amd64` and `linux/arm64`. |
-| The browser of an editor | The two latest versions of Chrome, Edge, Firefox and Safari. |
-| Git hosts | See the tiers in [Self-hosting](/docs/self-hosting/). |
+| The browser of an editor | The 2 latest versions of Chrome, Edge, Firefox and Safari. |
+| Git hosts | See [Set up the self-hosted editor](/docs/self-hosting/). |

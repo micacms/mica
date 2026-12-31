@@ -15,9 +15,13 @@ runs the tests, the type checks and the browser tests on each pull request.
 - **Versions.** From 1.0, semantic versioning covers the public surface:
   `@micacms/core`, `@micacms/astro`, the `@micacms/editor` command line, the
   contract of the self-hosted image, the content format and the manifest. The
-  other packages are internal. Before 1.0, a minor version can break the
-  public surface; the changelog says how. The decision record
+  other packages are internal. The decision record
   [30](docs/adr/0030-semver-covers-the-public-surface.md) has the details.
+- **Public beta.** Before 1.0, a minor version can break the public surface,
+  and a patch version does not. The changelog names each break and says what to
+  do. When you must change your content, there is a guide or a script. The
+  decision record [64](docs/adr/0064-a-public-beta-before-1-0.md) has the
+  details.
 
 ## How decisions are made
 

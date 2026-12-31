@@ -2,6 +2,5 @@
   "title": "Change the model",
   "id": "model-changes",
   "section": "build",
-  "summary": "Which model changes are safe, which need a change to the content, and a tested script for each common case.",
-  "readTime": 6
+  "summary": "Rename, add or remove fields, collections and IDs without losing content, with scripts for the common cases."
 }

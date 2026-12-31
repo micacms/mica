@@ -1,6 +1,6 @@
 /**
- * The migration recipes on the website (#121) run, and the page shows them as
- * they are in `recipes/`, so that a copied script is a tested script.
+ * The migration recipes (#121) run, and the page on the website links to each
+ * file in `recipes/`, so that a copied script is a tested script.
  */
 
 import assert from "node:assert/strict";
@@ -121,10 +121,11 @@ describe("the migration recipes", () => {
     assert.deepEqual(json(root, "events/fair/index.json"), changed);
   });
 
-  it("are on the website as they are here", () => {
+  it("have a link and a command on the website", () => {
     const page = readFileSync(PAGE, "utf8");
     for (const recipe of readdirSync(RECIPES)) {
-      assert.ok(page.includes(readFileSync(join(RECIPES, recipe), "utf8").trim()), `${recipe} differs from the page`);
+      assert.ok(page.includes(`[${recipe}](https://github.com/micacms/mica/blob/main/packages/core/recipes/${recipe})`), `the page has no link to ${recipe}`);
+      assert.ok(page.includes(`node scripts/${recipe} `), `the page does not show how to run ${recipe}`);
     }
   });
 });

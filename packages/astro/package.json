@@ -2,7 +2,7 @@
   "name": "@micacms/astro",
   "version": "0.19.2",
   "type": "module",
-  "description": "Reads a Mica content repository as Astro Content Collections via the Content Layer API.",
+  "description": "Content editor and Git-based CMS for Astro: forms with a live preview, typed content collections and localized content. Open source, with no database.",
   "license": "MIT",
   "homepage": "https://mica.build",
   "repository": {
@@ -17,9 +17,15 @@
   "author": "Alexander Müdespacher",
   "keywords": [
     "mica",
-    "cms",
     "astro",
+    "astro-integration",
+    "astro-loader",
+    "withastro",
+    "cms",
+    "git-based-cms",
+    "headless-cms",
     "content-layer",
+    "content-collections",
     "markdoc"
   ],
   "sideEffects": [

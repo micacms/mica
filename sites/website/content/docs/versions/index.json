@@ -1,7 +1,6 @@
 {
   "title": "Versions and support",
   "id": "versions",
-  "section": "operate",
-  "summary": "What semantic versioning covers from 1.0, how a part goes away, which versions get fixes, how the image and @micacms/astro work together, and what Mica supports.",
-  "readTime": 5
+  "section": "reference",
+  "summary": "What an update can change in the public beta and from 1.0, which versions fit together, and which software Mica supports."
 }

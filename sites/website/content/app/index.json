@@ -74,6 +74,6 @@
       "text": "Use the app as you like. Write to app@mica.build when something does not work or takes too many taps."
     }
   ],
-  "note": "The app is experimental, as Mica is. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.",
+  "note": "The app is experimental, and it is not part of the public beta of Mica. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.",
   "privacyLabel": "What the app does with your data"
 }

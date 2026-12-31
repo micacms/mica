@@ -50,4 +50,4 @@ Mica's volume must be read-only: the image refuses to start when it can write it
 | `MICA_CONTENT_PATH` | The content root, when the repository has more than one. As for Mica. |
 
 The templates do not get the other variables of the container. What they cannot
-use is on mica.build, in the self-hosting guide.
+use is on mica.build, in the guide [Preview on a server](https://mica.build/docs/preview-server/).

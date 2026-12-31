@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The README says that Mica is a public beta.",
+      "type": "none",
+      "packageName": "@micacms/core"
+    }
+  ],
+  "packageName": "@micacms/core",
+  "email": "alexander@muedespacher.ch"
+}

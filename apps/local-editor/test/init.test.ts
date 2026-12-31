@@ -31,6 +31,8 @@ describe("mica init", () => {
     const result = initProject(project);
     assert.deepEqual(result.created, ["src/mica.ts", "src/content.config.ts"]);
     assert.match(readFileSync(path.join(project, "src/mica.ts"), "utf8"), /defineSite\(/);
+    // Without an address, the editor shows no live preview beside a post.
+    assert.match(readFileSync(path.join(project, "src/mica.ts"), "utf8"), /url: "\/posts\/\{id\}"/);
     assert.match(readFileSync(path.join(project, "src/content.config.ts"), "utf8"), /micaCollections\(site\)/);
     assert.ok(result.next.some((step) => step.includes("npm install @micacms/astro @micacms/core")));
   });
@@ -59,11 +61,6 @@ describe("mica init", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
-
-  it("is the model that the getting-started page shows", () => {
-    const page = readFileSync(path.resolve(import.meta.dirname, "../../../sites/website/content/docs/getting-started/body.mdoc"), "utf8");
-    assert.ok(page.includes(`\`\`\`ts\n${MODEL}\`\`\``), "the page shows another model");
   });
 
   it("keeps a legacy src/content/config.ts instead of adding a second config", () => {

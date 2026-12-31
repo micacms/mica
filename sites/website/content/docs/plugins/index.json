@@ -1,7 +1,6 @@
 {
   "title": "Plugins",
   "id": "plugins",
-  "section": "operate",
-  "summary": "What a plugin can do, how to install and permit it in the self-hosted image or in the local editor, and what the System page shows.",
-  "readTime": 6
+  "section": "advanced",
+  "summary": "Add the spell check to the editor, know what a plugin can do with your secrets and content, and remove a plugin."
 }

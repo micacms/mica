@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import Markdoc from "@markdoc/markdoc";
+import Markdoc, { type Config, type Node } from "@markdoc/markdoc";
 
 import { renderRichText, validateRichText, type GetImage } from "../src/index.js";
 
@@ -83,7 +83,7 @@ describe("a custom tag, as the recipes page shows it", () => {
       callout: {
         render: "aside",
         attributes: { type: { type: String, default: "note", matches: ["note", "warning"] } },
-        transform(node: Markdoc.Node, config: Markdoc.Config) {
+        transform(node: Node, config: Config) {
           const attributes = node.transformAttributes(config);
           return new Markdoc.Tag("aside", { class: `callout callout-${attributes.type}` }, node.transformChildren(config));
         },

@@ -1,7 +1,6 @@
 {
-  "title": "Preview changes",
+  "title": "Live preview",
   "id": "previews",
-  "section": "edit",
-  "summary": "How to see a change on the website: a link to its page, the live preview beside the editor, or a staging site.",
-  "readTime": 3
+  "section": "build",
+  "summary": "See the page of your website beside the form, click a text to edit it, and find out why a preview does not show."
 }

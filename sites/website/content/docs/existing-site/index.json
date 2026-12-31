@@ -1,7 +1,6 @@
 {
   "title": "Add Mica to an existing site",
   "id": "existing-site",
-  "section": "build",
-  "summary": "Move Astro content collections into Mica with mica import, keep other collections as they are, and keep the content in a separate repository.",
-  "readTime": 6
+  "section": "start",
+  "summary": "Install the Mica editor in an Astro website that you have, describe its content, and move Markdown entries into Mica with mica import."
 }

@@ -1,142 +1,148 @@
-Each recipe names where its code comes from: the [example site](https://github.com/micacms/mica/tree/main/examples/company-site), which Mica's CI builds, a test that CI runs, the [starter](https://github.com/micacms/mica/tree/main/examples/starter), or an Astro option.
+Editors change content in Mica. Your Astro pages read it with `getCollection`, as they read any other content collection. This page has the code for the common cases.
 
-## Show an image with its alt text
+The code uses the `posts` and the `site` settings of the [small model](/docs/content-model/#a-small-model), and a collection `team`. For a complete website, see the [starter](https://github.com/micacms/mica/tree/main/examples/starter) and the larger [example site](https://github.com/micacms/mica/tree/main/examples/company-site).
 
-Give the field `alt`. Astro then gets `{ src, alt }`, and Astro's `<Image>` takes both.
-
-```ts
-heroImage: media({ label: "Hero image", accept: "image", alt: "required" }),
-```
+## A list page
 
 ```astro
 ---
-import { Image } from "astro:assets";
-const { heroImage } = page.data;
+// src/pages/index.astro
+import { getCollection } from "astro:content";
+
+const posts = (await getCollection("posts")).sort((a, b) =>
+  b.data.publishDate.localeCompare(a.data.publishDate),
+);
 ---
-{heroImage && <Image {...heroImage} widths={[800, 1200, 1800]} sizes="92vw" />}
+<ul>
+  {posts.map((post) => (
+    <li><a href={`/posts/${post.id}/`}>{post.data.title}</a></li>
+  ))}
+</ul>
 ```
 
-From `src/mica.ts` and `src/pages/[...id].astro` of the example. With `alt: "required"`, an editor cannot publish an image without alt text. Use `"optional"` for an image that is only decoration: an empty alt text is `""`.
+`post.id` is the ID of the entry. `post.data` has the fields of the model, with their types. A field that is not required can be `null`.
 
-## Show related entries
+## A page for each entry
 
-A relation stores the ID of the other entry. `@micacms/astro/relations` gets the entries.
+```astro
+---
+// src/pages/posts/[id].astro
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import RichText from "@micacms/astro/components/RichText.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("posts");
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { title, cover, body } = post.data;
+---
+<h1>{title}</h1>
+{cover && <Image {...cover} widths={[800, 1200]} sizes="92vw" />}
+<RichText text={body} from={post.data} />
+```
+
+The path of this file and the `url` of the collection must give the same address. The [live preview](/docs/previews/) uses `url` to find the page of an entry.
+
+## Images
+
+A media field with `accept: "image"` gives `{ src, alt }`, ready for Astro's `<Image>`: `<Image {...cover} />`. With `multiple: true`, it gives a list:
+
+```astro
+{post.data.gallery.map((image) => <Image {...image} width={600} />)}
+```
+
+Without alt text, `alt` is empty, which is correct for an image that is only decoration.
+
+Another file, such as a PDF or a GPX track, gives `{ path, alt }`. Read it at build time with `mediaFile`: see [@micacms/astro](/docs/reference-astro/).
+
+## Rich text
+
+`RichText` shows a `richText()` field. Always give it the data of the entry in `from`: the images of the text are there. Astro makes them smaller, as for `<Image>`. The component has no styles of its own, so add styles for `table`, `img` and the other elements.
+
+When you need the HTML as a string, use `renderRichText`. It is async:
+
+```ts
+import { renderRichText } from "@micacms/astro";
+
+const html = await renderRichText(post.data.body, post.data);
+```
+
+Rich text is Markdoc. Raw HTML in it is escaped, so a text cannot add a script to the website.
+
+## Relations
+
+A relation stores the ID of the other entry. `related` gives the entry, and `relatedAll` gives a list in the order of the editor:
 
 ```astro
 ---
 import { related, relatedAll } from "@micacms/astro/relations";
-const writer = await related("team", article.data.author);
-const members = await relatedAll("team", project.data.team);
+
+const author = await related("team", post.data.author);
+const speakers = await relatedAll("team", event.data.speakers);
 ---
-{writer && <a href={`/team/${writer.id}/`}>{writer.data.name}</a>}
+{author && <a href={`/team/${author.id}/`}>{author.data.name}</a>}
+<ul>{speakers.map((person) => <li>{person.data.name}</li>)}</ul>
 ```
 
-From `src/pages/news/[id].astro` and `src/pages/projects/[id].astro` of the example. To show a relation from the other side, for example the projects of one person, filter the other collection:
+An empty relation gives `undefined`. The functions also read the items of a [reference set](/docs/content-model/#data-that-nobody-edits).
+
+To show a relation from the other side, filter the other collection:
 
 ```ts
-const projects = (await getCollection("projects")).filter((project) => project.data.team.includes(member.id));
+const posts = (await getCollection("posts")).filter((post) => post.data.author === person.id);
 ```
 
-For a relation to data that Mica does not edit, see [Reference data](/docs/reference-data/).
+## Settings and other singletons
 
-## Show images and tables in rich text
-
-With `toolbar: "full"`, or `"table"` and `"image"` in a list, editors add tables and images to the text. A table needs no code. An image needs the data of the entry, so that it gets its file and its address on the website. Give `renderRichText` the entry's data as the second argument. It is async:
-
-```astro
-<RichText text={body} from={page.data} />
-```
+`getSingleton` gives the data of a singleton:
 
 ```astro
 ---
-import { renderRichText, type RichTextSource } from "@micacms/astro";
-interface Props { text: string | null; from?: RichTextSource | null }
-const { text, from } = Astro.props;
-const html = await renderRichText(text, from);
+import { getSingleton } from "@micacms/astro";
+import { site } from "../mica";
+
+const settings = await getSingleton(site, "site");
 ---
-<div set:html={html} />
+<title>{settings.title}</title>
 ```
 
-Shortened from `src/pages/[...id].astro` and `src/components/RichText.astro` of the example. Astro's image service makes each image smaller: a `srcset` in 480, 800, 1200 and 1600 px as WebP, up to the width of the original. The site needs `sharp`, as for `<Image>`. `{ optimize: false }` as the third argument writes the original. Style `table` and `img` in your rich-text styles.
+The build stops with a message when nobody has saved the singleton yet.
 
-## Use the order of the editor
+## The order of the editor
 
-When a collection is `sortable`, editors put its entries in an order. `defaultSort` sets the order too. Astro does not sort by it, so sort on your page with `inEditorOrder`:
+Astro does not keep the order that editors see. Sort by it with `inEditorOrder`. It uses the `defaultSort` of the collection, or the order that editors made by hand in a collection with `sortable: true`:
 
 ```ts
 import { inEditorOrder } from "@micacms/astro";
 
-export async function getTeam() {
-  const items = await getCollection("team");
-  return [...items].sort(inEditorOrder);
-}
+const team = (await getCollection("team")).sort(inEditorOrder);
 ```
 
-From `src/lib/content.ts` of the example.
+## Dates
 
-## Read the settings
-
-A singleton is an Astro collection with one entry. `getSingleton` reads it with the type of the model:
+A `date()` field gives a text, such as `2026-10-13`. Format it with the time zone `UTC`. Without it, a computer in another time zone can show the day before:
 
 ```ts
-import { getSingleton } from "@micacms/astro";
-import { site } from "./mica";
-
-const settings = await getSingleton(site, "site");
+const formatted = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(new Date(post.data.publishDate));
 ```
 
-It stops the build with a clear message when the settings are not saved yet. The example reads each singleton in `src/lib/content.ts`.
+With `includeTime: true`, the value also has a time and its offset, such as `2026-11-12T18:30:00+01:00`.
 
-## Show a place on a map
+## Places on a map
 
-A `location({ map: "liberty" })` field gives editors a map to click on. On the website, `LocationMap` draws the same place. It has no styles of its own: give it a size.
+A `location()` field with the option `map` lets editors click on a map. `LocationMap` from `@micacms/astro/components` shows the same place on your page. See [@micacms/astro](/docs/reference-astro/).
 
-```astro
----
-import { LocationMap } from "@micacms/astro/components";
----
-<LocationMap
-  place={venue.place}
-  map="positron"
-  label={`Map: ${venue.name}`}
-  class="block h-56 w-full overflow-hidden"
-/>
-```
+## A rich-text tag of your own
 
-From `src/pages/events/[id].astro` of the example. Add `maplibre-gl` to the dependencies of the website. The map loads when it comes near the screen. Until then, and without JavaScript, the element holds a link to the place on OpenStreetMap. The zoom is the one that the editor saved. `mapView()` from `@micacms/astro` gives the same view for a map that you draw yourself.
+To put a quote or a callout with its own form into a text, use a [block](/docs/page-blocks/#put-blocks-into-a-text). Use a tag without a block only for content that developers write: the editor shows a text with such a tag read-only.
 
-To show the two numbers, or to make a link of your own, read them by name:
+Declare the tag in a Markdoc configuration, and give it to `renderRichText`. Add `@markdoc/markdoc` to the dependencies of your website for this:
 
 ```ts
-import { coordinatesOf } from "@micacms/core";
-
-const { latitude, longitude } = coordinatesOf(venue.place);
-```
-
-The value is GeoJSON, which has the longitude first. A map library that reads GeoJSON takes the value as it is.
-
-## Read a file at build time
-
-An image reaches Astro as an image. Another file, such as a GPX track, reaches Astro as `{ path, alt }`, with its path in the media library. `mediaFile` gives the file on disk:
-
-```ts
-import { readFile } from "node:fs/promises";
-import { mediaFile } from "@micacms/astro";
-import { site } from "./mica";
-
-const track = await readFile(mediaFile(site, entry.data.track.path), "utf8");
-```
-
-The example copies the downloads of its projects into the built site in `src/pages/files/[...path].ts`.
-
-## Add your own rich-text tag
-
-For a part with fields that Mica checks, such as a quote or a callout, permit a block in the text: see [Build a page from blocks](/docs/page-blocks/). For a tag of your own, without a block:
-
-Declare the tag in a Markdoc configuration, and give it to `renderRichText`. A tag that the configuration does not declare gives no output.
-
-```ts
-import Markdoc from "@markdoc/markdoc";
+import Markdoc, { type Config, type Node } from "@markdoc/markdoc";
 import { renderRichText } from "@micacms/astro";
 
 const config = {
@@ -144,7 +150,7 @@ const config = {
     callout: {
       render: "aside",
       attributes: { type: { type: String, default: "note", matches: ["note", "warning"] } },
-      transform(node: Markdoc.Node, config: Markdoc.Config) {
+      transform(node: Node, config: Config) {
         const attributes = node.transformAttributes(config);
         return new Markdoc.Tag("aside", { class: `callout callout-${attributes.type}` }, node.transformChildren(config));
       },
@@ -152,8 +158,10 @@ const config = {
   },
 };
 
-const html = await renderRichText(entry.data.body, entry.data, { config });
+const html = await renderRichText(post.data.body, post.data, { config });
 ```
+
+In the `.mdoc` file, write:
 
 ```markdoc {% process=false %}
 {% callout type="warning" %}
@@ -161,50 +169,4 @@ Book a time **before** you visit.
 {% /callout %}
 ```
 
-The test `packages/astro/test/richtext.test.ts` renders this configuration. The editor cannot show a tag that it does not know, so it shows a rich-text field with such a tag read-only. Add the tag in the `.mdoc` file, and use it for content that changes seldom.
-
-## Check the content in CI
-
-```yaml
-- run: npm ci
-# Every entry as Mica and the website read it: fields, media, links and layout.
-- run: npx --no mica check
-# In CI, the build fails when content/.mica/schema.json is not the model in the code.
-- run: npm run build
-```
-
-From `.github/workflows/check.yml` of the starter, which runs in each new site. `mica check` stops the job at an error. The build stops at a model change without its `schema.json`: the editor would show the old model. The build does the same for the index of a [reference set](/docs/reference-data/).
-
-## Change the ID of an entry
-
-The ID is part of the page's URL. When an editor selects **Change ID**, Mica offers to update the links in other entries (on by default), and it tells the editor that old links from outside need a redirect. Add the redirect in `astro.config.mjs`:
-
-```js
-export default defineConfig({
-  redirects: {
-    "/news/old-name/": "/news/new-name/",
-  },
-});
-```
-
-`redirects` is an [Astro option](https://docs.astro.build/en/reference/configuration-reference/#redirects). On a static host, Astro writes a small page that sends the visitor on. Some hosts can also use a redirect file.
-
-## Questions
-
-**Can two editors work at the same time?** Yes. All editors of a site see the saved changes. When two editors change the same entry, the second save shows both versions, and the editor chooses.
-
-**Where are the changes before Publish?** They are files in the working tree that are not committed: in your checkout for the local editor, or in the clone on the data volume for a self-hosted Mica.
-
-**Does Mica need a database?** No. Git holds the content and its history.
-
-**Can I use Mica without Astro?** The content is JSON, Markdoc and media files, so other tools can read it. Mica gives a loader for Astro only.
-
-**How do I undo a publish?** Revert the commit with Git. See [Scope](/docs/scope/).
-
-**Can I rename or move a media file?** Yes, on the Media page. An entry finds a file by its path, so Mica changes the path in each entry that uses it. Publish these changes together. A path in the code of your website does not change: correct it yourself.
-
-**Can I see a page before I publish it?** Yes. Start the local editor with `npx mica start --preview`: it also starts `astro dev`, and the editor shows the page beside the form. A self-hosted Mica shows the same preview from a preview container of the website. See [Preview changes](/docs/previews/).
-
-**Can the site hold thousands of photos?** Yes. Keep them in Git LFS. See [Large files with Git LFS](/docs/git-lfs/).
-
-**Is the website multilingual?** See [Localization](/docs/multilingual/).
+If you do not declare a tag, the website shows only the text inside it. If your tag has an attribute with an address, check the address: Markdoc does not refuse a `javascript:` link there.

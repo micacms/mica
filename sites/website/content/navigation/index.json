@@ -1,17 +1,21 @@
 {
   "main": [
     {
+      "label": "Editor",
+      "href": "/#editor"
+    },
+    {
       "label": "Docs",
       "href": "/docs/"
     },
     {
-      "label": "Changelog",
-      "href": "/changelog/"
+      "label": "Compare",
+      "href": "/compare/"
     }
   ],
   "footerGroups": [
     {
-      "title": "Get started",
+      "title": "Mica",
       "comparisons": [],
       "links": [
         {
@@ -19,58 +23,20 @@
           "href": "/docs/getting-started/"
         },
         {
-          "label": "Choose how to run",
-          "href": "/docs/choose-how-to-run/"
-        },
-        {
-          "label": "Scope and non-goals",
-          "href": "/docs/scope/"
-        },
-        {
-          "label": "Recipes",
-          "href": "/docs/recipes/"
-        },
-        {
-          "label": "iPhone app",
-          "href": "/app/"
-        },
-        {
-          "label": "All guides",
+          "label": "Documentation",
           "href": "/docs/"
-        }
-      ]
-    },
-    {
-      "title": "Guides",
-      "comparisons": [],
-      "links": [
-        {
-          "label": "Content model",
-          "href": "/docs/content-model/"
         },
         {
-          "label": "Reference data",
-          "href": "/docs/reference-data/"
-        },
-        {
-          "label": "Content in its own repository",
-          "href": "/docs/content-in-its-own-repository/"
-        },
-        {
-          "label": "Large files with Git LFS",
-          "href": "/docs/git-lfs/"
-        },
-        {
-          "label": "Self-hosting",
-          "href": "/docs/self-hosting/"
-        },
-        {
-          "label": "Edit with an agent",
-          "href": "/docs/agents/"
+          "label": "Is Mica for you?",
+          "href": "/docs/scope/"
         },
         {
           "label": "Security",
           "href": "/docs/security/"
+        },
+        {
+          "label": "Mica for iPhone",
+          "href": "/app/"
         }
       ]
     },
