@@ -4,5 +4,7 @@
 set -e
 cd ${0:A:h:h}; scripts/libgit2.sh
 phone=$(xcrun simctl create "Mica check" "iPhone 17"); trap 'xcrun simctl delete $phone' EXIT
-xcodebuild test -project MicaPhone.xcodeproj -scheme MicaUITests -destination id=$phone \
-  -derivedDataPath .build/ui -collect-test-diagnostics never -quiet
+run=(-project MicaPhone.xcodeproj -scheme MicaUITests -destination id=$phone -derivedDataPath .build/ui)
+xcodebuild build-for-testing $run -quiet
+# Not quiet: only so it says which step failed.
+xcodebuild test-without-building $run -collect-test-diagnostics never
