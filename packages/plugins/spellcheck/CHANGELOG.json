@@ -2,6 +2,12 @@
   "name": "@micacms/plugin-spellcheck",
   "entries": [
     {
+      "version": "0.21.1",
+      "tag": "@micacms/plugin-spellcheck_v0.21.1",
+      "date": "Fri, 01 Jan 2027 22:51:35 GMT",
+      "comments": {}
+    },
+    {
       "version": "0.21.0",
       "tag": "@micacms/plugin-spellcheck_v0.21.0",
       "date": "Fri, 01 Jan 2027 08:01:46 GMT",

@@ -1,6 +1,6 @@
 {
   "name": "@micacms/preview",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "private": true,
   "type": "module",
   "description": "The live preview's image for the self-hosted Mica: makes the website's pages from its templates and the drafts in Mica's clone.",

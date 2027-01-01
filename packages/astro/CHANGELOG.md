@@ -1,6 +1,16 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 22:51:35 GMT and should not be manually modified.
+
+## 0.21.1
+Fri, 01 Jan 2027 22:51:35 GMT
+
+### Patches
+
+- The setup and upgrade guides say that the iPhone app is in public beta and needs Mica 0.18 or newer.
+- In `astro dev`, `getSingleton` says which rule a draft breaks, in place of "has no content yet".
+- The upgrade script lists each file that it leaves beside an entry, and the guide covers an update to the newest version.
+- The setup and upgrade guides offer the iPhone app.
 
 ## 0.21.0
 Fri, 01 Jan 2027 08:01:46 GMT

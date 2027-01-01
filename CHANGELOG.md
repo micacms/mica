@@ -10,6 +10,42 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.21.1] — 2027-01-01
+
+Small fixes: images in the text editor, and messages that say what to do. The
+[iPhone app](https://mica.build/app/) is now in public beta, with a version of
+its own.
+
+An existing site needs no change. Update all `@micacms/*` packages and both
+images together. `mica check` can show a new warning about a heading without a
+text. It is not an error.
+
+### Changed
+
+- The preview says what an entry still needs when a page cannot show its draft
+  yet. In `astro dev`, `getSingleton` says which rule the draft breaks, in place
+  of "has no content yet" (`@micacms/editor`, `@micacms/astro`).
+- `mica check` warns about a heading without a text. It recognises content in the
+  format of Mica 0.16, and names the upgrade guide one time in place of an error
+  for each file (`@micacms/editor`).
+- The guides for coding agents offer the iPhone app, which needs Mica 0.18 or
+  newer. The upgrade guide covers an update to the newest version, and its script
+  lists each file that it leaves beside an entry (`@micacms/astro`).
+
+### Fixed
+
+- After you add an image to a text, the cursor is below it. Before, the next
+  letter replaced the image (`@micacms/editor`).
+- A button of the text toolbar leaves the cursor in the text, so that the next key
+  goes into the text (`@micacms/editor`).
+- Discarding a new entry also removes its empty folder. Before, `mica check`
+  reported the folder as an entry without its file (`@micacms/runtime`).
+- The media folders and the chosen entries of a relation show more of their names
+  in a narrow window. The button that replaces a file has a name for screen
+  readers, and the messages about the dev server of the preview are also in
+  German (`@micacms/editor`).
+- A request for `/favicon.ico` gets Mica's icon (`@micacms/runtime`).
+
 ## [0.21.0] — 2027-01-01
 
 It is easier to move an existing website to Mica. `mica import` handles more

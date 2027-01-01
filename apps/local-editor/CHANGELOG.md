@@ -1,6 +1,20 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 22:51:35 GMT and should not be manually modified.
+
+## 0.21.1
+Fri, 01 Jan 2027 22:51:35 GMT
+
+### Patches
+
+- After you add an image to a text, the cursor is below it. A typed letter no longer replaces the image.
+- A button of the text toolbar leaves the cursor in the text, so that the next key goes into the text.
+- The preview says what an entry still needs when a page cannot show its draft yet.
+- `mica check` recognises content in the format of Mica 0.16, and names the upgrade guide one time in place of an error for each file.
+- `mica check` warns about a heading without a text.
+- The media folders and the chosen entries of a relation show more of their names in a narrow window.
+- The button that replaces a file has a name of its own for screen readers.
+- The messages about the dev server of the preview are also in German.
 
 ## 0.21.0
 Fri, 01 Jan 2027 08:01:46 GMT

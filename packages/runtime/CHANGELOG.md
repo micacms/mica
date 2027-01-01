@@ -1,6 +1,14 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 22:51:35 GMT and should not be manually modified.
+
+## 0.21.1
+Fri, 01 Jan 2027 22:51:35 GMT
+
+### Patches
+
+- Discarding a new entry also removes its empty folder.
+- A request for `/favicon.ico` gets Mica's icon.
 
 ## 0.21.0
 Fri, 01 Jan 2027 08:01:46 GMT

@@ -2,6 +2,27 @@
   "name": "@micacms/astro",
   "entries": [
     {
+      "version": "0.21.1",
+      "tag": "@micacms/astro_v0.21.1",
+      "date": "Fri, 01 Jan 2027 22:51:35 GMT",
+      "comments": {
+        "patch": [
+          {
+            "comment": "The setup and upgrade guides say that the iPhone app is in public beta and needs Mica 0.18 or newer."
+          },
+          {
+            "comment": "In `astro dev`, `getSingleton` says which rule a draft breaks, in place of \"has no content yet\"."
+          },
+          {
+            "comment": "The upgrade script lists each file that it leaves beside an entry, and the guide covers an update to the newest version."
+          },
+          {
+            "comment": "The setup and upgrade guides offer the iPhone app."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.21.0",
       "tag": "@micacms/astro_v0.21.0",
       "date": "Fri, 01 Jan 2027 08:01:46 GMT",
