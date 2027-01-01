@@ -30,7 +30,8 @@ function valueAt(data: Record<string, unknown> | null, path: string): unknown {
   return current;
 }
 
-function matches(target: CompareTarget | null, marker: PreviewMarker): boolean {
+/** Whether a pending edit changes this document. */
+export function isDocument(target: CompareTarget | null, marker: Pick<PreviewMarker, "document" | "id">): boolean {
   if (target?.kind === "entry") return target.collection === marker.document && target.id === marker.id;
   if (target?.kind === "singleton") return target.name === marker.document;
   return false;
@@ -40,7 +41,7 @@ function matches(target: CompareTarget | null, marker: PreviewMarker): boolean {
 export async function changedMarkers(markers: PreviewMarker[], edits: Edit[]): Promise<PreviewMarker[]> {
   const byEdit = new Map<Edit, PreviewMarker[]>();
   for (const marker of markers) {
-    const edit = edits.find((item) => matches(item.target, marker));
+    const edit = edits.find((item) => isDocument(item.target, marker));
     if (edit) byEdit.set(edit, [...(byEdit.get(edit) ?? []), marker]);
   }
 

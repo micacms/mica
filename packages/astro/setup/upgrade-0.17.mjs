@@ -242,6 +242,7 @@ if (!write && !flat && used.size > 0 && used.size < 100 && ![...taken].some((pat
 }
 const merged = moves.filter((move) => !isMove(move)).length;
 const left = all.filter((path) => path.includes("/media/") && !path.startsWith("media/") && !moved.has(path));
+if (!write) for (const path of left) console.log(`stays  ${path}`);
 console.log(
   `${write ? "Changed" : "Would change"} ${paths} paths and ${places} places in ${changed} files, and ${write ? "moved" : "would move"} ${moves.length} files` +
     `${merged > 0 ? `, ${merged} of them the same as another one` : ""}. ` +

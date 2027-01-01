@@ -189,6 +189,17 @@ describe("mica check", () => {
     assert.ok(problems(report, "warning").some((line) => line.includes('"/photo.jpg" is not in the media library')));
   });
 
+  it("names the guide for content in the format of 0.16 one time, in place of an error for each file", async () => {
+    write("news/hello/index.json", { title: "Hello", id: "hello", author: "anna", cover: { path: "media/cover.jpg" } });
+    write("news/hello/media/cover.jpg", "jpeg");
+    write("news/second/index.json", { title: "Second", id: "second" });
+    write("news/second/body.mdoc", "![A plan](media/the%20plan.jpg)\n");
+    write("news/second/media/the plan.jpg", "jpeg");
+    const errors = problems(await checkContent(root), "error");
+    assert.equal(errors.length, 1, errors.join("\n"));
+    assert.match(errors[0]!, /^news\/hello\/index\.json: The content has the format of Mica 0\.16.*\(2 documents\).*https:\/\/mica\.build\/setup\/upgrade-0\.17\.md/);
+  });
+
   it("warns about a folder with too many files", async () => {
     for (let n = 0; n <= 1000; n++) write(`media/2026/12/photo-${n}.jpg`, "jpeg");
     assert.deepEqual(problems(await checkContent(root), "warning"), ["media/2026/12: 1001 files are in this folder. Use subfolders with at most 1000 files each."]);
@@ -303,6 +314,11 @@ describe("mica check", () => {
     assert.deepEqual(markdocWarnings("````md\n```html\n<div>inner</div>\n```\n<p>still code</p>\n````\n"), []);
     assert.deepEqual(markdocWarnings("\\<Bericht tbd>\n"), []);
     assert.deepEqual(markdocWarnings("\\\\<br>\n"), ["Raw HTML (<br>) is not rendered: Markdoc escapes it."]);
+  });
+
+  it("warns about a heading without a text, but not about one in code or one that is code", () => {
+    assert.match(markdocWarnings("Before\n\n## \n\nAfter\n").join(), /heading is empty/);
+    assert.deepEqual(markdocWarnings("## `code`\n\n```md\n##\n```\n\n#hashtag\n"), []);
   });
 
   it("finds what is left of MDX: a component over several lines, and import and export lines", () => {

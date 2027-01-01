@@ -6,8 +6,8 @@
  */
 
 import { existsSync } from "node:fs";
-import { realpath, rm } from "node:fs/promises";
-import { isAbsolute, relative, sep } from "node:path";
+import { realpath, rm, rmdir } from "node:fs/promises";
+import { isAbsolute, posix, relative, sep } from "node:path";
 
 import { contentPath, type ContentChange, type ContentSource, type DirectoryEntry } from "@micacms/core/internal";
 import { within } from "@micacms/core/node";
@@ -153,6 +153,18 @@ async function stagePaths(tree: GitTree, paths: string[]): Promise<string[]> {
   return paths.map((path) => inRepo(tree.prefix, path));
 }
 
+/** Removes the folders that a removed file leaves empty: Git does not know them, and `mica check` reports one as an entry without its file. */
+async function removeEmptyFolders(contentRoot: string, path: string): Promise<void> {
+  for (let folder = posix.dirname(path); folder !== "."; folder = posix.dirname(folder)) {
+    try {
+      await rmdir(within(contentRoot, folder));
+    } catch {
+      // Something else is in it.
+      return;
+    }
+  }
+}
+
 /** Puts one changed file back to its HEAD version, or removes it if HEAD has none. */
 export async function discardChange(tree: GitTree, change: TreeChange): Promise<void> {
   if (change.kind === "create") {
@@ -161,6 +173,7 @@ export async function discardChange(tree: GitTree, change: TreeChange): Promise<
       await tree.git.tryRun([LITERAL, "rm", "--cached", "--force", "--", inRepo(tree.prefix, change.path)]);
     }
     await rm(within(tree.contentRoot, change.path), { force: true });
+    await removeEmptyFolders(tree.contentRoot, change.path);
     return;
   }
   await tree.git.run([

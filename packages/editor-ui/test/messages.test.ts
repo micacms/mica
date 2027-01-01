@@ -53,6 +53,20 @@ describe("messages in German", () => {
     assert.equal(inLanguage("This field takes Images or PDF documents. This file is one of the CSV tables."), "Dieses Feld nimmt nur: Bilder, PDF-Dokumente.");
   });
 
+  it("has all that the preview of the local editor says", () => {
+    languageChoice.value = "de";
+    const how = "Start the editor with mica start --preview, or run astro dev beside it.";
+    const unconfirmed =
+      "Mica cannot confirm this address: Astro takes another port when its port is busy, and only micaPreview() in astro.config tells Mica which. Without it, this can be another website.";
+    assert.equal(inLanguage("The website's dev server is starting."), "Der Entwicklungsserver der Website startet.");
+    assert.match(inLanguage(`The website's dev server is starting. ${unconfirmed}`), /^Der Entwicklungsserver der Website startet\. Mica kann diese Adresse nicht bestätigen: .+ eine andere Website sein\.$/);
+    assert.equal(
+      inLanguage(`The website's dev server stopped. It ended with exit code 1. ${how}`),
+      "Der Entwicklungsserver der Website läuft nicht mehr (1). Starte den Editor mit mica start --preview, oder lass astro dev daneben laufen.",
+    );
+    for (const message of [unconfirmed, `The website's dev server stopped. ${how}`, `No dev server runs for this content. ${how}`]) assert.notEqual(inLanguage(message), message);
+  });
+
   it("leaves a message that it does not know, and every message in English", () => {
     assert.equal(shownIssue({ message: "Title is required." }), "Title is required.");
     assert.equal(shownIssue(undefined), null);

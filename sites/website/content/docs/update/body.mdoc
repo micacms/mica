@@ -1,0 +1,48 @@
+All packages and the image have one version number. You can go to the newest version directly, if you do the steps for each version between.
+
+## Which versions need changes
+
+| Your version | What to do |
+| --- | --- |
+| 0.17 or newer | No change of the model or the content: [update the packages](#update-the-packages). |
+| 0.16 | Follow the guide [Update from 0.16](https://mica.build/setup/upgrade-0.17.md). It has a script for the content, and is also for a coding agent. |
+| Older than 0.16 | First do what "Breaking" says for each version up to 0.16 in the [changelog](https://github.com/micacms/mica/blob/main/CHANGELOG.md). Then follow the guide. |
+
+For a coding agent:
+
+```text
+Update Mica in this project to the newest version.
+Read https://mica.build/docs/update/ first, and follow it.
+```
+
+## Update the packages
+
+1. If you have a self-hosted Mica, update [its image](/docs/operations/#update-mica) first, or at the same time.
+2. Start on a clean working tree, with the newest content.
+3. Install the same version of each package of Mica in your project:
+
+```bash
+npm install @micacms/core@latest @micacms/astro@latest
+npm install --save-dev @micacms/editor@latest
+```
+
+4. Check the result:
+
+```bash
+npx astro sync
+npx mica check
+npx astro build
+```
+
+5. Commit the lock file and `content/.mica/schema.json` together, also when only the version in it changed.
+
+`mica check` can show new warnings after an update. They are not errors: read them, and decide.
+
+## What is new
+
+The [changelog](/changelog/) has the new features of each version. Two of them need a step in your project:
+
+- **The iPhone app** edits your website without a Mica server: [Mica on the iPhone](/docs/iphone/).
+- **The preview on a server and in the app** needs a job in your CI: [Preview on a server](/docs/preview-server/).
+
+[Versions and support](/docs/versions/) says what a version can change.

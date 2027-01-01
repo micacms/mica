@@ -34,6 +34,7 @@ import {
 
 import { devServerMarkerPath } from "@micacms/core/node";
 
+import { missingSingleton } from "../src/helpers.js";
 import { announceDevServer, devServerAddress, MARKER_CHECK_MS } from "../src/dev-server.js";
 import { micaPreview } from "../src/preview/index.js";
 import { micaCollections, type LoaderContext } from "../src/index.js";
@@ -267,6 +268,29 @@ describe("a draft that is not valid yet", () => {
 
       assert.deepEqual([...context.entries.keys()], ["haus-a"]);
       assert.ok(context.logs.some((line) => line.startsWith('warn: Left out "projects/haus-b" until it is valid')));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("gives the reason to a page that needs the singleton, until the draft is valid", async () => {
+    const dir = await project();
+    try {
+      const context = createContext(dir, createWatcher());
+      const { theme } = micaCollections(site);
+      await theme.loader.load(context);
+      assert.match(missingSingleton(site, "theme"), /"Theme" has no content yet/);
+
+      await writeEntry(dir, "theme/index.json", { primaryColor: "" });
+      const parse = context.parseData;
+      context.parseData = async () => assert.fail("primaryColor: Colour is required.");
+      await theme.loader.load(context);
+      assert.match(missingSingleton(site, "theme"), /"Theme" is not complete yet.*Colour is required/);
+
+      context.parseData = parse;
+      await theme.loader.load(context);
+      assert.match(missingSingleton(site, "theme"), /has no content yet/);
+      assert.equal(context.entries.size, 1);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

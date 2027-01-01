@@ -236,7 +236,7 @@ function onDialogKeydown(event: KeyboardEvent): void {
         <li
           v-for="(id, index) in selected"
           :key="field.multiple ? id : 'chosen'"
-          :class="['flex items-center gap-2 py-1.5 pr-1.5 text-sm', field.multiple ? 'pl-1' : 'pl-3', reorder.isMoving(id) && 'bg-accent-soft']"
+          :class="['flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 pr-1.5 text-sm', field.multiple ? 'pl-1' : 'pl-3', reorder.isMoving(id) && 'bg-accent-soft']"
           v-bind="field.multiple ? reorder.row(id) : {}"
           @focusin="field.multiple && reportListItem($event, index)"
         >
@@ -247,8 +247,11 @@ function onDialogKeydown(event: KeyboardEvent): void {
             :disabled="locked"
             v-bind="reorder.handle(id)"
           />
-          <span class="min-w-0 flex-1 truncate">{{ titleFor(id) }}</span>
-          <span class="min-w-0 shrink truncate font-mono text-[11px] text-muted" :title="addressFor(id)">{{ addressFor(id) }}</span>
+          <!-- In a narrow form, the buttons go below the name, and the address gives its room to the name first. -->
+          <span class="flex min-w-32 flex-1 items-center gap-2">
+            <span class="min-w-0 truncate" :title="titleFor(id)">{{ titleFor(id) }}</span>
+            <span class="min-w-0 flex-1 truncate text-right font-mono text-[11px] text-muted" :title="addressFor(id)">{{ addressFor(id) }}</span>
+          </span>
           <button v-if="target && !isMissing(id)" type="button" class="btn-ghost px-1.5 py-0.5 text-xs" @click="edit(id)">
             {{ t("Edit") }}<span class="sr-only"> "{{ titleFor(id) }}"</span>
           </button>
@@ -317,8 +320,8 @@ function onDialogKeydown(event: KeyboardEvent): void {
             <h2 :id="`${dialogId}-title`" class="text-base font-semibold">{{ t("Change: {label}", { label }) }}</h2>
             <p class="mt-3 flex items-center gap-2 text-sm">
               <span class="text-muted">{{ t("Now:") }}</span>
-              <span class="min-w-0 flex-1 truncate">{{ titleFor(selected[0] ?? "") }}</span>
-              <span class="min-w-0 shrink truncate font-mono text-[11px] text-muted">{{ addressFor(selected[0] ?? "") }}</span>
+              <span class="min-w-0 truncate">{{ titleFor(selected[0] ?? "") }}</span>
+              <span class="min-w-0 flex-1 truncate text-right font-mono text-[11px] text-muted">{{ addressFor(selected[0] ?? "") }}</span>
             </p>
 
             <label :for="`${dialogId}-search`" class="field-label mt-4">{{ t("Find another {entry}", { entry: singular }) }}</label>

@@ -28,7 +28,8 @@ Add two scripts to `package.json`, so that the user has short commands:
 
 - `--preview` starts the project's `astro dev` with `MICA_PREVIEW=1` beside
   the editor, and stops it with the editor.
-- If the project has a self-hosted Mica with a live preview, its CI must run
+- If the project has a self-hosted Mica with a live preview, or shows its pages
+  in the iPhone app (step 4), its CI must run
   `npx --no mica preview push --branch <branch>` after each change of a
   template. The job is on https://mica.build/docs/preview-server/, in "Push the
   templates from CI". Ask the user before you add it.
@@ -81,7 +82,32 @@ paths if the project uses others.
 
 Change no other documentation, such as `README.md`, unless the user asks.
 
-## 4. Tell the user
+## 4. Offer the iPhone app
+
+Mica has an experimental app for the iPhone. It opens the Git repository
+directly, without a Mica server. Look at the remote of the repository that holds
+the content: `git -C content remote get-url origin`.
+
+- On github.com or gitlab.com: tell the user about the app, and ask whether
+  somebody wants to edit this website on an iPhone.
+- No remote yet: name the app in the report, and ask nothing.
+- On another host: the app cannot open it. Do not offer it.
+
+If the user wants it, read https://mica.build/docs/iphone/. Editing needs
+nothing more in the project, only that `content/.mica/schema.json` is on the
+default branch. To show the pages in the app, the CI needs a job that can write
+to the repository: ask the user before you add it, and run
+`npx mica preview build` first.
+
+Do not make a key for the app, and do not ask the user for one: the app makes its
+own. Add this to the report:
+
+> **On the iPhone:** install the app from https://mica.build/app/, select
+> **Connect a website**, and choose `<owner>/<repository>`.
+
+If the content is in a repository of its own, name that repository.
+
+## 5. Tell the user
 
 Your last message is the report. Its commands are for this one time: do not
 write them into `README.md` or another file. Use this form, with the real

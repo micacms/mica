@@ -10,6 +10,13 @@ type German = string | ((parts: string[]) => string);
 const FIELD = "(.+?)";
 const count = (one: string, many: string) => (parts: string[]) => (parts[2] === "1" ? one : many);
 
+/** The preview of the local editor says these to a developer. */
+const HOW_TO_START = "Start the editor with mica start --preview, or run astro dev beside it\\.";
+const HOW_TO_START_GERMAN = "Starte den Editor mit mica start --preview, oder lass astro dev daneben laufen.";
+const UNCONFIRMED = "Mica cannot confirm this address: .+ this can be another website\\.";
+const UNCONFIRMED_GERMAN =
+  "Mica kann diese Adresse nicht bestätigen: Ist der Port besetzt, nimmt Astro einen anderen, und nur micaPreview() in astro.config sagt Mica, welchen. Ohne das kann es eine andere Website sein.";
+
 /** Labels that the server or the core gives, and names of file types. */
 const LABELS: Array<[string, string]> = [
   ["^(.+): order$", "$1: Reihenfolge"],
@@ -116,6 +123,10 @@ const MESSAGES: Array<[string, German]> = [
   ["^The preview waits for the templates of the website\\.$", "Die Vorschau wartet auf die Vorlagen der Website."],
   ["^Mica has no templates for the preview yet\\. The CI of the website pushes them with `mica preview push`\\. Tell the person who runs Mica\\.$", "Mica hat noch keine Vorlagen für die Vorschau. Die CI der Website bringt sie mit `mica preview push`. Sag es der Person, die Mica betreibt."],
   ["^The preview starts the website\\.$", "Die Vorschau startet die Website."],
+  [`^The website's dev server is starting\\.(?: (${UNCONFIRMED}))?$`, (parts) => `Der Entwicklungsserver der Website startet.${parts[1] ? ` ${UNCONFIRMED_GERMAN}` : ""}`],
+  [`^The website's dev server stopped\\.(?: It ended with (?:exit code )?(\\w+)\\.)? ${HOW_TO_START}$`, (parts) => `Der Entwicklungsserver der Website läuft nicht mehr${parts[1] ? ` (${parts[1]})` : ""}. ${HOW_TO_START_GERMAN}`],
+  [`^No dev server runs for this content\\. ${HOW_TO_START}$`, `Für diese Inhalte läuft kein Entwicklungsserver. ${HOW_TO_START_GERMAN}`],
+  [`^${UNCONFIRMED}$`, UNCONFIRMED_GERMAN],
   ["^The preview is starting\\. It shows in a moment\\.$", "Die Vorschau startet. Sie ist gleich da."],
   ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],
   ["^The preview does not answer\\. Tell the person who runs Mica\\.$", "Die Vorschau antwortet nicht. Sag es der Person, die Mica betreibt."],

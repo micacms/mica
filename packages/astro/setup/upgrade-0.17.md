@@ -1,6 +1,7 @@
-# Update a site from Mica 0.16 to 0.17
+# Update a site from Mica 0.16 to 0.17 or later
 
-For a coding agent, or a developer, with a project that uses Mica 0.16. If the
+For a coding agent, or a developer, with a project that uses Mica 0.16. You can
+go to the newest version directly: no version after 0.17 needs a change. If the
 project has an older version, read the "Breaking" sections of the
 [changelog](https://github.com/micacms/mica/blob/main/CHANGELOG.md) up to 0.16
 first.
@@ -34,8 +35,8 @@ Do not commit, push or deploy unless the user asks you to.
 - Ask the user whether to work on a new branch, and make it if they agree.
 - Build the website with the versions that it has now, and copy the result to a
   temporary directory outside the project. Step 6 compares with it.
-- Then update all `@micacms/*` packages to the same 0.17 version. `astro sync`,
-  `mica check` and the build show errors until step 4 is done.
+- Then update all `@micacms/*` packages to the same version, the newest one.
+  `astro sync`, `mica check` and the build show errors until step 4 is done.
 
 ## 2. Change the content
 
@@ -52,9 +53,9 @@ It prints:
   file with the shortest name stays;
 - the number of paths and of places that change;
 - for a site with fewer than 100 files, that it needs no folders;
-- the number of files beside entries that no content names. They stay where they
-  are, and Mica does not show them. If no code uses them either, tell the user.
-  Do not delete them yourself.
+- `stays`: a file beside an entry that no content names. It stays where it is,
+  and Mica does not show it. If no code uses it either, tell the user its name.
+  Do not delete it yourself.
 
 **Folders or no folders.** The script makes a folder for each entry, such as
 `content/media/tours/ridge/`. A small site is clearer without them: all files are
@@ -62,8 +63,9 @@ then on one page in the editor. When the site has fewer than 100 files and will
 not grow much, recommend this to the user, and ask. With `--flat` in both
 commands, the files go directly into `content/media/`. When entries use one name
 for different files, such as `cover.jpg`, each file gets the ID of its entry:
-`ridge-cover.jpg`. Mica puts new files there too. With folders for the entries, a
-new file of a tour goes into the folder of that tour.
+`ridge-cover.jpg`. Mica puts new files there too. With folders, a new file of a
+tour goes into the folder of that tour when the library has a folder for tours.
+Else it goes directly into `content/media/`.
 
 Then do it, with `--flat` if the user agreed:
 
@@ -132,7 +134,8 @@ you find:
 
 - Code that reads a file that a **field** names must take the path from the
   field. In a route such as `src/pages/files/[...path].ts`, a parameter has no
-  `/` at its start: `path.slice(1)`.
+  `/` at its start: `path.slice(1)`. With `import.meta.glob("/content/media/**")`,
+  the key of the file is `/content` and the path.
 - Code that finds a file **by the ID of the entry**, with no field that names
   it, does not change. The script left these files in their folders.
 - A script that writes entries must write the new forms.
@@ -174,6 +177,8 @@ npx astro build
   from the content files, such as share images, JSON files, feeds and maps. The names of the images in
   `_astro/` can differ. Look at a page with a gallery, one with an image in its
   text, one with a map, and one with a file to download.
+- With `micaPreview()` in `astro.config`, the build has one new public file,
+  `/mica.json`, with the commit of the content and nothing else.
 - `git status` after `git add -A` shows the files as renamed. If it shows new
   files with their full size and the project uses Git LFS, step 5 is not done.
 
@@ -217,6 +222,19 @@ site needs a definition in `blocks` of `defineSite()` and a component. The
 options are in `node_modules/@micacms/astro/setup/reference.md`, and
 [Build a page from blocks](https://mica.build/docs/page-blocks/) has a full
 example.
+
+### The iPhone app (experimental)
+
+A person can change texts and photos on an iPhone, also without a network, and
+publish them. The app opens the repository on github.com or gitlab.com directly,
+and needs no Mica server. It can edit only content in the format of 0.17, so
+after this update the site is ready for it.
+
+Ask the user whether somebody wants to edit on an iPhone. If yes, follow "Offer
+the iPhone app" in `node_modules/@micacms/astro/setup/finish.md`. Tell the user
+before they decide that the app can change the whole repository, and that Publish
+goes to the real website. [Mica on the iPhone](https://mica.build/docs/iphone/)
+has the details.
 
 ### Plugins (experimental)
 

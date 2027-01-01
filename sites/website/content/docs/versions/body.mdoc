@@ -6,8 +6,8 @@ These rules are for the parts in [the table below](/docs/versions/#the-covered-p
 
 - A **patch** version contains no breaking change. You change nothing in your website, your content or your deployment.
 - A **minor** version can contain a breaking change. The [changelog](/changelog/) names it, and says what to do before the update. Pin the versions, so that an update is your decision.
-- Your content can always move to the next version. When its files must change, `@micacms/astro` has a guide for you or your coding agent, sometimes with a script. The newest guides are in the [`setup` folder](https://github.com/micacms/mica/tree/main/packages/astro/setup). Mica does not read an old form of the content, so follow the guides in order and leave none out.
-- Experimental parts can change in each minor version: plugins and the iPhone app.
+- Your content can always move to the next version. When its files must change, `@micacms/astro` has a guide for you or your coding agent, sometimes with a script: see [Update Mica](/docs/update/). Mica does not read an old form of the content, so follow the guides in order and leave none out.
+- Experimental parts can change in each minor version: plugins and the [iPhone app](/docs/iphone/).
 - Fixes, security fixes included, go into the next release only. Support is best effort, with no response times.
 
 ## From version 1.0
@@ -39,7 +39,7 @@ All packages and the image have one version number. The build of your website us
 - **Self-hosted editor:** keep the image and `@micacms/astro` at the same minor version. Upgrade the image first, or both together, and commit the new manifest.
 - When the image does not know a field or an option in the manifest, that collection or page is read-only. When the content has another format than the image, all content is read-only. The editor says why.
 
-Each release has the image `ghcr.io/micacms/mica:X.Y.Z`. `latest` is the newest release, never a pre-release. Pin one version in `compose.yml`. For the steps of an upgrade, see [Run and repair](/docs/operations/).
+Each release has the image `ghcr.io/micacms/mica:X.Y.Z`. `latest` is the newest release, never a pre-release. Pin one version in `compose.yml`. For the steps of an update, see [Update Mica](/docs/update/).
 
 ## Supported software
 

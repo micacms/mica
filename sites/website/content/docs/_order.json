@@ -3,6 +3,7 @@
   "existing-site",
   "scope",
   "editing",
+  "iphone",
   "agents",
   "content-model",
   "recipes",
@@ -22,5 +23,6 @@
   "reference-astro",
   "reference-cli",
   "configuration",
+  "update",
   "versions"
 ]
