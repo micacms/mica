@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the app and sends it to TestFlight. With --local it makes the signed app only and sends nothing.
+# Taps through the app in the simulator, builds it and sends it to TestFlight. With --local it makes the signed app only and sends nothing.
 #
 # It uses the Apple account of Xcode, or an App Store Connect key when these variables are set:
 #   ASC_KEY_PATH (the .p8 file), ASC_KEY_ID, ASC_ISSUER_ID
@@ -50,6 +50,15 @@ run() {
     exit 1
   fi
 }
+
+if [ "$destination" = upload ]; then
+  echo "Tapping through the app in the simulator"
+  if ! scripts/check-ui.sh > "$out/ui.log" 2>&1; then
+    grep -E 'error:|failed' "$out/ui.log" | sort -u >&2
+    echo "Full log: $out/ui.log. Nothing was sent." >&2
+    exit 1
+  fi
+fi
 
 scripts/libgit2.sh
 echo "Building $version ($build)"

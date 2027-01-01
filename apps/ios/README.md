@@ -60,7 +60,7 @@ Get the source of `libgit2`. Do this one time before you open the project in Xco
 
     scripts/libgit2.sh
 
-GitHub runs the checks, the taps through the demo, `format.sh --check` and a build for each pull request and on `main` (`.github/workflows/ios.yml`). It also makes the bundle again and compares it with the one in Git. It does not run `check-host.sh` and `check-speed.sh`.
+GitHub runs the checks, `format.sh --check` and a build for each pull request and on `main` (`.github/workflows/ios.yml`). It also makes the bundle again and compares it with the one in Git. It does not run `check-host.sh` and `check-speed.sh`, and not `check-ui.sh`: the simulator is too slow on a Mac of GitHub.
 
 Check the way from a form to the Git host, against a temporary SSH server. The checks use the small invented website in `Fixture`:
 
@@ -80,7 +80,7 @@ Check the whole way with a real host. The script adds temporary deploy keys with
 
 `--web` goes over HTTPS with the access of `gh`, and adds no keys.
 
-Tap through the demo on a new iPhone in the simulator: a change, a new entry, an incorrect value, the preview, and the largest text. The steps are in `UITests`:
+Tap through the demo on a new iPhone in the simulator: a change, a new entry, an incorrect value, the preview, and the largest text. The steps are in `UITests`. `testflight.sh` runs it before each upload:
 
     scripts/check-ui.sh
 

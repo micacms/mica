@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class DemoTests: XCTestCase {
     private let app = XCUIApplication()
-    /// How many seconds the app can take for a step. The Macs of GitHub are much slower than a phone.
+    /// How many seconds the app can take for a step. A busy Mac is much slower than a phone.
     private let patience = 20.0
 
     override func setUp() async throws { continueAfterFailure = false }

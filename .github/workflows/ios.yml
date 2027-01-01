@@ -83,12 +83,3 @@ jobs:
       - run: >
           xcodebuild -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release
           -destination 'generic/platform=iOS' -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO -quiet build
-
-  ui:
-    runs-on: xcode-27
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: scripts/check-ui.sh
