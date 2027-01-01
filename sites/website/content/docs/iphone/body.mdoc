@@ -1,0 +1,56 @@
+Mica has an app for the iPhone. It shows the forms of your content model, works without a network, and publishes to the Git repository of your website. It needs no Mica server. To get the app, see [Mica for iPhone](/app/). This page is for the person who looks after the website.
+
+> The app is experimental. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.
+
+## What the website needs
+
+| For | The website needs |
+| --- | --- |
+| Edit and publish | Mica 0.17 or newer, and its content on github.com or gitlab.com. The app opens the default branch, and `.mica/schema.json` must be there. |
+| See when a change is on the website | Mica 0.18 or newer, and [`micaPreview()`](/docs/reference-astro/#micapreview) in `astro.config`. |
+| See the page with the drafts | Mica 0.19 and Astro 7.4 or newer, `micaPreview()`, a `url` for each collection with pages, and [a job in the CI](#show-your-pages-in-the-app). |
+
+- **Another Git host**, such as your own GitLab server, does not work.
+- **Content in its own repository:** connect that repository, not the one of the website.
+- **Several websites in one repository:** the app asks which one you want. Each content folder can be at most three folders below the top.
+- **Git LFS** works. The app gets an image when a screen shows it.
+
+## Connect a website
+
+In the app, select **Connect a website**.
+
+- **GitHub:** sign in, and choose the repositories that Mica can open. An organisation can ask its owner to agree first.
+- **GitLab, or with a key:** type the address of the repository. The app makes a deploy key and shows where to add it. Somebody else can add it: the app writes the message for them. The key must have the right to write.
+
+Then type the address of your website in the settings of the app. The app needs it to see when a change is on the website.
+
+Both ways can change the whole repository, not only the content. If a phone is lost, remove its key from the repository, or end the access of the app in the settings of GitHub.
+
+## Show your pages in the app
+
+The app makes the pages on the phone, from the templates of your website. A job in the website's CI pushes them to the repository.
+
+1. Run `npx mica preview build` on your computer. It names each page that does not work, and each other host that the preview blocks.
+2. Add the job from [Preview on a server](/docs/preview-server/#2-push-the-templates-from-ci). You need only this step of that page, and no server. The job must run for the default branch.
+3. After the first run, refresh the website in the app. A form with a page then has the button **Preview**.
+
+[What does not work in the preview](/docs/preview-server/#what-does-not-work-in-the-preview) is the same as on a server.
+
+## Limits
+
+- The app does not change the ID of a saved entry, and does not move or rename files in the media library.
+- It makes no pull request and signs no commit. When a rule of the repository needs one, the change stays on the phone.
+- A file can have at most 25 MB. A photo becomes a JPEG with at most 2400 pixels on its long side.
+- Plugins, such as the spell check, do not run in the app.
+- When the content has a newer format than the app, it is read-only until you update the app.
+
+## When something does not work
+
+| The app says | What to do |
+| --- | --- |
+| This project has no Mica model | Push `.mica/schema.json` to the default branch. If the content has its own repository, connect that one. |
+| This website needs an update to Mica 0.17 first | Follow the guide on [Update Mica](/docs/update/). |
+| A rule of the project does not let this app publish | Look at the protection of the default branch: the app must be able to push to it. |
+| This website has no preview for the app yet | Look if the job in the CI passed, and if it ran for the default branch. |
+
+For other problems, select **Copy report** in **Status** in the settings. Read the report, then send it with your question to [app@mica.build](mailto:app@mica.build). [The privacy policy](/app/privacy/) says what the app does with your data.

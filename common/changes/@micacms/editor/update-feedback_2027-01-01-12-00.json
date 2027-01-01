@@ -1,0 +1,46 @@
+{
+  "changes": [
+    {
+      "comment": "After you add an image to a text, the cursor is below it. A typed letter no longer replaces the image.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "A button of the text toolbar leaves the cursor in the text, so that the next key goes into the text.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "The preview says what an entry still needs when a page cannot show its draft yet.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "`mica check` recognises content in the format of Mica 0.16, and names the upgrade guide one time in place of an error for each file.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "`mica check` warns about a heading without a text.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "The media folders and the chosen entries of a relation show more of their names in a narrow window.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "The button that replaces a file has a name of its own for screen readers.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    },
+    {
+      "comment": "The messages about the dev server of the preview are also in German.",
+      "type": "patch",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

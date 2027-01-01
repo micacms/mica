@@ -52,12 +52,12 @@ If the situation is not clear, ask the user.
 ### Update Mica
 
 If the user wants a newer version of Mica, compare the installed version with
-the new one. A version that needs changes in a project has a guide in the
-`setup` folder of the new `@micacms/astro`, such as `upgrade-0.17.md`. Get the
-package in a temporary directory outside the project with
-`npm pack @micacms/astro@<new version>`, extract it, and read each guide between
-the two versions **before** you update the packages. Follow them in order. If
-there is no guide, read the [changelog](https://mica.build/changelog/).
+the new one. [Update Mica](https://mica.build/docs/update/) has the steps, and
+names the guide for each version that needs changes in a project, such as
+https://mica.build/setup/upgrade-0.17.md. Read each guide between the two
+versions **before** you update the packages, and follow them in order. The
+guides are also in the `setup` folder of the new `@micacms/astro`. After the
+update, do "Offer the iPhone app" in `finish.md` of that folder.
 
 If the user wants something else, stop and ask what to do.
 

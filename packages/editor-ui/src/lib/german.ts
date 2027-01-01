@@ -555,6 +555,7 @@ export const german = {
   "The preview is starting": "Die Vorschau startet",
   "The preview stopped": "Die Vorschau läuft nicht mehr",
   "Preview of the page": "Vorschau der Seite",
+  "The preview may not show this yet: {reasons}": "Die Vorschau zeigt das vielleicht noch nicht: {reasons}",
   "Preview not confirmed": "Vorschau nicht bestätigt",
   "Preview live": "Vorschau aktiv",
   "Preview starting": "Vorschau startet",

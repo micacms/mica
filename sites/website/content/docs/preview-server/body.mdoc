@@ -1,5 +1,7 @@
 The self-hosted Mica can show your Astro pages with the drafts of the editors, beside the form. This page sets up that preview. It is optional. For what editors do with it, see [Live preview](/docs/previews/).
 
+> For the preview in the [iPhone app](/docs/iphone/), you need only step 2 of this page, and no server.
+
 The preview is a second container, from the image `ghcr.io/micacms/preview`. It makes each page from two parts:
 
 - **The templates** of your website. A job in the website's CI pushes them with `mica preview push`.
@@ -68,8 +70,9 @@ mica-preview:
   image: node:24
   resource_group: mica-preview
   rules:
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: ["src/**/*", "public/**/*", "content/.mica/**/*", "astro.config.*", "package*.json"]
+      changes: [".gitlab-ci.yml", "src/**/*", "public/**/*", "content/.mica/**/*", "astro.config.*", "package*.json"]
   script:
     - npm ci
     - npx --no mica preview push --branch "$CI_COMMIT_BRANCH"

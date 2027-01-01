@@ -47,7 +47,7 @@ import { equivalentMarkdoc, TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "
 import { MEDIA_FOLDER } from "@/lib/media-folder";
 import { PENDING_EDITS } from "@/lib/pending-edits";
 import { createRichTextExtensions, inputRules, loadRichText } from "@/lib/rich-text-extensions";
-import { insertTextBlock, TEXT_BLOCKS, textBlockPlace } from "@/lib/text-blocks";
+import { cursorAfterImage, insertTextBlock, TEXT_BLOCKS, textBlockPlace } from "@/lib/text-blocks";
 import { useToast } from "@/stores/toast";
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
@@ -148,8 +148,8 @@ const editor = useEditor({
   editorProps: {
     // A function, so that ProseMirror reads the current hint, error and state at each update.
     attributes: () => textboxAttributes(),
-    // A letter does not replace a selected block: Backspace removes it.
-    handleTextInput: ({ state: { selection } }) => selection instanceof NodeSelection && selection.node.type.name === TEXT_BLOCK,
+    // A letter does not replace a selected block or image: Backspace removes it.
+    handleTextInput: ({ state: { selection } }) => selection instanceof NodeSelection && [TEXT_BLOCK, "image"].includes(selection.node.type.name),
     decorations: ({ doc }) => adviceDecorations(doc, savedAdvice.value),
     // An image must be a file in the media library: one pasted from another page would point elsewhere.
     // An image cut or copied in this editor carries its stored path and stays.
@@ -349,7 +349,13 @@ function applyImage(): void {
   imageDialog.value.open = false;
   const chain = editor.value?.chain().focus();
   if (editing) chain?.updateAttributes("image", { alt }).run();
-  else chain?.setImage({ src, alt }).run();
+  else chain?.setImage({ src, alt }).command(({ tr }) => cursorAfterImage(tr)).run();
+}
+
+/** Before a click on a button of the toolbar: the focus stays in the text, so that the next key goes there and not to the button. */
+function keepFocus(event: MouseEvent): void {
+  event.preventDefault();
+  editor.value?.view.focus();
 }
 
 /* Tables: a button inserts one; inside a table, a second row of buttons changes its rows and columns. */
@@ -534,6 +540,7 @@ const buttons = computed<ToolbarButton[]>(() => {
                   ? 'bg-primary text-on-primary'
                   : 'text-muted hover:bg-raised hover:text-ink',
               ]"
+              @mousedown="keepFocus"
               @click="button.run()"
             >
               <component :is="button.icon" :size="14" class="mx-auto" aria-hidden="true" />
@@ -552,6 +559,7 @@ const buttons = computed<ToolbarButton[]>(() => {
               type="button"
               :title="action.title"
               class="h-7 rounded px-1.5 text-xs font-medium text-muted transition hover:bg-raised hover:text-ink"
+              @mousedown="keepFocus"
               @click="action.run()"
             >
               {{ action.label }}

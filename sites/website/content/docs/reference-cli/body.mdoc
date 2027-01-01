@@ -101,7 +101,7 @@ npx mica preview build [content dir]
 npx mica preview push [content dir]
 ```
 
-These commands are for the [preview on a server](/docs/preview-server/), and need Astro 7.4 or later. Run `push` in the CI of the website.
+These commands are for the [preview on a server](/docs/preview-server/) and in the [iPhone app](/docs/iphone/), and need Astro 7.4 or later. Run `push` in the CI of the website.
 
 - `preview build` builds the templates of the website in `node_modules/.mica`. It tries one page of each route. It names the pages that do not work, the hosts that the preview blocks, and the integrations that it leaves out.
 - `preview push` does the same, and then pushes the templates to the remote `origin` of the repository with the content, at `refs/mica/previews/<branch>`. After an error, it pushes nothing.

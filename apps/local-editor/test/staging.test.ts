@@ -631,6 +631,20 @@ describe("discard", () => {
     assert.equal(existsSync(join(contentRoot, "projects/haus-b/index.json")), false);
   });
 
+  it("removes the folder of a new entry, but no folder that still has a file", async () => {
+    const { contentRoot, service } = makeRepo();
+    mkdirSync(join(contentRoot, "projects/haus-new"), { recursive: true });
+    writeFileSync(join(contentRoot, "projects/haus-new/index.json"), '{"title":"New","id":"haus-new"}');
+    mkdirSync(join(contentRoot, "projects/haus-a/extra"), { recursive: true });
+    writeFileSync(join(contentRoot, "projects/haus-a/extra/note.mdoc"), "New\n");
+
+    await service.discard(await reviewed(service));
+
+    assert.equal(existsSync(join(contentRoot, "projects/haus-new")), false);
+    assert.equal(existsSync(join(contentRoot, "projects/haus-a/extra")), false);
+    assert.equal(existsSync(join(contentRoot, "projects/haus-a/index.json")), true);
+  });
+
   it("restores a deleted file", async () => {
     const { contentRoot, service } = makeRepo();
     unlinkSync(join(contentRoot, "projects/haus-a/index.json"));

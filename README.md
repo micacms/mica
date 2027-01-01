@@ -188,6 +188,7 @@ npx @micacms/editor start # reads ./content, opens the editor on localhost:6422/
 |                 |                                                                                                                                                                                               |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Locally**     | The command above. Loopback only, no identity provider, no account, no user at all, no sign-in screen, nothing written into your repository — see [getting started](https://mica.build/docs/getting-started/) |
+| **On an iPhone** | The experimental app, and the content on github.com or gitlab.com — see [Mica on the iPhone](https://mica.build/docs/iphone/) |
 | **On a server** | One container, an OIDC provider, a token for the repository, and a Git clone on its volume — see [self-hosting](https://mica.build/docs/self-hosting/). [`deploy/demo-identity/`](./deploy/demo-identity/README.md) runs that whole shape on your machine |
 
 Deployed, Mica authenticates with **OpenID Connect** and nothing else. No

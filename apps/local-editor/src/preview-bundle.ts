@@ -29,7 +29,7 @@ export async function previewBundle(options: { step: "build" | "push"; content: 
   if (!branch) return `The templates are ready for the preview, in ${path.relative(process.cwd(), folder)}. They hold no pages, so Astro reports 0 pages.`;
   const { ref, commit, isNew } = pushBundle(folder, options.content, branch);
   if (!isNew) return `The templates did not change: ${ref} has them already, as ${commit.slice(0, 12)}.`;
-  return `The templates are at ${ref}, as ${commit.slice(0, 12)}. Mica shows them for the branch ${branch} after its next sync.`;
+  return `The templates are at ${ref}, as ${commit.slice(0, 12)}. Mica and the iPhone app show them for the branch ${branch} after their next sync.`;
 }
 
 async function bundlerOf(project: string): Promise<Bundler> {

@@ -121,7 +121,9 @@ export async function checkContent(root: string): Promise<CheckReport> {
   const translations = (fields: FieldMap, data: Record<string, unknown>, name: string) => {
     for (const locale of others) if (missingTranslations(site, fields, data, locale) > 0) (report.missing[locale] ??= []).push(name);
   };
-  const context: EntryContext = { root, files, site, ids, error, warning };
+  /** The files with media of Mica 0.16, in the folder of the entry. Their other problems come from that too. */
+  const old = new Set<string>();
+  const context: EntryContext = { root, files, site, ids, old, error, warning };
 
   for (const [name, def] of Object.entries(site.collections)) {
     report.collections++;
@@ -165,8 +167,20 @@ export async function checkContent(root: string): Promise<CheckReport> {
 
   await checkFolders(files, MEDIA_DIR, warning);
 
+  if (old.size > 0) {
+    const [first] = old;
+    report.problems = report.problems.filter((problem) => problem.level === "warning" || !old.has(problem.path));
+    error(
+      first!,
+      `The content has the format of Mica 0.16: its files are in the folders of the entries${old.size > 1 ? ` (${old.size} documents)` : ""}. ` +
+        `Change it with the script in node_modules/@micacms/astro/setup/. The guide is in the same folder, and at ${UPGRADE_GUIDE}.`,
+    );
+  }
+
   return report;
 }
+
+const UPGRADE_GUIDE = "https://mica.build/setup/upgrade-0.17.md";
 
 /** Git and its hosts get slow with very many files in one folder, and GitHub does not show them all. */
 const MAX_FILES_IN_FOLDER = 1000;
@@ -184,6 +198,7 @@ interface EntryContext {
   files: ContentSource;
   site: Site;
   ids: Map<string, Set<string>>;
+  old: Set<string>;
   error(path: string, message: string): void;
   warning(path: string, message: string): void;
 }
@@ -263,7 +278,7 @@ async function checkEntry(
   data: Record<string, unknown>,
   folder: string,
 ): Promise<void> {
-  const { root, files, ids, error, warning } = context;
+  const { root, files, ids, old, error, warning } = context;
   const dataPath = `${folder}/${INDEX_FILE}`;
 
   const result = validateFields(fields, data);
@@ -277,6 +292,7 @@ async function checkEntry(
   // The images in rich text are checked below, from each file that the website reads.
   for (const link of documentLinks(fields, data)) {
     if (link.kind === "media" && !existsUnder(root, link.path)) {
+      if (existsUnder(root, `${folder}/${link.path}`)) old.add(dataPath);
       error(dataPath, `${link.field}: the file "/${link.path}" does not exist.`);
     }
     if (link.kind === "relation" && ids.get(link.collection)?.has(link.id) === false) {
@@ -322,11 +338,21 @@ async function checkEntry(
     }
     for (const link of texts.flatMap((one) => richTextLinks(one, ""))) {
       if (link.kind !== "image" || (link.path !== null && existsUnder(root, link.path))) continue;
+      if (link.target.startsWith(`${MEDIA_DIR}/`) && existsUnder(root, `${folder}/${decoded(link.target)}`)) old.add(path);
       if (link.path !== null) error(path, `The image "/${link.path}" does not exist.`);
       // Another `/path` can be a file of the website, such as one in Astro's `public/` folder.
       else if (link.target.startsWith("/")) warning(path, `The image "${link.target}" is not in the media library. It works on the website only if it is in public/, and the editor cannot show it.`);
       else error(path, `The image "${link.target}" is not in the media library. Its path must start with "/${MEDIA_DIR}/".`);
     }
+  }
+}
+
+/** A target in Markdoc as a path: a space can be `%20` there. */
+function decoded(target: string): string {
+  try {
+    return decodeURI(target);
+  } catch {
+    return target;
   }
 }
 
@@ -340,12 +366,14 @@ function existsUnder(root: string, path: string): boolean {
 }
 
 /**
- * What Markdoc renders differently from Markdown, found in the text outside
+ * What Markdoc renders differently from Markdown, and headings without a text, found outside
  * code. A scan, not a parse: it can warn about too much, never about too little.
  */
 export function markdocWarnings(source: string): string[] {
-  const prose = source.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "").replace(/`[^`\n]*`/g, "");
+  const text = source.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
+  const prose = text.replace(/`[^`\n]*`/g, "");
   const messages: string[] = [];
+  if (/^ {0,3}#{1,6}[ \t]*$/m.test(text)) messages.push("A heading is empty: the website shows it without words. Write its text, or delete it.");
   // A `<` after an odd number of backslashes is escaped text, not HTML. A tag can go over several lines, as a component in MDX often does.
   const html = [...new Set([...prose.matchAll(/(?<=(?:^|[^\\])(?:\\\\)*)<\/?([a-zA-Z][a-zA-Z0-9.-]*)(?=[\s/>])(?:[^>\n]|\n(?![ \t]*\n))*>/g)].map((match) => match[1]!))];
   if (html.length > 0) {

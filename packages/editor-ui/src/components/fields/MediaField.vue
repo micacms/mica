@@ -90,6 +90,9 @@ const items = computed(() =>
   })),
 );
 
+/** What the button does: a field for one file replaces the file that it has. */
+const action = computed(() => (items.value.length > 0 && !field.value.multiple ? t("Replace") : t("Add")));
+
 const atLimit = computed(
   () =>
     field.value.multiple && field.value.max !== undefined && values.value.length >= field.value.max,
@@ -309,11 +312,12 @@ function setAlt(index: number, text: string): void {
         :id="inputId"
         type="button"
         class="btn-secondary"
+        :aria-label="[`${action}: ${label}`, field.required && t('(required)')].filter(Boolean).join(' ')"
         :disabled="locked || atLimit"
         @click="pickerOpen = true"
       >
         <Plus :size="16" aria-hidden="true" />
-        {{ items.length && !field.multiple ? t("Replace") : t("Add") }}
+        {{ action }}
       </button>
 
       <span v-if="atLimit" class="ml-2 text-xs text-muted">

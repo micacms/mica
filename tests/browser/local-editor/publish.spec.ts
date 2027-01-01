@@ -40,6 +40,8 @@ test("two pages that save the same entry meet the save conflict, and Keep mine w
   const second = await browser.newPage();
   await first.goto(entry);
   await second.goto(entry);
+  // It must have the old version before the first page saves.
+  await expect(second.getByRole("heading", { name: "Hello, world" })).toBeVisible();
 
   await saveTeaser(first, "Saved in the first page.");
   await expect(first.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();

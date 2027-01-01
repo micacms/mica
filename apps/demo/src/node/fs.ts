@@ -18,6 +18,8 @@ export async function stat(path: string): Promise<{ mtime: Date }> {
 export async function rm(path: string): Promise<void> {
   await memory?.write([{ type: "delete", path: inContent(path) }]);
 }
+/** The files in memory have no folders of their own. */
+export async function rmdir(): Promise<void> {}
 export const realpath = async (path: string): Promise<string> => path;
 export const realpathSync = (path: string): string => path;
 

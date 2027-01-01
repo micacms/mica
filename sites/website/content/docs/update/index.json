@@ -1,0 +1,6 @@
+{
+  "title": "Update Mica",
+  "id": "update",
+  "section": "reference",
+  "summary": "Update the packages of a website with Mica, and find the guide for a version that needs changes in your project."
+}

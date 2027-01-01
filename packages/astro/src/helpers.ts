@@ -6,10 +6,12 @@
 import { localesOf as entryLocales, localize as localizeFields, type Localize, type Site } from "@micacms/core/internal";
 
 import type { SingletonDocument } from "./index.js";
+import { leftOut } from "./left-out.js";
 
 /**
  * A singleton's data, typed by the site's model. Throws when it has no content
- * yet, so that the build names the singleton that an editor must fill in.
+ * yet, so that the build names the singleton that an editor must fill in. In
+ * dev, a draft that breaks a rule of the model is left out, and the error says why.
  */
 export async function getSingleton<S extends Site, K extends keyof S["singletons"] & string>(
   site: S,
@@ -17,8 +19,17 @@ export async function getSingleton<S extends Site, K extends keyof S["singletons
 ): Promise<SingletonDocument<S, K>> {
   const { getEntry } = await import("astro:content");
   const entry = await getEntry(name, name);
-  if (!entry) throw new Error(`"${site.singletons[name]?.label ?? name}" has no content yet. Fill it in, in Mica.`);
+  if (!entry) throw new Error(missingSingleton(site, name));
   return entry.data as SingletonDocument<S, K>;
+}
+
+/** Why the website has no data of a singleton. */
+export function missingSingleton(site: Site, name: string): string {
+  const label = site.singletons[name]?.label ?? name;
+  const problem = leftOut.get(name);
+  return problem
+    ? `"${label}" is not complete yet, and this page needs it. Complete it in Mica. ${problem}`
+    : `"${label}" has no content yet. Fill it in, in Mica.`;
 }
 
 /** For `sort`: the order that the editor shows, `defaultSort` included. */
