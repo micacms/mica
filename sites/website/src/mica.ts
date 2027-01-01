@@ -360,10 +360,10 @@ export const site = defineSite({
               label: "Options",
               itemLabel: "title",
               min: 2,
-              max: 2,
+              max: 3,
               fields: {
                 title: text({ label: "Title", required: true, width: "half" }),
-                command: text({ label: "Command or image", required: true, width: "half" }),
+                command: text({ label: "Command or image", width: "half" }),
                 text: textarea({ label: "Text", required: true, rows: 2, maxLength: 200 }),
                 link: object({ label: "Link", required: true, fields: linkFields }),
               },
@@ -415,7 +415,7 @@ export const site = defineSite({
       label: "iPhone app",
       icon: "phone",
       url: "/app/",
-      description: "The page that presents the iPhone app and looks for testers.",
+      description: "The page that presents the iPhone app and its public beta.",
       fields: {
         eyebrow: text({ label: "Eyebrow", required: true }),
         title: text({ label: "Title", required: true }),
@@ -431,7 +431,7 @@ export const site = defineSite({
         }),
         testFlight: object({
           label: "TestFlight",
-          description: "The public link of the test. Without a link, the page shows the email button.",
+          description: "The public link of the beta. Without a link, the page shows the email button.",
           fields: {
             button: text({ label: "Text on the button", width: "half" }),
             url: url({ label: "Public link", width: "half" }),
@@ -445,8 +445,8 @@ export const site = defineSite({
           addLabel: "Add benefit",
           fields: { title: text({ label: "Title", required: true }), text: textarea({ label: "Text", required: true, rows: 2 }) },
         }),
-        needsTitle: text({ label: "Title of what testers need", required: true }),
-        needs: repeater({ label: "What testers need", itemLabel: "text", addLabel: "Add line", fields: { text: text({ label: "Text", required: true }) } }),
+        needsTitle: text({ label: "Title of what people need", required: true }),
+        needs: repeater({ label: "What people need", itemLabel: "text", addLabel: "Add line", fields: { text: text({ label: "Text", required: true }) } }),
         stepsTitle: text({ label: "Title of the steps", required: true }),
         steps: repeater({
           label: "Steps",

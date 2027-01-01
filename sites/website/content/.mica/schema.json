@@ -951,7 +951,7 @@
               "label": "Options",
               "itemLabel": "title",
               "min": 2,
-              "max": 2,
+              "max": 3,
               "fields": {
                 "title": {
                   "kind": "text",
@@ -962,7 +962,6 @@
                 "command": {
                   "kind": "text",
                   "label": "Command or image",
-                  "required": true,
                   "width": "half"
                 },
                 "text": {
@@ -1131,7 +1130,7 @@
       "label": "iPhone app",
       "icon": "phone",
       "url": "/app/",
-      "description": "The page that presents the iPhone app and looks for testers.",
+      "description": "The page that presents the iPhone app and its public beta.",
       "fields": {
         "eyebrow": {
           "kind": "text",
@@ -1176,7 +1175,7 @@
         "testFlight": {
           "kind": "object",
           "label": "TestFlight",
-          "description": "The public link of the test. Without a link, the page shows the email button.",
+          "description": "The public link of the beta. Without a link, the page shows the email button.",
           "fields": {
             "button": {
               "kind": "text",
@@ -1226,12 +1225,12 @@
         },
         "needsTitle": {
           "kind": "text",
-          "label": "Title of what testers need",
+          "label": "Title of what people need",
           "required": true
         },
         "needs": {
           "kind": "repeater",
-          "label": "What testers need",
+          "label": "What people need",
           "itemLabel": "text",
           "addLabel": "Add line",
           "fields": {

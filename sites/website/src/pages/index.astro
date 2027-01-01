@@ -88,10 +88,10 @@ const editorPoster = await getImage({ src: editor.image.src, width: 1920 });
       <h2 class="title-1 m-0 max-w-2xl">{run.title}</h2>
       <div class="mt-10 grid gap-6 md:grid-cols-2">
         {run.options.map((option) => (
-          <article class="card flex min-w-0 flex-col gap-4 p-6 md:p-8">
+          <article class="card flex min-w-0 flex-col gap-4 p-6 md:p-8 md:odd:last:col-span-2">
             <h3 class="title-3 m-0">{option.title}</h3>
             <p class="m-0 text-ink-muted">{option.text}</p>
-            <code class="mt-auto block overflow-x-auto rounded-sm bg-strata-soft px-3 py-2 font-mono text-[14px] whitespace-nowrap text-ink" tabindex="0">{option.command}</code>
+            {option.command && <code class="mt-auto block overflow-x-auto rounded-sm bg-strata-soft px-3 py-2 font-mono text-[14px] whitespace-nowrap text-ink" tabindex="0">{option.command}</code>}
             <a class="link inline-flex w-fit items-center gap-1.5" href={option.link.href}>{option.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
           </article>
         ))}

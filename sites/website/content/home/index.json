@@ -105,7 +105,7 @@
     ]
   },
   "run": {
-    "title": "On your laptop first. On your server when the team joins.",
+    "title": "On your laptop, on your server, in your pocket.",
     "options": [
       {
         "title": "Local editor",
@@ -123,6 +123,15 @@
         "link": {
           "label": "Set it up on your server",
           "href": "/docs/self-hosting/"
+        }
+      },
+      {
+        "title": "iPhone app",
+        "command": null,
+        "text": "For texts and photos on the go, also without a network. It publishes to GitHub or GitLab, with no server. Now in public beta.",
+        "link": {
+          "label": "Get the public beta",
+          "href": "/app/"
         }
       }
     ]
