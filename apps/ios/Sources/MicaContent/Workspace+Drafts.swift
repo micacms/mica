@@ -94,9 +94,11 @@ extension Workspace {
             }
             // All files of the entry: an unchanged text belongs to the published version too.
             let folder = content.appending(path: key)
-            let names = Set(
-                ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) + files[key]!.map { ($0.path as NSString).lastPathComponent })
-            let paths = names.filter { $0 == "index.json" || $0.hasSuffix(".mdoc") }.map { inProject("\(key)/\($0)") }
+            let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).map { inProject("\(key)/\($0)") }
+            let paths = Set(names + files[key]!.map(\.path)).filter { path in
+                let name = path.dropFirst(inProject(key).count + 1)
+                return name == "index.json" || name.hasSuffix(".mdoc") && !name.contains("/")
+            }.sorted()
             let now = version
             let before = (try? await repository.committed(paths)) ?? [:]
             let published = Dictionary(uniqueKeysWithValues: before.map { (inContent($0.key), $0.value) })
@@ -149,8 +151,9 @@ extension Workspace {
         guard root.isEmpty || path.hasPrefix("\(root)/") else { return nil }
         let pieces = path.dropFirst(root.isEmpty ? 0 : root.count + 1).split(separator: "/").map(String.init)
         guard let part = parts.first(where: { $0.name == pieces.first }) else { return nil }
-        if part.collection { return pieces.count == 3 || pieces.count == 2 && pieces[1] == Draft.order ? "\(pieces[0])/\(pieces[1])" : nil }
-        return pieces.count == 2 ? pieces[0] : nil
+        // A document can have more files in folders of its own.
+        if part.collection { return pieces.count > 2 || pieces.count == 2 && pieces[1] == Draft.order ? "\(pieces[0])/\(pieces[1])" : nil }
+        return pieces.count > 1 ? pieces[0] : nil
     }
 
     @discardableResult

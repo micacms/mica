@@ -9,6 +9,8 @@ import MicaGit
     try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
     try FileManager.default.copyItem(at: demo.appending(path: "content"), to: source)
     try "Old notes.\n".write(to: source.appending(path: "projects/herbs/notes.mdoc"), atomically: true, encoding: .utf8)
+    try FileManager.default.createDirectory(at: source.appending(path: "posts/new-pencils/media"), withIntermediateDirectories: true)
+    try "A plan.\n".write(to: source.appending(path: "posts/new-pencils/media/plan.txt"), atomically: true, encoding: .utf8)
     let folder = place.appending(path: "site")
     let herbs = folder.appending(path: "content/projects/herbs")
     try Workspace.create(from: source, to: folder)
@@ -234,6 +236,61 @@ import MicaGit
             && !FileManager.default.fileExists(atPath: folder.appending(path: "content\(lone.path)").path),
         "\(site.drafts.map(\.id))"
     )
+
+    // Somebody else publishes a document while the phone has it in a form with a wrong value
+    let talkFile = "content/talks/posters-for-small-stages/index.json"
+    func talkOnHost() -> String { git(["show", "main:\(talkFile)"], in: host) }
+    func somebodyElse(_ old: String, _ new: String) throws {
+        git(["pull", "-q"], in: other)
+        let path = other.appending(path: talkFile)
+        let text = try String(contentsOf: path, encoding: .utf8)
+        try text.replacing(try Regex(old), with: new).write(to: path, atomically: true, encoding: .utf8)
+        git(["commit", "-qam", "Another talk"], in: other)
+        git(["push", "-q"], in: other)
+    }
+    var talk = try site.editor(part("talks"), "posters-for-small-stages")
+    talk.set(talk.node("tickets")!, "not an address")
+    talk.save()
+    try somebodyElse(#""venue": "[^"]*""#, #""venue": "Their venue""#)
+    site = nil
+    // The news can come before the form is open again
+    site = try Workspace(folder: folder, remote: .device, author: "You")
+    _ = await site.update()
+    talk = try site.editor(part("talks"), "posters-for-small-stages")
+    expect("the form is still there after the news", talk.hasProblem && talk.node("tickets")?.text == "not an address")
+    talk.set(talk.node("tickets")!, "https://a.example/tickets")
+    let both = await site.publish()
+    expect(
+        "the change of somebody else is not lost, and both go out",
+        both == .published && talkOnHost().contains("Their venue") && talkOnHost().contains("https://a.example/tickets")
+            && talk.node("venue")?.text == "Their venue", "\(both) \(talkOnHost())")
+    talk.set(talk.node("seats")!, 80.0)
+    talk.set(talk.node("tickets")!, "not an address")
+    talk.save()
+    try somebodyElse(#""seats": [0-9]+"#, #""seats": 70"#)
+    _ = await site.update()
+    talk.set(talk.node("tickets")!, "https://a.example/tickets")
+    let asks = clashes(await site.publish())
+    expect("the same field is a question", asks.map(\.id) == ["content/talks/posters-for-small-stages"] && talkOnHost().contains(#""seats": 70"#), "\(asks)")
+    let answer = await site.publish(all: .theirs)
+    expect("and the answer counts", answer == .published && talk.node("seats")?.number == 70, "\(answer)")
+
+    // An entry with a file in a folder of its own
+    let plan = "content/posts/new-pencils/media/plan.txt"
+    let isThere = { FileManager.default.fileExists(atPath: folder.appending(path: plan).path) }
+    let hadPlan = isThere() && !git(["ls-tree", "main", plan], in: host).isEmpty
+    func delete() async throws {
+        try await site.remove(part("posts"), "new-pencils", try await site.removal(of: part("posts"), "new-pencils"), withFiles: false)
+    }
+    try await delete()
+    await site.discard(site.drafts[0])
+    expect("an entry comes back with all its files", hadPlan && isThere() && site.drafts.isEmpty, "\(site.drafts.map(\.id))")
+    try await delete()
+    let isGone = await site.publish()
+    expect(
+        "a deleted entry leaves no file on the website",
+        isGone == .published && git(["ls-tree", "-r", "main", "content/posts/new-pencils/"], in: host).isEmpty
+            && git(["status", "--porcelain", "content"], in: folder).isEmpty, "\(isGone) \(git(["status", "--porcelain"], in: folder))")
 }
 
 /// Paths and texts that come from somebody else.

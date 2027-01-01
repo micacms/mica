@@ -151,6 +151,9 @@ extension Site {
         return try !has(upstream, &common)
     }
 
+    /// The files that others changed on the host since this device had its state.
+    public func news() throws -> [String] { try differences(from: commonState() ?? head(), to: id(of: upstreamName())).map(\.path) }
+
     /// When this device last got the state of the host.
     public var lastFetch: Date? {
         let file = folder.appending(path: ".git/FETCH_HEAD").path

@@ -35,13 +35,32 @@ extension Workspace {
             await readDrafts()
             return answer
         }
-        saveAll()
-        // A new model closes all forms. What is not a file yet would be lost, such as an entry without a title: the model waits for the next time.
-        if !unsaved.isEmpty, (try? await repository.onHost(inProject(".mica/schema.json"))) != schema { return answer }
+        if await newsMustWait() { return answer }
         work.reach(.writing(0))
         return await exclusively {
             // A draft of a document that somebody else changed: Publish asks whose version wins.
             do { try await repository.catchUp() } catch SiteError.conflict {} catch SiteError.git(code: -13, _) {}
+        }
+    }
+
+    /// The news from the host do not fit with a form that is not a file yet, such as one with a wrong value.
+    /// A new model closes the form, and what is in it would be lost. And a form does not know what somebody else changed in its document since:
+    /// its next save would take that away without a question. Once it is a draft, Git sees both changes.
+    private func newsMustWait() async -> Bool {
+        // What was not finished before the last start is a form again.
+        await prepare()
+        while true {
+            saveAll()
+            let forms = Set(unsaved)
+            if forms.isEmpty { return false }
+            let folders = open.allObjects.filter { forms.contains($0.draft) && ($0.id != nil || !$0.part.collection) }
+                .map { inProject($0.part.collection ? "\($0.part.name)/\($0.id!)/" : "\($0.part.name)/") }
+            guard (try? await repository.onHost(inProject(".mica/schema.json"))) == schema, let news = try? await repository.news(),
+                !news.contains(where: { path in folders.contains { path.hasPrefix($0) } })
+            else { return true }
+            // Somebody can have typed in the meantime.
+            saveAll()
+            if Set(unsaved) == forms { return false }
         }
     }
 
@@ -63,6 +82,7 @@ extension Workspace {
     private func end() { (isPublishing, work) = (false, nil) }
 
     private func publishDrafts(_ decisions: Decisions?) async -> Outcome {
+        await prepare()
         while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
         saveAll()
         if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.")) }
@@ -125,16 +145,17 @@ extension Workspace {
         guard waiting > 0, !isLocked, !isUpdating else { return }
         begin()
         defer { end() }
+        await prepare()
         saveAll()
         if !unsaved.isEmpty {
-            // The way to the host can bring a new model, which closes the open forms: see `update`.
+            // The way to the host brings its news too.
             let answer = await self.outcome(of: { try await askHost(work) })
             note(answer, online: true)
             guard answer == .published else {
                 outcome = answer
                 return
             }
-            guard (try? await repository.onHost(inProject(".mica/schema.json"))) == schema else { return }
+            if await newsMustWait() { return }
         }
         outcome = await exclusively(online: true) { try await send(nil) }
     }

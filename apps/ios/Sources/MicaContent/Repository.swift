@@ -11,6 +11,7 @@ actor Repository {
     func bundleCommit() -> String? { site.bundleCommit() }
     func offersBundle() -> Bool { site.offersBundle }
     func hasNews() throws -> Bool { try site.hasNews() }
+    func news() throws -> [String] { try site.news() }
     func onHost(_ path: String) throws -> String? { try site.onHost(path) }
     func catchUp() throws { try site.catchUp() }
     func waiting() throws -> Int { try site.waiting() }
