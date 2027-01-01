@@ -17,5 +17,18 @@
    *   sharp   — Astro's image service; optimises the images the build finds in
    *             the content repository, which is what keeps the output static
    */
-  "globalOnlyBuiltDependencies": ["esbuild", "sharp"]
+  "globalOnlyBuiltDependencies": ["esbuild", "sharp"],
+
+  /**
+   * Fixed versions that the parent package does not permit yet. Remove a line
+   * when a new version of its parent permits the fixed version.
+   *   svgo — Astro's optional SVG optimiser
+   *   api-extractor, node-core-library — the tool for the API reports
+   */
+  "globalOverrides": {
+    "svgo>css-select": "^7.0.0",
+    "svgo>css-what": "^8.1.0",
+    "@microsoft/api-extractor>semver": "^7.8.6",
+    "@rushstack/node-core-library>semver": "^7.8.6"
+  }
 }
