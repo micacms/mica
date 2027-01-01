@@ -1,14 +1,14 @@
 {
   "eyebrow": "Mica for iPhone",
-  "title": "Your website, from your pocket. Testers wanted.",
-  "lead": "Fix a text, add a photo or write a post on your iPhone, see it on the page, and publish it to your Git repository. The app is experimental, and we are looking for a small group of people who try it on their own website.",
+  "title": "Your website, from your pocket.",
+  "lead": "Fix a text, add a photo or write a post on your iPhone, see it on the page, and publish it to your Git repository. The app is in public beta: try the demo, or connect your own website.",
   "contact": {
     "button": "Become a tester",
     "email": "app@mica.build",
-    "subject": "Testing Mica for iPhone"
+    "subject": "Mica for iPhone"
   },
   "testFlight": {
-    "button": "Test it with TestFlight",
+    "button": "Get the public beta",
     "url": "https://testflight.apple.com/join/m7e7MUM3"
   },
   "images": [
@@ -50,7 +50,7 @@
       "text": "An iPhone with iOS 26 or newer"
     },
     {
-      "text": "An Astro website with Mica 0.17 or newer"
+      "text": "An Astro website with Mica 0.18 or newer"
     },
     {
       "text": "Its repository on github.com or gitlab.com, and the right to change it"
@@ -59,14 +59,14 @@
       "text": "To preview your own website: Mica 0.19 or newer, and a job in its CI. The demo needs neither"
     },
     {
-      "text": "No website with Mica yet? The app contains a demo, and your first impression helps too"
+      "text": "No website with Mica yet? The app contains a demo"
     }
   ],
-  "stepsTitle": "How the test works",
+  "stepsTitle": "How to start",
   "steps": [
     {
       "title": "Install the app",
-      "text": "The test runs through TestFlight, Apple's app for test versions. The link opens it, or shows you where to get it."
+      "text": "The public beta comes through TestFlight, Apple's app for test versions. The link opens it, or shows you where to get it."
     },
     {
       "title": "Add your website",
@@ -77,6 +77,6 @@
       "text": "Use the app as you like. Write to app@mica.build when something does not work or takes too many taps."
     }
   ],
-  "note": "The app is experimental, and it is not part of the public beta of Mica. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.",
+  "note": "The app is a public beta. What you publish goes to your real website. Each publish is a commit, so you can undo it in Git.",
   "privacyLabel": "What the app does with your data"
 }
