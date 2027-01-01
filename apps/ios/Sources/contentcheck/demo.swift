@@ -29,7 +29,7 @@ import MicaContent
 
 /// One app opens websites of many ages. One whose content has another form is only to look at.
 @MainActor func ages(_ content: URL, in folder: URL) async throws {
-    func open(_ name: String, _ change: (inout String) -> Void, photo: String? = nil) async throws -> Workspace {
+    func open(_ name: String, _ change: (inout String) -> Void) async throws -> Workspace {
         let source = folder.appending(path: "\(name)-source")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: content, to: source)
@@ -37,27 +37,19 @@ import MicaContent
         var text = try String(contentsOf: model, encoding: .utf8)
         change(&text)
         try text.write(to: model, atomically: true, encoding: .utf8)
-        if let photo {
-            let anna = source.appending(path: "team/anna/index.json")
-            var person = try JSONSerialization.jsonObject(with: Data(contentsOf: anna)) as! [String: Any]
-            person["photo"] = photo.hasPrefix("{") ? try JSONSerialization.jsonObject(with: Data(photo.utf8)) : photo
-            try JSONSerialization.data(withJSONObject: person).write(to: anna)
-        }
         let place = folder.appending(path: name)
         try Workspace.create(from: source, to: place)
         return try Workspace(folder: place, remote: .device, author: "You")
     }
     let line = #/"contentVersion": 1,\s*/#
     let now = try await open("now", { _ in })
-    let before = try await open("before", { $0.replace(line, with: "") })
-    expect("a website with this form, or with no version, can change", [now, before].allSatisfy { $0.age == nil && $0.parts.allSatisfy { $0.locked == nil } })
+    expect("a website with this form can change", now.age == nil && now.parts.allSatisfy { $0.locked == nil })
     let next = try await open("next", { $0.replace(line, with: #""contentVersion": 2, "#) })
-    let old = try await open("old", { $0.replace(line, with: "") }, photo: #"{"path": "media/anna.jpg", "alt": "Anna"}"#)
-    let text = try await open("text", { $0.replace(line, with: "") }, photo: "media/anna.jpg")
+    let old = try await open("old", { $0.replace(line, with: "") })
     expect(
-        "one with another form is only to look at",
-        next.age == .new && [old, text].allSatisfy { $0.age == .old }
-            && [next, old, text].allSatisfy { $0.parts.allSatisfy { $0.locked != nil && !$0.sortable } })
+        "one with another form, or with no version, is only to look at",
+        next.age == .new && old.age == .old
+            && [next, old].allSatisfy { $0.parts.allSatisfy { $0.locked != nil && !$0.sortable } })
     var answers: [String] = []
     for site in [next, old] {
         do { _ = try await site.addToLibrary(photo: phonePhoto(), name: "new") } catch { answers.append(error.localizedDescription) }
@@ -81,7 +73,6 @@ import MicaContent
             "the groups of the model hold each part once",
             site.groups?.flatMap(\.items).sorted() == site.parts.map(\.name).sorted() && site.groups?.first?.items == ["home", "pages"],
             "\(site.groups?.map(\.items) ?? [])")
-        expect("its model names its parts", Workspace.parts(in: site.schema) == Set(site.parts.map(\.name)) && Workspace.parts(in: "{").isEmpty)
         site.ownPreview = demo.appending(path: "preview")
         let preview = try site.preview()
         let path = site.previewPath(of: projects, "bird-atlas", language: language)

@@ -6,7 +6,7 @@ Mica has an app for the iPhone. It shows the forms of your content model, works 
 
 | For | The website needs |
 | --- | --- |
-| Edit and publish | Mica 0.17 or newer, and its content on github.com or gitlab.com. The app opens the default branch, and `.mica/schema.json` must be there. |
+| Edit and publish | Mica 0.18 or newer, and its content on github.com or gitlab.com. The app opens the default branch, and `.mica/schema.json` must be there. |
 | See when a change is on the website | Mica 0.18 or newer, and [`micaPreview()`](/docs/reference-astro/#micapreview) in `astro.config`. |
 | See the page with the drafts | Mica 0.19 and Astro 7.4 or newer, `micaPreview()`, a `url` for each collection with pages, and [a job in the CI](#show-your-pages-in-the-app). |
 
@@ -49,7 +49,7 @@ The app makes the pages on the phone, from the templates of your website. A job 
 | The app says | What to do |
 | --- | --- |
 | This project has no Mica model | Push `.mica/schema.json` to the default branch. If the content has its own repository, connect that one. |
-| This website needs an update to Mica 0.17 first | Follow the guide on [Update Mica](/docs/update/). |
+| This website needs an update to Mica 0.18 first | Follow the guide on [Update Mica](/docs/update/). |
 | A rule of the project does not let this app publish | Look at the protection of the default branch: the app must be able to push to it. |
 | This website has no preview for the app yet | Look if the job in the CI passed, and if it ran for the default branch. |
 

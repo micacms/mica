@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct MicaPhoneApp: App {
     @State private var app: AppModel
+    @State private var height: CGFloat = 1000
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -25,7 +26,15 @@ struct MicaPhoneApp: App {
                     WelcomeView()
                 }
             }
+            .background {
+                Color.clear.ignoresSafeArea().onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    height = $0
+                }
+            }
             .environment(app)
+            .environment(\.screenHeight, height)
             .environment(\.locale, Speech.shared.locale)
             .tint(Color.malachite)
             .task {
@@ -44,4 +53,9 @@ struct MicaPhoneApp: App {
         }
         .backgroundTask(.appRefresh(Background.id)) { await Background.wake(app) }
     }
+}
+
+extension EnvironmentValues {
+    /// Of the whole window, also below the keyboard.
+    @Entry var screenHeight: CGFloat = 1000
 }

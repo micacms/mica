@@ -1,17 +1,17 @@
 /** The model of the website. */
 import {
-  acceptedFileTypes, type AnyField, type Collection, type FieldMap, innerFields, isLocalizedObject, type MediaField, menuGroups, readManifest, type Singleton, type Site,
+  acceptedFileTypes, type AnyField, type Collection, CONTENT_VERSION, type FieldMap, innerFields, isLocalizedObject, type MediaField, menuGroups, readManifest, type Singleton, type Site,
 } from "@micacms/core/internal";
 
 import { speak } from "@/lib/language";
-import { ageOf } from "./age";
 
 export type Data = Record<string, unknown>;
 
 export let site: Site;
 
 export let readOnly: Map<string, string>;
-let age: ReturnType<typeof ageOf>;
+/** Set when the website stores its content in another form than this app writes (docs/adr/0058-the-manifest-names-the-version-of-the-content-format.md). */
+let age: "old" | "new" | undefined;
 
 export const definition = (name: string): Collection | Singleton => {
   const def = site.collections[name] ?? site.singletons[name];
@@ -24,10 +24,10 @@ export const lockOf = (name: string) => age ?? readOnly.get(`${name in site.coll
 
 export function open(manifest: string, appLanguage: string) {
   speak(appLanguage);
-  const raw = JSON.parse(manifest);
-  age = undefined;
+  const raw = JSON.parse(manifest) as { contentVersion?: number };
+  const version = raw.contentVersion ?? 0;
+  age = version === CONTENT_VERSION ? undefined : version < CONTENT_VERSION ? "old" : "new";
   ({ site, readOnly } = readManifest(raw));
-  age = ageOf(raw, site);
   const part = (def: Collection | Singleton) => ({
     name: def.name, label: def.label, help: def.description, icon: def.icon, collection: def.type === "collection",
     single: "labelSingular" in def ? def.labelSingular : undefined, locked: lockOf(def.name),
@@ -39,7 +39,7 @@ export function open(manifest: string, appLanguage: string) {
     date: firstField(def.fields, (field) => field.kind === "date" && !field.readonly)?.join("."),
   });
   const locales = site.locales ? [...new Set([site.defaultLocale ?? site.locales[0]!, ...site.locales])] : [];
-  return { label: site.label, age, locales, targets: [...allTargets()], groups: menuGroups(site), parts: allParts(site).map(part) };
+  return { label: site.label, age, locales, targets: [...allTargets()], groups: menuGroups(site), parts: allParts().map(part) };
 }
 
 const takesImage = (field: AnyField) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
@@ -55,11 +55,11 @@ export function firstField(fields: FieldMap, fits: (field: AnyField) => boolean)
   return undefined;
 }
 
-export const allParts = (one: Site): Array<Collection | Singleton> => [...Object.values(one.collections), ...Object.values(one.singletons)];
+const allParts = (): Array<Collection | Singleton> => [...Object.values(site.collections), ...Object.values(site.singletons)];
 
 export function allTargets() {
   const found = new Set<string>();
-  for (const def of allParts(site)) targetsOf(def.fields, found);
+  for (const def of allParts()) targetsOf(def.fields, found);
   return found;
 }
 

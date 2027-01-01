@@ -23625,30 +23625,6 @@ ${body}
     return active.length === 0 ? [...entries2] : entries2.filter((entry) => active.every(([key, wanted]) => filterValues(entry, key, fields[key]).includes(wanted)));
   }
 
-  // apps/ios/Bridge/age.ts
-  var SAMPLE = 20;
-  function ageOf(manifest, site2) {
-    let version3 = manifest.contentVersion;
-    return version3 === void 0 ? hasOldValues(site2) ? "old" : void 0 : version3 === CONTENT_VERSION ? void 0 : typeof version3 == "number" && version3 < CONTENT_VERSION ? "old" : "new";
-  }
-  function hasOldValues(site2) {
-    let parts = allParts(site2);
-    return parts.some((def) => hasKind(def.fields, "coordinates")) || parts.filter((def) => hasKind(def.fields, "media")).some((def) => (def.type === "singleton" ? [def.name] : native.list(def.name).filter((one) => one.type === "directory").map((one) => `${def.name}/${one.name}`)).slice(0, SAMPLE).some((folder) => {
-      try {
-        return hasOldFile(def.fields, JSON.parse(native.read(`${folder}/index.json`) ?? "{}"));
-      } catch {
-        return !1;
-      }
-    }));
-  }
-  var hasKind = (fields, kind) => Object.values(fields).some((field) => field.kind === kind || (field.kind === "object" || field.kind === "repeater") && hasKind(field.fields, kind));
-  function hasOldFile(fields, data) {
-    return data === null || typeof data != "object" ? !1 : Object.entries(fields).some(([key, field]) => {
-      let value = data[key], all = (Array.isArray(value) ? value : [value]).filter((one) => one != null && one !== "");
-      return field.kind === "media" ? all.some((one) => typeof one == "string" || String(one.path ?? "/").startsWith("media/")) : (field.kind === "object" || field.kind === "repeater") && all.some((one) => hasOldFile(field.fields, one));
-    });
-  }
-
   // apps/ios/Bridge/site.ts
   var site, readOnly, age, definition = (name) => {
     let def = site.collections[name] ?? site.singletons[name];
@@ -23657,8 +23633,8 @@ ${body}
   }, lockOf = (name) => age ?? readOnly.get(`${name in site.collections ? "collections" : "singletons"}.${name}`);
   function open2(manifest, appLanguage) {
     speak(appLanguage);
-    let raw = JSON.parse(manifest);
-    age = void 0, { site, readOnly } = readManifest(raw), age = ageOf(raw, site);
+    let raw = JSON.parse(manifest), version3 = raw.contentVersion ?? 0;
+    age = version3 === CONTENT_VERSION ? void 0 : version3 < CONTENT_VERSION ? "old" : "new", { site, readOnly } = readManifest(raw);
     let part = (def) => ({
       name: def.name,
       label: def.label,
@@ -23674,7 +23650,7 @@ ${body}
       photo: (firstField(def.fields, (field) => takesImage(field) && !field.multiple) ?? firstField(def.fields, takesImage))?.join("."),
       date: firstField(def.fields, (field) => field.kind === "date" && !field.readonly)?.join(".")
     }), locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
-    return { label: site.label, age, locales, targets: [...allTargets()], groups: menuGroups(site), parts: allParts(site).map(part) };
+    return { label: site.label, age, locales, targets: [...allTargets()], groups: menuGroups(site), parts: allParts().map(part) };
   }
   var takesImage = (field) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
   function firstField(fields, fits) {
@@ -23685,10 +23661,10 @@ ${body}
       if (inside) return [key, ...inside];
     }
   }
-  var allParts = (one) => [...Object.values(one.collections), ...Object.values(one.singletons)];
+  var allParts = () => [...Object.values(site.collections), ...Object.values(site.singletons)];
   function allTargets() {
     let found = /* @__PURE__ */ new Set();
-    for (let def of allParts(site)) targetsOf(def.fields, found);
+    for (let def of allParts()) targetsOf(def.fields, found);
     return found;
   }
   function targetsOf(fields, found = /* @__PURE__ */ new Set()) {

@@ -4842,12 +4842,12 @@
         }
       }
     },
-    "This website needs an update to Mica 0.17 first. Until then, you can look at it here, but not change it.": {
+    "This website needs an update to Mica 0.18 first. Until then, you can look at it here, but not change it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Website braucht zuerst ein Update auf Mica 0.17. Bis dahin kannst du sie hier anschauen, aber nicht ändern."
+            "value": "Diese Website braucht zuerst ein Update auf Mica 0.18. Bis dahin kannst du sie hier anschauen, aber nicht ändern."
           }
         }
       }

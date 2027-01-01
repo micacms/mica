@@ -305,12 +305,6 @@ public final class Workspace {
         await readDrafts()
     }
 
-    /// The names of the collections and singletons in a model file.
-    public static func parts(in model: String) -> Set<String> {
-        let file = (try? JSONSerialization.jsonObject(with: Data(model.utf8))) as? [String: Any]
-        return Set(["collections", "singletons"].flatMap { (file?[$0] as? [String: Any] ?? [:]).keys })
-    }
-
     /// Publishes another model, such as one in another language. The website then opens again.
     public func take(model: URL, message: String) async {
         saveAll()

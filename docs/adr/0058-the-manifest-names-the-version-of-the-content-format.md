@@ -10,7 +10,7 @@ A self-hosted Mica and the local editor have the version of the website, because
 
 - `.mica/schema.json` has `contentVersion`, the version of [the content format](../content-format.md) that the website's `@micacms/astro` reads. It is a number of its own, not the version of a package, so a release changes it only when the form of a stored value changes.
 - A reader with another version opens the website, and all of it is read-only, with the reason.
-- A manifest without `contentVersion` has version 1. The iPhone app also looks at the media values and the places in the content, because Mica before 0.17 stored them in another form and has no `contentVersion` either.
+- A manifest without `contentVersion` has version 1. The iPhone app changes only a website that names its version: Mica before 0.17 stored some values in another form, and has no `contentVersion` either.
 - The app does not write the forms from before version 1. From Mica 1.0 on, the content format stays the same for all of 1.x, so one app supports each of these websites.
 
 ## Consequences

@@ -33,7 +33,7 @@ public enum Age: String, Decodable, Sendable {
 
     public var words: String {
         switch self {
-        case .old: String(localized: "This website needs an update to Mica 0.17 first. Until then, you can look at it here, but not change it.")
+        case .old: String(localized: "This website needs an update to Mica 0.18 first. Until then, you can look at it here, but not change it.")
         case .new: String(localized: "This website uses a newer Mica than this app. Update the app to change it. Until then, you can look at it here.")
         }
     }

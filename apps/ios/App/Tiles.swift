@@ -42,6 +42,7 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     /// What stands after the last tile.
     @ViewBuilder let end: End
     @State private var drag: Drag?
+    @Environment(\.screenHeight) private var screenHeight
     @State private var width: CGFloat = 0
     /// How far the page is scrolled past the first tile, in steps.
     @State private var scrolled = 0
@@ -83,7 +84,7 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     private var drawn: Range<Int> {
         guard items.count > 30, width > 0 else { return items.indices }
         let first = Int(CGFloat(scrolled - 1) * scrollStep / side)
-        let last = Int((CGFloat(scrolled + 2) * scrollStep + UIScreen.main.bounds.height) / side)
+        let last = Int((CGFloat(scrolled + 2) * scrollStep + screenHeight) / side)
         let start = min(max(0, first * columns), items.count)
         return start..<max(start, min(items.count, (last + 1) * columns))
     }

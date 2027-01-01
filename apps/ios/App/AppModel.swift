@@ -72,9 +72,7 @@ final class AppModel {
     }
 
     private static let settings = UserDefaults.standard, files = FileManager.default
-    private static let support = URL.applicationSupportDirectory, folders = support.appending(path: "sites")
-    /// In the folder of the website that has the one key from before.
-    private static let oldKey = ".git/mica-old-key"
+    private static let folders = URL.applicationSupportDirectory.appending(path: "sites")
     static func folder(of id: Website.ID) -> URL { folders.appending(path: id.replacingOccurrences(of: "/", with: "~")) }
     private static func isClone(_ folder: URL) -> Bool { files.fileExists(atPath: folder.appending(path: ".git/HEAD").path) }
 
@@ -94,7 +92,6 @@ final class AppModel {
 
     /// Reads which websites there are. It writes no setting: what it reads can be empty when the phone is locked.
     private func load() {
-        takeOver()
         let names = Self.settings.dictionary(forKey: "names") as? [String: String] ?? [:]
         let order = Self.settings.stringArray(forKey: "order") ?? []
         let found = ((try? Self.files.contentsOfDirectory(atPath: Self.folders.path)) ?? []).compactMap { name -> Website? in
@@ -132,22 +129,6 @@ final class AppModel {
     /// The demo starts before the app knows the person.
     private var signature: String { author.isEmpty ? String(localized: "You") : author }
 
-    /// A phone from the time of one website on GitLab. The folder moves in one step, so an end in the middle does no harm.
-    private func takeOver() {
-        let old = Self.support.appending(path: "site")
-        guard Self.isClone(old) else { return }
-        let lines = ((try? String(contentsOf: old.appending(path: ".git/config"), encoding: .utf8)) ?? "").split(separator: "\n").map {
-            $0.trimmingCharacters(in: .whitespaces)
-        }
-        let origin = lines.first { $0.hasPrefix("url = ") }.flatMap { Address(String($0.dropFirst(6))) }
-        guard let address = origin ?? Self.settings.string(forKey: "project").flatMap({ Address("gitlab.com/\($0)") }),
-            !Self.isClone(Self.folder(of: address.text)),
-            (try? Data().write(to: old.appending(path: Self.oldKey))) != nil
-        else { return }
-        try? Self.files.createDirectory(at: Self.folders, withIntermediateDirectories: true)
-        try? Self.files.moveItem(at: old, to: Self.folder(of: address.text))
-    }
-
     // MARK: Open
 
     /// Whether the person opened it with the sign-in, and not with a key.
@@ -155,8 +136,7 @@ final class AppModel {
 
     func remote(of address: Address) throws -> Remote {
         if Site.isWeb(Self.folder(of: address.text)) { return try signedIn(address) }
-        return try address.remote(
-            key: KeyStore.key(for: address, takesOld: Self.files.fileExists(atPath: Self.folder(of: address.text).appending(path: Self.oldKey).path)))
+        return try address.remote(key: KeyStore.key(for: address))
     }
 
     /// Without an access, GitHub says so, and the app then asks for the sign-in.
@@ -177,12 +157,7 @@ final class AppModel {
                 folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
                 language: Speech.shared.language)
             workspace.page = Self.webAddress(typedAddress(of: website))
-            if website.address == nil, let model = Self.demoModels["en"].flatMap({ try? String(contentsOf: $0, encoding: .utf8) }),
-                Workspace.parts(in: model) == Set(workspace.parts.map(\.name))
-            {
-                // The demo of an older app can be another website, which these templates do not fit.
-                workspace.ownPreview = Bundle.main.url(forResource: "preview", withExtension: nil)
-            }
+            if website.address == nil { workspace.ownPreview = Bundle.main.url(forResource: "preview", withExtension: nil) }
             workspaces[website.id] = workspace
             if let name = workspace.label, name != website.name, let index = websites.firstIndex(where: { $0.id == website.id }) {
                 websites[index].name = name
@@ -371,10 +346,10 @@ final class AppModel {
         "de": Bundle.main.url(forResource: "schema.de", withExtension: "json")!,
     ]
 
-    /// Gives the demo the model of this version of the app, with the names in its language. A demo with other parts stays as it is.
+    /// Gives the demo the model of this version of the app, with the names in its language.
     func translateDemo() async {
         guard let demo = workspaces[Website.demo], let model = Self.demoModels[Speech.shared.language],
-            let new = try? String(contentsOf: model, encoding: .utf8), new != demo.schema, Workspace.parts(in: new) == Set(demo.parts.map(\.name))
+            let new = try? String(contentsOf: model, encoding: .utf8), new != demo.schema
         else { return }
         await demo.take(model: model, message: String(localized: "New version of the demo"))
     }

@@ -9,6 +9,7 @@ struct Picture: View {
     var fills = true
     @State private var image: CGImage?
     @State private var isLoading = false
+    @Environment(\.screenHeight) private var screenHeight
 
     /// On the screen, or almost: a long list does not get all its images at once.
     @State private var isNear = false
@@ -20,7 +21,6 @@ struct Picture: View {
         let _ = workspace.version
         let file = workspace.file(path)
         let date = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
-        let height = UIScreen.main.bounds.height
         ZStack {
             Color.ground
             if let image = image ?? Thumbnails.find(file, date, side) {
@@ -31,9 +31,9 @@ struct Picture: View {
                 Image(systemName: "photo").foregroundStyle(.tertiary)
             }
         }
-        .onGeometryChange(for: Bool.self) { place in
+        .onGeometryChange(for: Bool.self) { [screenHeight] place in
             let frame = place.frame(in: .global)
-            return frame.maxY > -200 && frame.minY < height + 200
+            return frame.maxY > -200 && frame.minY < screenHeight + 200
         } action: {
             isNear = $0
         }
