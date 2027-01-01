@@ -16,7 +16,7 @@ struct NumberInput: View {
                 Text(verbatim: node.label)
             }
             .keyboardType(node.positive == true ? (node.integer == true ? .numberPad : .decimalPad) : .numbersAndPunctuation)
-            .focused($isActive)
+            .focused($isActive).modifier(InOrder(id: node.id))
             .monospacedDigit()
             .multilineTextAlignment(isSmall ? .trailing : .leading)
             .accessibilityLabel(Text(verbatim: node.unit.map { "\(node.label), \($0)" } ?? node.label))

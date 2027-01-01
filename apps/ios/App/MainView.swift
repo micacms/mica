@@ -129,14 +129,9 @@ struct WebsiteView: View {
         Section("Favourites") {
             ForEach(Array(favourites.enumerated()), id: \.element) { index, part in
                 NavigationLink(value: Route.part(part.name)) {
-                    HStack(spacing: 8) {
-                        row(part)
-                        if favourites.count > 1 {
-                            ReorderHandle(name: part.label, index: index, count: favourites.count, move: move)
-                        }
-                    }
+                    row(part)
                 }
-                .hasHandle(favourites.count > 1)
+                .movable(index, of: favourites.count, move)
                 .swipeActions { remove(part, "Remove") }
                 .contextMenu { remove(part, "Remove from favourites") }
             }

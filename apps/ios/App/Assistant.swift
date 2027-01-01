@@ -97,7 +97,8 @@ private struct QuestionScreen: View {
                 if isExtra, node.localized == true, let texts = node.nodes, texts.count > 1 {
                     ForEach(texts) { FieldView(workspace: assistant.workspace, editor: editor, node: $0, label: $0.languageName, help: nil) }
                 } else if !one.isSimple {
-                    FieldSections(workspace: assistant.workspace, editor: editor, nodes: [node], title: shown.label, language: .constant(nil))
+                    FieldSections(
+                        workspace: assistant.workspace, editor: editor, nodes: [node], title: shown.label, language: .constant(nil), opened: .constant([:]))
                 } else if one.kind == "date" {
                     DateInput(editor: editor, node: one, label: shown.label, isOpen: true)
                     if editor.fromPhoto.contains(one.id) { PhotoHint() }

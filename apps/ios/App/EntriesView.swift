@@ -226,14 +226,9 @@ struct EntriesView: View {
     /// `place`: where it is in the whole list, when people can arrange it.
     private func row(_ entry: Entry, _ states: [String: Bool], _ place: (index: Int, all: [Entry])?) -> some View {
         NavigationLink(value: Route.entry(part.name, entry.id)) {
-            HStack(spacing: 8) {
-                label(entry, states)
-                if let place {
-                    ReorderHandle(name: entry.title, index: place.index, count: place.all.count) { move(place.all.map(\.id), $0, $1) }
-                }
-            }
+            label(entry, states)
         }
-        .hasHandle(place != nil)
+        .movable(place?.index ?? 0, of: place?.all.count ?? 0) { from, to in if let place { move(place.all.map(\.id), from, to) } }
         .swipeActions { if part.locked == nil { delete(entry).tint(.danger) } }
         .contextMenu {
             if part.locked == nil {

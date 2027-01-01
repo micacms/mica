@@ -19,6 +19,8 @@ struct FormScreen: View {
     @State private var copies = false
     @State private var failure: String?
     @State private var preview: PreviewStart?
+    /// The groups that somebody opened or closed.
+    @State private var opened: [String: Bool] = [:]
     @Environment(\.isInPreview) private var isInPreview
     @Environment(\.dismiss) private var dismiss
     @Environment(Shell.self) private var shell: Shell?
@@ -56,7 +58,8 @@ struct FormScreen: View {
                 if section == nil, FormSection.isLong(sections) {
                     FormOverview(workspace: workspace, editor: editor, place: place, sections: sections, language: $language)
                 } else {
-                    FieldSections(workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) }, title: title, language: $language)
+                    FieldSections(
+                        workspace: workspace, editor: editor, nodes: screen.nodes.filter { !isFixed($0) }, title: title, language: $language, opened: $opened)
                 }
                 ForEach(screen.nodes.filter(isFixed)) { node in
                     LabeledContent(node.label) { Text(verbatim: node.text ?? "").textSelection(.enabled) }
@@ -83,10 +86,10 @@ struct FormScreen: View {
             }
         }
         .opens(workspace, editor, $language)
+        .fieldOrder(FieldSections.order(of: screen?.nodes ?? [], language, opened))
         .disabled(workspace.isLocked)
         .toolbar(editor.isPiece ? .hidden : .automatic, for: .tabBar)
         .toolbar {
-            KeyboardBar()
             if canPreview { ToolbarItem(placement: .topBarTrailing) { Button("Preview", systemImage: "eye") { showPreview(languages.first?.id) } } }
             if isDocument { ToolbarItem(placement: .topBarTrailing) { more(languages.first?.id) } }
         }
@@ -244,6 +247,7 @@ struct Language: Identifiable {
 extension Node {
     /// It fits into the form itself. A list and a group do not.
     var isSimple: Bool { nodes == nil && rows == nil }
+    var takesKeyboard: Bool { !locked && ["text", "email", "url", "id", "textarea", "number"].contains(kind) }
     var isEmpty: Bool {
         (text ?? "").isEmpty && number == nil && latitude == nil && kind != "boolean" && (files ?? []).isEmpty && (rows ?? []).isEmpty && (chosen ?? []).isEmpty
             && (nodes ?? []).allSatisfy(\.isEmpty)
@@ -274,7 +278,7 @@ struct FieldSections: View {
     var title = ""
     @Binding var language: String?
     /// The groups that somebody opened or closed.
-    @State private var opened: [String: Bool] = [:]
+    @Binding var opened: [String: Bool]
 
     private struct Box: Identifiable {
         let title: String?
@@ -303,7 +307,7 @@ struct FieldSections: View {
             let title = box.title == title ? nil : box.title
             if first.node.rows != nil {
                 Rows(workspace: workspace, editor: editor, node: first.node, title: title, help: first.help, language: $language)
-            } else if first.node.folds == true, boxes.count > 1 {
+            } else if first.node.folds == true, nodes.count > 1 {
                 Section { fold(box) }
             } else {
                 Section {
@@ -324,11 +328,26 @@ struct FieldSections: View {
         }
     }
 
+    /// The fields that take the keyboard, from the top to the bottom. Those in a closed group do not show.
+    static func order(of nodes: [Node], _ language: String?, _ opened: [String: Bool]) -> [FieldOrder.Stop] {
+        var stops: [FieldOrder.Stop] = []
+        func add(_ node: Node, in row: String) { if node.takesKeyboard { stops.append(.init(field: node.id, row: row)) } }
+        for field in nodes {
+            let node = Shown(field, language).node
+            for row in node.rows ?? [] { if let number = row.number { add(number, in: row.id) } }
+            let isClosed = node.folds == true && nodes.count > 1 && !isOpen(node, opened)
+            for one in isClosed ? [] : node.nodes?.map({ Shown($0, language).node }) ?? [node] { add(one, in: one.id) }
+        }
+        return stops
+    }
+
     /// A closed group must not hide what is wrong in it.
+    private static func isOpen(_ group: Node, _ opened: [String: Bool]) -> Bool { group.hasIssue || opened[group.id] ?? (group.folded != true) }
+
     private func fold(_ box: Box) -> some View {
         let group = box.fields[0]
         let isWrong = group.node.hasIssue
-        let isOpen = Binding(get: { isWrong || opened[box.id] ?? (group.node.folded != true) }, set: { opened[box.id] = $0 })
+        let isOpen = Binding(get: { Self.isOpen(group.node, opened) }, set: { opened[box.id] = $0 })
         return DisclosureGroup(isExpanded: isOpen) {
             if let issue = group.node.issue { Issue(text: issue) }
             fields((group.node.nodes ?? []).map { Shown($0, language) })

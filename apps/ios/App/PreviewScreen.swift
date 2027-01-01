@@ -304,6 +304,7 @@ private struct PreviewFields: View {
     let workspace: Workspace
     let selection: PreviewPages.Selection
     @State private var language: String?
+    @State private var opened: [String: Bool] = [:]
     @State private var showsAll = false
     @Environment(\.dismiss) private var dismiss
 
@@ -316,8 +317,9 @@ private struct PreviewFields: View {
                     RichTextScreen(workspace: workspace, editor: editor, node: nodes[0], label: nodes[0].label, text: text, blocks: blocks)
                 } else {
                     ListPage(title: editor.form.title) {
-                        FieldSections(workspace: workspace, editor: editor, nodes: nodes, language: $language)
+                        FieldSections(workspace: workspace, editor: editor, nodes: nodes, language: $language, opened: $opened)
                     }
+                    .fieldOrder(FieldSections.order(of: nodes, language, opened))
                     .opens(workspace, editor, $language)
                     .disabled(workspace.isLocked)
                 }

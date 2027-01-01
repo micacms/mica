@@ -34,6 +34,37 @@ final class DemoTests: XCTestCase {
         XCTAssertFalse(publish.exists)
     }
 
+    func testMoveAndUndo() {
+        start()
+        open("Projects")
+        let first = row("Bird atlas")
+        XCTAssert(first.waitForExistence(timeout: 5))
+        let place = first.frame.minY
+        first.press(forDuration: 0.6, thenDragTo: row("The herb book"), withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssert(app.staticTexts["“Bird atlas” moved"].waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(first.frame.minY, place + 50)
+        app.buttons["Undo"].tap()
+        XCTAssert(app.staticTexts["“Bird atlas” moved"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(first.frame.minY, place, accuracy: 2)
+    }
+
+    /// The last field is far below the first, so the list must make its row first.
+    func testNextField() {
+        start()
+        open("Projects", "River town", "General")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Title' AND value == 'River town'")).firstMatch.tap()
+        XCTAssert(focused("Title").waitForExistence(timeout: 5))
+        focused("Title").typeText("\n")
+        for name in ["Summary", "Year", "Website of the project"] {
+            XCTAssert(focused(name).waitForExistence(timeout: 5), name)
+            let next = app.buttons["Next field"]
+            XCTAssertEqual(next.isEnabled, name != "Website of the project")
+            if next.isEnabled { next.tap() }
+        }
+        app.buttons["Previous field"].tap()
+        XCTAssert(focused("Year").waitForExistence(timeout: 5))
+    }
+
     func testPreviewAndLink() {
         start()
         open("Preview the website")
@@ -64,7 +95,7 @@ final class DemoTests: XCTestCase {
     /// A new entry, and away with it.
     private func newPost() {
         open("Journal", "Add Post", "Start empty")
-        let title = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        let title = focused("Title")
         XCTAssert(title.waitForExistence(timeout: 5))
         title.typeText("A test")
         app.navigationBars.buttons["More"].tap()
@@ -72,6 +103,10 @@ final class DemoTests: XCTestCase {
         app.alerts.buttons["Discard"].tap()
         XCTAssert(app.buttons["Add Post"].waitForExistence(timeout: 5))
         XCTAssertFalse(row("A test").exists)
+    }
+
+    private func focused(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true AND label == %@", name)).firstMatch
     }
 
     /// The button, when a person can use it.

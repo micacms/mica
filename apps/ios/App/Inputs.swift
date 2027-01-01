@@ -40,15 +40,19 @@ struct TextInput: View {
     var lines: ClosedRange<Int> = 1...6
     /// Return goes to the next field, and not to a new line.
     var isLine = false
+    /// Its place in the `fieldOrder` of the page.
+    var id: String?
     @State private var typed: String
     /// What this input gave away while a person types: an answer that comes late must not replace newer letters.
     @State private var sent = Sent()
     private final class Sent { var texts: Set<String> = [] }
     @FocusState private var isActive: Bool
     @Environment(\.goesOn) private var goesOn
+    @Environment(\.fieldOrder) private var order
 
     init(
-        text: Binding<String>, label: String, prompt: String? = nil, font: Font = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = false
+        text: Binding<String>, label: String, prompt: String? = nil, font: Font = .body, lines: ClosedRange<Int> = 1...6, isLine: Bool = false,
+        id: String? = nil
     ) {
         _text = text
         self.label = label
@@ -56,6 +60,7 @@ struct TextInput: View {
         self.font = font
         self.lines = lines
         self.isLine = isLine
+        self.id = id
         _typed = State(initialValue: text.wrappedValue)
     }
 
@@ -63,8 +68,8 @@ struct TextInput: View {
         TextField(text: $typed, prompt: Text(verbatim: prompt ?? "").foregroundStyle(Color.placeholder), axis: .vertical) { Text(verbatim: label) }
             .font(font)
             .lineLimit(lines)
-            .focused($isActive)
-            .submitLabel(isLine ? .next : .return)
+            .focused($isActive).modifier(InOrder(id: id))
+            .submitLabel(!isLine ? .return : goesOn == nil && order == nil ? .done : .next)
             .accessibilityLabel(Text(verbatim: label))
             .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
             .onTapGesture { isActive = true }
@@ -79,7 +84,7 @@ struct TextInput: View {
                     let isReturn = plain == text || now.count == plain.count + 1 && now.last?.isNewline == true
                     typed = isReturn ? plain : now.split(whereSeparator: \.isNewline).joined(separator: " ")
                     // The text without the new line goes to the form first.
-                    if isReturn { if let goesOn { Task { goesOn() } } else { moveFocus(1) } }
+                    if isReturn { if let goesOn { Task { goesOn() } } else if let order { order.go(1) } else { hideKeyboard() } }
                 } else if now != text {
                     sent.texts.insert(now)
                     text = now

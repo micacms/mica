@@ -53,91 +53,17 @@ private struct MainButton: PrimitiveButtonStyle {
 }
 
 extension View {
-    /// For a link with a `ReorderHandle` in it: no arrow beside the handle, and Voice Control taps the row, not the handle.
-    func hasHandle(_ has: Bool) -> some View {
-        navigationLinkIndicatorVisibility(has ? .hidden : .automatic).accessibilityActivationPoint(.center)
-    }
-}
-
-/// The handle of a row that people can move. It always shows, and a touch on it starts the move of the list at once.
-/// The row needs `moves` around it: without this handle, a person holds the row first.
-struct ReorderHandle: View {
-    let name: String
-    let index: Int, count: Int
-    let move: (_ from: Int, _ to: Int) -> Void
-
-    var body: some View {
-        Image(systemName: "line.3.horizontal").foregroundStyle(Color(.tertiaryLabel)).frame(width: 44, height: 44).background { Mark() }
-            .padding(.trailing, -12).padding(.vertical, -6)
-            .accessibilityElement().accessibilityLabel("Move \(name)")
-            // Nobody can drag with VoiceOver.
-            .accessibilityActions {
-                if index > 0 { Button("Move up") { move(index, index - 1) } }
-                if index < count - 1 { Button("Move down") { move(index, index + 1) } }
-            }
-    }
-
-    private struct Mark: UIViewRepresentable {
-        func makeUIView(context: Context) -> Pad { Pad() }
-        func updateUIView(_ pad: Pad, context: Context) {}
-    }
-
-    /// Marks the place of the handle. The touch belongs to one recogniser on the list, which wins over a tap on the row and over the scrolling.
-    /// A list of SwiftUI is a collection view. If that changes one day, people hold a row to move it.
-    fileprivate final class Pad: UIView {
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            guard window != nil, let list = sequence(first: self as UIView, next: \.superview).lazy.compactMap({ $0 as? UICollectionView }).first else {
-                return
-            }
-            if !(list.gestureRecognizers ?? []).contains(where: { $0 is Reorder }) { list.addGestureRecognizer(Reorder()) }
-        }
-    }
-
-    private final class Reorder: UILongPressGestureRecognizer, UIGestureRecognizerDelegate {
-        /// From the finger to the middle of the row.
-        private var offset = 0.0
-        private var moves = false
-        private var list: UICollectionView? { view as? UICollectionView }
-
-        init() {
-            super.init(target: nil, action: nil)
-            minimumPressDuration = 0
-            allowableMovement = .infinity
-            delegate = self
-            addTarget(self, action: #selector(follow))
-        }
-
-        private func hasPad(_ view: UIView, at point: CGPoint) -> Bool {
-            view is Pad ? view.bounds.contains(view.convert(point, from: list)) : view.subviews.contains { hasPad($0, at: point) }
-        }
-
-        func gestureRecognizer(_ me: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            guard let list, let path = list.indexPathForItem(at: touch.location(in: list)), let cell = list.cellForItem(at: path) else { return false }
-            return hasPad(cell, at: touch.location(in: list))
-        }
-        func gestureRecognizer(_ me: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { true }
-
-        @objc private func follow() {
-            guard let list else { return }
-            let finger = location(in: list)
-            switch state {
-            case .began:
-                hideKeyboard()
-                guard let path = list.indexPathForItem(at: finger), let cell = list.cellForItem(at: path) else { return }
-                offset = cell.center.y - finger.y
-                moves = list.beginInteractiveMovementForItem(at: path)
-                if moves { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-            case .changed: if moves { list.updateInteractiveMovementTargetPosition(CGPoint(x: list.bounds.midX, y: finger.y + offset)) }
-            case .ended: if moves { list.endInteractiveMovement() }
-            default: if moves { list.cancelInteractiveMovement() }
-            }
+    /// The actions of VoiceOver for a row in a list with `moves`: nobody can drag with it.
+    func movable(_ index: Int, of count: Int, _ move: @escaping (_ from: Int, _ to: Int) -> Void) -> some View {
+        accessibilityActions {
+            if index > 0 { Button("Move up") { move(index, index - 1) } }
+            if index < count - 1 { Button("Move down") { move(index, index + 1) } }
         }
     }
 }
 
 extension DynamicViewContent {
-    /// People move one row. `to` is its place after the move: it counts without the row itself.
+    /// People hold a row and move it. `to` is its place after the move: it counts without the row itself.
     func moves(when isOn: Bool = true, _ move: @escaping (_ from: Int, _ to: Int) -> Void) -> some DynamicViewContent {
         onMove(
             perform: isOn

@@ -137,14 +137,10 @@ struct TableScreen: View {
         move: @escaping (Int, Int) -> Void, delete: @escaping () -> Void
     ) -> some View {
         Button(action: open) {
-            HStack(spacing: 8) {
-                Text(verbatim: name).foregroundStyle(isEmpty ? Color.placeholder : .ink).lineLimit(2).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                if count > 1 {
-                    ReorderHandle(name: name, index: index, count: count, move: move)
-                }
-            }.contentShape(.rect)
+            Text(verbatim: name).foregroundStyle(isEmpty ? Color.placeholder : .ink).lineLimit(2).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }
+        .movable(index, of: count, move)
         .swipeActions { if canDelete { Button("Delete", systemImage: "trash", action: delete).tint(.danger) } }
         .contextMenu { if canDelete { Button("Delete", systemImage: "trash", role: .destructive, action: delete) } }
     }

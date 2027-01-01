@@ -30,6 +30,13 @@ struct EntryMap: UIViewRepresentable {
         map.register(MKMarkerAnnotationView.self, forAnnotationViewWithReuseIdentifier: MKMapViewDefaultClusterAnnotationViewReuseIdentifier)
         map.pointOfInterestFilter = .excludingAll
         map.isPitchEnabled = false
+        let taps = UITapGestureRecognizer()
+        taps.numberOfTapsRequired = 2
+        for touch in [UIPanGestureRecognizer(), UIPinchGestureRecognizer(), taps] {
+            touch.addTarget(context.coordinator, action: #selector(Guide.touch))
+            touch.delegate = context.coordinator
+            map.addGestureRecognizer(touch)
+        }
         map.layoutMargins = .init(top: 16, left: 16, bottom: 16, right: 16)
         return map
     }
@@ -68,6 +75,7 @@ struct EntryMap: UIViewRepresentable {
             map.setVisibleMapRect(area, edgePadding: .init(top: 64, left: 40, bottom: 40, right: 40), animated: animated)
         }
         guide.hasShown = true
+        guide.isMoved = false
     }
 
     /// A map without a size cannot show an area.
@@ -84,10 +92,16 @@ struct EntryMap: UIViewRepresentable {
         }
     }
 
-    final class Guide: NSObject, MKMapViewDelegate {
+    final class Guide: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var map: EntryMap
         var entries: [Entry] = [], near: Nearby?, hasShown = false
+        /// A finger moved the map since the app did.
+        var isMoved = false
         init(_ map: EntryMap) { self.map = map }
+
+        @objc func touch() { isMoved = true }
+        /// The map itself moves with the same touch.
+        func gestureRecognizer(_ me: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
         func mapView(_ view: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
             guard !(annotation is MKUserLocation) else { return nil }
@@ -115,6 +129,7 @@ struct EntryMap: UIViewRepresentable {
                 map.chosen = pins.map(\.entry)
             } else {
                 view.deselectAnnotation(cluster, animated: false)
+                isMoved = false
                 view.showAnnotations(pins, animated: true)
             }
         }
@@ -122,10 +137,7 @@ struct EntryMap: UIViewRepresentable {
         func mapView(_ view: MKMapView, didDeselect annotation: any MKAnnotation) { if view.selectedAnnotations.isEmpty { map.chosen = [] } }
 
         func mapView(_ view: MKMapView, regionDidChangeAnimated animated: Bool) {
-            // Only what a finger moved.
-            guard view.subviews.first?.gestureRecognizers?.contains(where: { $0.state == .began || $0.state == .changed || $0.state == .ended }) == true else {
-                return
-            }
+            guard isMoved else { return }
             let center = Place(view.centerCoordinate)
             let region = view.region
             let up = center.distance(to: Place(latitude: center.latitude + region.span.latitudeDelta / 2, longitude: center.longitude))

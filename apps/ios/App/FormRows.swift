@@ -82,8 +82,10 @@ struct Rows: View {
 
     var body: some View {
         Section {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in line(row, index) }
-                .moves(when: canMove, move)
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                line(row, index).movable(canMove ? index : 0, of: canMove ? rows.count : 0, move)
+            }
+            .moves(when: canMove, move)
             if canAdd { add }
         } header: {
             if let title { Text(verbatim: title) }
@@ -108,7 +110,6 @@ struct Rows: View {
                 } label: {
                     label(row, index)
                 }
-                .hasHandle(canMove)
             }
         }
         // A button with the role of a deletion takes the row away before the undo knows it.
@@ -120,18 +121,13 @@ struct Rows: View {
     }
 
     private func label(_ row: Row, _ index: Int) -> some View {
-        HStack(spacing: 8) {
-            Beside(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    RowLabel(workspace: workspace, title: row.title, summary: row.summary, thumbnail: row.thumbnail)
-                    if let issue = row.issue { Issue(text: issue) }
-                }
-            } second: {
-                if let number = row.number { NumberInput(editor: editor, node: number, isSmall: true).frame(width: min(numberWidth, 160)) }
+        Beside(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                RowLabel(workspace: workspace, title: row.title, summary: row.summary, thumbnail: row.thumbnail)
+                if let issue = row.issue { Issue(text: issue) }
             }
-            if canMove {
-                ReorderHandle(name: row.title, index: index, count: rows.count, move: move)
-            }
+        } second: {
+            if let number = row.number { NumberInput(editor: editor, node: number, isSmall: true).frame(width: min(numberWidth, 160)) }
         }
     }
 

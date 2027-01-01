@@ -2422,16 +2422,6 @@
         }
       }
     },
-    "Move %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ verschieben"
-          }
-        }
-      }
-    },
     "Move back": {
       "localizations": {
         "de": {

@@ -103,7 +103,7 @@ struct FieldView: View {
         ) {
             TextInput(
                 text: Binding(get: { node.text ?? "" }, set: { editor.set(node, $0) }), label: label,
-                prompt: node.placeholder ?? (node.required ? String(localized: "Required") : nil), font: font, lines: lines, isLine: isLine)
+                prompt: node.placeholder ?? (node.required ? String(localized: "Required") : nil), font: font, lines: lines, isLine: isLine, id: node.id)
             if editor.suggested.contains(node.id) { SuggestionHint() }
             // Only when the limit gets close, as in the Mica editor, and with the same count.
             if let limit = node.limit, let count = node.text?.utf16.count, Double(count) > Double(limit) * 0.7 {

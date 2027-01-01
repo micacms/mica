@@ -158,14 +158,8 @@ struct ChoicesPage<Head: View>: View {
         let move = { (from: Int, to: Int) in self.move(from, to, rows[from].title) }
         return Section(title) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, entry in
-                HStack(spacing: 8) {
-                    label(entry)
-                    Spacer(minLength: 0)
-                    if rows.count > 1 {
-                        ReorderHandle(name: entry.title, index: index, count: rows.count, move: move)
-                    }
-                }
-                .swipeActions { Button("Remove", systemImage: "minus.circle") { withAnimation { choose(entry.id) } }.tint(.danger) }
+                label(entry).frame(maxWidth: .infinity, alignment: .leading).movable(index, of: rows.count, move)
+                    .swipeActions { Button("Remove", systemImage: "minus.circle") { withAnimation { choose(entry.id) } }.tint(.danger) }
             }
             .moves(when: rows.count > 1, move)
         }
