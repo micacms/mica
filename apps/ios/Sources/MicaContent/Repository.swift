@@ -4,6 +4,9 @@ import MicaGit
 /// Git, away from the screen. One action at a time.
 actor Repository {
     private let site: Site
+    /// Git waits for the host. It has a thread of its own for that: the threads that all tasks share are only a few.
+    private nonisolated let queue = DispatchSerialQueue(label: "build.mica.git")
+    nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
     init(folder: URL, remote: Remote) throws { site = try Site.open(folder, remote: remote) }
     init(_ site: Site) { self.site = site }
     func fetch(_ work: Work? = nil) throws { try site.fetch(report: work?.report) }

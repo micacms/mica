@@ -51,6 +51,18 @@ import MicaGit
         "the folder says that a person signed in, and not who",
         Site.isWeb(folder) && !(try! String(contentsOf: folder.appending(path: ".git/config"), encoding: .utf8)).contains(token))
     let site = try Workspace(folder: folder, remote: remote, author: "Alex Example")
+    // More websites at once than there are threads for tasks. When they all wait, no task goes on, also not this one.
+    let many = ProcessInfo.processInfo.activeProcessorCount + 4
+    let limit = DispatchWorkItem {
+        print("FAIL  many questions at once all get an answer")
+        exit(1)
+    }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 20, execute: limit)
+    let questions = (0..<many).map { _ in Task.detached { (try? Site.checkWriting(remote)) != nil } }
+    var answers: [Bool] = []
+    for one in questions { answers.append(await one.value) }
+    limit.cancel()
+    expect("many questions at once all get an answer", answers.allSatisfy { $0 }, "\(answers)")
     let team = site.parts.first { $0.name == "team" }!
     let anna = "/media/anna.jpg"
     expect("the clone brings the pointer and not the image", Pointer(at: folder.appending(path: "content\(anna)")) != nil)
@@ -61,6 +73,7 @@ import MicaGit
     let editor = try site.editor(team, "anna")
     func photo() -> Node { editor.form.nodes.first { $0.kind == "media" }! }
     await editor.setPhoto(photo(), 0, phonePhoto())
+    editor.setAlt(photo(), 0, "Anna")
     editor.save()
     let sent = Pointer(of: try Data(contentsOf: site.file(photo().files![0].path!)))
     let done = await site.publish()
@@ -69,6 +82,7 @@ import MicaGit
 
     // Without the right, and without the access
     await editor.setPhoto(photo(), 0, phonePhoto(0.9))
+    editor.setAlt(photo(), 0, "Anna")
     editor.save()
     try turn("readonly", true)
     let refused = await site.publish()

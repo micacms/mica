@@ -138,10 +138,14 @@ final class WebCommand: NSObject, HostCommand, URLSessionDataDelegate, @unchecke
         change { out = Int(totalBytesSent) }
     }
 
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse) async -> URLSession.ResponseDisposition {
+    // Without `async`: that needs a thread of the tasks, and they can all wait in `read`.
+    func urlSession(
+        _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
         let answer = response as? HTTPURLResponse
         change { status = answer?.statusCode == 200 && answer?.mimeType != kind ? -1 : answer?.statusCode }
-        return .allow
+        completionHandler(.allow)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive part: Data) {

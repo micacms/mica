@@ -5,6 +5,8 @@ import Foundation
 public struct Pointer: Hashable, Sendable {
     private static let version = "version https://git-lfs.github.com/spec/v1"
     static let longest = 1024
+    /// A terabyte. A larger number is a mistake, and the sum of some would be too large for the phone.
+    private static let largest = 1 << 40
     /// The SHA-256 of the file.
     public let id: String
     public let size: Int
@@ -19,7 +21,9 @@ public struct Pointer: Hashable, Sendable {
         let lines = text.split(separator: "\n")
         func value(_ key: String) -> Substring? { lines.first { $0.hasPrefix(key + " ") }?.dropFirst(key.count + 1) }
         // The ID becomes the name of a file: only the digits of a hash are possible.
-        guard lines.first == Self.version[...], let id = value("oid"), id.hasPrefix("sha256:"), let size = value("size").flatMap({ Int($0) }), size >= 0 else {
+        guard lines.first == Self.version[...], let id = value("oid"), id.hasPrefix("sha256:"), let size = value("size").flatMap({ Int($0) }),
+            (0...Self.largest).contains(size)
+        else {
             return nil
         }
         self.id = String(id.dropFirst(7))

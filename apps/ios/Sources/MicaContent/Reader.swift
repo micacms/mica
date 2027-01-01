@@ -6,6 +6,7 @@ actor Reader {
     let content: URL, schema: String
     private var language: String
     private var engine: Engine?
+    private var age: Age?
     /// The version of the files that the engine has in its memory.
     var seen = -1
     private var answers: [String: any Sendable] = [:]
@@ -51,10 +52,17 @@ actor Reader {
         try engine?.run("speak", [language])
     }
 
+    /// Whether the website has its content in another form than this app.
+    func knownAge() throws -> Age? {
+        _ = try ready()
+        return age
+    }
+
     private func ready() throws -> Engine {
         if let engine { return engine }
         let new = try Engine(content: content)
-        let _: Model = try new.call("open", [schema, language])
+        let model: Model = try new.call("open", [schema, language])
+        age = model.age
         engine = new
         return new
     }

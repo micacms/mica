@@ -139,6 +139,8 @@ extension Workspace {
                 return draft
             }
             draft.problems = Set([draft.id] + draft.files.map { inContent($0.path) }).sorted().flatMap { problems[$0] ?? [] }
+            // The model can lock a part while a draft of it waits. Publish has its own words for a website of another age.
+            if age == nil, let locked = draft.part?.locked { draft.problems.insert(Draft.Flaw(text: locked, place: nil), at: 0) }
             return draft
         }
     }

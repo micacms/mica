@@ -88,7 +88,7 @@ extension Workspace {
         if editors.values.contains(where: \.hasProblem) { return .failed(String(localized: "A document has a value that is not correct yet.")) }
         await readDrafts()
         let ready = drafts
-        if let age, !ready.isEmpty { return .failed(age.words) }
+        if let age, !ready.isEmpty || waiting > 0 { return .failed(age.words) }
         guard ready.allSatisfy(\.problems.isEmpty) else { return .failed(String(localized: "A document is not complete yet.")) }
         return await exclusively(online: true) {
             if !ready.isEmpty {
@@ -125,6 +125,8 @@ extension Workspace {
         let now = try String(contentsOf: content.appending(path: ".mica/schema.json"), encoding: .utf8)
         // The others can have brought another model, and that is the one of the website now.
         let reader = now == schema ? reader : Reader(content: content, schema: now, language: language)
+        // The website can have moved to another form of the content since. What this app wrote does not fit there.
+        if let age = try await reader.knownAge() { throw EngineError(message: age.words) }
         let all = changes.filter { root.isEmpty || $0.path.hasPrefix("\(root)/") }.map {
             ["path": inContent($0.path), "kind": $0.isNew ? "create" : $0.isRemoved ? "delete" : "update"]
         }
@@ -142,7 +144,7 @@ extension Workspace {
 
     /// Sends what waits for a network. Drafts stay drafts.
     public func send() async {
-        guard waiting > 0, !isLocked, !isUpdating else { return }
+        guard waiting > 0, age == nil, !isLocked, !isUpdating else { return }
         begin()
         defer { end() }
         await prepare()
@@ -177,7 +179,7 @@ extension Workspace {
     public var canSend: Bool {
         switch outcome {
         case .conflict, .refused, .broken: false
-        default: waiting > 0 && !isOutdated
+        default: waiting > 0 && !isOutdated && age == nil
         }
     }
 
