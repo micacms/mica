@@ -124,7 +124,9 @@ import MicaGit
     homePage.setRichText(about(), text)
     expect(
         "a text without a change stays the same", about().text!.trimmingCharacters(in: .newlines) == written.trimmingCharacters(in: .newlines), about().text!)
-    text.lines[1].runs = [.init("We "), .init("love ", .bold), .init("your hair", [.bold, .italic]), .init(" *", []), .init("a", link: "https://a.example")]
+    text.lines[1].runs = [
+        .init("We "), .init("love ", .bold), .init("your hair", [.bold, .italic]), .init(" *", []), .init("a", link: "https://a.example", title: "A \"b\""),
+    ]
     text.lines[5].depth = 0
     text.lines.append(.init(.number, start: 3, [.init("Third")]))
     text.lines.insert(.init(.heading(3), [.init("# 1. New")]), at: 0)
@@ -133,7 +135,7 @@ import MicaGit
     expect(
         "a changed text is correct Markdoc",
         changed.hasPrefix(
-            "### \\# 1. New\n\n## Welcome\n\nWe **love** _**your hair**_ \\*[a](https://a.example)\n\n- Come in\n- Take a seat\n\n  - with a coffee\n- or without\n\n1. Cut\n2. Wash\n\n> The best"
+            "### \\# 1. New\n\n## Welcome\n\nWe **love** _**your hair**_ \\*[a](https://a.example \"A \\\"b\\\"\")\n\n- Come in\n- Take a seat\n\n  - with a coffee\n- or without\n\n1. Cut\n2. Wash\n\n> The best"
         ) && changed.hasSuffix("at the corner!\n\n3. Third\n"), changed)
     expect("and the app reads it back as it is", homePage.richText(about())?.text.document == RichText(document: text.document)?.document)
     homePage.save()
@@ -218,7 +220,7 @@ import MicaGit
     place = tale.insert(given!, at: 0)
     var table = RichText.Table(rows: 2, columns: 2)
     table.rows[0].cells = [[.init("Day")], [.init("Open")]]
-    table.rows[1].cells = [[.init("Mon", .bold)], [.init("9|18", link: "https://a.example")]]
+    table.rows[1].cells = [[.init("Mon", .bold)], [.init("9|18", link: "https://a.example", title: "Hours")]]
     table.addColumn(after: 1)
     table.addRow(after: 1)
     table.moveColumn(from: 2, to: 0)
@@ -230,7 +232,8 @@ import MicaGit
     let full = story().text!
     expect(
         "the text has the image, the table and the divider",
-        full.contains("![The shop (front)](\(photoPath))\n") && full.contains("| Day | Open |") && full.contains("| **Mon** | [9\\|18](https://a.example) |")
+        full.contains("![The shop (front)](\(photoPath))\n") && full.contains("| Day | Open |")
+            && full.contains("| **Mon** | [9\\|18](https://a.example \"Hours\") |")
             && full.contains("\n---\n"), full)
     let taken = homePage.richText(story())?.text
     let read = taken?.lines.compactMap { if case .fixed(let node) = $0.kind { RichText.Table(node) } else { nil } }.first
@@ -245,9 +248,15 @@ import MicaGit
             && !git(["ls-tree", "main", "content\(photoPath)"], in: bare).isEmpty, onHost("home/story.mdoc"))
     // The path in a text can be encoded: a space, or a letter outside ASCII
     let spaced = try Editor(
-        piece: .object(["type": .text("image"), "attrs": .object(["src": .text("/media/a%20b%C3%BC.jpg"), "alt": .text("A")])]), of: story(), in: homePage
+        piece: .object(["type": .text("image"), "attrs": .object(["src": .text("/media/a%20b%C3%BC.jpg"), "alt": .text("A"), "title": .text("T")])]),
+        of: story(),
+        in: homePage
     ) { given = $0 }
     expect("an encoded path is the file", field(spaced, "image").files![0].path == "/media/a bü.jpg")
+    spaced.setAlt(field(spaced, "image"), 0, "B")
+    expect("an image keeps its title with another description", given?["attrs"]?["alt"]?.string == "B" && given?["attrs"]?["title"]?.string == "T")
+    spaced.setFile(field(spaced, "image"), 0, photoPath)
+    expect("another image does not get it", given?["attrs"]?["src"]?.string == photoPath && given?["attrs"]?["title"] == nil, "\(String(describing: given))")
 
     let logo = JSON.object(["type": .text("image"), "attrs": .object(["src": .text("https://a.example/logo.png"), "alt": .text("Logo")])])
     let far = try Editor(piece: logo, of: story(), in: homePage) { given = $0 }

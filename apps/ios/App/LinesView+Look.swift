@@ -35,7 +35,7 @@ extension LinesView {
             }
             guard range.length > 0 else { continue }
             textStorage.enumerateAttributes(in: range) { old, part, _ in
-                let new = attributes(format, RichText.Marks(rawValue: old[.marks] as? Int ?? 0), old[.address] as? String, look)
+                let new = attributes(format, RichText.Marks(rawValue: old[.marks] as? Int ?? 0), old[.address] as? String, old[.linkTitle] as? String, look)
                 if restyles || !(old as NSDictionary).isEqual(to: new) { textStorage.setAttributes(new, range: part) }
             }
         }
@@ -83,8 +83,8 @@ extension LinesView {
         return style
     }
 
-    func attributes(_ format: Format, _ marks: RichText.Marks, _ link: String?, _ look: NSParagraphStyle) -> [NSAttributedString.Key: Any] {
-        var all = Self.own(marks, link)
+    func attributes(_ format: Format, _ marks: RichText.Marks, _ link: String?, _ title: String?, _ look: NSParagraphStyle) -> [NSAttributedString.Key: Any] {
+        var all = Self.own(marks, link, title)
         all[.format] = format
         all[.paragraphStyle] = look
         all[.font] = font(format, marks)

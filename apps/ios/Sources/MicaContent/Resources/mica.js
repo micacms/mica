@@ -24589,8 +24589,8 @@ ${lead}`);
   function piece(number4) {
     let draft = drafts.get(number4), { fields, data } = draft, { node: node4 } = draft.piece, isImage2 = node4.type === "image", result = validateFields(fields, data, { enforceRequired: isImage2 });
     if (draft.issues = result.ok ? [] : result.issues, !isImage2) return { ...node4, attrs: { ...node4.attrs, values: data, source: null } };
-    let image3 = isRecord(data.image) ? data.image : { path: node4.attrs?.src, alt: data.alt }, alt = oneLine(image3.alt);
-    return result.ok && alt ? { type: "image", attrs: { src: image3.path, alt } } : null;
+    let image3 = isRecord(data.image) ? data.image : { path: node4.attrs?.src, alt: data.alt }, alt = oneLine(image3.alt), title = pathOf(node4.attrs?.src) === pathOf(image3.path) && node4.attrs?.title ? { title: node4.attrs.title } : {};
+    return result.ok && alt ? { type: "image", attrs: { src: image3.path, alt, ...title } } : null;
   }
 
   // apps/ios/Bridge/bridge.ts

@@ -81,5 +81,7 @@ export function piece(number: number): ProseMirrorNode | null {
   if (!isImage) return { ...node, attrs: { ...node.attrs, values: data, source: null } };
   const image = isRecord(data["image"]) ? data["image"] : { path: node.attrs?.["src"], alt: data["alt"] };
   const alt = oneLine(image["alt"]);
-  return result.ok && alt ? { type: "image", attrs: { src: image["path"], alt } } : null;
+  // The app does not show the title of an image. It belongs to the image, so another one starts without it.
+  const title = pathOf(node.attrs?.["src"]) === pathOf(image["path"]) && node.attrs?.["title"] ? { title: node.attrs["title"] } : {};
+  return result.ok && alt ? { type: "image", attrs: { src: image["path"], alt, ...title } } : null;
 }

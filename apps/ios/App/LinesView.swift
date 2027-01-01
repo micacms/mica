@@ -22,7 +22,7 @@ final class Format: NSObject {
 
 extension NSAttributedString.Key {
     static let format = NSAttributedString.Key("mica.format"), marks = NSAttributedString.Key("mica.marks"),
-        address = NSAttributedString.Key("mica.link")
+        address = NSAttributedString.Key("mica.link"), linkTitle = NSAttributedString.Key("mica.title")
 }
 
 /// Gives the gestures of iOS the steps of the text view. The text view of the system also reports its own steps here, which do not know the formats.
@@ -110,7 +110,7 @@ final class LinesView: UITextView, UITextViewDelegate {
             let format = Format(line.kind, depth: line.depth, start: line.start)
             let start = all.length
             if format.isFixed { all.append(NSAttributedString(string: Self.piece)) }
-            for run in line.runs { all.append(NSAttributedString(string: run.text, attributes: Self.own(run.marks, run.link))) }
+            for run in line.runs { all.append(NSAttributedString(string: run.text, attributes: Self.own(run.marks, run.link, run.title))) }
             if index < text.lines.count - 1 { all.append(NSAttributedString(string: "\n")) } else { tail = format }
             all.addAttribute(.format, value: format, range: NSRange(location: start, length: all.length - start))
         }
@@ -135,10 +135,11 @@ final class LinesView: UITextView, UITextViewDelegate {
         selectedRange = NSRange(location: textStorage.length, length: 0)
     }
 
-    static func own(_ marks: RichText.Marks, _ link: String?) -> [NSAttributedString.Key: Any] {
+    static func own(_ marks: RichText.Marks, _ link: String?, _ title: String? = nil) -> [NSAttributedString.Key: Any] {
         var own: [NSAttributedString.Key: Any] = [:]
         if !marks.isEmpty { own[.marks] = marks.rawValue }
         if let link { own[.address] = link }
+        if let title { own[.linkTitle] = title }
         return own
     }
 
@@ -181,7 +182,10 @@ final class LinesView: UITextView, UITextViewDelegate {
                     let inside = NSRange(location: range.location, length: (words(range) as NSString).length)
                     textStorage.enumerateAttributes(in: inside) { attributes, part, _ in
                         let text = (textStorage.string as NSString).substring(with: part).replacingOccurrences(of: Self.piece, with: "")
-                        runs.append(RichText.Run(text, RichText.Marks(rawValue: attributes[.marks] as? Int ?? 0), link: attributes[.address] as? String))
+                        runs.append(
+                            RichText.Run(
+                                text, RichText.Marks(rawValue: attributes[.marks] as? Int ?? 0), link: attributes[.address] as? String,
+                                title: attributes[.linkTitle] as? String))
                     }
                 }
                 return RichText.Line(format.kind, depth: format.depth, start: format.start, runs)
@@ -294,17 +298,19 @@ final class LinesView: UITextView, UITextViewDelegate {
         }
         guard range.length > 0 else { return }
         remember()
+        // The title was for the old address.
+        if link != tools.link { textStorage.removeAttribute(.linkTitle, range: range) }
         if let link { textStorage.addAttribute(.address, value: link, range: range) } else { textStorage.removeAttribute(.address, range: range) }
         changed()
     }
 
     /// The format of what somebody types next.
-    private func type(_ marks: RichText.Marks, _ link: String?) {
+    private func type(_ marks: RichText.Marks, _ link: String?, _ title: String? = nil) {
         let range = paragraph(at: selectedRange.location)
         let format = format(range)
         let look = range.length > 0 ? textStorage.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle : nil
         typingAttributes = attributes(
-            format.isFixed ? Format(.text) : format, marks, link,
+            format.isFixed ? Format(.text) : format, marks, link, title,
             look ?? paragraphStyle(format, format.isList ? (0...format.depth).map { _ in Self.list(format) } : []))
     }
 
@@ -324,7 +330,7 @@ final class LinesView: UITextView, UITextViewDelegate {
         let isInside =
             tools.link != nil && selectedRange.location < NSMaxRange(range) && selectedRange.location < textStorage.length
             && textStorage.attribute(.address, at: selectedRange.location, effectiveRange: nil) as? String == tools.link
-        type(tools.marks, isInside ? tools.link : nil)
+        type(tools.marks, isInside ? tools.link : nil, isInside ? own[.linkTitle] as? String : nil)
     }
 
     // MARK: Keys

@@ -75,10 +75,13 @@ public struct RichText: Hashable, Sendable {
 
     public struct Run: Hashable, Sendable {
         public var text: String, marks: Marks, link: String?
-        public init(_ text: String, _ marks: Marks = [], link: String? = nil) {
+        /// The title of the link. The app does not show it, and keeps it.
+        public var title: String?
+        public init(_ text: String, _ marks: Marks = [], link: String? = nil, title: String? = nil) {
             self.text = text
             self.marks = marks
             self.link = link
+            self.title = title
         }
     }
 
@@ -160,6 +163,7 @@ public struct RichText: Hashable, Sendable {
             for mark in node["marks"]?.array ?? [] {
                 if mark["type"]?.string == "link" {
                     run.link = mark["attrs"]?["href"]?.string
+                    run.title = mark["attrs"]?["title"]?.string
                 } else if let known = Marks.names.first(where: { $0.1 == mark["type"]?.string }) {
                     run.marks.insert(known.0)
                 } else {
@@ -228,18 +232,19 @@ public struct RichText: Hashable, Sendable {
                 let isFormatted = !run.marks.subtracting(.code).isEmpty
                 let core = isFormatted ? text.trimmingCharacters(in: .whitespaces) : text
                 guard isFormatted, core != text else {
-                    pieces.append(Run(text, run.marks, link: run.link))
+                    pieces.append(Run(text, run.marks, link: run.link, title: run.title))
                     continue
                 }
                 let start = text.prefix { $0 == " " || $0 == "\t" || $0 == "\u{A0}" }
                 let end = text.dropFirst(start.count + core.count)
-                for piece in [Run(String(start), link: run.link), Run(core, run.marks, link: run.link), Run(String(end), link: run.link)]
-                where !piece.text.isEmpty { pieces.append(piece) }
+                for (text, marks) in [(String(start), []), (core, run.marks), (String(end), [])] where !text.isEmpty {
+                    pieces.append(Run(text, marks, link: run.link, title: run.title))
+                }
             }
         }
         // Neighbours with the same format are one piece.
         let joined = pieces.reduce(into: [Run]()) { all, run in
-            if let last = all.last, last.marks == run.marks, last.link == run.link, last.text != lineBreak, run.text != lineBreak {
+            if let last = all.last, last.marks == run.marks, last.link == run.link, last.title == run.title, last.text != lineBreak, run.text != lineBreak {
                 all[all.count - 1].text += run.text
             } else {
                 all.append(run)
@@ -248,7 +253,10 @@ public struct RichText: Hashable, Sendable {
         return joined.map { run in
             if run.text == lineBreak { return .object(["type": .text("hardBreak")]) }
             var marks: [JSON] = Marks.names.filter { run.marks.contains($0.0) }.map { .object(["type": .text($0.1)]) }
-            if let link = run.link { marks.append(.object(["type": .text("link"), "attrs": .object(["href": .text(link)])])) }
+            if let link = run.link {
+                let attrs = ["href": JSON.text(link)].merging(run.title.map { ["title": .text($0)] } ?? [:]) { $1 }
+                marks.append(.object(["type": .text("link"), "attrs": .object(attrs)]))
+            }
             return .object(["type": .text("text"), "text": .text(run.text)].merging(marks.isEmpty ? [:] : ["marks": .list(marks)]) { $1 })
         }
     }
