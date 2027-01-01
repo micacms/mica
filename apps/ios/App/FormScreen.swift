@@ -91,6 +91,13 @@ struct FormScreen: View {
             if isDocument { ToolbarItem(placement: .topBarTrailing) { more(languages.first?.id) } }
         }
         .asksRemoval($removal, of: editor.form.title) { remove($0, withFiles: $1) }
+        // An alert: iOS 26 ends the app when a confirmation dialog points at a menu of the toolbar and the text has its largest size.
+        .alert("Discard this change?", isPresented: $discards) {
+            Button("Discard", role: .destructive, action: discard)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            draft?.review.isNew == true ? Text("It is new, so nothing of it stays.") : Text("\(editor.form.title) goes back to what is on the website.")
+        }
         .fullScreenCover(item: $preview) { PreviewScreen(workspace: workspace, start: $0) }
         .sheet(isPresented: $copies) { if let id = editor.id { NewEntryView(workspace: workspace, part: editor.part, start: .copy(id)) } }
     }
@@ -130,11 +137,6 @@ struct FormScreen: View {
                     Divider()
                     Button("Discard the change", systemImage: "arrow.uturn.backward", role: .destructive) { discards = true }.disabled(workspace.isBusy)
                 }
-            }
-            .confirmationDialog("Discard this change?", isPresented: $discards, titleVisibility: .visible) {
-                Button("Discard", role: .destructive, action: discard)
-            } message: {
-                draft?.review.isNew == true ? Text("It is new, so nothing of it stays.") : Text("\(editor.form.title) goes back to what is on the website.")
             }
         }
     }
