@@ -32,7 +32,7 @@ struct NumberInput: View {
             guard isActive else { return }
             let clean = now.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
             // A text that is not a number stays, so that the form can say so.
-            if clean.isEmpty { editor.set(node, nil) } else { editor.set(node, Double(clean) ?? clean) }
+            if clean.isEmpty { editor.set(node, nil) } else { editor.set(node, Double(clean).flatMap { $0.isFinite ? $0 : nil } ?? clean) }
         }
         .id("\(node.id) \(editor.shape)")
     }

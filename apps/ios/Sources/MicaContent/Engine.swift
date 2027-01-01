@@ -123,6 +123,8 @@ final class Engine: @unchecked Sendable {
 
     func call<Answer: Decodable>(_ action: String, _ arguments: [Any?]) throws -> Answer {
         let list = arguments.map { $0 ?? NSNull() }
+        // The system stops the app for a value that JSON does not have, such as an endless number.
+        guard JSONSerialization.isValidJSONObject(list) else { throw EngineError(message: "\(action) got a value that is not JSON.") }
         let json = String(decoding: try JSONSerialization.data(withJSONObject: list), as: UTF8.self)
         var outcome: Result<String, EngineError>?
         let done: @convention(block) (JSValue, String) -> Void = { error, answer in

@@ -96,6 +96,8 @@ import MicaGit
         settings.hasProblem && site.drafts.isEmpty && all(settings.form.nodes).first { $0.id == web.id }!.issue != nil)
     settings.set(web, web.text)
     settings.save()
+    list.set(price(list), Double.infinity)
+    expect("a number without an end does not stop the app", list.problem != nil && price(list).number == 45)
     list.set(price(list), nil)
     list.save()
     await site.readDrafts()
