@@ -10,6 +10,50 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.21.0] — 2027-01-01
+
+It is easier to move an existing website to Mica. `mica import` handles more
+Astro ids and images, and `mica check` names each text that the editor cannot
+edit.
+
+An existing site needs no change. Update all `@micacms/*` packages and both
+images together. `mica check` can show new warnings about read-only texts. They
+are not errors, and the texts are not new: the editor showed them read-only
+before too.
+
+### Added
+
+- `mica check` names each text that the editor shows read-only, with the cause
+  and its line. It also finds MDX components that go over several lines, and
+  lines with `import` and `export` (`@micacms/editor`).
+- `mica import` takes an ID or a field from a part of the Astro id, for example
+  `--map blog.id=@id.last`. It finds images in `public/` and in the directory of
+  `--images`, and removes the import lines of MDX (`@micacms/editor`).
+- `renderRichText` and `<RichText>` have the option `headingIds`, which gives
+  each heading an `id` as Astro does for Markdown (`@micacms/astro`).
+
+### Changed
+
+- **The page with the saved changes is Changes in the menu**, as in the iPhone
+  app. Before, it was Publish. The button in a form that leads there is **Show
+  changes**, and the button that publishes is still **Publish**
+  (`@micacms/editor`).
+- The editor keeps the title of a link and of an image. Before, a text with one
+  was read-only (`@micacms/editor`).
+
+### Fixed
+
+- The live preview follows a value in the address of the page after Mica saved by
+  itself. Before, a new entry showed its page only after you loaded the form
+  again (`@micacms/editor`).
+- `mica mcp` shows a configuration for agents with `npx @micacms/editor mcp`. With
+  `npx mica mcp`, an agent that started before the installation got a different
+  package from npm (`@micacms/editor`).
+- The Changes page does not say that the website has everything while other work
+  waits. With publishing off, the start of `mica start` says so. A start that
+  fails shows the reason, not the sign-in page. The date field fits into a narrow
+  column (`@micacms/editor`).
+
 ## [0.20.1] — 2026-12-31
 
 Mica is a public beta, and the first hour with it is better: a new starter, a

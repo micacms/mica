@@ -2,6 +2,26 @@
   "name": "@micacms/astro",
   "entries": [
     {
+      "version": "0.21.0",
+      "tag": "@micacms/astro_v0.21.0",
+      "date": "Fri, 01 Jan 2027 08:01:46 GMT",
+      "comments": {
+        "minor": [
+          {
+            "comment": "`renderRichText` and `<RichText>` have the option `headingIds`, which gives each heading an `id` as Astro does for Markdown."
+          }
+        ],
+        "none": [
+          {
+            "comment": "The upgrade guide uses the name of the new example website."
+          },
+          {
+            "comment": "The setup reference says when `npx mica` is not Mica."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.20.1",
       "tag": "@micacms/astro_v0.20.1",
       "date": "Thu, 31 Dec 2026 16:08:34 GMT",
