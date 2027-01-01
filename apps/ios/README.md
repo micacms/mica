@@ -144,6 +144,7 @@ A debug build signs in at the server of `check-web.sh` when it starts with `-git
 - An image or a block inside a formatted text is not kept while a value in it is not correct.
 - When two people change the same part of an entry, one version wins for all files that both changed. The other one stays on the phone for 30 days.
 - For an image that two people changed, the app shows both versions only as a name.
+- When a page template of a website never ends, the app stops waiting for it. WebKit then ends its process, but the WebKit of macOS 27.0 does not: the process works on until the app ends. We have not checked this on an iPhone with an older iOS.
 - The bundle has a fixed version of the core. A website with a newer format needs a new app.
 
 Use only a private test project. A deploy key and the sign-in can change the whole repository.

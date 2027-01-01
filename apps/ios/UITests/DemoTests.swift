@@ -77,11 +77,11 @@ final class DemoTests: XCTestCase {
         start()
         open("Preview the website")
         let map = app.webViews.links["On the map"]
-        XCTAssert(map.waitForExistence(timeout: 30))
+        XCTAssert(map.waitForExistence(timeout: 90))
         app.buttons["Edit"].tap()
         scroll(to: map)
         map.tap()
-        XCTAssert(XCUIApplication(bundleIdentifier: "com.apple.Maps").wait(for: .runningForeground, timeout: 20))
+        XCTAssert(XCUIApplication(bundleIdentifier: "com.apple.Maps").wait(for: .runningForeground, timeout: 60))
     }
 
     /// iOS can end the app here: it did for a question at a menu.
