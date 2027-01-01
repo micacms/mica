@@ -1,6 +1,6 @@
-# 57. The iPhone app is experimental, and talks to the Git host directly
+# 57. The iPhone app talks to the Git host directly
 
-**Status:** Accepted
+**Status:** Accepted. The state of the app and its versions are in [65](0065-the-iphone-app-is-in-public-beta.md).
 
 ## Context
 
@@ -17,7 +17,6 @@ A person who changes a price or a photo often has only a phone. The local editor
 - The app is in this repository, because it uses the internal entry point of the core, which can change in each version.
 - The app is not a Rush project and has its own version. An npm release does not wait for it.
 - Git is `libgit2`, built from its source at one fixed commit, with no HTTPS and no SSH. The connection is SwiftNIO SSH of Apple or the web connection of iOS, both on the encryption of iOS. The app contains no OpenSSL: OpenSSL needs an update for each security defect, and the App Store has more rules for an app with encryption of its own.
-- The app is experimental and is not a part of 1.0.
 
 ## Consequences
 
@@ -28,4 +27,4 @@ A person who changes a price or a photo often has only a phone. The local editor
 - Nobody knows when iOS starts the app for a change that waits. The app says so, and sends the change at once when somebody opens it.
 - A deploy key and the sign-in can change the whole repository, not only the content.
 - GitHub wants a client secret for the sign-in, and each copy of the app contains it. PKCE and the fixed callback URL protect the sign-in, and not this secret.
-- Change this decision when: the app becomes a supported part of Mica.
+- Change this decision when: the app needs a Git host that it cannot reach directly.

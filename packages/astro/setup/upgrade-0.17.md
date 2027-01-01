@@ -223,12 +223,12 @@ options are in `node_modules/@micacms/astro/setup/reference.md`, and
 [Build a page from blocks](https://mica.build/docs/page-blocks/) has a full
 example.
 
-### The iPhone app (experimental)
+### The iPhone app (public beta)
 
 A person can change texts and photos on an iPhone, also without a network, and
 publish them. The app opens the repository on github.com or gitlab.com directly,
-and needs no Mica server. It can edit only content in the format of 0.17, so
-after this update the site is ready for it.
+and needs no Mica server. It can edit only the content of a site with Mica 0.18
+or newer, so after the update to the newest version the site is ready for it.
 
 Ask the user whether somebody wants to edit on an iPhone. If yes, follow "Offer
 the iPhone app" in `node_modules/@micacms/astro/setup/finish.md`. Tell the user
