@@ -118,8 +118,8 @@ final class Connection {
 
     private func write(_ data: UnsafeRawBufferPointer) throws {
         try command?.write(data)
-        // Over HTTPS, all of it goes out later.
-        guard let load, !remote.isWeb else { return }
+        // Over HTTPS, all of it goes out later. Git also writes a last word after the answer.
+        guard let load, !remote.isWeb, sent < load else { return }
         sent += data.count
         _ = tell(sent, of: load) { _ in .sending(bytes: min(sent, load), of: load) }
     }
