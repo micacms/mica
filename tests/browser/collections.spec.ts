@@ -39,9 +39,9 @@ async function signIn(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/admin\/$/);
 }
 
-/** Publishes what is chosen on the Publish page, and waits until nothing is left. */
+/** Publishes what is chosen on the Changes page, and waits until nothing is left. */
 async function publish(page: Page, message: string): Promise<void> {
-  await page.getByRole("complementary").getByRole("link", { name: /Publish/ }).click();
+  await page.getByRole("complementary").getByRole("link", { name: /Changes/ }).click();
   await page.getByLabel("Say what changed").fill(message);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Your website is being rebuilt now.")).toBeVisible();
@@ -78,13 +78,13 @@ test("an editor creates an entry with an image, changes its ID, discards another
   await expect(page).toHaveURL(new RegExp(`/admin/collections/people/${id}$`));
   await expect(page.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();
 
-  // Another edit, which the editor then discards on the Publish page.
+  // Another edit, which the editor then discards on the Changes page.
   await page.getByRole("complementary").getByRole("link", { name: "Contact and menu" }).click();
   // It saves by itself.
   await page.getByLabel("What you do").fill(`Not to be published ${stamp}`);
   await expect(page.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();
 
-  await page.getByRole("complementary").getByRole("link", { name: /Publish/ }).click();
+  await page.getByRole("complementary").getByRole("link", { name: /Changes/ }).click();
   await expect(page.getByRole("checkbox", { name: `Publish Person: ${name}` })).toBeChecked();
   await page
     .getByRole("listitem")

@@ -38,6 +38,13 @@ describe("renderRichText", () => {
     assert.match(html, /<a href="https:\/\/example.com">us<\/a>/);
   });
 
+  it("gives headings an id with the option, and keeps one in the text", async () => {
+    const source = "# Öffnungs-Zeiten & `Preise`!\n\n## Team\n\n## Team\n\n## Us {% #team-1 %}\n\n## 2. What's new?\n";
+    const html = await renderRichText(source, null, { headingIds: true });
+    assert.deepEqual([...html.matchAll(/<h\d id="([^"]*)"/g)].map((match) => match[1]), ["öffnungs-zeiten--preise", "team", "team-2", "team-1", "2-whats-new"]);
+    assert.doesNotMatch(await renderRichText("## Team\n"), / id=/);
+  });
+
   it("returns an empty string for an empty field", async () => {
     assert.equal(await renderRichText(null), "");
     assert.equal(await renderRichText(""), "");

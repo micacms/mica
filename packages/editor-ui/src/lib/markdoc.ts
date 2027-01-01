@@ -21,7 +21,7 @@
 
 import Markdoc, { type Node as MarkdocNode } from "@markdoc/markdoc";
 
-import { markdocAddress, readTextBlocks, writeTextBlock, type TextBlock } from "@micacms/core/internal";
+import { loneImage, markdocAddress, readOnlyTextParts, readTextBlocks, writeTextBlock, type RichTextField, type TextBlock } from "@micacms/core/internal";
 
 import type { BlockDefinitions } from "@/lib/blocks";
 import { t } from "@/lib/language";
@@ -72,6 +72,15 @@ function escapeText(text: string, inCell = false): string {
     .replace(/^(\s*\d+)\.(?=\s|$)/gm, "$1\\.");
 }
 
+/** The title of a link or an image, as it follows the address. An entity such as `&amp;` in it stays text. */
+function titleOf(attrs: Record<string, unknown> | undefined): string {
+  const title = String(attrs?.["title"] ?? "");
+  return title === "" ? "" : ` "${title.replace(/[\\"]|&(?=#?\w+;)/g, "\\$&")}"`;
+}
+
+/** `title` as an attribute of the editor's node or mark, only where the text has one. */
+const withTitle = (node: MarkdocNode) => (node.attributes["title"] ? { title: String(node.attributes["title"]) } : {});
+
 /** Wraps a run of text in the delimiters for its marks. */
 function applyMarks(text: string, marks: Mark[] = []): string {
   let result = text;
@@ -85,7 +94,7 @@ function applyMarks(text: string, marks: Mark[] = []): string {
   const link = marks.find((mark) => mark.type === "link");
   if (link) {
     const href = String(link.attrs?.["href"] ?? "");
-    result = `[${result}](${href})`;
+    result = `[${result}](${href}${titleOf(link.attrs)})`;
   }
 
   return result;
@@ -150,7 +159,7 @@ function block(node: ProseMirrorNode): string {
     case "image": {
       // Markdoc shows alt text as written, so it gets no escapes; the dialog refuses brackets.
       const alt = String(node.attrs?.["alt"] ?? "");
-      return `![${alt}](${markdocAddress(String(node.attrs?.["src"] ?? ""))})`;
+      return `![${alt}](${markdocAddress(String(node.attrs?.["src"] ?? ""))}${titleOf(node.attrs)})`;
     }
 
     case "table":
@@ -271,7 +280,7 @@ function fromInline(nodes: MarkdocNode[], marks: Mark[]): ProseMirrorNode[] {
       result.push(
         ...fromInline(node.children, [
           ...marks,
-          { type: "link", attrs: { href: String(node.attributes["href"] ?? "") } },
+          { type: "link", attrs: { href: String(node.attributes["href"] ?? ""), ...withTitle(node) } },
         ]),
       );
       continue;
@@ -321,7 +330,7 @@ function fromBlocks(nodes: MarkdocNode[], siteBlocks: TextBlock[] = []): ProseMi
         const inlines = node.children.flatMap((child) => (child.type === "inline" ? child.children : [child]));
         const image = loneImage(inlines);
         if (image) {
-          result.push({ type: "image", attrs: { src: String(image.attributes["src"] ?? ""), alt: String(image.attributes["alt"] ?? "") } });
+          result.push({ type: "image", attrs: { src: String(image.attributes["src"] ?? ""), alt: String(image.attributes["alt"] ?? ""), ...withTitle(image) } });
           break;
         }
         const content = fromInline(inlines, []);
@@ -401,74 +410,12 @@ function fromBlocks(nodes: MarkdocNode[], siteBlocks: TextBlock[] = []): ProseMi
   return result;
 }
 
-/** The image of a paragraph that holds nothing else, which the editor shows as an image block. */
-function loneImage(inlines: MarkdocNode[]): MarkdocNode | undefined {
-  const meaningful = inlines.filter((node) => !(node.type === "text" && String(node.attributes["content"] ?? "").trim() === ""));
-  return meaningful.length === 1 && meaningful[0]!.type === "image" ? meaningful[0] : undefined;
-}
-
-/** The Markdoc node types that the editor can show and write back unchanged. */
-const SUPPORTED = new Set([
-  "document", "paragraph", "inline", "text", "softbreak", "hardbreak", "strong", "em", "s", "code",
-  "link", "heading", "blockquote", "hr", "fence", "list", "item",
-  "table", "thead", "tbody", "tr", "th", "td", "image",
-]);
-
-const nodeName = (type: string): string => (type === "html" ? "HTML" : type === "comment" ? t("a comment") : t('a "{type}" node', { type }));
-
-/** Whether a body row of a table has more cells than its header: Markdown drops them, and a save would lose them. */
-function widerRows(source: string, table: MarkdocNode): boolean {
-  const [first, last] = [table.lines[0], table.lines.at(-1)];
-  if (first === undefined || last === undefined) return false;
-  const cells = (line: string) =>
-    line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).length;
-  const rows = source.split("\n").slice(first, last).filter((line) => line.trim() !== "");
-  const header = rows[0] === undefined ? 0 : cells(rows[0]);
-  return rows.slice(2).some((row) => cells(row) > header);
-}
-
 /**
  * What a stored document has that the editor cannot show, in words, such as
- * `["an image", "a {% callout %} tag"]`. Empty when the editor can load it.
+ * `["an image in a list", "a {% callout %} tag"]`. Empty when the editor can load it.
  */
 export function unsupportedMarkdoc(source: string | null | undefined, field: BlockDefinitions = {}): string[] {
   return readMarkdoc(source, field).unsupported;
-}
-
-function unsupportedIn(source: string, ast: MarkdocNode, siteBlocks: TextBlock[]): string[] {
-  const found = new Set<string>();
-  const names = new Set(siteBlocks.map((block) => block.name));
-  for (const { name, lossy } of siteBlocks) if (lossy) found.add(t("a {% {name} %} tag with something that its form has no field for", { name }));
-
-  // `ancestors` is the path from the document down to the parent of `node`.
-  const visit = (node: MarkdocNode, ancestors: MarkdocNode[]): void => {
-    const parent = ancestors.at(-1);
-    // A block of the site: its own form shows the text in it.
-    if (node.type === "tag" && ancestors.length === 1 && names.has(node.tag ?? "")) return;
-    if (node.type === "document" && node.attributes["frontmatter"]) found.add(t("front matter"));
-    // A variable or a function, such as `{% $name %}`, is a text node without a string.
-    if (node.type === "text" && typeof node.attributes["content"] !== "string") found.add(t("a variable such as {% $name %}"));
-    if (node.type === "tag") found.add(t("a {% {name} %} tag", { name: node.tag ?? "" }));
-    else if (!SUPPORTED.has(node.type)) found.add(nodeName(node.type));
-    else if (node.type === "link" && node.attributes["title"]) found.add(t("a link title"));
-    else if ((node.type === "th" || node.type === "td") && node.attributes["align"]) found.add(t("a table with aligned columns"));
-    else if (node.type === "table" && widerRows(source, node)) found.add(t("a table row with more cells than the header"));
-    else if (node.type === "image") {
-      const paragraph = ancestors.at(-2);
-      const alone = parent?.type === "inline" && paragraph?.type === "paragraph" && loneImage(parent.children) === node;
-      if (node.attributes["title"]) found.add(t("an image title"));
-      else if (!alone || ancestors.some((ancestor) => ancestor.type === "table")) found.add(t("an image inside a line of text"));
-      else if (ancestors.some((ancestor) => ancestor.type === "item")) found.add(t("an image in a list"));
-    } else if ((node.type === "list" || node.type === "fence" || node.type === "table" || node.type === "blockquote") && ancestors.some((ancestor) => ancestor.type === "table")) {
-      found.add(t("a block inside a table"));
-    }
-    if (node.annotations.length > 0) found.add(t("an attribute such as {% .class %}"));
-    if (node.errors.length > 0) found.add(t("Markdoc that does not parse"));
-    for (const child of node.children) visit(child, [...ancestors, node]);
-  };
-
-  visit(ast, []);
-  return [...found];
 }
 
 /** A Markdoc document as ProseMirror JSON the editor can load. */
@@ -486,6 +433,7 @@ function docFrom(ast: MarkdocNode | null, siteBlocks: TextBlock[] = []): ProseMi
 export function readMarkdoc(source: string | null | undefined, field: BlockDefinitions = {}): { unsupported: string[]; doc: ProseMirrorNode } {
   if (!source?.trim()) return { unsupported: [], doc: docFrom(null) };
   const ast = Markdoc.parse(source);
-  const { blocks: siteBlocks } = readTextBlocks({ kind: "richText", ...field }, source);
-  return { unsupported: unsupportedIn(source, ast, siteBlocks), doc: docFrom(ast, siteBlocks) };
+  const richText: RichTextField = { kind: "richText", ...field };
+  const { blocks: siteBlocks } = readTextBlocks(richText, source);
+  return { unsupported: readOnlyTextParts(richText, source, ast, siteBlocks).map(({ text, values }) => t(text, values)), doc: docFrom(ast, siteBlocks) };
 }

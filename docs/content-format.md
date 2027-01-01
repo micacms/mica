@@ -151,11 +151,11 @@ The editor shows and edits this subset of Markdoc: paragraphs, line breaks,
 **bold**, *italic*, ~~strikethrough~~, inline code, links, headings,
 block quotes, horizontal rules, code blocks, bullet and numbered lists, tables
 with a header row and one line of text in each cell, and images on a line of
-their own.
+their own. A link and an image can have a title: `[text](/about "Title")`.
 
 A field can also permit blocks (section 3.3). A document with anything else,
 such as another tag (`{% … %}`), a variable, HTML, a
-comment, front matter, an annotation (`{% .class %}`), a link or image title,
+comment, front matter, an annotation (`{% .class %}`), a title with a line break or a tag,
 aligned table columns, an image inside a line of text or a list, or Markdoc
 that does not parse, MUST NOT be changed by the editor: it shows it read-only.
 A website MAY render more of Markdoc than the editor edits.

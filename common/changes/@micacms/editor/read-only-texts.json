@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`mica check` names each text that the editor shows read-only, with the cause and its line. It also finds components of MDX that go over several lines, and lines with `import` and `export`.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}

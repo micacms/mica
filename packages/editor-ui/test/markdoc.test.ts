@@ -242,12 +242,12 @@ describe("unsupportedMarkdoc", () => {
 
   it("names what the editor cannot show", () => {
     assert.deepEqual(unsupportedMarkdoc("Text ![A house](media/house.jpg) more\n"), ["an image inside a line of text"]);
-    assert.deepEqual(unsupportedMarkdoc('![A house](media/house.jpg "Title")\n'), ["an image title"]);
+    assert.deepEqual(unsupportedMarkdoc('![A house](media/house.jpg "A\nB")\n'), ["an image title with a tag or a line break"]);
     assert.deepEqual(unsupportedMarkdoc("| a | b |\n| :- | - |\n| 1 | 2 |\n"), ["a table with aligned columns"]);
     assert.deepEqual(unsupportedMarkdoc("| a |\n| --- |\n| ![x](media/x.jpg) |\n"), ["an image inside a line of text"]);
     assert.deepEqual(unsupportedMarkdoc("{% callout %}\nCareful.\n{% /callout %}\n"), ["a {% callout %} tag"]);
     assert.deepEqual(unsupportedMarkdoc("# Title {% #intro %}\n"), ["an attribute such as {% .class %}"]);
-    assert.deepEqual(unsupportedMarkdoc('[x](https://example.com "Title")\n'), ["a link title"]);
+    assert.deepEqual(unsupportedMarkdoc('[x](https://example.com "A\nB")\n'), ["a link title with a tag or a line break"]);
   });
 
   it("finds nothing in plain text, code, or an empty field", () => {
@@ -282,6 +282,8 @@ describe("tables and images", () => {
     "a table with an empty cell": "| A | B |\n| --- | --- |\n| 1 |  |\n",
     "an image on its own line": "Before.\n\n![A house by the sea](media/house.jpg)\n\nAfter.\n",
     "an image from a subfolder": "![Logo](/media/site/logo.png)\n",
+    "an image with a title": '![Logo](/media/site/logo.png "Our logo")\n',
+    "a link with a title": 'See [the team](/team/ "Who we are, \\"A \\\\ B\\", \\&amp; more") here.\n',
   };
 
   for (const [name, source] of Object.entries(samples)) {

@@ -424,7 +424,7 @@ export const api = {
       versions.set(items[0]!.path, (versions.get(items[0]!.path) ?? 0) + 1);
       return items[0]!;
     },
-    /** Deletes files that nothing uses. The delete waits on the Publish page like any change. */
+    /** Deletes files that nothing uses. The delete waits on the Changes page like any change. */
     remove: (paths: string[]) =>
       request<{ deleted: string[] }>("/admin/media/delete", { method: "POST", body: { paths } }),
     /** The address of a file inside the admin. With a size, of a smaller version when the file is an image: `small` for a tile, `large` for a text. */

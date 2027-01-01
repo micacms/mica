@@ -27,6 +27,15 @@ describe("how to add Mica to an agent", () => {
   });
 });
 
+describe("the banner with publishing off", () => {
+  const base = { version: "0.20.0", url: "http://localhost:7000", contentRoot: "/tmp/content", collections: 1, singletons: 0 };
+
+  it("does not say that Publish commits", () => {
+    assert.match(startupBanner({ ...base, publish: false }, false), /Publishing is off: commit and push them yourself\./);
+    assert.match(startupBanner({ ...base, publish: true }, false), /Publish commits and pushes them\./);
+  });
+});
+
 describe("the banner on a detached HEAD", () => {
   const base = { version: "0.11.0", url: "http://localhost:7000", contentRoot: "/tmp/content", collections: 1, singletons: 0 };
 

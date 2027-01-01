@@ -196,6 +196,52 @@ describe("mica import", () => {
     assert.ok(result.problems.some((line) => line === "blog: not imported: tags. Map them with --map, or leave them out."), result.problems.join("\n"));
   });
 
+  it("takes the ID and other fields from the parts of an Astro id", async () => {
+    const from = store({
+      blog: [
+        { id: "2024/hello", data: { title: "A" } },
+        { id: "2025/hello", data: { title: "B" } },
+        { id: "2025/bye", data: { title: "C" } },
+      ],
+    });
+    const result = await importCollections({ root, project, store: from, map: { "blog.id": "@id.last", "blog.topics": "@id.1", "blog.seo.title": "@id" }, only: ["blog"] });
+    const hello = JSON.parse(readFileSync(path.join(root, "blog/hello/index.json"), "utf8"));
+    assert.deepEqual([hello.id, hello.topics, hello.seo.title], ["hello", ["2024"], "2024/hello"]);
+    assert.ok(existsSync(path.join(root, "blog/bye/index.json")));
+    assert.deepEqual(result.problems, ['blog: "2025/hello" and "2024/hello" both become "hello". Not imported: "2025/hello".']);
+  });
+
+  it("removes the import lines of an MDX body, and names the entries", async () => {
+    const body = 'import Photo from "../Photo.astro";\nimport {\n  A,\n} from "../a";\n\nText.\n\n```js\nimport b from "b";\n```\n\n<Photo />\n';
+    const from = store({
+      blog: [
+        { id: "a", data: { title: "A" }, body, filePath: "src/content/blog/a.mdx" },
+        { id: "b", data: { title: "B" }, body, filePath: "src/content/blog/b.md" },
+      ],
+    });
+    const result = await importCollections({ root, project, store: from, only: ["blog"] });
+    assert.equal(readFileSync(path.join(root, "blog/a/body.mdoc"), "utf8"), 'Text.\n\n```js\nimport b from "b";\n```\n\n<Photo />\n');
+    assert.equal(readFileSync(path.join(root, "blog/b/body.mdoc"), "utf8"), body);
+    assert.deepEqual(result.problems, ["blog: removed the import lines of MDX from a. Look at the components in these texts: Markdoc does not run them."]);
+  });
+
+  it("finds an image in `public/` and in the directory of `images`", async () => {
+    write("public/img/one.jpg", "one");
+    write("src/images/two.jpg", "two");
+    const from = store({
+      blog: [
+        { id: "one", data: { title: "One", thumbnail: "/img/one.jpg" }, filePath: "src/content/blog/one.md" },
+        { id: "two", data: { title: "Two", thumbnail: "two.jpg" }, filePath: "src/content/blog/two.md" },
+      ],
+    });
+    const options = { root, project, store: from, only: ["blog"] };
+    assert.deepEqual((await importCollections(options)).problems, ['blog/two: thumbnail: the file "two.jpg" does not exist.']);
+    rmSync(path.join(root, "blog"), { recursive: true });
+    assert.deepEqual((await importCollections({ ...options, images: "src/images" })).problems, []);
+    assert.equal(readFileSync(path.join(root, "media/blog/one/one.jpg"), "utf8"), "one");
+    assert.equal(readFileSync(path.join(root, "media/blog/two/two.jpg"), "utf8"), "two");
+  });
+
   it("does not write over a collection that is already in the content root", async () => {
     write("content/blog/old.json", "{}");
     const from = store({ blog: [{ id: "a", data: { title: "A" } }] });

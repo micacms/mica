@@ -52,7 +52,7 @@ npx mica check [content dir]
 Compares all content with the model, and prints each problem:
 
 - **Errors:** a value that is not valid, a missing media file, a relation to an entry or an item that does not exist, a reference set without its index, a part of the model that this version of Mica does not know, and a plugin that does not load.
-- **Warnings:** files, keys and Markdoc tags that Mica does not read, raw HTML in a text, and media folders with more than 1,000 files.
+- **Warnings:** files, keys and Markdoc tags that Mica does not read, raw HTML and lines of MDX in a text, texts that the editor shows read-only, with the line of the cause, and media folders with more than 1,000 files.
 - **Information:** the number of missing translations.
 
 It exits with 0 when there is no error, 1 when there is one, and 78 when it cannot read the model.
@@ -76,8 +76,9 @@ Moves the content of Astro collections into Mica, from Astro's data store. Witho
 | `-c`, `--content <dir>` | The content root. |
 | `--collection <name>` | Imports only this collection. Use it more than once. |
 | `--from <file>` | Astro's data store. Default: `node_modules/.astro/data-store.json`, else `.astro/data-store.json`. |
-| `--map <c.field=key>` | Takes a Mica field from another key. `@body` is the Markdown body. Use it more than once. |
+| `--map <c.field=key>` | Takes a Mica field from another key. `@body` is the Markdown body. `@id` is the Astro id, and `@id.1` and `@id.last` are its first and its last part: for `2024/hello`, `2024` and `hello`. Use it more than once. |
 | `--order <c=field>` | The first order of a sortable collection, by a field. |
+| `--images <dir>` | Where the images are that are not beside their entry. |
 | `--flat` | Puts all files directly into `media/`, for a small site. Without it, each entry gets a folder. |
 
 ### mcp

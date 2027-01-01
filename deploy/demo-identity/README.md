@@ -92,7 +92,7 @@ in as alice, if you want to see what was registered.
    without anybody inviting him, because the seed script put his subject on the
    list.
 
-4. **Edit an entry, save, and publish it on the Publish page.** A save alone is
+4. **Edit an entry, save, and publish it on the Changes page.** A save alone is
    a draft in Mica's clone; the repository does not move. After Publish, look
    at your repository:
 

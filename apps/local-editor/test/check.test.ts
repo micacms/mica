@@ -297,11 +297,28 @@ describe("mica check", () => {
       "news/hello/body.mdoc: Raw HTML (<mark>) is not rendered: Markdoc escapes it.",
       "news/hello/body.mdoc: Markdoc tags (callout) render only if the website declares them in renderRichText(source, entry.data, { config }).",
       "news/hello/body.mdoc: Footnotes ([^1]) are not Markdoc: they render as plain text.",
+      "news/hello/body.mdoc: The editor shows this text read-only, because it contains a {% callout %} tag (line 1).",
     ]);
     assert.deepEqual(markdocWarnings("Plain **Markdown** with a [link](https://example.com).\n"), []);
     assert.deepEqual(markdocWarnings("````md\n```html\n<div>inner</div>\n```\n<p>still code</p>\n````\n"), []);
     assert.deepEqual(markdocWarnings("\\<Bericht tbd>\n"), []);
     assert.deepEqual(markdocWarnings("\\\\<br>\n"), ["Raw HTML (<br>) is not rendered: Markdoc escapes it."]);
+  });
+
+  it("finds what is left of MDX: a component over several lines, and import and export lines", () => {
+    assert.deepEqual(markdocWarnings('<Photo\n  src="a.jpg"\n  wide\n/>\n'), ["Raw HTML (<Photo>) is not rendered: Markdoc escapes it."]);
+    const lines = ["Import and export lines of MDX are not Markdoc: they render as plain text."];
+    assert.deepEqual(markdocWarnings('import Photo from "../Photo.astro";\n\nText.\n'), lines);
+    assert.deepEqual(markdocWarnings('import {\n  Photo,\n} from "../photos";\n'), lines);
+    assert.deepEqual(markdocWarnings("export const wide = true;\n"), lines);
+    assert.deepEqual(markdocWarnings('```js\nimport a from "a";\n```\n\nWe import "wine" from Italy.\n\n1 < 2\n\n> A quote\n'), []);
+  });
+
+  it("names the texts that the editor shows read-only, with the lines", async () => {
+    write("news/hello/body.mdoc", "Hello.\n\nA ![a](https://example.com/a.jpg) b.\n\n| a |\n| :-- |\n| 1 |\n");
+    assert.deepEqual(problems(await checkContent(root), "warning"), [
+      "news/hello/body.mdoc: The editor shows this text read-only, because it contains an image inside a line of text (line 3), a table with aligned columns (line 5).",
+    ]);
   });
 
   it("reports a field kind from a newer @micacms/astro, and checks the rest", async () => {

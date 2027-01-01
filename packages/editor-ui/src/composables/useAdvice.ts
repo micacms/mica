@@ -16,7 +16,7 @@ import { useToast } from "@/stores/toast";
 
 export type AdviceTarget = { kind: "entry"; collection: string; id: string } | { kind: "singleton"; name: string };
 
-/** What the editor ignores in this browser: one list for every form and the Publish page. */
+/** What the editor ignores in this browser: one list for every form and the Changes page. */
 const ignored = ref<ReadonlySet<string>>(new Set(ignoredAdvice()));
 
 const nameOf = (target: AdviceTarget): string => (target.kind === "entry" ? `${target.collection}/${target.id}` : target.name);
@@ -106,7 +106,7 @@ export function useFieldAdvice(path: () => string): ComputedRef<Advice[]> {
   return computed(() => form?.items.value.filter((item) => item.path === path()) ?? []);
 }
 
-/** The Publish page asks for the first ones only: each answer reads and checks a whole document. */
+/** The Changes page asks for the first ones only: each answer reads and checks a whole document. */
 const MAX_COUNTED = 25;
 
 /** How many things to check each pending change has, by its key. A change that is not counted yet, or has none, is absent. */

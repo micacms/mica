@@ -54,7 +54,7 @@ A new URL for the same repository needs nothing else: Mica keeps the clone and i
 
 ## Publish does not work
 
-- **"The website refused this publication".** The host refused the push. The changes are drafts again, and nothing is lost. The Publish page and the System page show the reason. Usual causes are a protected branch, a server hook, required signed commits, or a token that cannot write. The check cannot see the first three. Correct it at the host, then publish again.
+- **"The website refused this publication".** The host refused the push. The changes are drafts again, and nothing is lost. The Changes page and the System page show the reason. Usual causes are a protected branch, a server hook, required signed commits, or a token that cannot write. The check cannot see the first three. Correct it at the host, then publish again.
 - **"Published in Mica, not on the website yet".** The commit is on the data volume, but the host did not take it. Mica tries again at each sync. Look at the codes below for the cause.
 - **"Some of these changes were edited while they were being published".** A colleague saved during the publish. Look at the changes again, then publish.
 - **The proxy shows a timeout.** A large push takes minutes. Increase the read timeout of the proxy.
@@ -100,8 +100,8 @@ Mica tries again at each sync, every 60 seconds by default. During most of these
 
 Developers can push to the branch at any time. Mica fetches it and moves its clone forward. It never merges and never forces a push.
 
-- **The same entry changed on both sides.** The editor sees the conflict on the Overview, on the Publish page and on the entry, and chooses **Keep my version** or **Use the website's version**. Until then, nobody can publish, and newer changes of the website do not come in.
-- **Somebody rewrote the branch** with a force push or a reset. Mica follows it. The drafts stay, and show as conflicts. After a restart, they stay as normal drafts and no longer show as conflicts, so compare them on the Publish page.
+- **The same entry changed on both sides.** The editor sees the conflict on the Overview, on the Changes page and on the entry, and chooses **Keep my version** or **Use the website's version**. Until then, nobody can publish, and newer changes of the website do not come in.
+- **Somebody rewrote the branch** with a force push or a reset. Mica follows it. The drafts stay, and show as conflicts. After a restart, they stay as normal drafts and no longer show as conflicts, so compare them on the Changes page.
 - **The content model changed.** Mica uses the new model after the next sync, with no restart.
 - **"Read-only in this version of Mica"** on a collection. The model has a field type or an option from a newer version. Update Mica.
 

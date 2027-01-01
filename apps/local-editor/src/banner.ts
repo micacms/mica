@@ -24,6 +24,8 @@ export interface Banner {
   singletons: number;
   /** Whether `mica start --preview` runs the site's dev server beside the editor. */
   devServer?: boolean;
+  /** False when publishing is off (`MICA_LOCAL_PUBLISH=false`). */
+  publish?: boolean;
   /** The command that checks out the branch, when the content repository is on a detached HEAD. */
   detached?: { submodule: boolean; command: string };
 }
@@ -101,7 +103,11 @@ export function startupBanner(banner: Banner, useColor: boolean): string {
     row("Editor", c.bold(editor)),
     row("Agents", `${banner.url}/mcp ${c.dim("— MCP, for a coding agent")}`),
     row("Content", `${readable(banner.contentRoot)} ${c.dim(`— ${modelSummary(banner.collections, banner.singletons)}`)}`),
-    row("Saving", c.dim("writes files into that directory; Publish commits and pushes them.")),
+    row("Saving", c.dim(
+      banner.publish === false
+        ? "writes files into that directory. Publishing is off: commit and push them yourself."
+        : "writes files into that directory; Publish commits and pushes them.",
+    )),
     ...detachedRows(banner.detached, row, c),
     "",
     `  ${c.dim("No sign-in on your own machine — the link above opens straight into the editor.")}`,

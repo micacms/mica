@@ -26,8 +26,8 @@ change for the demo.
 A new import from Node in `packages/runtime` can need one here: the build fails,
 or the demo does not start.
 
-Only the newest tab runs the demo. A browser without service workers, such as a
-private window of Firefox, shows a message.
+Only the newest tab runs the demo. A browser without service workers shows a
+message.
 
 ## Run it
 

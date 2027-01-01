@@ -53,7 +53,7 @@ who use assistive technology.
 - Each list that a person can put in order works in the same way: drag the
   handle, or press Space on the handle and use the arrow keys, or use the arrow
   buttons for one step.
-- The Publish page has the words **Before** and **After** above each changed
+- The Changes page has the words **Before** and **After** above each changed
   value.
 - An error interrupts a screen reader (`role="alert"`). Other messages wait
   (`role="status"`).

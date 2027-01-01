@@ -92,6 +92,7 @@ The second argument is the data of the entry or the singleton. It gives the imag
 | `config` | A Markdoc configuration with your own tags. A tag that is not in it gives no output. |
 | `optimize` | `false` keeps the original images. An object sets `widths` (default: 480, 800, 1200 and 1600), `sizes` (default: `(min-width: 50rem) 50rem, 100vw`) and `format` (`"webp"`, `"avif"`, `"png"` or `"jpeg"`; default: `"webp"`). |
 | `link` | A function that changes the address of each link, for example `/team/` to `/de/team/`. |
+| `headingIds` | `true` gives each heading an `id` from its words, as Astro does for Markdown: `## Opening hours` gets `opening-hours`. |
 
 **Security:** Markdoc refuses `javascript:` and `data:` addresses in ordinary links and images, but not in a tag or a node that you add. Check each address in your own tags, so that nobody can add a script to your website. Mica does not render raw HTML in a text.
 

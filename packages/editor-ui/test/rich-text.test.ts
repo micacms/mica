@@ -36,9 +36,9 @@ describe("loadRichText", () => {
   });
 
   it("names what the editor cannot show, and gives no document", () => {
-    const load = loadRichText("{% callout %}\nHi\n{% /callout %}\n\n![A](a.png \"Title\")\n");
+    const load = loadRichText("{% callout %}\nHi\n{% /callout %}\n\n- One\n\n  ![A](a.png)\n");
     assert.equal(load.doc, null);
-    assert.equal(load.readOnly, "This text contains a {% callout %} tag and an image title, which the editor cannot show.");
+    assert.equal(load.readOnly, "This text contains a {% callout %} tag and an image in a list, which the editor cannot show.");
   });
 });
 

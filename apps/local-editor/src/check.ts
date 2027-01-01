@@ -30,6 +30,7 @@ import {
   ORDER_FILE,
   readManifest,
   readReferenceIndex,
+  readOnlyTextParts,
   readTextBlocks,
   referenceIndexPath,
   type PathSegment,
@@ -306,6 +307,19 @@ async function checkEntry(
       for (const message of unknownKeys(block.fields, attributes, [block.name, index + 1])) warning(path, message);
     }
     for (const message of texts.flatMap(markdocWarnings)) warning(path, message);
+    const parts = readOnlyTextParts(field, text);
+    for (const block of blocks) {
+      const body = bodyField(block.fields);
+      const inner = body === undefined ? undefined : block.values[body];
+      const innerField = body === undefined ? undefined : block.fields[body];
+      if (typeof inner !== "string" || innerField?.kind !== "richText") continue;
+      const before = text.slice(0, Math.max(text.indexOf(inner, block.start), block.start)).split("\n").length - 1;
+      parts.push(...readOnlyTextParts(innerField, inner).map((part) => ({ ...part, line: part.line + before })));
+    }
+    if (parts.length > 0) {
+      const named = parts.map(({ text: words, values, line }) => `${words.replace(/\{(\w+)\}/g, (mark, name: string) => values[name] ?? mark)} (line ${line})`);
+      warning(path, `The editor shows this text read-only, because it contains ${named.join(", ")}.`);
+    }
     for (const link of texts.flatMap((one) => richTextLinks(one, ""))) {
       if (link.kind !== "image" || (link.path !== null && existsUnder(root, link.path))) continue;
       if (link.path !== null) error(path, `The image "/${link.path}" does not exist.`);
@@ -332,8 +346,8 @@ function existsUnder(root: string, path: string): boolean {
 export function markdocWarnings(source: string): string[] {
   const prose = source.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "").replace(/`[^`\n]*`/g, "");
   const messages: string[] = [];
-  // A `<` after an odd number of backslashes is escaped text, not HTML.
-  const html = [...new Set([...prose.matchAll(/(?<=(?:^|[^\\])(?:\\\\)*)<\/?([a-zA-Z][a-zA-Z0-9-]*)(?=[\s/>])[^>\n]*>/g)].map((match) => match[1]!.toLowerCase()))];
+  // A `<` after an odd number of backslashes is escaped text, not HTML. A tag can go over several lines, as a component in MDX often does.
+  const html = [...new Set([...prose.matchAll(/(?<=(?:^|[^\\])(?:\\\\)*)<\/?([a-zA-Z][a-zA-Z0-9.-]*)(?=[\s/>])(?:[^>\n]|\n(?![ \t]*\n))*>/g)].map((match) => match[1]!))];
   if (html.length > 0) {
     messages.push(`Raw HTML (${html.map((tag) => `<${tag}>`).join(", ")}) is not rendered: Markdoc escapes it.`);
   }
@@ -342,6 +356,9 @@ export function markdocWarnings(source: string): string[] {
     messages.push(
       `Markdoc tags (${tags.join(", ")}) render only if the website declares them in renderRichText(source, entry.data, { config }).`,
     );
+  }
+  if (/^(?:import\s+(?:[^"';]+?\s+from\s+)?["'][^"'\n]+["']|export\s+(?:const|let|function|default)\s)/m.test(prose)) {
+    messages.push("Import and export lines of MDX are not Markdoc: they render as plain text.");
   }
   if (/\[\^[^\]]+\]/.test(prose)) messages.push("Footnotes ([^1]) are not Markdoc: they render as plain text.");
   return messages;

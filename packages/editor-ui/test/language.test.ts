@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
+import { READ_ONLY_TEXT_PARTS } from "@micacms/core/internal";
+
 import { formatBytes, relativeTime } from "../src/lib/format.js";
 import { german } from "../src/lib/german.js";
 import { applyLanguage, chooseLanguage, formatLocale, inSentence, language, languageChoice, listOf, plural, t } from "../src/lib/language.js";
@@ -128,7 +130,9 @@ describe("the German texts", () => {
   });
 
   it("are all in use", () => {
-    const used = new Set(sourceFiles().flatMap((file) => [...file.code.flatMap(literalsOf), ...file.wordsTexts]));
+    // The core names what the editor cannot show.
+    const used = new Set<string>(READ_ONLY_TEXT_PARTS);
+    for (const text of sourceFiles().flatMap((file) => [...file.code.flatMap(literalsOf), ...file.wordsTexts])) used.add(text);
     assert.deepEqual(Object.keys(german).filter((english) => !used.has(english)), []);
   });
 });

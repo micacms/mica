@@ -48,7 +48,7 @@ Mica speaks in one voice with three registers. The facts are the same everywhere
 - Buttons start with a verb and say what happens: *Publish 3 changes*, not *OK*.
 - An error says what went wrong and what to do now. It never apologises and never blames.
 - Use digits for numbers: *3 changes*, *1,000 entries*.
-- Name things by what people see: *the Publish page*, not *the staging view*.
+- Name things by what people see: *the Changes page*, not *the staging view*.
 
 ## Do and do not
 

@@ -262,7 +262,7 @@ export async function analyseChanges(
 
 /**
  * The key that keeps the files of one piece of content together: an entry, a
- * singleton, an order, or one file. Publish, Discard, the Publish page and a
+ * singleton, an order, or one file. Publish, Discard, the Changes page and a
  * sync conflict use the same keys.
  */
 export function groupOf(owner: ChangeOwner, path: string): string {

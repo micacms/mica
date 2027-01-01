@@ -263,7 +263,7 @@ describe("an admitted session", () => {
     assert.equal(await headOfMain(), before);
     assert.notEqual((await publishedSite()).job.en, job);
 
-    // Publish sends back what the editor reviewed, as the Publish page does.
+    // Publish sends back what the editor reviewed, as the Changes page does.
     const status = await (await alice.api("/api/admin/changes")).json();
     const paths = Object.fromEntries(status.changes.map((change) => [change.path, change.revision ?? null]));
     const message = `Publish the job (${job})`;

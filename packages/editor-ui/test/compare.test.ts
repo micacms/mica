@@ -1,5 +1,5 @@
 /**
- * The before/after row builder for the Publish page.
+ * The before/after row builder for the Changes page.
  *
  * Pure data in, rows out: what the editor sees is decided here, so what the
  * editor sees is what these tests pin down.

@@ -63,7 +63,7 @@ const routes: RouteRecordRaw[] = [
     path: "/changes",
     name: "changes",
     component: () => import("@/views/ChangesView.vue"),
-    meta: { title: "Publish" },
+    meta: { title: "Changes" },
   },
   {
     path: "/system",

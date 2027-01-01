@@ -72,7 +72,7 @@ test("an editor signs in, edits, saves and publishes", async ({ page, request, b
   expect(await publishedJob(request)).not.toBe(job);
 
   // Publish: the change list shows the edit, and Publish makes one commit.
-  await sidebar.getByRole("link", { name: /Publish/ }).click();
+  await sidebar.getByRole("link", { name: /Changes/ }).click();
   await expect(page.getByText(job)).toBeVisible();
 
   const message = `Publish the job from a browser (${job})`;
