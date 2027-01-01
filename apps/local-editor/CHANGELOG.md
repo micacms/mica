@@ -1,6 +1,26 @@
 # Change Log - @micacms/editor
 
-This log was last generated on Thu, 31 Dec 2026 16:08:34 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+
+## 0.21.0
+Fri, 01 Jan 2027 08:01:46 GMT
+
+### Minor changes
+
+- The page with the saved changes is **Changes** in the menu, as in the iPhone app. Before, it was **Publish**. The button in a form that leads there is **Show changes**.
+- `mica import` takes an ID or a field from a part of the Astro id (`--map blog.id=@id.last`), finds images in `public/` and in the directory of `--images`, and removes the import lines of MDX.
+- The editor keeps the title of a link and of an image. Before, a text with one was read-only.
+- `mica check` names each text that the editor shows read-only, with the cause and its line. It also finds components of MDX that go over several lines, and lines with `import` and `export`.
+
+### Patches
+
+- `mica mcp` shows a configuration for agents with `npx @micacms/editor mcp`. With `npx mica mcp`, an agent that started before the installation got a different package from npm. The help says so too.
+- The live preview follows a value in the address of the page after Mica saved by itself. Before, a new entry showed its page only after you loaded the form again.
+- The Changes page does not say that the website has everything while other work waits. With publishing off, the start of `mica start` says so. A start that fails shows the reason, not the sign-in page. The date field fits into a narrow column.
+
+### Updates
+
+- The README and the tests use the new example website.
 
 ## 0.20.1
 Thu, 31 Dec 2026 16:08:34 GMT

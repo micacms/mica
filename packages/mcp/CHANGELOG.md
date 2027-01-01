@@ -1,6 +1,13 @@
 # Change Log - @micacms/mcp
 
-This log was last generated on Thu, 31 Dec 2026 16:08:34 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+
+## 0.21.0
+Fri, 01 Jan 2027 08:01:46 GMT
+
+### Updates
+
+- The README names the command with the package name.
 
 ## 0.20.1
 Thu, 31 Dec 2026 16:08:34 GMT
