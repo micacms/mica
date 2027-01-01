@@ -32,7 +32,8 @@ export async function save(number: number, published: Record<string, string> = {
     const wanted = wantedId(def, result.data);
     // Without a title there is nothing to save yet.
     if (!wanted) return { ok: true, id: null, files: {}, remove: [] };
-    const taken = new Set(await collectionIds(source, draft.name)), key = resolveIdField(def);
+    // As the Mica server: a folder without a document, such as one that Git left behind, does not take the ID.
+    const taken = new Set((await collectionIds(source, draft.name)).filter((one) => native.exists(entryDataPath(draft.name, one)))), key = resolveIdField(def);
     const id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
     draft.id = id;
     draft.followsTitle = false;

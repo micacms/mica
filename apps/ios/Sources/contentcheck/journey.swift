@@ -256,6 +256,7 @@ import MicaGit
     spaced.setAlt(field(spaced, "image"), 0, "B")
     expect("an image keeps its title with another description", given?["attrs"]?["alt"]?.string == "B" && given?["attrs"]?["title"]?.string == "T")
     spaced.setFile(field(spaced, "image"), 0, photoPath)
+    spaced.setAlt(field(spaced, "image"), 0, "C")
     expect("another image does not get it", given?["attrs"]?["src"]?.string == photoPath && given?["attrs"]?["title"] == nil, "\(String(describing: given))")
 
     let logo = JSON.object(["type": .text("image"), "attrs": .object(["src": .text("https://a.example/logo.png"), "alt": .text("Logo")])])
@@ -385,11 +386,15 @@ import MicaGit
     let person = try site.editor(part("team"), "anna")
     func photo() -> Node { person.form.nodes.first { $0.kind == "media" }! }
     await person.setPhoto(photo(), 0, phonePhoto())
+    let isEmpty = photo().files![0].alt.isEmpty
+    person.setAlt(photo(), 0, "Anna at work")
     await person.setPhoto(photo(), 0, phonePhoto())
     person.save()
     expect("publish a photo", await site.publish() == .published)
     let path = photo().files![0].path!
-    expect("the photo is new, and the description stays", path != "/media/anna.jpg" && photo().files![0].alt == "Anna, owner", path)
+    expect(
+        "a new photo asks for its description, and the same one keeps it", path != "/media/anna.jpg" && isEmpty && photo().files![0].alt == "Anna at work", path
+    )
     expect(
         "only the last photo is on the host", git(["diff", "--name-status", "main~1", "main"], in: bare).split(separator: "\n").count == 2,
         git(["diff", "--name-status", "main~1", "main"], in: bare))
@@ -629,10 +634,11 @@ import MicaGit
     let second = try desk.editor(team, "ben")
     func benPhoto() -> Node { second.form.nodes.first { $0.kind == "media" }! }
     second.setFile(benPhoto(), 0, old)
+    second.setAlt(benPhoto(), 0, "Ben")
     second.save()
     expect(
         "a document can use an image of the library",
-        benPhoto().files![0].path == old && benPhoto().files![0].alt != "" && second.ownFolder == "/media/team/ben/", second.ownFolder)
+        benPhoto().files![0].path == old && benPhoto().files![0].alt == "Ben" && second.ownFolder == "/media/team/ben/", second.ownFolder)
     try await desk.remove(await image(shop)!)
     await desk.readDrafts()
     expect("its old image can go now", desk.drafts.count == 2 && desk.drafts.allSatisfy(\.problems.isEmpty), "\(desk.drafts)")
@@ -683,6 +689,7 @@ import MicaGit
     let bens = try desk.editor(team, "ben")
     func pictureOfBen() -> Node { bens.form.nodes.first { $0.kind == "media" }! }
     await bens.setPhoto(pictureOfBen(), 0, mine)
+    bens.setAlt(pictureOfBen(), 0, "Ben")
     bens.save()
     try await desk.remove(await image(shop)!)
     try somebodyElse("team/ben/index.json", #""alt": "[^"]*""#, #""alt": "Ben at work""#)
@@ -700,6 +707,7 @@ import MicaGit
 
     // A new photo does not take the path of a deleted image
     await bens.setPhoto(pictureOfBen(), 0, mine)
+    bens.setAlt(pictureOfBen(), 0, "Ben")
     bens.save()
     expect("publish the photo of Ben", await desk.publish() == .published)
     let firstPhoto = pictureOfBen().files![0].path!

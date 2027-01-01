@@ -19,7 +19,8 @@ struct NumberInput: View {
             .focused($isActive)
             .monospacedDigit()
             .multilineTextAlignment(isSmall ? .trailing : .leading)
-            if let unit = node.unit { Text(verbatim: unit).foregroundStyle(.secondary).lineLimit(1) }
+            .accessibilityLabel(Text(verbatim: node.unit.map { "\(node.label), \($0)" } ?? node.label))
+            if let unit = node.unit { Text(verbatim: unit).foregroundStyle(Color.inkSubtle).lineLimit(1).accessibilityHidden(true) }
         }
         .padding(.horizontal, isSmall ? 12 : 0).padding(.vertical, isSmall ? 6 : 0)
         .background(isSmall ? Color.ground : .clear, in: .capsule).contentShape(.rect)
@@ -30,9 +31,9 @@ struct NumberInput: View {
         .onChange(of: isActive) { if !isActive, node.number != nil { show() } }
         .onChange(of: text) { _, now in
             guard isActive else { return }
-            let clean = now.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+            let clean = now.trimmingCharacters(in: .whitespaces)
             // A text that is not a number stays, so that the form can say so.
-            if clean.isEmpty { editor.set(node, nil) } else { editor.set(node, Double(clean).flatMap { $0.isFinite ? $0 : nil } ?? clean) }
+            if clean.isEmpty { editor.set(node, nil) } else { editor.set(node, TypedNumber.read(clean) ?? clean) }
         }
         .id("\(node.id) \(editor.shape)")
     }
@@ -123,7 +124,7 @@ struct ColorInput: View {
         ) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: label)
-                if let text = node.text { Text(verbatim: text).font(.footnote.monospaced()).foregroundStyle(.secondary) }
+                if let text = node.text { Text(verbatim: text).font(.footnote.monospaced()).foregroundStyle(Color.inkSubtle) }
             }
         }
         if let presets = node.options, !presets.isEmpty {

@@ -101,15 +101,13 @@ export const moveRow = (number: number, id: string, from: number, to: number) =>
   rows.splice(to, 0, ...rows.splice(from, 1));
 };
 
-/** Puts a file at a place of a media field. The other data of the use, such as the alt text, stays. `path` null takes the file away. */
+/** Puts a file at a place of a media field. As in the Mica editor, another file starts without the alt text of the old one. `path` null takes the file away. */
 export function setFile(number: number, id: string, index: number, path: string | null) {
   const { field, holder, key } = find(drafts.get(number)!, id);
   const files = list(holder[key]) as Data[];
   index = Math.min(index, files.length);
   if (path === null) files.splice(index, 1);
-  else if (files[index] && "path" in files[index]) files[index] = { ...files[index], path };
-  // A file at a provider has a size and an address of its own: only its alt text fits the new file.
-  else files[index] = { path, ...(files[index]?.["alt"] ? { alt: files[index]["alt"] } : {}) };
+  else if (files[index]?.["path"] !== path) files[index] = { path };
   holder[key] = (field as MediaField).multiple ? files : (files[0] ?? null);
 }
 

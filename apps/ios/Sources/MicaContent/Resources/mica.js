@@ -24277,7 +24277,7 @@ ${lead}`);
   };
   function setFile(number4, id, index, path) {
     let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]);
-    index = Math.min(index, files.length), path === null ? files.splice(index, 1) : files[index] && "path" in files[index] ? files[index] = { ...files[index], path } : files[index] = { path, ...files[index]?.alt ? { alt: files[index].alt } : {} }, holder[key] = field.multiple ? files : files[0] ?? null;
+    index = Math.min(index, files.length), path === null ? files.splice(index, 1) : files[index]?.path !== path && (files[index] = { path }), holder[key] = field.multiple ? files : files[0] ?? null;
   }
   function takeFile(number4, id, index) {
     let { field, holder, key } = find(drafts.get(number4), id), files = [...list3(holder[key])], [file2] = files.splice(index, 1);
@@ -24407,7 +24407,7 @@ ${lead}`);
     if (def.type === "collection" && draft.id === null) {
       let wanted = wantedId(def, result.data);
       if (!wanted) return { ok: !0, id: null, files: {}, remove: [] };
-      let taken = new Set(await collectionIds(source, draft.name)), key = resolveIdField(def), id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
+      let taken = new Set((await collectionIds(source, draft.name)).filter((one) => native.exists(entryDataPath(draft.name, one)))), key = resolveIdField(def), id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
       draft.id = id, draft.followsTitle = !1, key && (result.data[key] = draft.data[key] = id);
     }
     let folder = entryFolder(draft.name, draft.id ?? void 0), now = native.read(entryDataPath(draft.name, draft.id ?? void 0)), written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));

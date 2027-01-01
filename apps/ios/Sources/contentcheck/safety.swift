@@ -48,6 +48,49 @@ import MicaGit
             && Moment.date("2027-04-24") == nil)
     expect("and back", moment.flatMap { Moment.date(Moment.text($0)) } == moment)
 
+    // Numbers as people type them
+    let (us, german) = ([Locale(identifier: "en_US")], [Locale(identifier: "de_DE")])
+    let numbers: [(String, [Locale], Double?)] = [
+        ("1,200", us, nil), ("1.200", us, 1.2), ("1.200", german, nil), ("1,200", german, 1.2), ("1,2", us, 1.2), ("0,125", us, 0.125), ("-1,200", us, nil),
+        ("1200,5", us, 1200.5), (" 7 ", us, 7), ("1,200.50", us, nil), ("1e999", us, nil), ("", us, nil),
+    ]
+    let wrong = numbers.filter { TypedNumber.read($0.0, $0.1) != $0.2 }
+    expect("a number with a comma is never a thousand times too small", wrong.isEmpty, "\(wrong.map(\.0))")
+
+    // The hosts that a preview can use
+    let hosts = ["https://tiles.example.com", "https://*.maps.example/v1/", "*", "https:", "http://a.example", "https://b.example; form-action *"]
+    let manifest = try JSONDecoder().decode(
+        PreviewBundle.Manifest.self,
+        from: JSONSerialization.data(withJSONObject: ["entry": "", "root": "", "site": "", "hosts": hosts, "model": ""] as [String: Any]))
+    func opens(_ address: String) -> Bool { manifest.opens(URL(string: address)!) }
+    expect("a preview opens only the hosts that it names", manifest.openHosts == Array(hosts.prefix(2)), "\(manifest.openHosts)")
+    expect(
+        "and no host with a similar name",
+        opens("https://tiles.example.com/1.png") && opens("https://a.maps.example/v1/x")
+            && !["https://tiles.example.com.evil.example/", "http://tiles.example.com/", "https://a.maps.example/v2", "https://evilmaps.example/v1/"]
+                .contains(where: opens)
+    )
+
+    // A folder that Git or a discard left behind
+    do {
+        func new() throws -> Editor {
+            let one = try site.editor(part("people"), "")
+            one.set(all(one.form.nodes).first { $0.id == "name" }!, "Sam Example")
+            one.save()
+            return one
+        }
+        let one = try new()
+        await site.readDrafts()
+        await site.discard(site.drafts[0])
+        try FileManager.default.createDirectory(at: folder.appending(path: "content/people/sam-example"), withIntermediateDirectories: true)
+        let two = try new()
+        let three = try new()
+        expect(
+            "an entry gets its ID again after a discard", [one, two, three].map(\.id) == ["sam-example", "sam-example", "sam-example-2"], "\(two.id ?? "-")")
+        await site.readDrafts()
+        for draft in site.drafts { await site.discard(draft) }
+    }
+
     // iOS ends the app while a form is not finished
     let shelf = folder.appending(path: ".git/mica-unfinished")
     func kept() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: shelf.path)) ?? []).count }
@@ -178,6 +221,8 @@ import MicaGit
     project.set(project.node("year")!, 2001.0)
     let cover = project.node("cover")!
     await project.setPhoto(cover, 0, phonePhoto(0.7))
+    expect("another photo starts without the description of the old one", cover.files![0].alt != "" && project.node("cover")!.files![0].alt == "")
+    project.setAlt(cover, 0, "Herbs in a row")
     let photo = project.node("cover")!.files![0].path!
     project.save()
     let clash = clashes(await site.publish())
@@ -274,6 +319,66 @@ import MicaGit
     expect("the same field is a question", asks.map(\.id) == ["content/talks/posters-for-small-stages"] && talkOnHost().contains(#""seats": 70"#), "\(asks)")
     let answer = await site.publish(all: .theirs)
     expect("and the answer counts", answer == .published && talk.node("seats")?.number == 70, "\(answer)")
+
+    // The website gets a newer Mica: first a part with a field that this app does not know, then another form of the content
+    let model = "content/.mica/schema.json"
+    func newModel(_ change: (String) -> String) throws {
+        git(["pull", "-q"], in: other)
+        let path = other.appending(path: model)
+        try change(String(contentsOf: path, encoding: .utf8)).write(to: path, atomically: true, encoding: .utf8)
+        git(["commit", "-qam", "Another model"], in: other)
+        git(["push", "-q"], in: other)
+    }
+    let known = try String(contentsOf: other.appending(path: model), encoding: .utf8)
+    talk.set(talk.node("seats")!, 75.0)
+    talk.save()
+    try newModel { text in
+        var all = try! JSONSerialization.jsonObject(with: Data(text.utf8)) as! [String: Any]
+        var parts = all["collections"] as! [String: Any]
+        var talks = parts["talks"] as! [String: Any]
+        var fields = talks["fields"] as! [String: Any]
+        fields["later"] = ["kind": "hologram"]
+        talks["fields"] = fields
+        parts["talks"] = talks
+        all["collections"] = parts
+        return String(decoding: try! JSONSerialization.data(withJSONObject: all, options: [.prettyPrinted, .sortedKeys]), as: UTF8.self)
+    }
+    _ = await site.update()
+    site = nil
+    site = try await open()
+    await site.readDrafts()
+    let locked = await site.publish()
+    expect(
+        "a draft of a part that is locked now does not go out",
+        part("talks").locked != nil && site.drafts.count == 1 && !site.drafts[0].problems.isEmpty && locked != .published
+            && talkOnHost().contains(#""seats": 70"#),
+        "\(part("talks").locked ?? "-") \(site.drafts.map(\.problems)) \(locked)")
+    await site.discard(site.drafts[0])
+    try newModel { _ in known }
+    _ = await site.update()
+    site = nil
+    site = try await open()
+    talk = try site.editor(part("talks"), "posters-for-small-stages")
+    talk.set(talk.node("seats")!, 76.0)
+    try newModel { $0.replacing(#/"contentVersion": 1/#, with: #""contentVersion": 2"#) }
+    let isNewer = head()
+    let late = await site.publish()
+    expect("nothing goes to a website with a newer form of the content", late == .failed(Age.new.words) && head() == isNewer, "\(late)")
+    site = nil
+    site = try await open()
+    await site.readDrafts()
+    await site.networkReturned()
+    let later = await site.publish()
+    expect(
+        "also not after another start, and the change stays on the phone",
+        site.age == .new && !site.canSend && later == .failed(Age.new.words) && head() == isNewer && site.waiting == 1, "\(later) \(site.waiting)")
+    try newModel { _ in known }
+    _ = await site.update()
+    site = nil
+    site = try await open()
+    await site.readDrafts()
+    let atLast = await site.publish()
+    expect("it goes out when the app knows the form", atLast == .published && talkOnHost().contains(#""seats": 76"#), "\(atLast)")
 
     // An entry with a file in a folder of its own
     let plan = "content/posts/new-pencils/media/plan.txt"

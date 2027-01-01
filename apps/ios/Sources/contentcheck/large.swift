@@ -66,6 +66,7 @@ import MicaGit
     let person = try site.editor(team, "anna")
     func photo() -> Node { person.form.nodes.first { $0.kind == "media" }! }
     await person.setPhoto(photo(), 0, phonePhoto())
+    person.setAlt(photo(), 0, "Anna")
     person.save()
     let first = photo().files![0].path!
     let firstBytes = try Data(contentsOf: site.file(first))
@@ -85,6 +86,7 @@ import MicaGit
 
     // A second photo before the first one is on the host
     await person.setPhoto(photo(), 0, phonePhoto(0.8))
+    person.setAlt(photo(), 0, "Anna")
     person.save()
     let second = photo().files![0].path!
     let secondBytes = try Data(contentsOf: site.file(second))
