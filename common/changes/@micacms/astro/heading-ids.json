@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`renderRichText` and `<RichText>` have the option `headingIds`, which gives each heading an `id` as Astro does for Markdown.",
+      "type": "minor",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}
