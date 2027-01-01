@@ -1,7 +1,7 @@
 /** The blocks in a rich text, as nodes at the top level of the editor's document (docs/adr/0053-blocks-in-rich-text.md). */
 
 import type { Node as DocumentNode } from "@tiptap/pm/model";
-import { Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 
 import type { FieldIssue, RichTextField } from "@micacms/core/internal";
@@ -60,6 +60,16 @@ export function insertTextBlock(state: EditorState, attributes: { name: string; 
   const [before, after] = [$from.before(1), $from.after(1)];
   if (isEmptyParagraph($from.node(1))) return { transaction: state.tr.replaceWith(before, after, node), position: before };
   return { transaction: state.tr.insert(after, node), position: after };
+}
+
+/** Puts the cursor behind a new image that is selected: into the empty paragraph after it, or into a new one. */
+export function cursorAfterImage(transaction: Transaction): boolean {
+  const { selection, doc } = transaction;
+  if (!(selection instanceof NodeSelection)) return true;
+  const next = doc.resolve(selection.to).nodeAfter;
+  if (!next || !isEmptyParagraph(next)) transaction.insert(selection.to, doc.type.schema.nodes["paragraph"]!.create());
+  transaction.setSelection(TextSelection.create(transaction.doc, selection.to + 1)).scrollIntoView();
+  return true;
 }
 
 /** Moves the block at `position` one step: its neighbour goes to the other side. */

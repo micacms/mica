@@ -13,7 +13,7 @@ import { fieldLabel } from "../src/lib/field-labels.js";
 import { TEXT_BLOCK, toMarkdoc, type ProseMirrorNode } from "../src/lib/markdoc.js";
 import { linkKey, relationLinks } from "../src/lib/preview-relations.js";
 import { loadRichText, richTextSchema } from "../src/lib/rich-text-extensions.js";
-import { copyTextBlock, insertTextBlock, moveTextBlock, removeTextBlock, textBlockPlace } from "../src/lib/text-blocks.js";
+import { copyTextBlock, cursorAfterImage, insertTextBlock, moveTextBlock, removeTextBlock, textBlockPlace } from "../src/lib/text-blocks.js";
 
 const FIXTURE = join(import.meta.dirname, "../../core/test/fixtures/format/text-blocks");
 const { site } = readManifest(JSON.parse(readFileSync(join(FIXTURE, "model.json"), "utf8")));
@@ -138,5 +138,35 @@ describe("the live preview of a text with blocks", () => {
     });
     const links = relationLinks(model.collections.pages.fields, { body: 'Hi\n\n{% person who="anna" /%}' });
     assert.deepEqual(links.get(linkKey("team", "anna")), { path: "body.0.who", label: "Who" });
+  });
+});
+
+describe("the cursor after a new image", () => {
+  /** The text with its image selected, as after "Add the image". */
+  const withImage = (source: string) => {
+    const before = state(source);
+    let position = -1;
+    before.doc.descendants((node, at) => void (node.type.name === "image" && (position = at)));
+    return before.apply(before.tr.setSelection(NodeSelection.create(before.doc, position)));
+  };
+  const typed = (source: string) => {
+    const before = withImage(source);
+    const { tr } = before;
+    cursorAfterImage(tr);
+    return written(before.apply(tr.insertText("After")));
+  };
+  const IMAGE = "![A plan](/media/plan.png)";
+
+  it("is in a paragraph of its own, so that typing keeps the image and the text below it", () => {
+    assert.equal(typed(`Before\n\n${IMAGE}\n`), `Before\n\n${IMAGE}\n\nAfter\n`);
+    assert.equal(typed(`${IMAGE}\n\n## Below\n`), `${IMAGE}\n\nAfter\n\n## Below\n`);
+    assert.equal(typed(`> ${IMAGE}\n`), `> ${IMAGE}\n>\n> After\n`);
+  });
+
+  it("writes nothing for a paragraph that stays empty", () => {
+    const before = withImage(`${IMAGE}\n\nBelow\n`);
+    const { tr } = before;
+    cursorAfterImage(tr);
+    assert.equal(written(before.apply(tr)), `${IMAGE}\n\nBelow\n`);
   });
 });

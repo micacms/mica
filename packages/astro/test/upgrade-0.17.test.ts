@@ -47,7 +47,9 @@ describe("the script for the update to 0.17", () => {
 
   it("changes nothing without --write", () => {
     const before = read("tours/ridge/index.json");
-    assert.match(run(), /move {3}tours\/ridge\/media\/top\.jpg -> media\/tours\/ridge\/top\.jpg/);
+    const output = run();
+    assert.match(output, /move {3}tours\/ridge\/media\/top\.jpg -> media\/tours\/ridge\/top\.jpg/);
+    assert.match(output, /^stays {2}tours\/ridge\/media\/map\.svg$/m);
     assert.equal(read("tours/ridge/index.json"), before);
     assert.ok(existsSync(join(root, "tours/ridge/media/top.jpg")));
   });

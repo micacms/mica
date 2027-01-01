@@ -52,6 +52,7 @@ import { z } from "zod";
 import { contentIsBuiltFrom } from "./built-commit.js";
 import { announceDevServer, type DevServerConfig } from "./dev-server.js";
 import { imagePathsFromEntry, richTextBlocks, richTextImageSources, textBlockDefinitions } from "./images.js";
+import { leftOut } from "./left-out.js";
 import { manifestFor } from "./manifest.js";
 import { previewModel } from "./preview/imported.js";
 import { markFields, previewMarkersEnabled } from "./preview/mark.js";
@@ -547,6 +548,7 @@ export function micaCollections<S extends Site>(
 
             context.store.clear();
             if (data === null) {
+              leftOut.delete(name);
               // Not fatal. A site is normally deployed before every settings
               // form has been filled in, and the page that reads this singleton
               // reports the absence far better than the loader can.
@@ -595,10 +597,12 @@ export function micaCollections<S extends Site>(
  * until then. A build has no watcher, and fails as before.
  */
 async function draftTolerant<T>(context: LoaderContext, label: string, parse: () => Promise<T>): Promise<T | undefined> {
+  leftOut.delete(label);
   try {
     return await parse();
   } catch (error) {
     if (!context.watcher) throw error;
+    leftOut.set(label, describe(error));
     context.logger.warn(`Left out "${label}" until it is valid: ${describe(error)}`);
     return undefined;
   }

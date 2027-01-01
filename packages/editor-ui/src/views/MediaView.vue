@@ -531,7 +531,7 @@ async function copyPath(path: string): Promise<void> {
     <!-- The space at the end lets the last files scroll out from under the sheet. -->
     <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem]" :class="selected && 'max-lg:pb-[65vh]'">
       <div class="space-y-6">
-        <ul v-if="subfolders.length" :aria-label="t('Folders')" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <ul v-if="subfolders.length" :aria-label="t('Folders')" class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
           <li v-for="item in subfolders" :key="item.folder">
             <RouterLink
               :to="folderRoute(item.folder)"
@@ -541,7 +541,7 @@ async function copyPath(path: string): Promise<void> {
                 <img v-if="item.image" :src="api.media.url(item.image, 'small')" alt="" loading="lazy" class="h-full w-full object-cover" />
               </span>
               <span class="min-w-0">
-                <span class="block truncate text-sm font-medium">{{ item.name }}</span>
+                <span class="block truncate text-sm font-medium" :title="item.name">{{ item.name }}</span>
                 <span class="flex items-center gap-1 text-[11px] text-muted">
                   <Folder class="size-3.5" aria-hidden="true" />{{ plural(item.count, "{count} file", "{count} files") }}
                 </span>

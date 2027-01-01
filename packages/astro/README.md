@@ -184,8 +184,9 @@ there. But a check such as `{html && …}` is then always true.
 `setup/` holds the guides that https://mica.build/setup.md sends a coding
 agent to: a new or empty Astro project, and a project with content
 collections. A guide such as `setup/upgrade-0.17.md` updates a project that
-uses Mica already, with a script for its content. The guides ship with the
-package, so they match the installed version.
+uses Mica already, with a script for its content: see
+[Update Mica](https://mica.build/docs/update/). The guides ship with the package,
+so they match the installed version.
 
 ## Install
 

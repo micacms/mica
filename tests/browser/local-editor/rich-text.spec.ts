@@ -118,3 +118,27 @@ test("a block in a text is a card with a form, and is saved as a tag", async ({ 
   await expect(page.getByRole("textbox", { name: "Note" })).toHaveText("Some bold words.");
   expect(body()).toBe(saved);
 });
+
+test("typing goes on after a new image and after a button of the toolbar", async ({ page }) => {
+  const body = () => readFileSync(join(editor.site, "content/posts/hello-world/body.mdoc"), "utf8");
+
+  await page.goto(`${editor.address}/admin/collections/posts/hello-world`);
+  const text = page.getByRole("textbox", { name: "Text", exact: true });
+  await text.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("Backspace");
+
+  // No wait between the click and the keys: the focus does not leave the text.
+  await page.getByRole("button", { name: "Heading", exact: true }).click();
+  await page.keyboard.type("A plan");
+  await page.keyboard.press("Enter");
+
+  await page.getByRole("button", { name: "Image", exact: true }).click();
+  await page.getByRole("dialog", { name: "Media" }).getByRole("button", { name: /cover\.jpg/ }).first().click();
+  await page.getByRole("textbox", { name: "Alt text", exact: true }).fill("The plan");
+  await page.getByRole("button", { name: "Add the image" }).click();
+  await expect(text.locator("img")).toBeVisible();
+  await page.keyboard.type("Below the image.");
+
+  await expect.poll(body).toMatch(/^## A plan\n\n!\[The plan\]\(\/media\/\S*cover\.jpg\)\n\nBelow the image\.\n$/);
+});

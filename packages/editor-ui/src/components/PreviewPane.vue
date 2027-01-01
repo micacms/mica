@@ -27,12 +27,13 @@ import { ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, RotateCw, Triang
 import { chooseFormLocale } from "@/composables/useFormLocale";
 import { usePreview } from "@/composables/usePreview";
 import { usePreviewPane, type PreviewMode } from "@/composables/usePreviewPane";
+import { problemsByEdit } from "@/lib/edits";
 import { fieldLabel, fieldPaths } from "@/lib/field-labels";
 import { FIELD_BLOCK, focusField } from "@/lib/focus";
 import { withoutOverlay } from "@/lib/overlay-address";
 import { previewParking, type PreviewParking } from "@/lib/preview-parking";
 import { documentsAtPath } from "@/lib/pages";
-import { changedMarkers, isPreviewMarker, type PreviewMarker } from "@/lib/preview-changes";
+import { changedMarkers, isDocument, isPreviewMarker, type PreviewMarker } from "@/lib/preview-changes";
 import { linkKey, linkTarget, relationLinks, type RelationLink } from "@/lib/preview-relations";
 import { useSchema } from "@/stores/schema";
 import { api } from "@/api";
@@ -69,6 +70,14 @@ const modes: Array<{ value: PreviewMode; label: Text; hint: Text }> = [
   { value: "edit", label: "Edit", hint: "A click on a text opens its field. Alt-click follows a link." },
   { value: "browse", label: "Browse", hint: "The page acts as the website does." },
 ];
+
+/** What the forms on the page still need: the website leaves out an entry or a page that breaks a rule of its model. */
+const incomplete = computed(() => {
+  const open = [mainDocument.value, pane.overlay.value].filter((document) => document !== null);
+  const edits = staging.edits.value.filter(({ target, state }) => state !== "removed" && open.some((document) => isDocument(target, document)));
+  const problems = [...problemsByEdit(edits, staging.status.value?.validation.problems ?? []).values()].flat();
+  return [...new Set(problems.flatMap(({ issues }) => issues.map(({ message }) => inLanguage(message))))].join(" ");
+});
 
 function post(message: Record<string, unknown>): void {
   // A plain copy: postMessage cannot clone Vue's reactive proxies.
@@ -540,6 +549,11 @@ function onHandleKey(event: KeyboardEvent): void {
       >
         <TriangleAlert :size="14" class="mt-px shrink-0" aria-hidden="true" />
         {{ inLanguage(devServer.status.value.detail) }}
+      </p>
+
+      <p v-if="incomplete && pane.frame.value && !pane.waiting.value" role="status" class="flex items-start gap-2 border-b border-line bg-warning-soft px-3 py-2 text-xs">
+        <TriangleAlert :size="14" class="mt-px shrink-0" aria-hidden="true" />
+        <span>{{ t("The preview may not show this yet: {reasons}", { reasons: incomplete }) }}</span>
       </p>
 
       <!-- While the handle moves, the page must not take the pointer. -->

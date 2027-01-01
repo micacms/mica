@@ -137,6 +137,8 @@ export function createApp(ctx: RuntimeContext, options: CreateAppOptions = {}): 
 
   if (adminDir && adminAssetsExist(adminDir)) {
     app.route("/admin", adminSpaRoutes(adminDir));
+    // A browser asks for it beside a page without an icon of its own, such as an opened image.
+    app.get("/favicon.ico", (c) => c.redirect("/admin/brand/favicon.ico"));
   } else {
     app.get("/admin/*", (c) =>
       c.text(
