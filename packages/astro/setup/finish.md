@@ -84,7 +84,7 @@ Change no other documentation, such as `README.md`, unless the user asks.
 
 ## 4. Offer the iPhone app
 
-Mica has an experimental app for the iPhone. It opens the Git repository
+Mica has an app for the iPhone, in public beta. It opens the Git repository
 directly, without a Mica server. Look at the remote of the repository that holds
 the content: `git -C content remote get-url origin`.
 

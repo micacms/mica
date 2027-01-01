@@ -59,7 +59,7 @@ work.
 | `@micacms/editor`         | `apps/local-editor` — the `npx` composition: loopback, no auth, no database           |
 | `@micacms/self-hosted`    | `apps/self-hosted` — the Docker composition: runtime + UI behind OIDC, on its own clone |
 | `@micacms/preview`        | `apps/preview` — the live preview's image: the website's pages with the drafts in Mica's clone |
-| `apps/ios`                | The experimental iPhone app: a Git clone on the phone, without a Mica server ([ADR 57](adr/0057-an-experimental-iphone-app.md)) |
+| `apps/ios`                | The iPhone app, in public beta: a Git clone on the phone, without a Mica server ([ADR 57](adr/0057-an-experimental-iphone-app.md), [ADR 65](adr/0065-the-iphone-app-is-in-public-beta.md)) |
 | `examples/portfolio` | A complete Astro site that uses every field kind: an example to read, not a dependency |
 | `examples/starter`      | The small starter for `npm create astro -- --template micacms/mica/examples/starter` |
 

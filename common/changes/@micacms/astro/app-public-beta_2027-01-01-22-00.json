@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The setup and upgrade guides say that the iPhone app is in public beta and needs Mica 0.18 or newer.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}

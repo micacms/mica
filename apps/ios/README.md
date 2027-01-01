@@ -1,6 +1,6 @@
 # Mica on the iPhone
 
-This app is experimental. It is not a part of Mica 1.0, and it has no support.
+This app is in public beta. It has a version of its own, and is not a part of Mica 1.0 ([ADR 65](../../docs/adr/0065-the-iphone-app-is-in-public-beta.md)).
 
 Question: can a person who knows nothing about Git change a small website from an iPhone, with no server and no sign-in that ends?
 

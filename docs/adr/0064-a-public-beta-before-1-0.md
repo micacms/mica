@@ -1,6 +1,6 @@
 # 64. A public beta before 1.0: a patch breaks nothing, and content can always move
 
-**Status:** Accepted. Replaces the item for changes before 1.0 of [31](0031-support-policy.md).
+**Status:** Accepted. Replaces the item for changes before 1.0 of [31](0031-support-policy.md). Its item for the iPhone app is replaced by [65](0065-the-iphone-app-is-in-public-beta.md).
 
 ## Context
 

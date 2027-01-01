@@ -95,4 +95,5 @@ Each record states a decision that is still true: its context, the decision and 
 - [34. A hobby project: best effort, no outside audits before 1.0, docs on the website](0034-a-hobby-project-without-audits.md)
 - [35. What 1.0 does not do](0035-scope-of-1-0.md)
 - [64. A public beta before 1.0: a patch breaks nothing, and content can always move](0064-a-public-beta-before-1-0.md)
-- [57. The iPhone app is experimental, and talks to the Git host directly](0057-an-experimental-iphone-app.md)
+- [57. The iPhone app talks to the Git host directly](0057-an-experimental-iphone-app.md)
+- [65. The iPhone app is in public beta, with a version of its own](0065-the-iphone-app-is-in-public-beta.md)
