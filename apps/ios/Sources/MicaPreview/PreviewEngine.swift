@@ -277,6 +277,7 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
         setup.setURLSchemeHandler(files, forURLScheme: PreviewAddress.scheme)
         setup.websiteDataStore = .nonPersistent()
         setup.suppressesIncrementalRendering = true
+        setup.closeWebRTC()
         web = WKWebView(frame: CGRect(x: 0, y: 0, width: 8, height: 8), configuration: setup)
         #if canImport(UIKit)
             web.isUserInteractionEnabled = false

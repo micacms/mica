@@ -35,7 +35,7 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 >
 > - Change a text and a photo, and publish them.
 > - Add a new entry, also from a photo in the share menu.
-> - Open the preview of a page, tap a text, and change it. The demo has a preview. Your own website needs Mica 0.19 and a job in its CI for it: https://mica.build/docs/self-hosting/
+> - Open the preview of a page, tap a text, and change it. The demo has a preview. Your own website needs Mica 0.19 and a job in its CI for it: https://mica.build/docs/iphone/
 > - Turn on airplane mode, change something, and publish it later.
 > - Do you find everything? Which step takes too many taps?
 >
@@ -47,7 +47,7 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 >
 > - Ändere einen Text und ein Foto, und veröffentliche beides.
 > - Erstelle einen neuen Eintrag, auch aus einem Foto über das Teilen-Menü.
-> - Öffne die Vorschau einer Seite, tippe auf einen Text, und ändere ihn. Die Demo hat eine Vorschau. Deine eigene Website braucht dafür Mica 0.19 und einen Job in ihrer CI: https://mica.build/docs/self-hosting/
+> - Öffne die Vorschau einer Seite, tippe auf einen Text, und ändere ihn. Die Demo hat eine Vorschau. Deine eigene Website braucht dafür Mica 0.19 und einen Job in ihrer CI: https://mica.build/docs/iphone/
 > - Schalte den Flugmodus ein, ändere etwas, und veröffentliche es später.
 > - Findest du alles? Wo brauchst du zu viele Schritte?
 >
@@ -63,7 +63,7 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 >
 > Code: all functions of the app are in the app. It includes a JavaScript file that contains the rules for the forms.
 >
-> Preview: the app can show a page of the person's own website with the changes that are not published yet. For this, it gets the page templates of that website, which are HTML, CSS and JavaScript, from the person's own project, and runs them only in WebKit (WKWebView), as a browser does with a website. The templates make the pages of that website and nothing else. The part that makes the pages has no network. The page on the screen can load only from the app and from the services that the website names, such as a map. The page can tell the app only that it is ready and which text or image a person tapped, so that the app opens the form for it. The templates do not change or add a function of the app. In the demo, the templates are part of the app: tap "Preview the website" to see it.
+> Preview: the app can show a page of the person's own website with the changes that are not published yet. For this, it gets the page templates of that website, which are HTML, CSS and JavaScript, from the person's own project, and runs them only in WebKit (WKWebView), as a browser does with a website. The templates make the pages of that website and nothing else. The part that makes the pages has no network. The page on the screen can load only from the app and from the services that the website names, such as a map. A link to another website opens in the browser after a tap, or after the app asked. The page can tell the app only that it is ready and which text or image a person tapped, so that the app opens the form for it. The templates do not change or add a function of the app. In the demo, the templates are part of the app: tap "Preview the website" to see it.
 >
 > Data: we collect no data, and there is no tracking. The camera and the location are used only when a person takes a photo, looks for entries nearby or chooses a place. Translations and descriptions of images come from the models of iOS on the device.
 >

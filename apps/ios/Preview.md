@@ -32,7 +32,9 @@ The demo of the app has a website of its own in `Demo/src`. Its bundle is in the
 - A template that gives no answer for 30 seconds ends, and the page says so. The time while the app sleeps does not count. The other pages get a new renderer.
 - The host names all its refs with each answer. So the app knows without another question that a website has no bundle, and the forms then have no preview button. The button of the website stays: it says what is missing and has a link to the guide.
 - The download of a bundle has a connection of its own, so Publish does not wait for it. It ends when the person closes the preview.
-- The renderer cannot leave its page, so the templates cannot send the content away. A page opens another app only after a tap on a link.
+- The renderer has no network and cannot leave its page. WebRTC is closed in both web views. This stops a mistake, and not somebody who wants to get the content out: a frame with `srcdoc` still has WebRTC, and the bundle itself names the hosts that a page on the screen can use. So the templates need the same trust as the code of the website. Who can push to the repository can change them (decision record 60).
+- Only hosts such as `https://tiles.example.com` and `https://*.example.com` count. The app ignores `*` and a scheme alone.
+- A link to another website opens after a tap. When no finger was on the page in the last second, such as with VoiceOver or from a script, the app shows the address and asks.
 
 ## Results
 

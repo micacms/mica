@@ -32,7 +32,9 @@ final class Engine: @unchecked Sendable {
 
     init(content: URL) throws {
         self.content = content
-        context.isInspectable = true
+        #if DEBUG
+            context.isInspectable = true
+        #endif
         let native = JSValue(newObjectIn: context)!
         let texts = Texts()
         let read: @convention(block) (String) -> Any = { path in

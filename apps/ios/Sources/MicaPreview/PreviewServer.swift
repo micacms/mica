@@ -47,6 +47,14 @@ open class LocalServer: NSObject, WKURLSchemeHandler {
     }
 }
 
+extension WKWebViewConfiguration {
+    /// The rules of a page do not count for WebRTC. This is no border against a template that wants to get out: a frame with `srcdoc` still has it.
+    public func closeWebRTC() {
+        let script = "for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) Object.defineProperty(globalThis, name, { value: undefined });"
+        userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    }
+}
+
 /// What the renderer can ask for: its own scripts, the content, and the files that a template reads. Nothing else: it has no network, and stays on its start page.
 final class RendererFiles: LocalServer {
     private let source: PreviewSource
@@ -172,7 +180,7 @@ public final class PageServer: LocalServer {
             var page = try await engine.page(path)
             if page.status == 404, !isFile, let own = try? await engine.page("/404"), own.status != 404 || !own.data.isEmpty { page = own }
             if isFile { files[path] = page.data } else { pages[path] = page.data }
-            let hosts = source.bundle.manifest.hosts.joined(separator: " ")
+            let hosts = source.bundle.manifest.openHosts.joined(separator: " ")
             let rules = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: \(hosts); form-action 'none'"
             let type = page.type.contains("charset") || !page.type.hasPrefix("text/") ? page.type : page.type + "; charset=utf-8"
             return Answer(status: page.status == 404 && page.data.isEmpty ? 404 : 200, type: type, data: page.data, header: ["Content-Security-Policy": rules])

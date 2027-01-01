@@ -707,7 +707,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub wird gefragt…"
+            "value": "GitHub wird gefragt …"
           }
         }
       }
@@ -1422,6 +1422,16 @@
         }
       }
     },
+    "Did you sign in with GitHub? Then open the settings of GitHub on another device, and end the access of Mica under Applications. Did you connect with a key? Then remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hast du dich mit GitHub angemeldet? Dann öffne auf einem anderen Gerät die Einstellungen von GitHub und beende unter «Applications» den Zugang von Mica. Hast du die Website mit einem Schlüssel verbunden? Dann entferne den Schlüssel dieses iPhones im Projekt auf GitLab oder GitHub. Danach kann das iPhone die Website nicht mehr ändern."
+          }
+        }
+      }
+    },
     "Discard": {
       "localizations": {
         "de": {
@@ -1822,12 +1832,12 @@
         }
       }
     },
-    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map.": {
+    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map. And the services that your website uses, such as a map or a video, when a preview shows them.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon und um zu sehen, ob eine Änderung dort ist, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst."
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon und um zu sehen, ob eine Änderung dort ist, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst. Und mit den Diensten, die deine Website nutzt, zum Beispiel für eine Karte oder ein Video, wenn eine Vorschau sie zeigt."
           }
         }
       }
@@ -2742,16 +2752,6 @@
         }
       }
     },
-    "Not saved yet": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht gespeichert"
-          }
-        }
-      }
-    },
     "Not used": {
       "localizations": {
         "de": {
@@ -2922,6 +2922,16 @@
         }
       }
     },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        }
+      }
+    },
     "Open %@": {
       "localizations": {
         "de": {
@@ -2942,22 +2952,22 @@
         }
       }
     },
-    "Open Status, copy the report, and send it to the person who looks after your website.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffne «Status», kopiere den Bericht und schick ihn der Person, die deine Website betreut."
-          }
-        }
-      }
-    },
     "Open on the website": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auf der Website ansehen"
+          }
+        }
+      }
+    },
+    "Open Status, copy the report, and send it to the person who looks after your website. Is something wrong with the app itself? Write to app@mica.build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne «Status», kopiere den Bericht und schick ihn der Person, die deine Website betreut. Stimmt etwas mit der App selbst nicht? Dann schreib an app@mica.build."
           }
         }
       }
@@ -2972,12 +2982,32 @@
         }
       }
     },
+    "Open the settings of GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen von GitHub öffnen"
+          }
+        }
+      }
+    },
     "Open the website": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Website öffnen"
+          }
+        }
+      }
+    },
+    "Open this address?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Adresse öffnen?"
           }
         }
       }
@@ -3372,16 +3402,6 @@
         }
       }
     },
-    "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entferne den Schlüssel dieses iPhones im Projekt auf GitLab oder GitHub. Danach kann das iPhone die Website nicht mehr ändern."
-          }
-        }
-      }
-    },
     "Remove the link": {
       "localizations": {
         "de": {
@@ -3747,7 +3767,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird angemeldet…"
+            "value": "Wird angemeldet …"
           }
         }
       }
@@ -3757,7 +3777,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird abgemeldet…"
+            "value": "Wird abgemeldet …"
           }
         }
       }
@@ -4322,12 +4342,12 @@
         }
       }
     },
-    "The keys are in the keychain of this phone, and do not move to another phone. The content of the website and your drafts go away when you take the website off this phone.": {
+    "The keys are in the keychain of this phone, and do not move to another phone. When you take a website off this phone, its content and your drafts go away. Its key stays, so that you can connect it again. A backup of the phone can have the content and the drafts too, but not the keys.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Schlüssel liegen im Schlüsselbund dieses iPhones und wandern nicht auf ein anderes. Der Inhalt der Website und deine Entwürfe verschwinden, wenn du die Website von diesem iPhone entfernst."
+            "value": "Die Schlüssel liegen im Schlüsselbund dieses iPhones und wandern nicht auf ein anderes. Wenn du eine Website von diesem iPhone entfernst, verschwinden ihr Inhalt und deine Entwürfe. Ihr Schlüssel bleibt, damit du sie wieder verbinden kannst. In einem Backup des iPhones können auch der Inhalt und die Entwürfe sein, aber nicht die Schlüssel."
           }
         }
       }
@@ -4762,12 +4782,12 @@
         }
       }
     },
-    "This project has no Mica model (.mica/schema.json).": {
+    "This project has no Mica model (.mica/schema.json). If the content has a project of its own, connect that one.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Projekt hat kein Mica-Modell (.mica/schema.json)."
+            "value": "Dieses Projekt hat kein Mica-Modell (.mica/schema.json). Hat der Inhalt ein eigenes Projekt, dann verbinde jenes."
           }
         }
       }
@@ -5308,6 +5328,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du bist nicht bei GitHub angemeldet. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "You are signed out on this phone, but GitHub did not answer. End the access of Mica there too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist auf diesem iPhone abgemeldet, aber GitHub hat nicht geantwortet. Beende den Zugang von Mica auch dort."
           }
         }
       }

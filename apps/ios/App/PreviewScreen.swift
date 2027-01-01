@@ -52,7 +52,7 @@ private struct PreviewBody: View {
     @Bindable var pages: PreviewPages
     let workspace: Workspace
     @Environment(\.openURL) private var openURL
-    private static let guide = URL(string: "https://mica.build/docs/self-hosting/")!
+    private static let guide = URL(string: "https://mica.build/docs/iphone/#show-your-pages-in-the-app")!
 
     /// The photos that wait for a person, because each one costs mobile data.
     private var photos: [Pointer: Int] { workspace.photoBudget.waiting }
@@ -118,6 +118,13 @@ private struct PreviewBody: View {
         .onChange(of: pages.outside) { _, url in
             if let url { openURL(url) }
             pages.outside = nil
+        }
+        .alert("Open this address?", isPresented: Binding(get: { pages.wanted != nil }, set: { if !$0 { pages.wanted = nil } }), presenting: pages.wanted) {
+            url in
+            Button("Open") { openURL(url) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: $0.absoluteString.count > 300 ? $0.absoluteString.prefix(300) + "…" : $0.absoluteString)
         }
         .sheet(isPresented: Binding(get: { pages.selection?.isSmall == false }, set: { if !$0 { pages.close() } })) {
             PreviewSheet(pages: pages, workspace: workspace)
@@ -368,6 +375,9 @@ final class PreviewPages: NSObject {
     var isEditing = true { didSet { if oldValue != isEditing { tellState() } } }
     /// A link that leaves the website.
     var outside: URL?
+    /// The same, when nobody touched the page just now: a script can ask for it, or VoiceOver. A person decides.
+    var wanted: URL?
+    @ObservationIgnored private let touch = Touch()
 
     @ObservationIgnored private let workspace: Workspace
     @ObservationIgnored private var start = PreviewStart()
@@ -396,10 +406,12 @@ final class PreviewPages: NSObject {
         setup.setURLSchemeHandler(server, forURLScheme: PreviewAddress.scheme)
         setup.websiteDataStore = .nonPersistent()
         setup.allowsInlineMediaPlayback = true
+        setup.closeWebRTC()
         web = WKWebView(frame: .zero, configuration: setup)
         super.init()
         web.navigationDelegate = self
         web.allowsBackForwardNavigationGestures = true
+        web.addGestureRecognizer(touch)
         web.isOpaque = false
         // The app itself brings a field above the keyboard.
         web.scrollView.contentInsetAdjustmentBehavior = .never
@@ -412,6 +424,18 @@ final class PreviewPages: NSObject {
             web.observe(\.title) { [weak self] web, _ in MainActor.assumeIsolated { self?.title = web.title ?? "" } },
             web.observe(\.canGoBack) { [weak self] web, _ in MainActor.assumeIsolated { self?.canGoBack = web.canGoBack } },
         ]
+    }
+
+    /// Knows when a finger was on the page, and takes no touch from it.
+    private final class Touch: UIGestureRecognizer {
+        private var last = Date.distantPast
+        var isNew: Bool { last.timeIntervalSinceNow > -1 }
+        init() {
+            super.init(target: nil, action: nil)
+            (cancelsTouchesInView, delaysTouchesEnded) = (false, false)
+        }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { (last, state) = (.now, .failed) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
     }
 
     /// WebKit holds on to who listens.
@@ -644,10 +668,12 @@ extension PreviewPages: WKNavigationDelegate {
         // The website itself, with its whole address.
         if let own = engine.source.flatMap({ URL(string: $0.bundle.manifest.site) })?.host(), url.host() == own { return open(url) }
         if action.targetFrame?.isMainFrame == false {
-            return engine.source?.bundle.manifest.hosts.contains { url.absoluteString.hasPrefix($0) } == true ? .allow : .cancel
+            return engine.source?.bundle.manifest.opens(url) == true ? .allow : .cancel
         }
         // Only after a tap, and only what a link of a website is for: a page must not open another app by itself.
-        if action.navigationType == .linkActivated, ["https", "http", "mailto", "tel"].contains(url.scheme) { outside = url }
+        if action.navigationType == .linkActivated, ["https", "http", "mailto", "tel"].contains(url.scheme) {
+            if touch.isNew { outside = url } else { wanted = url }
+        }
         return .cancel
     }
 

@@ -12,8 +12,18 @@ public final class PreviewBundle: @unchecked Sendable {
         /// The content root, as the templates know it.
         public let root: String
         public let site: String
-        /// The hosts that the pages can use.
-        public let hosts: [String]
+        private let hosts: [String]
+        /// The hosts that the pages can use, such as `https://*.example.com`. What names no host, such as `*`, would open all of them.
+        public var openHosts: [String] { hosts.filter { $0.wholeMatch(of: #/https://(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]+)?(/[^\s;,'"]*)?/#) != nil } }
+        public func opens(_ url: URL) -> Bool {
+            guard url.scheme == "https", let host = url.host()?.lowercased() else { return false }
+            return openHosts.contains { one in
+                guard let open = URLComponents(string: one.replacing("://*.", with: "://")) else { return false }
+                let name = (open.host ?? "").lowercased()
+                return (one.hasPrefix("https://*.") ? host.hasSuffix("." + name) : host == name) && (open.port ?? 443) == (url.port ?? 443)
+                    && url.path().hasPrefix(open.path)
+            }
+        }
         /// The other files of the project that the bundle has, so that a template can look into a folder.
         let files: [String]?
         let model: String
@@ -165,8 +175,12 @@ public final class PreviewSource: Sendable {
 
     init(bundle: PreviewBundle, content: URL, large: LargeFiles, budget: PhotoBudget) {
         (self.bundle, self.content, self.large, self.budget) = (bundle, content.resolvingSymlinksInPath(), large, budget)
-        cache = URL.cachesDirectory.appending(path: "preview")
+        cache = Self.cache
     }
+
+    private static let cache = URL.cachesDirectory.appending(path: "preview")
+    /// The pictures of all websites. A preview makes the ones that it needs again.
+    public static func forgetPictures() { try? FileManager.default.removeItem(at: cache) }
 
     public func read(after old: PreviewContent?) -> PreviewContent { PreviewContent(of: content, after: old) }
 

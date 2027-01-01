@@ -142,6 +142,13 @@ final class Ear: NSObject, WKScriptMessageHandler {
             _ = try? await hidden.callAsyncJavaScript(script, arguments: [:], contentWorld: .page)
             try await Task.sleep(for: .milliseconds(400))
         }
+        let frames = """
+            const one = document.createElement("iframe");
+            document.body.append(one);
+            return [globalThis, one.contentWindow].map((one) => typeof one.RTCPeerConnection + " " + typeof one.webkitRTCPeerConnection).join()
+            """
+        let calls = try? await hidden.callAsyncJavaScript(frames, arguments: [:], contentWorld: .page) as? String
+        expect("a template finds no WebRTC", calls.map { Set($0.split(separator: ",")) == ["undefined undefined"] } == true, calls ?? "-")
         expect("the templates cannot leave with the content", hidden.url?.path() == "/__start", hidden.url?.absoluteString ?? "-")
         await expectPage("and still make pages", engine, "/projects/", has: "<html")
     }
