@@ -1,6 +1,6 @@
 """A small Git host over HTTP for check-web.sh, which answers as GitHub does: the project site.git in its folder, Git LFS, and the pages of the sign-in.
 A file in the folder changes what it says. readonly: the person cannot write. silent: it says nothing. signedout: it does not know the person."""
-import base64, gzip, hashlib, http.server, json, os, pathlib, subprocess, sys, time, urllib.parse
+import base64, gzip, hashlib, http.server, json, os, pathlib, socket, subprocess, sys, time, urllib.parse
 
 port, folder = int(sys.argv[1]), pathlib.Path(sys.argv[2])
 here, token = f"http://127.0.0.1:{port}", "ghu_check"
@@ -137,4 +137,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.answer(200, (large / oid).read_bytes(), "application/octet-stream")
 
 
+# The server asks for the name of its address before it listens. On a Mac of GitHub, that takes longer than the app waits.
+socket.getfqdn = lambda name="": name
 http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

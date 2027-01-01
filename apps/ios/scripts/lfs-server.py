@@ -1,6 +1,6 @@
 """A small Git LFS server for check-lfs.sh. The file `mode` in its folder makes it fail in one way:
 drop: it closes the connection during an upload. full: it has no space. expired: it refuses the access once. wrong: it sends other bytes."""
-import http.server, json, pathlib, sys
+import http.server, json, pathlib, socket, sys
 
 port, folder = int(sys.argv[1]), pathlib.Path(sys.argv[2])
 mode_file = folder / "mode"
@@ -71,4 +71,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.answer(200, bytes(len(data)) if self.mode() == "wrong" else data, "application/octet-stream")
 
 
+# The server asks for the name of its address before it listens. On a Mac of GitHub, that takes longer than the app waits.
+socket.getfqdn = lambda name="": name
 http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
