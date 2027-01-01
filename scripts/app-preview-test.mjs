@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { BUNDLE, comparePages, filesOf, openBundle } from "./preview-bundle.mjs";
 
 const EXAMPLES = resolve(fileURLToPath(new URL("../examples", import.meta.url)));
-const EXAMPLE = join(EXAMPLES, "company-site");
+const EXAMPLE = join(EXAMPLES, "portfolio");
 const SECRET = "private-value-of-the-test";
 // Beside the example, so that its links to other folders of this repository work.
 const work = mkdtempSync(join(EXAMPLES, ".preview-test-"));
@@ -73,7 +73,7 @@ const paths = await comparePages(renderer, join(work, "dist"), isOwn);
 assert.match((await renderer.render(paths.find(isOwn))).text, /no no public-value/);
 
 /** A changed draft: it shows on its page. One with an error is left out, and stops nothing. */
-const ID = "order-to-cash-review";
+const ID = "bird-atlas";
 const FILE = `projects/${ID}/index.json`;
 const project = JSON.parse(texts()[FILE]);
 const own = paths.find((path) => path.replace(/\/$/, "").endsWith(`/${ID}`));

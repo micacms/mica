@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Safari zooms into a field with a small font, and the bar leaves the screen. A person can still zoom. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>Try Mica in your browser</title>
+    <meta name="description" content="The real Mica editor with an example website. Change a text, look at the page, publish. It all stays in this tab." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/brand/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/brand/mica-favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="https://mica.build/" aria-label="Mica home">
+        <picture>
+          <source srcset="/brand/mica-wordmark-light.svg" media="(prefers-color-scheme: dark)" />
+          <img src="/brand/mica-wordmark.svg" alt="" height="20" />
+        </picture>
+      </a>
+      <p id="says" role="status"><strong>Demo.</strong> <span class="wide">Change what you like.</span> It all stays in this tab.</p>
+      <button id="again" type="button">Start over</button>
+      <a class="use" href="https://mica.build/docs/getting-started/" target="_blank" rel="noopener">Use it on your site</a>
+    </header>
+    <main>
+      <p id="wait">Mica is starting …</p>
+      <noscript><p>The demo needs JavaScript.</p></noscript>
+    </main>
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>

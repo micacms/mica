@@ -10,6 +10,33 @@ importers:
 
   .: {}
 
+  ../../apps/demo:
+    devDependencies:
+      '@micacms/astro':
+        specifier: workspace:*
+        version: link:../../packages/astro
+      '@micacms/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@micacms/editor-ui':
+        specifier: workspace:*
+        version: link:../../packages/editor-ui
+      '@micacms/example-portfolio':
+        specifier: workspace:*
+        version: link:../../examples/portfolio
+      '@micacms/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@types/node':
+        specifier: ^22.20.1
+        version: 22.20.8
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.3.4
+        version: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+
   ../../apps/local-editor:
     dependencies:
       '@micacms/core':
@@ -94,7 +121,7 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
-  ../../examples/company-site:
+  ../../examples/portfolio:
     dependencies:
       '@micacms/astro':
         specifier: workspace:*
@@ -118,18 +145,12 @@ importers:
       '@micacms/editor':
         specifier: workspace:*
         version: link:../../apps/local-editor
-      '@tailwindcss/vite':
-        specifier: ^4.0.0
-        version: 4.3.5(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       '@types/node':
         specifier: ^22.20.1
         version: 22.20.8
       cross-env:
         specifier: ~10.1.0
         version: 10.1.0
-      tailwindcss:
-        specifier: ^4.0.0
-        version: 4.3.5
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

@@ -1,0 +1,6 @@
+{
+  "title": "Sign-in",
+  "id": "sign-in",
+  "section": "host",
+  "summary": "Say who may edit in a self-hosted Mica, and connect Google, Pocket ID or another OpenID Connect provider. How sessions end, and how to remove a person."
+}

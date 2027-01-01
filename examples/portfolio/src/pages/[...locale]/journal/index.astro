@@ -1,0 +1,23 @@
+---
+import { Image } from "astro:assets";
+
+import Page from "../../../layouts/Page.astro";
+import { dateIn, entriesOf, inEachLocale, pathIn, wordsOf } from "../../../lib/site";
+
+export const getStaticPaths = () => inEachLocale();
+const { locale } = Astro.props;
+const posts = await entriesOf("posts", locale);
+const words = wordsOf(locale);
+---
+
+<Page locale={locale} title={words.journal} path="/journal/">
+  <div class="head"><h1>{words.journal}</h1></div>
+  <section class="list">
+    {posts.map(({ id, data: post }) => (
+      <a href={pathIn(locale, `/journal/${id}/`)}>
+        {post.cover?.src && <Image src={post.cover.src} alt={post.cover.alt} width={240} height={240} />}
+        <div><h2>{post.title}</h2><p>{dateIn(post.date, locale)}</p></div>
+      </a>
+    ))}
+  </section>
+</Page>

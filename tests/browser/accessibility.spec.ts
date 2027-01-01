@@ -44,11 +44,11 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     const views: Array<[string, string]> = [
       ["Collection", "/admin/collections/projects"],
-      ["Entry", "/admin/collections/projects/order-to-cash-review"],
-      ["Entry with one relation", "/admin/collections/news/we-are-hiring-a-junior-consultant"],
-      ["Singleton", "/admin/singletons/general"],
+      ["Entry", "/admin/collections/projects/bird-atlas"],
+      ["Entry with sections", "/admin/collections/pages/about"],
+      ["Singleton", "/admin/singletons/settings"],
       ["Media", "/admin/media"],
-      ["Publish", "/admin/changes"],
+      ["Changes", "/admin/changes"],
       ["System", "/admin/system"],
     ];
     for (const [view, path] of views) {
@@ -57,22 +57,22 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
 
     // The relation picker, open: a combobox and its list of entries.
-    await page.goto("/admin/collections/projects/order-to-cash-review");
+    await page.goto("/admin/collections/projects/bird-atlas");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.getByRole("combobox", { name: /Team/ }).focus();
+    await page.getByRole("combobox", { name: /Made with/ }).focus();
     await expect(page.getByRole("listbox")).toBeVisible();
     await check(page, "Relation picker");
 
     // The New dialog from the picker (#461): Escape closes it, and the focus goes back to the picker.
-    await page.getByRole("option", { name: "New team member" }).click();
-    await expect(page.getByRole("dialog", { name: "New team member" })).toBeVisible();
+    await page.getByRole("option", { name: "New person" }).click();
+    await expect(page.getByRole("dialog", { name: "New person" })).toBeVisible();
     await check(page, "New dialog");
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "New team member" })).toHaveCount(0);
-    await expect(page.getByRole("combobox", { name: /Team/ })).toBeFocused();
+    await expect(page.getByRole("dialog", { name: "New person" })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: /Made with/ })).toBeFocused();
 
     // The Change dialog of a relation to one entry: one Escape closes it, and the focus goes back to Change (#351).
-    await page.goto("/admin/collections/news/we-are-hiring-a-junior-consultant");
+    await page.goto("/admin/collections/projects/bird-atlas");
     const change = page.getByRole("button", { name: /^Change "/ }).first();
     await change.click();
     await expect(page.getByRole("dialog", { name: /^Change:/ })).toBeVisible();
@@ -82,7 +82,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(change).toBeFocused();
 
     // The link dialog of rich text.
-    await page.goto("/admin/collections/projects/order-to-cash-review");
+    await page.goto("/admin/collections/projects/bird-atlas");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Link" }).first().click();
     await expect(page.getByRole("dialog", { name: "Link" })).toBeVisible();

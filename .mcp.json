@@ -8,7 +8,7 @@
 		"mica-example": {
 			"type": "stdio",
 			"command": "node",
-			"args": ["apps/local-editor/dist/cli.js", "mcp", "examples/company-site/content"]
+			"args": ["apps/local-editor/dist/cli.js", "mcp", "examples/portfolio/content"]
 		}
 	}
 }

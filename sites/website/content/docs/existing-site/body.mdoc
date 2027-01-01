@@ -1,8 +1,18 @@
-This guide is for an Astro site that has content already, usually Markdown files in Astro content collections. You convert the entries once. After that, the website reads them through `micaCollections()`, and the pages change only a little. A coding agent can do these steps for you: give it [mica.build/setup.md](https://mica.build/setup.md).
+Mica is an editor for Astro websites. This guide adds it to a website that you have already. If the website has Markdown entries in Astro content collections, you convert them once. After that, the pages change only a little.
 
-Start on a clean working tree and a new branch, so that `git diff` shows each change.
+You need Astro 7, Node.js 24 or newer, and a Git repository. With an older Astro, update Astro first, and make sure that the website is as before. Set Node.js 24 where the website is built too, for example with `"engines": { "node": ">=24" }` in `package.json`. Start on a clean working tree and a new branch, so that `git diff` shows each change.
+
+A coding agent can do these steps. It shows you a plan before it changes your website. Give it this prompt:
+
+```text
+Read https://mica.build/setup.md and set up Mica in this project.
+```
+
+Its guide for content collections is [here](/setup/content-collections.md). It has more detail than this page.
 
 ## 1. Keep a copy of the old site
+
+Skip this step if your website has no content collections.
 
 ```bash
 npx astro build
@@ -10,11 +20,43 @@ cp -r dist ../dist-before
 cp node_modules/.astro/data-store.json ../data-store-before.json
 ```
 
-The data store has every entry after Astro's own loader and schema. `mica import` reads it in step 4. Astro writes it again when the collections change, so keep this copy.
+The data store has every entry as Astro read it. `mica import` needs it in step 5. Astro writes it again when the collections change, so this copy is the only one.
 
-## 2. Write the model
+## 2. Install Mica
 
-Install the packages and run `npx mica init`, as in [Getting started](/docs/getting-started/). Then write one Mica collection for each Astro collection that editors will change. Give it the same name, so that `getCollection("blog")` in your pages keeps working.
+```bash
+npm install @micacms/astro @micacms/core
+npm install --save-dev @micacms/editor
+npx mica init
+```
+
+If npx asks to install `mica`, answer `n`: that package is not Mica. Install `@micacms/editor` first.
+
+`mica init` writes a first model to `src/mica.ts`, and `src/content.config.ts` if you have none. It never overwrites a file.
+
+Add two scripts to `package.json`:
+
+```json
+"mica": "mica start --preview",
+"check": "mica check && astro check"
+```
+
+Without `@astrojs/check` in the project, use `"check": "mica check"`.
+
+Add `micaPreview()` to `astro.config`. Then a click on a text in the preview opens its field:
+
+```js
+import { defineConfig } from "astro/config";
+import { micaPreview } from "@micacms/astro/preview";
+
+export default defineConfig({
+  integrations: [micaPreview()],
+});
+```
+
+## 3. Write the model
+
+Replace the collections in `src/mica.ts` with your own. Give each one the name of its Astro collection, so that `getCollection("blog")` in your pages keeps working. Give it the address of its page too, such as `url: "/blog/{id}"`. Without `url`, the editor shows no preview for its entries.
 
 | Astro schema | Mica field |
 | --- | --- |
@@ -34,11 +76,11 @@ Install the packages and run `npx mica init`, as in [Getting started](/docs/gett
 | the Markdown body | `richText()`, usually named `body` |
 | the entry id | an `id()` field |
 
-All options are on [Fields](/docs/reference-fields/). Data that Mica must not edit, such as a long list of places, can stay an Astro collection that a relation points to: see [Reference data](/docs/reference-data/).
+[Content model](/docs/content-model/) explains the model, and [Fields](/docs/reference-fields/) has all options.
 
-## 3. Mica collections next to Astro collections
+## 4. Connect the model to Astro
 
-A collection that only developers change, such as documentation, can stay an ordinary Astro collection. Put both in one `src/content.config.ts`:
+Put the Mica collections into `src/content.config.ts`, and remove the old definitions of the same collections. A collection that only developers change, such as `glossary` here, can stay an Astro collection:
 
 ```ts
 import { defineCollection } from "astro:content";
@@ -51,42 +93,74 @@ const glossary = defineCollection({ loader: glob({ pattern: "*.md", base: "./src
 export const collections = { ...micaCollections(site), glossary };
 ```
 
-Remove the old definitions of the collections that Mica now has. Use different names: when two collections have the same name, the last one is used, and Astro does not warn. Then run `npx astro sync`. It writes `content/.mica/schema.json`, which the import reads.
+Do not use one name for two collections: the last one replaces the other, with no warning.
 
-## 4. Import the entries
+Then write the model for the editor, and commit the file with your code:
+
+```bash
+npx astro sync   # writes content/.mica/schema.json
+```
+
+If you have no entries to move, go to step 7.
+
+## 5. Import the entries
 
 ```bash
 npx mica import --from ../data-store-before.json --map blog.cover.alt=coverAlt --order team=order
 ```
 
-Each field of the model takes the value with the same name. The command converts the value: a date to `"2026-01-15"`, a reference to an ID, an image to a copy in the media library, a place of `{ lat, lng }` to a GeoJSON Feature, and the Markdown body to the rich-text field `body`. It makes each ID from the Astro entry id.
+Each field of the model takes the value with the same name. The command converts dates, references, images and places, and puts the Markdown body into the field `body`. It copies the images into the media library, `content/media/`.
 
-- `--map <collection>.<field>=<key>` takes a field from another key: a renamed field, the alt text of an image (`blog.cover.alt=coverAlt`), or the body for a rich-text field with another name (`blog.content=@body`). It does not reach into the rows of a repeater.
-- `--order <collection>=<field>` makes the order of a `sortable` collection from a number field. Then the pages sort with `inEditorOrder`, and the number field can go.
+- `--map <collection>.<field>=<key>` takes a field from another key: a field with a new name, the alt text of an image (`blog.cover.alt=coverAlt`), the Markdown body (`blog.text=@body`), or a part of the Astro id. For the id `2024/hello`, `blog.id=@id.last` makes the ID `hello`, and `blog.year=@id.1` puts `2024` into the field `year`. It does not reach into the rows of a repeater.
+- `--order <collection>=<field>` makes the manual order of a `sortable` collection from a number field.
 - `--collection <name>` imports only this collection. Use it more than once.
-- `--flat` puts all images directly into `content/media/`. Use it for a site with fewer than 100 images that will not grow much. Without it, each entry gets a folder, `content/media/<collection>/<id>/`.
+- `--images <dir>` names the folder of images that are not beside their entry, such as `src/images`. The command finds a path such as `/images/photo.jpg` in `public/` by itself.
+- `--flat` puts all images directly into `content/media/`. Without it, each entry gets a folder.
 
-The command lists each key that it did not import, each Astro id that gives the same ID as another, each Astro id that gives no ID, and each image that it did not find. Fix the model or add a `--map`, delete the collection's folder in `content/`, and run it again.
+The command lists what it did not import, such as a key that the model does not have or an image that it did not find. Correct the model or add a `--map`, delete the folder of the collection in `content/`, and import again.
 
-## 5. What does not move as it is
+## 6. Correct what does not move as it is
 
-- **MDX components in a body.** Markdoc does not run them. Use a [Markdoc tag](/docs/recipes/), a field, or keep that collection in Astro.
-- **Raw HTML in a body.** Markdoc does not render it. Use Markdown, a Markdoc tag, or remove it.
-- **Footnotes, images and tables in a body.** Markdoc shows a footnote as text: use a paragraph and a link. The editor edits an image on a line of its own and a table without aligned columns. Move each image file into the media library, `content/media/`, and write its path from there, such as `/media/blog/photo.jpg`. An image inside a line of text, or a table with aligned columns, makes the field read-only in the editor.
-- **Ids with folders** (`2024/hello`). They become flat IDs, so the page's URL can change. Keep the old URL with Astro `redirects`.
-- **Heading ids and code highlighting.** Markdoc does not add them. Add them in your rich-text component if your pages use them.
+| In your content | What to do |
+| --- | --- |
+| MDX components in a body | Use a [block in the text](/docs/page-blocks/) or a field, or keep that collection in Astro. The import removes the `import` lines. The [guide for agents](/setup/content-collections.md) has a script that changes a component into a block. |
+| Raw HTML or footnotes in a body | Markdoc does not render them. Use Markdown, or remove them. |
+| Images in a body | Move the file to `content/media/` and write its path from there, such as `/media/blog/photo.jpg`. Put each image on a line of its own. |
+| Tables with aligned columns | Remove the alignment. With it, the text is read-only in the editor. |
+| Ids with folders, such as `2024/hello` | They become flat IDs, such as `2024-hello`, so the URL can change. Use `--map` for another ID, or keep the old URL with Astro `redirects`. |
+| Addresses with a year, such as `/2024/hello` | Give the collection a `select()` field `year` and `url: "/{year}/{id}"`, and import with `--map blog.year=@id.1`. |
+| Bare email and web addresses | Astro makes a link of `hello@example.com`. Markdoc does not. Write `[hello@example.com](mailto:hello@example.com)`. |
+| Curly quotes | Astro makes `Don’t` from `Don't`. Markdoc keeps what is in the file. Type the curly quote if your website needs it. |
+| Images without alt text | `mica check` names each one when the field has `alt: "required"`. Write the texts in the editor, or leave `alt` out of the field for decorative images. |
+| Heading ids | Set `headingIds: true` in the options of `renderRichText`. |
+| Code highlighting | Markdoc does not add it. Add it with a Markdoc node of your own if your pages use it. |
 
-## 6. Change the pages, then compare
+If you use Tailwind CSS 4, exclude the model and the content from its class search. Otherwise a word in a text, such as "hidden", becomes CSS. For `src/styles/global.css`:
 
-- Replace `<Content />` from `render(entry)` with the HTML of `await renderRichText(entry.data.body, entry.data)`. The second argument gives the images of the entry, and Astro makes them smaller.
+```css
+@source not "../mica.ts";
+@source not "../../content";
+```
+
+With Tailwind CSS 3, add `"!./src/mica.ts"` to `content` in `tailwind.config`.
+
+## 7. Change the pages
+
+- Replace `<Content />` from `render(entry)` with the HTML of `await renderRichText(entry.data.body, entry.data)` from `@micacms/astro`. The HTML has an `<article>` around the text. Look at CSS rules that need a direct child, such as `.post > p`.
 - Format and sort dates from the text `"2026-01-15"`.
 - Read an image as `{ src, alt }`: `<Image {...entry.data.cover} />`.
 - Sort a sortable collection with `.sort(inEditorOrder)` from `@micacms/astro`.
 
-Run `npx mica check` and `npx astro build`, and compare `dist` with `../dist-before`. Visitors should see no difference, except what you decided to change.
+[Show content on your pages](/docs/recipes/) has examples.
 
-## Content in a separate repository
+## 8. Check the result
 
-The website can read its content from a second repository. Then editors and their commits stay out of the code repository. The best way is a Git submodule: Mica works in the content repository and never commits in the website repository. See [Content in its own repository](/docs/content-in-its-own-repository/).
+```bash
+npm run check
+npx astro build
+npm run mica
+```
 
-A second checkout in CI works too, but it is not part of Mica's tests, and the local editor does not know the website repository then. The model uses the path of the checkout, for example `defineSite({ root: "./site-content/content" })`. After a model change, run `npx astro sync` with the content repository checked out there, and commit `schema.json` in the content repository.
+`mica check` must report 0 errors. Read its warnings too: they name each text that the editor shows read-only, and why. Compare `dist` with `../dist-before`: visitors should see no difference, except what you decided to change. Then open some entries in the editor, commit your work, and delete the old Markdown files.
+
+To keep the content and its commits out of the repository of your code, see [Content in its own repository](/docs/content-in-its-own-repository/).

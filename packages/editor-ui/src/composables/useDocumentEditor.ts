@@ -145,6 +145,8 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
   const revision = ref<string | null>(null);
   /** The saved version that the form shows, as the server sent it. */
   const version = shallowRef<Version | null>(null);
+  /** The values as last saved, also by an autosave, after which `version` stays. */
+  const saved = shallowRef<Record<string, unknown> | undefined>();
   const loading = ref(true);
   /** Why it could not be loaded. The form then stays hidden: an empty form would save over it. */
   const loadError = ref<string | null>(null);
@@ -218,6 +220,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
 
   function setBaseline(next: Version | null): void {
     version.value = next;
+    saved.value = next?.data;
     values.value = structuredClone(source.values(next?.data ?? null));
     savedValues = plain(values.value);
     revision.value = next?.revision ?? null;
@@ -247,7 +250,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
 
   const focus = (path: string) => focusField(path, source.root?.() ?? document);
 
-  /** The first load. It goes on to `field`: by default the one in the address, from a problem on the Publish page. */
+  /** The first load. It goes on to `field`: by default the one in the address, from a problem on the Changes page. */
   async function open(field: unknown = route.query["field"]): Promise<boolean> {
     const loaded = await load();
     if (loaded && typeof field === "string") {
@@ -335,6 +338,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
 
       revision.value = outcome.result.revision;
       savedValues = written;
+      saved.value = written;
       failed.value = null;
       unsaved.markClean(written);
       done = true;
@@ -450,6 +454,7 @@ export function useDocumentEditor<Version extends SavedVersion, Saved extends { 
     values,
     revision,
     version,
+    saved,
     loading,
     loadError,
     saving,

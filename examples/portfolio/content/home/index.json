@@ -1,0 +1,122 @@
+{
+  "sections": [
+    {
+      "_key": "k0def6",
+      "_block": "opening",
+      "heading": {
+        "en": "Pictures that stay on the wall",
+        "de": "Bilder, die hängen bleiben"
+      },
+      "text": {
+        "en": "I draw posters, books and walls. In Bern, mostly with three colours.",
+        "de": "Ich zeichne Plakate, Bücher und Wände. In Bern, meistens mit drei Farben."
+      },
+      "image": {
+        "path": "/media/projects/autumn-jazz/autumn-jazz-3.jpg",
+        "alt": "Festival poster with circles, strings and notes"
+      },
+      "link": {
+        "label": {
+          "en": "Who draws here",
+          "de": "Wer hier zeichnet"
+        },
+        "page": "about"
+      }
+    },
+    {
+      "_key": "k0856d",
+      "_block": "projects",
+      "heading": {
+        "en": "New from the studio",
+        "de": "Neu aus dem Atelier"
+      },
+      "projects": [
+        "bird-atlas",
+        "autumn-jazz",
+        "river-town"
+      ]
+    },
+    {
+      "_key": "k15caa",
+      "_block": "imageText",
+      "heading": {
+        "en": "Paper is the first colour",
+        "de": "Papier ist die erste Farbe"
+      },
+      "text": {},
+      "image": {
+        "path": "/media/posts/three-layers/layers.jpg",
+        "alt": "Waves of paper in yellow, orange and green"
+      },
+      "side": "left"
+    },
+    {
+      "_key": "kfbf7a",
+      "_block": "quote",
+      "text": {
+        "en": "She asked for a wall and left us a town.",
+        "de": "Sie wollte eine Wand und hat uns eine Stadt dagelassen."
+      },
+      "name": "Ngozi Ade"
+    },
+    {
+      "_key": "k40604",
+      "_block": "gallery",
+      "heading": {
+        "en": "On the table right now",
+        "de": "Gerade auf dem Tisch"
+      },
+      "images": [
+        {
+          "path": "/media/projects/herbs/herbs-2.jpg",
+          "alt": "Herb in light green on dark paper"
+        },
+        {
+          "path": "/media/projects/bird-atlas/bird-atlas-5.jpg",
+          "alt": "Purple bird before a yellow sun"
+        },
+        {
+          "path": "/media/projects/moon-calendar/moon-calendar-1.jpg",
+          "alt": "The moon with rings around it"
+        },
+        {
+          "path": "/media/projects/corner-coffee/corner-coffee-2.jpg",
+          "alt": "Pattern of cups, beans and circles"
+        },
+        {
+          "path": "/media/projects/lighthouse/lighthouse-3.jpg",
+          "alt": "Red and white lighthouse over a patterned sea"
+        }
+      ]
+    },
+    {
+      "_key": "k1ed6f",
+      "_block": "callToAction",
+      "heading": {
+        "en": "Do you have a wall?",
+        "de": "Hast du eine Wand?"
+      },
+      "text": {
+        "en": "Or a book, or a festival. Write me two sentences about it.",
+        "de": "Oder ein Buch oder ein Festival. Schreib mir zwei Sätze dazu."
+      },
+      "link": {
+        "label": {
+          "en": "Write to me",
+          "de": "Schreib mir"
+        },
+        "page": "contact"
+      }
+    }
+  ],
+  "search": {
+    "title": {
+      "en": "Mira Solberg, illustrator in Bern",
+      "de": "Mira Solberg, Illustratorin in Bern"
+    },
+    "description": {
+      "en": "Posters, books and murals, mostly with three colours.",
+      "de": "Plakate, Bücher und Wandbilder, meistens mit drei Farben."
+    }
+  }
+}

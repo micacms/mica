@@ -5,7 +5,7 @@
  * See what is there and where it is used, add to it, move, rename and replace
  * files, and delete what nothing uses. A move corrects the path in each entry
  * and settings page that uses the file. A delete is refused while something
- * uses it. All of it waits on the Publish page like every change.
+ * uses it. All of it waits on the Changes page like every change.
  *
  * Alt text is deliberately not here. It is not a property of a file: the same
  * photograph means different things in different places, so it belongs to the
@@ -729,8 +729,8 @@ async function copyPath(path: string): Promise<void> {
     <p>
       {{ plural(
         confirming?.length ?? 0,
-        "Nothing uses it. It leaves the website when you publish. Until then, Discard on the Publish page brings it back.",
-        "Nothing uses them. They leave the website when you publish. Until then, Discard on the Publish page brings them back.",
+        "Nothing uses it. It leaves the website when you publish. Until then, Discard on the Changes page brings it back.",
+        "Nothing uses them. They leave the website when you publish. Until then, Discard on the Changes page brings them back.",
       ) }}
     </p>
     <p v-if="gone.length" class="mt-2 font-medium text-warning">

@@ -48,7 +48,7 @@ describe("the local editor's containment", () => {
   });
 
   it("reads the published website's address, as the docs say", () => {
-    assert.equal(loadConfig({ ...base, MICA_SITE_URL: "https://harborlane.example/" }).MICA_SITE_URL, "https://harborlane.example");
+    assert.equal(loadConfig({ ...base, MICA_SITE_URL: "https://mirasolberg.example/" }).MICA_SITE_URL, "https://mirasolberg.example");
     assert.equal(loadConfig({ ...base }).MICA_SITE_URL, undefined);
   });
 });

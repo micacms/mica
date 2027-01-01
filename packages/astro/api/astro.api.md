@@ -221,6 +221,7 @@ export interface RichTextImageOptions {
 export interface RichTextOptions {
     config?: Config;
     getImage?: GetImage;
+    headingIds?: boolean;
     link?: (href: string) => string;
     optimize?: boolean | RichTextImageOptions;
 }

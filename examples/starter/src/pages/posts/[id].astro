@@ -1,23 +1,26 @@
 ---
 import { Image } from "astro:assets";
 import { getCollection, type CollectionEntry } from "astro:content";
+import RichText from "@micacms/astro/components/RichText.astro";
 
+import Day from "../../components/Day.astro";
 import Layout from "../../components/Layout.astro";
-import RichText from "../../components/RichText.astro";
+import Quote from "../../components/Quote.astro";
 
 export async function getStaticPaths() {
   return (await getCollection("posts")).map((post) => ({ params: { id: post.data.id }, props: { post } }));
 }
 
-const { post } = Astro.props as { post: CollectionEntry<"posts"> };
-const { title, publishDate, tags, cover, body } = post.data;
+const { data } = (Astro.props as { post: CollectionEntry<"posts"> }).post;
 ---
 
-<Layout title={title}>
-  <article>
-    <h1>{title}</h1>
-    <p><small>{publishDate}{tags.length > 0 && ` · ${tags.join(", ")}`}</small></p>
-    {cover && <Image {...cover} width={800} />}
-    <RichText text={body} from={post.data} />
-  </article>
+<Layout title={data.title}>
+  <div class="intro">
+    <Day date={data.publishDate} />
+    <h1>{data.title}</h1>
+    {data.excerpt && <p>{data.excerpt}</p>}
+  </div>
+  {data.cover && <Image {...data.cover} width={1600} loading="eager" />}
+  <RichText class="text" text={data.body} from={data} blocks={{ quote: Quote }} />
+  {data.tags.length > 0 && <ul class="tags">{data.tags.map((tag) => <li>{tag}</li>)}</ul>}
 </Layout>

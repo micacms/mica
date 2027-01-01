@@ -1,12 +1,17 @@
 ---
-import { getEntry } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
+import { inEditorOrder } from "@micacms/astro";
+
+import "../styles.css";
 
 interface Props {
   title?: string;
 }
 
-const settings = (await getEntry("site", "site"))?.data;
-const pageTitle = Astro.props.title ? `${Astro.props.title} — ${settings?.title ?? ""}` : (settings?.title ?? "");
+const site = (await getEntry("site", "site"))!.data;
+const pages = (await getCollection("pages")).sort(inEditorOrder);
+const { title } = Astro.props;
+const here = Astro.url.pathname.replace(/\/$/, "");
 ---
 
 <!doctype html>
@@ -14,11 +19,17 @@ const pageTitle = Astro.props.title ? `${Astro.props.title} — ${settings?.titl
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{pageTitle}</title>
-    {settings?.description && <meta name="description" content={settings.description} />}
+    <title>{title ? `${title} — ${site.title}` : site.title}</title>
+    {site.description && <meta name="description" content={site.description} />}
   </head>
-  <body style="max-width: 42rem; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; line-height: 1.6;">
-    <header><a href="/">{settings?.title}</a></header>
+  <body>
+    <header class="top">
+      <a class="name" href="/">{site.title}</a>
+      <nav aria-label="Main">
+        {pages.map((page) => <a href={`/${page.data.id}/`} aria-current={here === `/${page.data.id}` ? "page" : undefined}>{page.data.title}</a>)}
+      </nav>
+    </header>
     <main><slot /></main>
+    {site.footer && <footer>{site.footer}</footer>}
   </body>
 </html>

@@ -36,7 +36,8 @@ export function micaPreview(options: BundleOptions = {}): AstroIntegration {
     {
       "astro:config:setup": ({ command, config, injectScript, logger, updateConfig }) => {
         if (!previewMarkersEnabled(command === "dev")) return;
-        updateConfig({ vite: { plugins: [importedPlugin()] } });
+        // Astro's toolbar would cover the page beside the form.
+        updateConfig({ devToolbar: { enabled: false }, vite: { plugins: [importedPlugin()] } });
         const parser = loadParser();
         if (parser === "missing") logger.warn("Live preview: Astro's parser, @astrojs/compiler-rs, is missing, so dates, numbers and options cannot be clicked.");
         else if (parser === "wrong") {

@@ -1,15 +1,15 @@
 {
   "docs": {
     "eyebrow": "Documentation",
-    "title": "Build the content layer you can keep.",
-    "lead": "Start locally, understand the model, and take the same files to production.",
+    "title": "Set up the editor for your Astro website.",
+    "lead": "Start on your laptop, describe your content, and put the editor on your server when the team joins.",
     "filterLabel": "Filter guides",
     "noResults": "No guide matches this filter."
   },
   "changelog": {
     "eyebrow": "Changelog",
     "title": "What Mica does today.",
-    "lead": "Mica is pre-1.0 and experimental. Read the release notes on GitHub before you upgrade.",
+    "lead": "Mica is a public beta. Read the release notes on GitHub before you upgrade.",
     "currentLabel": "Current",
     "sourceNote": "The notes of each release are on GitHub.",
     "sourceLink": "Read the GitHub releases"

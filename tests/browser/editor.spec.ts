@@ -22,9 +22,9 @@ async function headOfMain(request: APIRequestContext): Promise<string> {
   return branch.commit.id;
 }
 
-async function publishedTagline(request: APIRequestContext): Promise<string> {
-  const site = (await forgejo(request, "raw/content/general/index.json?ref=main", true)) as { tagline: { en: string } };
-  return site.tagline.en;
+async function publishedJob(request: APIRequestContext): Promise<string> {
+  const site = (await forgejo(request, "raw/content/settings/index.json?ref=main", true)) as { job: { en: string } };
+  return site.job.en;
 }
 
 test("an editor signs in, edits, saves and publishes", async ({ page, request, baseURL }) => {
@@ -56,12 +56,12 @@ test("an editor signs in, edits, saves and publishes", async ({ page, request, b
   const sidebar = page.getByRole("complementary");
   await expect(sidebar.getByRole("button", { name: "Sign out" })).toBeVisible();
 
-  // Edit: open the General settings from the sidebar and change the tagline.
-  await sidebar.getByRole("link", { name: "General" }).click();
-  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  // Edit: open the settings from the sidebar and change one line.
+  await sidebar.getByRole("link", { name: "Contact and menu" }).click();
+  await expect(page.getByRole("heading", { name: "Contact and menu" })).toBeVisible();
 
-  const tagline = `Edited in a browser at ${new Date().toISOString()}`;
-  await page.getByLabel("Tagline").fill(tagline);
+  const job = `Edited in a browser at ${new Date().toISOString()}`;
+  await page.getByLabel("What you do").fill(job);
 
   // It saves by itself after a pause.
   const before = await headOfMain(request);
@@ -69,13 +69,13 @@ test("an editor signs in, edits, saves and publishes", async ({ page, request, b
 
   // Saved is not published: the repository has not moved.
   expect(await headOfMain(request)).toBe(before);
-  expect(await publishedTagline(request)).not.toBe(tagline);
+  expect(await publishedJob(request)).not.toBe(job);
 
   // Publish: the change list shows the edit, and Publish makes one commit.
-  await sidebar.getByRole("link", { name: /Publish/ }).click();
-  await expect(page.getByText(tagline)).toBeVisible();
+  await sidebar.getByRole("link", { name: /Changes/ }).click();
+  await expect(page.getByText(job)).toBeVisible();
 
-  const message = `Publish the tagline from a browser (${tagline})`;
+  const message = `Publish the job from a browser (${job})`;
   await page.getByLabel("Say what changed").fill(message);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Your website is being rebuilt now.")).toBeVisible();
@@ -89,7 +89,7 @@ test("an editor signs in, edits, saves and publishes", async ({ page, request, b
   expect(commit.commit.message.trim()).toBe(`${message}\n\nPublished-with: Mica`);
   expect(commit.parents.map((parent) => parent.sha)).toEqual([before]);
   expect(commit.commit.author.email).toBe("alice@gmail.com");
-  expect(await publishedTagline(request)).toBe(tagline);
+  expect(await publishedJob(request)).toBe(job);
 
   // Sign out: back to the login view, and the admin API refuses the browser.
   await sidebar.getByRole("button", { name: "Sign out" }).click();
@@ -113,21 +113,21 @@ test("an editor whose session ends signs in again and keeps the unsaved changes"
   await expect(page).toHaveURL(/\/admin\/$/);
 
   const sidebar = page.getByRole("complementary");
-  await sidebar.getByRole("link", { name: "General" }).click();
-  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await sidebar.getByRole("link", { name: "Contact and menu" }).click();
+  await expect(page.getByRole("heading", { name: "Contact and menu" })).toBeVisible();
 
   // The session ends, and then the form changes: the autosave finds no session.
   await context.clearCookies();
-  const tagline = `Kept across a sign-in at ${new Date().toISOString()}`;
-  await page.getByLabel("Tagline").fill(tagline);
+  const job = `Kept across a sign-in at ${new Date().toISOString()}`;
+  await page.getByLabel("What you do").fill(job);
   await expect(page.getByText("Your session ended")).toBeVisible();
 
   // Signing in again comes back to the same page, which offers the changes.
   await page.getByRole("button", { name: "Sign in again" }).click();
   await signIn();
-  await expect(page).toHaveURL(/\/admin\/singletons\/general$/);
+  await expect(page).toHaveURL(/\/admin\/singletons\/settings$/);
   await page.getByRole("button", { name: "Restore them" }).click();
-  await expect(page.getByLabel("Tagline")).toHaveValue(tagline);
+  await expect(page.getByLabel("What you do")).toHaveValue(job);
 
   // Restored changes save by themselves.
   await expect(page.getByRole("button", { name: /^Saved, (new|changed)/ })).toBeVisible();
@@ -174,47 +174,47 @@ test("entries and list items change their order in the same way", async ({ page 
   // A collection: an arrow moves an entry one step and saves; the focus stays on the entry's arrows.
   await page.goto("/admin/collections/pages");
   const titles = page.locator("tbody tr td:nth-child(2) a");
-  await expect(titles.nth(0)).toHaveText("About us");
-  await page.getByRole("button", { name: "Move “About us” down", exact: true }).click();
-  await expect(titles.nth(1)).toHaveText("About us");
-  await expect(page.getByRole("button", { name: "Move “About us” down", exact: true })).toBeFocused();
+  await expect(titles.nth(0)).toHaveText("About me");
+  await page.getByRole("button", { name: "Move “About me” down", exact: true }).click();
+  await expect(titles.nth(1)).toHaveText("About me");
+  await expect(page.getByRole("button", { name: "Move “About me” down", exact: true })).toBeFocused();
 
   // The handle and the keyboard move it back, so the order is as it was and nothing stays pending.
   // While the first move saves, the controls are disabled.
-  const handle = page.getByRole("button", { name: "Move “About us”", exact: true });
+  const handle = page.getByRole("button", { name: "Move “About me”", exact: true });
   await expect(handle).toBeEnabled();
   await handle.focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Space");
-  await expect(titles.nth(0)).toHaveText("About us");
+  await expect(titles.nth(0)).toHaveText("About me");
 
   // A list in a form has the same controls: the arrows at the end of the row, the handle at its start.
-  await page.goto("/admin/collections/pages/services");
-  const sections = page.getByRole("group", { name: "Page parts" });
+  await page.goto("/admin/collections/pages/about");
+  const sections = page.getByRole("group", { name: "Sections" });
   // The headings of the blocks, with the title and the kind: the language button of a field opens a popover too.
   const headings = sections.locator("li [aria-expanded]:not([data-field-action])");
-  await expect(headings.nth(0)).toContainText("Our approach");
-  await sections.getByRole("button", { name: "Move “Our approach” down", exact: true }).click();
-  await expect(headings.nth(1)).toContainText("Our approach");
-  await sections.getByRole("button", { name: "Move “Our approach”", exact: true }).focus();
+  await expect(headings.nth(0)).toContainText("Hello, I am Mira");
+  await sections.getByRole("button", { name: "Move “Hello, I am Mira” down", exact: true }).click();
+  await expect(headings.nth(1)).toContainText("Hello, I am Mira");
+  await sections.getByRole("button", { name: "Move “Hello, I am Mira”", exact: true }).focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("Home");
   await page.keyboard.press("Space");
-  await expect(headings.nth(0)).toContainText("Our approach");
+  await expect(headings.nth(0)).toContainText("Hello, I am Mira");
   // The form is back as it was: nothing was saved, and the page is still as published.
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 
   // The chosen entries of a relation: the same controls again.
-  await page.goto("/admin/collections/projects/order-to-cash-review");
-  const team = page.getByRole("list", { name: "Chosen team" }).getByRole("listitem");
-  await expect(team.nth(0)).toContainText("Amara Okafor");
-  await page.getByRole("button", { name: "Move “Amara Okafor” down", exact: true }).click();
-  await expect(team.nth(1)).toContainText("Amara Okafor");
-  await page.getByRole("button", { name: "Move “Amara Okafor”", exact: true }).focus();
+  await page.goto("/admin/collections/projects/bird-atlas");
+  const people = page.getByRole("list", { name: "Chosen people" }).getByRole("listitem");
+  await expect(people.nth(0)).toContainText("Asha Menon");
+  await page.getByRole("button", { name: "Move “Asha Menon” down", exact: true }).click();
+  await expect(people.nth(1)).toContainText("Asha Menon");
+  await page.getByRole("button", { name: "Move “Asha Menon”", exact: true }).focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Space");
-  await expect(team.nth(0)).toContainText("Amara Okafor");
+  await expect(people.nth(0)).toContainText("Asha Menon");
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 });

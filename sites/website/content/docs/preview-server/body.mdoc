@@ -1,0 +1,195 @@
+The self-hosted Mica can show your Astro pages with the drafts of the editors, beside the form. This page sets up that preview. It is optional. For what editors do with it, see [Live preview](/docs/previews/).
+
+The preview is a second container, from the image `ghcr.io/micacms/preview`. It makes each page from two parts:
+
+- **The templates** of your website. A job in the website's CI pushes them with `mica preview push`.
+- **The drafts**, from Mica's data volume, which the container can only read.
+
+It runs no dev server, installs nothing and starts in seconds. Until the first push of the templates, it shows no page.
+
+## What you need
+
+- A running [self-hosted Mica](/docs/self-hosting/) with a host name, such as `cms.example.com`. An IP address or `localhost` does not work.
+- Astro 7.4 or newer in the website, with `micaPreview()` in `astro.config`: see [@micacms/astro](/docs/reference-astro/).
+- `@micacms/editor` as a dev dependency, in the version of `@micacms/astro`.
+- A `url` on each collection and singleton that has a page. Without it, there is no preview beside the entry.
+
+## 1. Try it on your computer
+
+```bash
+npx mica preview build
+```
+
+The command builds the templates and tries one page of each route. It pushes nothing. It names each page that does not work, and each other host that the preview blocks. If your pages need such a host, for example for map tiles, allow it:
+
+```js
+micaPreview({ hosts: ["https://tiles.example.com"] })
+```
+
+The command cannot see what a script loads later. Name these hosts too.
+
+## 2. Push the templates from CI
+
+Add a job that runs for each push to the branch that Mica edits. Never run it for a pull request: its templates would show in the preview. A change of the content needs no new templates.
+
+For GitHub Actions:
+
+```yaml
+# .github/workflows/preview.yml
+name: Preview templates
+on:
+  push:
+    branches: [main]
+    paths: ["**", "!content/**", "content/.mica/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mica-preview
+  cancel-in-progress: true
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true          # only when the content uses Git LFS
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx --no mica preview push --branch main
+```
+
+For GitLab CI:
+
+```yaml
+# .gitlab-ci.yml
+mica-preview:
+  image: node:24
+  resource_group: mica-preview
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: ["src/**/*", "public/**/*", "content/.mica/**/*", "astro.config.*", "package*.json"]
+  script:
+    - npm ci
+    - npx --no mica preview push --branch "$CI_COMMIT_BRANCH"
+```
+
+In GitLab, first turn on **Allow Git push requests to the repository** in **Settings > CI/CD > Job token permissions**. The person whose push starts the job needs the right to push.
+
+The templates go to `refs/mica/previews/<branch>` in the repository with the content. This is not a branch: it starts no pipeline, and the history of the content does not change. When the [content is in its own repository](/docs/content-in-its-own-repository/), the job needs a token that can push there.
+
+## 3. Add the container
+
+In `compose.yml`, remove the comment marks from the service `preview`:
+
+```yaml
+  preview:
+    image: ghcr.io/micacms/preview:<version>
+    restart: unless-stopped
+    environment:
+      MICA_PUBLIC_URL: ${MICA_PUBLIC_URL}
+    volumes:
+      - mica-data:/mica:ro
+    mem_limit: 1g
+```
+
+Then set its address in `.env`:
+
+```env
+MICA_PREVIEW_UPSTREAM=http://preview:4321
+```
+
+- Use the same version for both images.
+- Keep the volume read-only (`:ro`). The container refuses to start when it can write to it.
+- Publish no port of `preview`. Only Mica talks to it.
+- Give it none of Mica's secrets. If you set `MICA_CONTENT_PATH` for Mica, set it here too.
+
+## 4. Give the preview a name
+
+The preview has its own host name: the name of the editor with `preview.` in front, such as `preview.cms.example.com`.
+
+1. Make a DNS record for the name.
+2. Send the name to the same port as the editor, 6422, with TLS. The proxy must pass the `Host` header of the browser. With Caddy, add the name:
+
+```text
+cms.example.com, preview.cms.example.com {
+    reverse_proxy 127.0.0.1:6422
+}
+```
+
+In nginx, put both names in `server_name`, and keep `proxy_set_header Host $host;`.
+
+3. Run `docker compose up -d`.
+4. Open an entry in the editor. The page shows beside the form.
+
+For another name on the same site, set `MICA_PREVIEW_URL`: see [Configuration](/docs/configuration/). For a trial on one computer, set `MICA_PUBLIC_URL=http://cms.localhost:6422`. The preview is then at `http://preview.cms.localhost:6422`.
+
+## When a change shows
+
+- **A draft** shows about two seconds after the editor stops typing.
+- **A template** shows after the CI job and the next sync of Mica, by default within a minute.
+
+If a new template does not show, look if the job passed. Then compare the number that the command printed with the one on the **System** page. When new templates do not start, the preview keeps the ones before and still shows the drafts. The System page says why.
+
+## What the editor shows
+
+The menu of the editor shows the state. A click on it gives the reason, and the System page has the last lines of the container.
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| **Preview live** | The preview answers. | Nothing. |
+| **Preview starting** | The container starts, or it waits for the first sync of Mica. | Wait. If it stays, read `docker compose logs preview`. |
+| **Preview stopped** | There are no templates yet, the templates do not start, or the container does not answer. | Read the reason. Run the CI job, or look at the container. |
+| **No preview** | `MICA_PREVIEW_UPSTREAM` is not set. | Do step 3. |
+
+## Who can see it
+
+Only a signed-in editor can open the preview, and only the editor can show it in a frame. The website's scripts never get the cookies of Mica. A person whom the rules no longer admit keeps the preview for ten minutes at most.
+
+The templates are code. Who can push to the repository with the content can also push templates, and branch protection does not cover them.
+
+## What does not work in the preview
+
+The container has only the templates and the content. So these parts are missing:
+
+- a private variable, such as `import.meta.env.SECRET` or a secret of `astro:env`, and a file that Git ignores, such as `.env`;
+- the server adapter: no `POST`, no session and no query in the address;
+- the result of an integration that runs after the build, such as a sitemap or a search index;
+- packages with native code, except `sharp`, and Node modules that do more than read files or compute, such as `child_process`;
+- a file outside the folder of the website that a template reads with `fs`. An import works.
+
+A page can load data from the network only when the container has a network. A collection that Mica does not edit has the entries of the last push.
+
+When a page does not work, `mica preview push` stops and pushes nothing. If you can do without that page, add `--allow-problems`.
+
+## Remove the templates
+
+1. Remove the CI job.
+2. Run `git push origin --delete refs/mica/previews/main`.
+3. After the next sync, run `docker compose restart preview`.
+
+To turn the preview off, remove `MICA_PREVIEW_UPSTREAM` and the service.
+
+## An image of your own
+
+Use this only when most of your pages cannot work from the templates. Your image runs `astro dev`, which is not made for the internet: publish no port, and keep Vite and Astro up to date.
+
+```dockerfile
+FROM node:24-slim
+WORKDIR /site
+COPY package*.json ./
+RUN npm ci
+COPY . .
+ENV MICA_PREVIEW=1
+# The drafts: the content of Mica's clone, read-only, in place of the site's own.
+CMD ["sh", "-c", "until [ -d /mica/repository/content ]; do sleep 2; done; rm -rf content && ln -s /mica/repository/content content && exec npx astro dev --host 0.0.0.0 --port 4321"]
+```
+
+- Change `content` in the command if your content folder has another path.
+- Put `node_modules`, `dist`, `.astro` and the content folder in `.dockerignore`.
+- Use the image for the service `preview`, with the same read-only volume. Set `MICA_PREVIEW_EDITOR` to the address of the editor, in place of `MICA_PUBLIC_URL`.
+- Let the reverse proxy pass WebSockets. In nginx, set `proxy_http_version 1.1` and the headers `Upgrade` and `Connection`.
+- Build the image again after a change of a template. Restart the container after a change of `MICA_REPOSITORY_BRANCH`.
+
+Mica sees only whether this container answers: the menu shows **Preview starting** for five minutes, then **Preview stopped**.

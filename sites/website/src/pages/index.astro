@@ -1,270 +1,114 @@
 ---
-import { ArrowRight, Check, Database, Eye, Files, FolderGit2, GitBranch, Images, Map, Minus, Waypoints } from "@lucide/astro";
-import { Image } from "astro:assets";
+import { ArrowRight } from "@lucide/astro";
+import { getImage, Image } from "astro:assets";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CodeBlock from "@/components/CodeBlock.astro";
-import FlowDiagram from "@/components/FlowDiagram.astro";
 import Rocket from "@/components/Rocket.astro";
 import StartPaths from "@/components/StartPaths.astro";
 import Strata from "@/components/Strata.astro";
-import { renderRichText } from "@micacms/astro";
-import { getHome, getSite } from "@/lib/content";
-const [home, site] = await Promise.all([getHome(), getSite()]);
-const { hero, architecture, benefits, start, preview, languages, run, agents, capabilities, fit, cta } = home;
-const icons = { images: Images, map: Map, files: Files, database: Database, eye: Eye, git: GitBranch, relations: Waypoints, repository: FolderGit2 };
-const lead = await renderRichText(hero.lead, home);
+import VideoInView from "@/components/VideoInView.astro";
+import editorVideo from "@/assets/video/mica-in-47-seconds.mp4";
+import { getHome } from "@/lib/content";
+const { hero, editor, files, start, run, fit } = await getHome();
+const editorPoster = await getImage({ src: editor.image.src, width: 1920 });
 ---
 
 <BaseLayout>
-  <section class="relative flex min-h-[calc(100svh-9rem)] flex-col overflow-hidden md:min-h-[calc(100svh-6.5rem)]">
-    <div class="wrap relative flex flex-1 flex-col justify-center pt-14 pb-44 md:pt-20 md:pb-60">
-      <a class="mb-8 inline-flex self-start items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3 pl-2.5 text-[14px] text-ink-muted transition hover:border-line-strong hover:text-ink" href={site.announcement.href}>
-        <span class="h-2 w-2 rounded-full bg-glint ring-1 ring-on-glint ring-inset" aria-hidden="true"></span>
-        {site.announcement.text}
-        <ArrowRight size={14} aria-hidden="true" />
-      </a>
+  <!-- The editor is the first thing on the page: its picture stands on the strata, and a part of it shows before the first scroll. -->
+  <section class="relative overflow-hidden">
+    <Rocket class="pointer-events-none absolute top-0 right-0 hidden h-[640px] w-[40%] lg:block" />
+    <div class="wrap relative pt-12 md:pt-16">
       <p class="eyebrow">{hero.eyebrow}</p>
-      <h1 class="display-1 m-0 max-w-[21ch]">{hero.title}</h1>
-      <div class="lead mt-6 max-w-xl [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/40 [&_a]:underline-offset-4 [&_a:hover]:text-primary-hover [&_p]:m-0" set:html={lead} />
-      <div class="mt-9 flex flex-wrap gap-3">
+      <h1 class="display-1 m-0 max-w-[16ch]">{hero.title}</h1>
+      <p class="lead mt-5 mb-0 max-w-2xl">{hero.lead}</p>
+      <div class="mt-7 flex flex-wrap gap-3">
         <a class="btn-primary" href={hero.primary.href}>{hero.primary.label}</a>
         <a class="btn-secondary" href={hero.secondary.href}>{hero.secondary.label}</a>
       </div>
     </div>
-    <Rocket class="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[45%] lg:block" />
-    <Strata class="absolute inset-x-0 bottom-0 h-40 md:h-56" sparkles={false} rise />
+    <div class="relative mt-10 pb-14 md:mt-12 md:pb-20">
+      <Strata class="absolute inset-x-0 bottom-0 h-52 md:h-80" sparkles={false} rise />
+      <div class="wrap relative">
+        <!-- The brand's rule for screenshots: radius-l, a line border, no frame, tilt or shadow. A phone shows the form, not a tiny copy of the whole window. -->
+        <Image {...hero.image} widths={[720, 1120, 1440, 2160, 2880]} sizes="(min-width: 1120px) 1056px, (min-width: 640px) 92vw, 720px" loading="eager" fetchpriority="high" class="h-[380px] w-full rounded-lg border border-line object-cover object-left-top sm:h-auto" />
+      </div>
+    </div>
   </section>
 
-  <section id="how-it-works" class="section scroll-mt-20 border-b border-line">
+  <section id="editor" class="section scroll-mt-20 border-b border-line bg-surface">
+    <div class="wrap">
+      <h2 class="title-1 m-0">{editor.title}</h2>
+      <VideoInView class="mt-8 md:mt-10" src={editorVideo} poster={editorPoster.src} label={editor.image.alt} />
+      <ol class="m-0 mt-8 grid list-none gap-6 p-0 md:mt-10 md:grid-cols-3 md:gap-8">
+        {editor.steps.map((step) => (
+          <li class="border-l-2 border-primary pl-4">
+            <h3 class="m-0 font-sans text-[18px] leading-6 font-semibold text-ink">{step.title}</h3>
+            <p class="m-0 mt-1 text-ink-muted">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section border-b border-line">
     <div class="wrap">
       <div class="max-w-2xl">
-        <p class="eyebrow">{architecture.eyebrow}</p>
-        <h2 class="title-1 m-0">{architecture.title}</h2>
-        <p class="lead mt-5 mb-0">{architecture.lead}</p>
+        <h2 class="title-1 m-0">{files.title}</h2>
+        <p class="lead mt-5 mb-0">{files.lead}</p>
       </div>
-      <div class="mt-12 md:mt-14">
-        <FlowDiagram steps={architecture.flow} />
+      <div class="mt-10 grid gap-8 md:grid-cols-2 md:gap-6">
+        {files.examples.map((example) => (
+          <div class="flex min-w-0 flex-col gap-3">
+            <h3 class="m-0 font-sans text-[15px] font-semibold text-ink">{example.caption}</h3>
+            <CodeBlock class="min-w-0 flex-1" file={example.file} code={example.code} kind={example.kind === "change" ? "change" : "code"} />
+          </div>
+        ))}
       </div>
-      {architecture.examples.length > 0 && (
-        <div class="mt-12 grid gap-8 md:mt-14 md:grid-cols-2 md:gap-6">
-          {architecture.examples.map((example) => (
-            <div class="flex min-w-0 flex-col gap-3">
-              <h3 class="m-0 text-[15px] font-semibold text-ink">{example.caption}</h3>
-              <CodeBlock class="min-w-0 flex-1" file={example.file} code={example.code} kind={example.kind === "change" ? "change" : "code"} />
-            </div>
-          ))}
-        </div>
+      {files.more.length > 0 && (
+        <p class="m-0 mt-8 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+          <span class="font-semibold text-ink">{files.moreTitle}</span>
+          {files.more.map((item) => <a class="link" href={item.href}>{item.label}</a>)}
+        </p>
       )}
     </div>
   </section>
 
-  <section class="section border-b border-line bg-surface">
-    <div class="wrap">
-      <div class="max-w-2xl">
-        <p class="eyebrow">{benefits.eyebrow}</p>
-        <h2 class="title-1 m-0">{benefits.title}</h2>
-      </div>
-      <ul class="m-0 mt-12 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-4">
-        {benefits.items.map((item) => (
-          <li class="flex min-w-0 flex-col gap-3 border-t-2 border-primary pt-5">
-            <h3 class="title-3 m-0">{item.title}</h3>
-            <p class="m-0 text-ink-muted">{item.text}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </section>
-
-  <section id="get-started" class="section scroll-mt-20 border-b border-line">
-    <div class="wrap">
-      <div class="max-w-2xl">
-        <p class="eyebrow">{start.eyebrow}</p>
+  <section id="get-started" class="section scroll-mt-20 border-b border-line bg-surface">
+    <div class="wrap grid gap-10 lg:grid-cols-[4fr_7fr] lg:gap-14">
+      <div>
         <h2 class="title-1 m-0" id="start-title">{start.title}</h2>
-        <p class="lead mt-5">{start.text}</p>
+        <p class="lead mt-5 mb-0">{start.lead}</p>
       </div>
-      <div class="mt-10 max-w-4xl">
-        <StartPaths paths={start.paths} labelledBy="start-title" />
-      </div>
-      <a class="link mt-8 inline-flex items-center gap-1.5" href={start.link.href}>{start.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
-    </div>
-  </section>
-
-  <section id="live-preview" class="section scroll-mt-20 border-b border-line bg-surface">
-    <div class="wrap">
-      <div class="grid gap-8 lg:grid-cols-[7fr_5fr] lg:items-end lg:gap-14">
-        <div class="max-w-2xl">
-          <p class="eyebrow">{preview.eyebrow}</p>
-          <h2 class="title-1 m-0">{preview.title}</h2>
-          <p class="lead mt-5 mb-0">{preview.lead}</p>
-        </div>
-        <div>
-          <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
-            {preview.points.map((point) => (
-              <li class="flex gap-2.5"><Check size={20} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{point.text}</li>
-            ))}
-          </ul>
-          <a class="mt-6 inline-flex items-center gap-1.5 font-medium text-primary hover:text-primary-hover" href={preview.link.href}>
-            {preview.link.label}
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        </div>
-      </div>
-      <!-- The brand's rule for screenshots: radius-l, a line border, no frame, tilt or shadow. -->
-      <Image {...preview.image} widths={[720, 1440, 2160, 2880]} sizes="(min-width: 1280px) 1200px, 92vw" class="mt-12 h-auto w-full rounded-lg border border-line md:mt-16" />
-    </div>
-  </section>
-
-  <section id="languages" class="section scroll-mt-20 border-b border-line">
-    <div class="wrap grid items-center gap-10 md:grid-cols-[5fr_7fr] md:gap-14">
-      <CodeBlock class="min-w-0 max-md:order-last" file={languages.file} code={languages.code ?? ""} />
-      <div class="max-w-xl">
-        <p class="eyebrow">{languages.eyebrow}</p>
-        <h2 class="title-1 m-0">{languages.title}</h2>
-        <p class="lead mt-5">{languages.lead}</p>
-        <ul class="m-0 mt-6 flex list-none flex-col gap-2.5 p-0">
-          {languages.points.map((point) => (
-            <li class="flex gap-2.5"><Check size={20} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{point.text}</li>
-          ))}
-        </ul>
-        <a class="link mt-8 inline-flex items-center gap-1.5" href={languages.link.href}>{languages.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
-      </div>
+      <div class="min-w-0"><StartPaths paths={start.paths} labelledBy="start-title" /></div>
     </div>
   </section>
 
   <section class="section border-b border-line bg-sandstone">
     <div class="wrap">
-      <div class="max-w-2xl">
-        <p class="eyebrow">{run.eyebrow}</p>
-        <h2 class="title-1 m-0">{run.title}</h2>
-        <p class="lead mt-5">{run.lead}</p>
-      </div>
-      <div class="mt-12 grid gap-6 md:grid-cols-2">
+      <h2 class="title-1 m-0 max-w-2xl">{run.title}</h2>
+      <div class="mt-10 grid gap-6 md:grid-cols-2">
         {run.options.map((option) => (
           <article class="card flex min-w-0 flex-col gap-4 p-6 md:p-8">
-            <span class="w-fit rounded-full bg-strata-soft px-2.5 py-0.5 text-[13px] leading-4.5 font-semibold text-ink">{option.audience}</span>
             <h3 class="title-3 m-0">{option.title}</h3>
             <p class="m-0 text-ink-muted">{option.text}</p>
-            <code class="block overflow-x-auto rounded-sm bg-strata-soft px-3 py-2 font-mono text-[14px] whitespace-nowrap text-ink" tabindex="0">{option.command}</code>
-            <div>
-              <h4 class="m-0 text-[13px] font-semibold tracking-[.08em] text-ink-muted uppercase">{run.needsTitle}</h4>
-              <ul class="m-0 mt-3 flex list-disc flex-col gap-1 pl-5 marker:text-ink-subtle">
-                {option.needs.map((need) => <li>{need.text}</li>)}
-              </ul>
-            </div>
-            <a class="link mt-auto inline-flex w-fit items-center gap-1.5 pt-2" href={option.link.href}>{option.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
+            <code class="mt-auto block overflow-x-auto rounded-sm bg-strata-soft px-3 py-2 font-mono text-[14px] whitespace-nowrap text-ink" tabindex="0">{option.command}</code>
+            <a class="link inline-flex w-fit items-center gap-1.5" href={option.link.href}>{option.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
           </article>
         ))}
       </div>
     </div>
   </section>
 
-  <section class="section border-b border-line">
-    <div class="wrap grid items-center gap-10 md:grid-cols-[7fr_5fr] md:gap-14">
-      <div class="max-w-xl">
-        <p class="eyebrow">{agents.eyebrow}</p>
-        <h2 class="title-1 m-0">{agents.title}</h2>
-        <p class="lead mt-5">{agents.lead}</p>
-        <ul class="m-0 mt-6 flex list-none flex-col gap-2.5 p-0">
-          {agents.points.map((point) => (
-            <li class="flex gap-2.5"><Check size={20} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{point.text}</li>
-          ))}
-        </ul>
-        <a class="link mt-8 inline-flex items-center gap-1.5" href={agents.link.href}>{agents.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
-      </div>
-      <CodeBlock class="min-w-0" file={agents.file} code={agents.code ?? ""} />
-    </div>
-  </section>
-
-  <section class="section border-b border-line bg-surface">
-    <div class="wrap">
-      <div class="max-w-2xl">
-        <p class="eyebrow">{capabilities.eyebrow}</p>
-        <h2 class="title-1 m-0">{capabilities.title}</h2>
-        <p class="lead mt-5">{capabilities.lead}</p>
-      </div>
-      <div class="mt-12 grid gap-6 md:grid-cols-2">
-        {capabilities.items.map((item, index) => {
-          const Icon = icons[item.icon as keyof typeof icons];
-          // With three, the first one leads across the full width, and its chips go beside the text.
-          const leads = index === 0 && capabilities.items.length % 2 === 1;
-          const chips = (item.tags ?? []).length > 0 && (
-            <ul class="m-0 flex list-none flex-wrap content-start gap-2 p-0">
-              {item.tags!.map((tag) => <li class="rounded-full bg-strata-soft px-3 py-1 text-[14px] leading-5 font-medium text-ink">{tag}</li>)}
-            </ul>
-          );
-          return (
-            <article class:list={["card flex min-w-0 flex-col gap-6 bg-ground! p-6", leads && "md:col-span-2 md:p-8 lg:flex-row lg:gap-12"]}>
-              <div class:list={["flex min-w-0 flex-1 flex-col gap-4", leads && "lg:max-w-xl"]}>
-                <span class="grid h-10 w-10 place-items-center rounded-md bg-primary-soft text-primary" aria-hidden="true">
-                  {Icon && <Icon size={20} stroke-width={1.75} />}
-                </span>
-                <h3 class="title-3 m-0">{item.title}</h3>
-                <p class="m-0 text-ink-muted">{item.text}</p>
-                {!leads && chips}
-                <a class="link mt-auto inline-flex w-fit items-center gap-1.5 pt-2" href={item.link.href}>{item.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
-              </div>
-              {leads && chips && <div class="min-w-0 flex-1 lg:pt-14">{chips}</div>}
-            </article>
-          );
-        })}
-      </div>
-    </div>
-  </section>
-
   <section class="section">
-    <div class="wrap">
+    <div class="wrap grid gap-6 lg:grid-cols-[4fr_7fr] lg:gap-14">
+      <h2 class="title-1 m-0">{fit.title}</h2>
       <div class="max-w-2xl">
-        <p class="eyebrow">{fit.eyebrow}</p>
-        <h2 class="title-1 m-0">{fit.title}</h2>
-        <p class="lead mt-5">{fit.lead}</p>
-      </div>
-      <div class="mt-12 grid gap-10 md:grid-cols-2 md:gap-14">
-        <div>
-          <h3 class="title-3 m-0">{fit.goodTitle}</h3>
-          <ul class="m-0 mt-5 flex list-none flex-col gap-3 p-0">
-            {fit.good.map((item) => (
-              <li class="flex gap-2.5"><Check size={20} class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />{item.text}</li>
-            ))}
-          </ul>
+        <p class="lead m-0">{fit.lead}</p>
+        <div class="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+          {fit.links.map((item) => (
+            <a class="link inline-flex items-center gap-1.5" href={item.href}>{item.label}<ArrowRight size={16} aria-hidden="true" /></a>
+          ))}
         </div>
-        <div>
-          <h3 class="title-3 m-0">{fit.notTitle}</h3>
-          <ul class="m-0 mt-5 flex list-none flex-col gap-3 p-0">
-            {fit.not.map((item) => (
-              <li class="flex gap-2.5 text-ink-muted"><Minus size={20} class="mt-0.5 shrink-0 text-ink-subtle" aria-hidden="true" />{item.text}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      {fit.facts.length > 0 && (
-        <div class="mt-12 rounded-lg bg-sandstone p-6 md:p-8">
-          <dl class="m-0 grid grid-cols-1 gap-6 sm:grid-cols-3">
-            {fit.facts.map((fact) => (
-              <div>
-                <dt class="font-display text-[36px] leading-none font-extrabold text-primary">{fact.value}</dt>
-                <dd class="m-0 mt-2 text-ink-muted">{fact.label}</dd>
-              </div>
-            ))}
-          </dl>
-          {fit.factsNote && <p class="m-0 mt-6 text-[15px] text-ink-muted">{fit.factsNote}</p>}
-        </div>
-      )}
-      <div class="mt-10 flex flex-wrap gap-x-8 gap-y-3">
-        <a class="link inline-flex items-center gap-1.5" href={fit.link.href}>{fit.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
-        <a class="link inline-flex items-center gap-1.5" href={fit.compareLink.href}>{fit.compareLink.label}<ArrowRight size={16} aria-hidden="true" /></a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section border-t border-line bg-surface">
-    <div class="wrap">
-      <div class="max-w-2xl">
-        <h2 class="title-1 m-0">{cta.title}</h2>
-        <p class="lead mt-5">{cta.text}</p>
-      </div>
-      <div class="mt-9 flex flex-wrap gap-3">
-        <a class="btn-primary" href={cta.primary.href}>{cta.primary.label}<ArrowRight size={16} aria-hidden="true" /></a>
-        <a class="btn-secondary" href={cta.secondary.href}>{cta.secondary.label}</a>
       </div>
     </div>
   </section>

@@ -103,7 +103,7 @@ media field and each place of the model.
 
 | Before | After |
 | --- | --- |
-| `<Image src={logo} alt="Harbor Lane" />` | `<Image src={logo.src} alt="Harbor Lane" />` |
+| `<Image src={logo} alt="Mira Solberg" />` | `<Image src={logo.src} alt="Mira Solberg" />` |
 | `getImage({ src: settings.logo })` | `getImage({ src: settings.logo.src })` |
 | `settings.defaultImage ?? null` | `settings.defaultImage?.src ?? null` |
 | `downloads.map((path) => …)` | `downloads.map(({ path }) => …)` |

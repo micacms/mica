@@ -1,6 +1,6 @@
 # 31. Support: current platforms, and fixes for the latest minor only
 
-**Status:** Accepted
+**Status:** Accepted. Its item for changes before 1.0 is replaced by [64](0064-a-public-beta-before-1-0.md).
 
 ## Context
 

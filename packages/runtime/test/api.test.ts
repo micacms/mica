@@ -377,7 +377,7 @@ describe("content", () => {
         other.close();
       }
     };
-    assert.deepEqual(await schema({ MICA_SITE_URL: "https://harborlane.example" }, "Harbor Lane"), { label: "Harbor Lane", url: "https://harborlane.example", locales: null });
+    assert.deepEqual(await schema({ MICA_SITE_URL: "https://mirasolberg.example" }, "Mira Solberg"), { label: "Mira Solberg", url: "https://mirasolberg.example", locales: null });
     assert.deepEqual(await schema({}), { label: null, url: null, locales: null });
   });
 

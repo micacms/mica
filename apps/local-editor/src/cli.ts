@@ -58,6 +58,8 @@ export interface Options {
   order: Record<string, string>;
   /** `import`: the collections to import; empty for all. */
   collections: string[];
+  /** `import`: where the images are that are not beside their entry. */
+  images?: string;
   /** `import`: no folders in the media library. */
   flat?: boolean;
   /** `mcp`: offer the publish tool. */
@@ -81,6 +83,7 @@ const OPTIONS = {
   map: { type: "string", multiple: true },
   order: { type: "string", multiple: true },
   collection: { type: "string", multiple: true },
+  images: { type: "string" },
   flat: { type: "boolean" },
   "allow-publish": { type: "boolean" },
   "allow-problems": { type: "boolean" },
@@ -93,7 +96,7 @@ const OPTIONS = {
 const ALLOWED: Record<Command, ReadonlyArray<keyof typeof OPTIONS>> = {
   start: ["content", "port", "host", "open", "preview", "help", "version"],
   check: ["content", "help", "version"],
-  import: ["content", "from", "map", "order", "collection", "flat", "help", "version"],
+  import: ["content", "from", "map", "order", "collection", "images", "flat", "help", "version"],
   mcp: ["content", "allow-publish", "help", "version"],
   "preview build": ["content", "allow-problems", "help", "version"],
   "preview push": ["content", "allow-problems", "branch", "help", "version"],
@@ -112,6 +115,7 @@ const USAGE = `
     $ npx mica preview push           build them and push them to where Mica finds them
 
   Before @micacms/editor is installed in the project: npx @micacms/editor <command>.
+  There, npx mica starts a different package from npm, which is not Mica.
 
   Options of start
     -c, --content <dir>      The content root (default: the directory with a .mica/schema.json)
@@ -136,8 +140,10 @@ const USAGE = `
     -c, --content <dir>      The content root
         --collection <name>  Import only this collection; use it more than once
         --from <file>        Astro's data store (default: node_modules/.astro/data-store.json)
-        --map <c.field=key>  Take a field from another key; @body is the Markdown body
+        --map <c.field=key>  Take a field from another key; @body is the Markdown body,
+                             @id.1 and @id.last are parts of the Astro id
         --order <c=field>    The initial order of a sortable collection
+        --images <dir>       Where the images are that are not beside their entry
         --flat               Put all files directly into media/, without a folder for each entry
 
     -h, --help               Show this
@@ -197,6 +203,7 @@ export function parse(argv: string[], command: Command = "start"): Options {
     map: pairs("--map", values.map),
     order: pairs("--order", values.order),
     collections: values.collection ?? [],
+    ...(values.images !== undefined ? { images: values.images } : {}),
     ...(values.flat !== undefined ? { flat: values.flat } : {}),
     ...(values["allow-publish"] !== undefined ? { allowPublish: values["allow-publish"] } : {}),
     ...(values["allow-problems"] !== undefined ? { allowProblems: values["allow-problems"] } : {}),
@@ -304,13 +311,13 @@ export async function main(): Promise<void> {
 function requireContent(content: string): void {
   if (!existsSync(content)) {
     report(`There is no content directory at ${content}.`, [
-      "Mica edits the directory your Astro project publishes content into —",
-      "the `root` in your `defineSite({ root: \"./content\" })`.",
+      "Mica edits the content of an Astro project. What do you have?",
       "",
-      "  npx mica start ./path/to/content",
+      "  A project with Mica        npx @micacms/editor start ./path/to/content",
+      "  An Astro project           npx @micacms/editor init",
+      "  Nothing yet                npm create astro@latest my-website -- --template micacms/mica/examples/starter",
       "",
-      "If this is a new project, create the directory and Mica writes the first",
-      "entry into it.",
+      "https://mica.build/docs/getting-started/ has the steps.",
     ]);
     process.exit(64); // EX_USAGE
   }
@@ -324,7 +331,7 @@ function requireContent(content: string): void {
       "",
       "  npx astro sync         # or build, or start the dev server once",
       "",
-      "If you have not defined a model yet, run `npx mica init`, or see",
+      "If you have not defined a model yet, run `npx @micacms/editor init`, or see",
       "https://mica.build/docs/getting-started/.",
     ]);
     process.exit(78); // EX_CONFIG
@@ -420,6 +427,7 @@ async function importCommand(argv: string[]): Promise<void> {
       map: options.map,
       order: options.order,
       only: options.collections,
+      ...(options.images ? { images: options.images } : {}),
       ...(options.flat ? { flat: true } : {}),
     });
     process.stdout.write(formatImport(result));

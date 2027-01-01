@@ -1,7 +1,7 @@
 /**
  * Content groups for the managed workspace. A conflict is decided per group,
  * never per file: an `index.json` from one side and an `.mdoc` from the other
- * is an entry that nobody wrote. The groups match the Publish page.
+ * is an entry that nobody wrote. The groups match the Changes page.
  */
 
 import { ownerOfPath, type Site } from "@micacms/core/internal";

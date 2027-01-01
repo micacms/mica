@@ -205,7 +205,7 @@ async function signOut(): Promise<void> {
           </RouterLink>
           <RouterLink :to="{ name: 'changes' }" class="nav-link">
             <Send :size="14" aria-hidden="true" />
-            <span class="flex-1">{{ t("Publish") }}</span>
+            <span class="flex-1">{{ t("Changes") }}</span>
             <span
               v-if="staging.editCount.value > 0"
               class="rounded-full bg-glint px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-on-glint"

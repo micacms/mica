@@ -110,8 +110,14 @@
       "tags": ["sites"]
     },
     {
-      "packageName": "@micacms/example-company-site",
-      "projectFolder": "examples/company-site",
+      "packageName": "@micacms/example-portfolio",
+      "projectFolder": "examples/portfolio",
+      "tags": ["sites"]
+    },
+    // The editor and the example website on one static page, to try Mica in a browser.
+    {
+      "packageName": "@micacms/demo",
+      "projectFolder": "apps/demo",
       "tags": ["sites"]
     },
 

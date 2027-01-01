@@ -2,6 +2,36 @@
   "name": "@micacms/runtime",
   "entries": [
     {
+      "version": "0.21.0",
+      "tag": "@micacms/runtime_v0.21.0",
+      "date": "Fri, 01 Jan 2027 08:01:46 GMT",
+      "comments": {
+        "none": [
+          {
+            "comment": "The image build knows the manifest of the browser demo."
+          },
+          {
+            "comment": "Comments name the page Changes."
+          },
+          {
+            "comment": "The tests use the name of the new example website."
+          }
+        ]
+      }
+    },
+    {
+      "version": "0.20.1",
+      "tag": "@micacms/runtime_v0.20.1",
+      "date": "Thu, 31 Dec 2026 16:08:34 GMT",
+      "comments": {}
+    },
+    {
+      "version": "0.20.0",
+      "tag": "@micacms/runtime_v0.20.0",
+      "date": "Thu, 31 Dec 2026 15:11:30 GMT",
+      "comments": {}
+    },
+    {
       "version": "0.19.2",
       "tag": "@micacms/runtime_v0.19.2",
       "date": "Wed, 30 Dec 2026 23:01:43 GMT",

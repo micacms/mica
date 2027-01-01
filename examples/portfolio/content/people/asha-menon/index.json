@@ -1,0 +1,13 @@
+{
+  "name": "Asha Menon",
+  "id": "asha-menon",
+  "role": {
+    "en": "Writer",
+    "de": "Autorin"
+  },
+  "portrait": {
+    "path": "/media/people/asha-menon/portrait.jpg",
+    "alt": "Asha Menon in a green blouse"
+  },
+  "website": "https://ashamenon.example"
+}

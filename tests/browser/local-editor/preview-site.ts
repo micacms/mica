@@ -9,7 +9,7 @@ import { basename, dirname, join } from "node:path";
 
 import { freePort, ready, REPOSITORY, spawnEditor } from "./editor.js";
 
-const EXAMPLE = join(REPOSITORY, "examples/company-site");
+const EXAMPLE = join(REPOSITORY, "examples/portfolio");
 /** Build output and caches of the example: the copy makes its own. */
 const SKIPPED = new Set(["node_modules", "dist", ".astro", "rush-logs", ".env"]);
 

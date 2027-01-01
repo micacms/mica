@@ -1,5 +1,5 @@
 /**
- * Before/after comparisons on the Publish page, kept by key. A comparison loads
+ * Before/after comparisons on the Changes page, kept by key. A comparison loads
  * when its row comes near the screen (`observe`), together with the others of
  * the moment: one request compares up to 25 documents, and at most two
  * requests run at once. So a change set of thousands of entries loads only

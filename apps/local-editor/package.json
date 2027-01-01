@@ -1,6 +1,6 @@
 {
   "name": "@micacms/editor",
-  "version": "0.19.2",
+  "version": "0.21.0",
   "type": "module",
   "description": "The local Mica editor — `npx @micacms/editor` against a checkout on your own machine. No authentication, no database, loopback only.",
   "license": "MIT",
@@ -29,7 +29,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-editor-ui.mjs",
-    "dev": "tsx watch --env-file=dev.env --clear-screen=false --include ../../examples/company-site/content/.mica/schema.json src/index.ts",
+    "dev": "tsx watch --env-file=dev.env --clear-screen=false --include ../../examples/portfolio/content/.mica/schema.json src/index.ts",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "node --test --import tsx test/*.test.ts"

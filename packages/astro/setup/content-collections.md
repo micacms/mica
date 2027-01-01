@@ -1,8 +1,8 @@
 # Move Astro content collections to Mica
 
 For an Astro project whose content is in Astro content collections, usually
-Markdown or MDX files with frontmatter. `SETUP.md` has already installed the
-packages. The commands are in [reference.md](./reference.md#commands).
+Markdown or MDX files with frontmatter. The setup file has already installed
+the packages. The commands are in [reference.md](./reference.md#commands).
 
 Mica stores content in its own format (JSON and Markdoc in `content/`), so the
 entries are converted once. The website then reads them through
@@ -10,8 +10,11 @@ entries are converted once. The website then reads them through
 
 ## 1. Prepare
 
-- The Git working tree must be clean (`git status`). If it is not, ask the
-  user to commit or stash first.
+- If the setup changed the version of Astro, build the website before that and
+  after it, and compare the two. Then a difference later comes from Mica.
+- The Git working tree must be clean (`git status`), except for `package.json`
+  and the lock file, which the installation of Mica changed. If it is not, ask
+  the user to commit or stash first.
 - Ask the user whether to work on a new branch, and make it if they agree.
 - Build the website once, and copy two results to a temporary directory
   outside the project: the website, which step 8 compares with, and Astro's
@@ -94,7 +97,13 @@ here may change later. The usual items:
   and Mica requires it. The page then reads `entry.data.<image>.src` and
   `.alt`, or `<Image {...entry.data.<image>} />`. Other option: keep the
   separate field. The page then changes only where it reads the image:
-  `entry.data.<image>.src`.
+  `entry.data.<image>.src`. If the images have no alt text (`alt=""` in the
+  template), ask: decorative images get `media({ accept: "image" })`, and for
+  images that carry meaning, somebody writes the texts after the import.
+- **Texts in the code.** The site title and other texts can be constants, such
+  as in `src/consts.ts`. If editors should change them, propose a singleton.
+  `mica import` does not move them: write `content/<singleton>/index.json`, and
+  read it on the pages with `getEntry("<singleton>", "<singleton>")`.
 - **Dates.** A date becomes text such as `2026-01-15`. Each page that formats
   or sorts it changes (step 7). Visitors see the same date.
 - **Bodies.** The Markdown body becomes Markdoc: `<Content />` is replaced
@@ -102,7 +111,8 @@ here may change later. The usual items:
 - **Tailwind CSS 4.** Tailwind reads every file of the project for class
   names, now also `src/mica.ts` and `content/`. A word in a text, such as
   "hidden", then becomes CSS, and the CSS changes when an editor changes a
-  text. Recommend excluding both, in the stylesheet with
+  text. With Tailwind CSS 3, add `"!./src/mica.ts"` to `content` in
+  `tailwind.config`. With Tailwind CSS 4, recommend excluding both, in the stylesheet with
   `@import "tailwindcss"`. The paths are from that file; for
   `src/styles/global.css`: `@source not "../mica.ts";` and
   `@source not "../../content";`. Visitors see no difference.
@@ -110,8 +120,10 @@ here may change later. The usual items:
 What cannot move as it is, with the options to propose:
 
 - MDX components in a body. Markdoc does not run them. Options: a Markdoc tag
-  that the website declares and renders, a field, or keep that collection in
-  Astro. Remove the `import` lines too, and the text that refers to a
+  that the website declares and renders, a block of the model that the rich
+  text permits (`richText({ blocks: ["photo"] })`, which editors fill in a form),
+  a field, or keep that collection in Astro. The import removes the `import`
+  lines of `.mdx` files. Remove `export` lines too, and the text that refers to a
   component you drop.
 - Raw HTML in a body. Markdoc does not render it. Options: Markdown (`<b>`
   becomes `**`), a Unicode character, a Markdoc tag, or remove it. Some tags
@@ -131,8 +143,8 @@ What cannot move as it is, with the options to propose:
 - Ids with folders, or ids that are not valid IDs. They become flat IDs, so the
   URL can change. Options: keep the URL with Astro `redirects`, or accept the
   new URL.
-- Headings lose their `id` and code blocks lose their highlighting, unless the
-  website adds them. See
+- Headings lose their `id`, unless the website sets `headingIds: true`, and code
+  blocks lose their highlighting, unless the website adds it. See
   [reference.md](./reference.md#what-markdoc-renders-differently-from-astros-markdown).
 
 Collections that only developers change, such as documentation in the
@@ -180,7 +192,7 @@ lowerCamelCase.
 `mica import` reads the copy of the data store from step 1, where Astro keeps
 every entry after its own loader and schema. Each field of the Mica model takes
 the value with the same name. The command converts it to the stored form: a
-date to `"YYYY-MM-DD"` in UTC, a reference to an ID, an `image()` path to a
+date to `"YYYY-MM-DD"`, a reference to an ID, an `image()` path to a
 copy in the media library, and the Markdown body to the rich-text field `body`.
 It makes each ID from the entry id, and writes the files the way the editor does.
 
@@ -192,10 +204,15 @@ npx mica import --from <temporary directory>/data-store-before.json \
 - `--map <collection>.<field>=<key>` takes a field from another key. Use it
   when a name changed, for the alt text of an image (`blog.cover.alt=coverAlt`),
   and for a body that goes to a rich-text field with another name
-  (`blog.content=@body`). `--map` does not reach into the rows of a repeater.
+  (`blog.content=@body`). `@id` is the Astro id, `@id.1` its first part and
+  `@id.last` its last one: for `2024/hello`, `blog.id=@id.last` gives the ID
+  `hello`, and `blog.year=@id.1` gives `2024` to a field `year`. With a `select()`
+  for the year, `url: "/{year}/{id}"` keeps the old address. `--map` does not reach into the rows of a repeater.
 - `--order <collection>=<field>` writes the manual order of a `sortable`
   collection from a number field, if the user chose that in step 3.
 - `--collection <name>` imports only this collection. Use it more than once.
+- `--images <dir>` names the directory of images that are not beside their entry,
+  when the entries have only a file name. Paths in `public/` need no option.
 - `--flat` puts all images directly into `content/media/`. Without it, each entry
   gets a folder, `content/media/<collection>/<id>/`. When the site has fewer than
   100 images and will not grow much, recommend `--flat` to the user, and ask:
@@ -213,9 +230,28 @@ npx mica check
 ```
 
 Read every warning: "Not read" means that an entry or a file is lost, and a
-Markdoc warning means that some text does not render as before. If you cannot
+Markdoc warning means that some text does not render as before. "The editor shows
+this text read-only" means that editors cannot change it: change what the
+warning names, or tell the user. If you cannot
 fix a warning, list it in the report with the reason. Keep the source files.
 Do not delete anything in this step.
+
+A script can change a component in the bodies into a block of the model. For
+`<Photo src="a.jpg" caption="Text" />`, a block `photo` with the fields `image`
+and `caption`, and the files in `content/media/blog/`:
+
+```js
+import { globSync, readFileSync, writeFileSync } from "node:fs";
+
+for (const file of globSync("content/blog/*/body.mdoc")) {
+  const text = readFileSync(file, "utf8");
+  const changed = text.replace(
+    /<Photo\s+src="([^"]+)"\s+caption="([^"]*)"\s*\/>/g,
+    (_, src, caption) => `{% photo\n   image={path: "/media/blog/${src}"}\n   caption=${JSON.stringify(caption)} /%}`,
+  );
+  if (changed !== text) writeFileSync(file, changed);
+}
+```
 
 If the import cannot express a conversion, for example a value that the model
 splits into two fields, write a script for that part only, with `writeEntry`
@@ -265,7 +301,9 @@ or three converted pages. Every page that is missing or new must have a
 reason: a changed URL with a redirect, or a decision of the user. Expect these
 differences, and tell the user about them:
 
-- headings without `id`, and code blocks without highlighting;
+- headings without `id` (without `headingIds`), and code blocks without
+  highlighting;
+- straight quotes in the bodies where Astro made curly ones;
 - body images from `public/`, which Astro does not optimize;
 - dates that showed the local day and now show the stored day, and times in
   `<time datetime>` and the RSS feed that are now midnight UTC.

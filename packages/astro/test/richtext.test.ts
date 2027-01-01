@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import Markdoc from "@markdoc/markdoc";
+import Markdoc, { type Config, type Node } from "@markdoc/markdoc";
 
 import { renderRichText, validateRichText, type GetImage } from "../src/index.js";
 
@@ -36,6 +36,13 @@ describe("renderRichText", () => {
     });
     assert.match(html, /<a href="\/de\/team\/">the team<\/a>/);
     assert.match(html, /<a href="https:\/\/example.com">us<\/a>/);
+  });
+
+  it("gives headings an id with the option, and keeps one in the text", async () => {
+    const source = "# Öffnungs-Zeiten & `Preise`!\n\n## Team\n\n## Team\n\n## Us {% #team-1 %}\n\n## 2. What's new?\n";
+    const html = await renderRichText(source, null, { headingIds: true });
+    assert.deepEqual([...html.matchAll(/<h\d id="([^"]*)"/g)].map((match) => match[1]), ["öffnungs-zeiten--preise", "team", "team-2", "team-1", "2-whats-new"]);
+    assert.doesNotMatch(await renderRichText("## Team\n"), / id=/);
   });
 
   it("returns an empty string for an empty field", async () => {
@@ -83,7 +90,7 @@ describe("a custom tag, as the recipes page shows it", () => {
       callout: {
         render: "aside",
         attributes: { type: { type: String, default: "note", matches: ["note", "warning"] } },
-        transform(node: Markdoc.Node, config: Markdoc.Config) {
+        transform(node: Node, config: Config) {
           const attributes = node.transformAttributes(config);
           return new Markdoc.Tag("aside", { class: `callout callout-${attributes.type}` }, node.transformChildren(config));
         },

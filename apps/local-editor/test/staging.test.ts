@@ -303,7 +303,7 @@ describe("status", () => {
   });
 });
 
-/** The paths the Publish page shows, with the revisions it shows them at. */
+/** The paths the Changes page shows, with the revisions it shows them at. */
 async function reviewed(service: ContentStagingService): Promise<Record<string, string | null>> {
   const status = await service.status();
   return Object.fromEntries(status.changes.map((change) => [change.path, change.revision ?? null]));
@@ -640,7 +640,7 @@ describe("discard", () => {
     assert.equal(existsSync(join(contentRoot, "projects/haus-a/index.json")), true);
   });
 
-  // Two editors: the second saves after the first opened the Publish page.
+  // Two editors: the second saves after the first opened the Changes page.
   it("refuses a draft that was saved again after the review, and keeps it", async () => {
     const { contentRoot, service } = makeRepo();
     writeFileSync(join(contentRoot, "projects/haus-a/index.json"), '{"title":"First","id":"haus-a"}');

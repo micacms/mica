@@ -1,0 +1,30 @@
+---
+import { LocationMap } from "@micacms/astro/components";
+
+import Words from "../../../components/Words.astro";
+import Page from "../../../layouts/Page.astro";
+import { dateIn, entryOf, entryPaths, wordsOf } from "../../../lib/site";
+
+export const getStaticPaths = () => entryPaths("talks");
+const { locale, id } = Astro.props;
+const talk = (await entryOf("talks", id, locale))!.data;
+const { title, start, venue, place, seats, price, text, tickets, slides } = talk;
+const words = wordsOf(locale);
+---
+
+<Page locale={locale} title={title} path={`/talks/${id}/`}>
+  <section class="opening sheet">
+    <h1>{title}</h1>
+    <p>{dateIn(start, locale, true)}</p>
+    {venue && <p>{venue}</p>}
+    <p class="facts">
+      {seats !== null && seats !== undefined && <span>{seats} {words.seats}</span>}
+      {price !== null && price !== undefined && <span>{price === 0 ? words.free : `CHF ${price}`}</span>}
+    </p>
+    {tickets && <a class="button" href={tickets}>{words.tickets}</a>}
+  </section>
+  <Words text={text} from={talk} />
+  {/* It has no styles of its own: the size comes from here. */}
+  {place && <LocationMap place={place} map="positron" label={`${words.map}: ${venue ?? title}`} linkText={words.map} class="map" />}
+  {slides && <div class="end"><a class="button" href={`/files${slides.path}`} download>{words.slides}</a></div>}
+</Page>

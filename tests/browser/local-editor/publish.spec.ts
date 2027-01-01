@@ -29,7 +29,7 @@ async function saveTeaser(page: Page, teaser: string): Promise<void> {
 }
 
 async function publish(page: Page, message: string): Promise<void> {
-  await page.getByRole("complementary").getByRole("link", { name: /Publish/ }).click();
+  await page.getByRole("complementary").getByRole("link", { name: /Changes/ }).click();
   await page.getByLabel("Say what changed").fill(message);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
 }

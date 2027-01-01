@@ -23,7 +23,7 @@
 
 services:
   mica:
-    image: ghcr.io/micacms/mica:0.19.2
+    image: ghcr.io/micacms/mica:0.21.0
     restart: unless-stopped
 
     # Written from .env.example. Everything the deployment needs is in there.
@@ -87,7 +87,7 @@ services:
         max-file: "5"
 
   # The live preview, optional: the website's pages with the drafts, beside the
-  # form (https://mica.build/docs/self-hosting/). Set
+  # form (https://mica.build/docs/preview-server/). Set
   # MICA_PREVIEW_UPSTREAM=http://preview:4321 in .env, and send the name
   # preview.<the editor's name> to Mica's port, as the editor's. The container
   # gets no secret, and nothing publishes its port: only Mica's gate reaches it.
@@ -96,7 +96,7 @@ services:
   # preview, and the editor says why.
   #
   # preview:
-  #   image: ghcr.io/micacms/preview:0.19.2
+  #   image: ghcr.io/micacms/preview:0.21.0
   #   restart: unless-stopped
   #   environment:
   #     MICA_PUBLIC_URL: ${MICA_PUBLIC_URL}

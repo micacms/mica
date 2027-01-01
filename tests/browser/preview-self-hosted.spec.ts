@@ -25,7 +25,7 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
 
   // Without the editor's sign-in, the gate lets nobody to the preview.
   const stranger = await browser.newPage();
-  const refused = await stranger.goto(`${PREVIEW}/services/`);
+  const refused = await stranger.goto(`${PREVIEW}/about/`);
   expect(refused?.status()).toBe(401);
   await stranger.close();
 
@@ -37,7 +37,7 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
   await expect(page).toHaveURL(/\/admin\/$/);
 
   // Without templates, there is no preview yet, and the form says why.
-  await page.goto(`${EDITOR}/admin/collections/pages/services`);
+  await page.goto(`${EDITOR}/admin/collections/pages/about`);
   await expect(page.getByRole("status").filter({ hasText: "The preview stopped" })).toContainText("no templates for the preview yet", { timeout: 60_000 });
 
   // The website's CI pushes them: the container takes them by itself.
@@ -53,7 +53,7 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
     )
     .toMatch(new RegExp(`^${PREVIEW}/`));
   const preview = page.frameLocator('iframe[title="Preview of the page"]');
-  const heading = preview.getByRole("heading", { level: 1, name: /^Services/ });
+  const heading = preview.getByRole("heading", { level: 1, name: /^About me/ });
   await expect(heading).toBeVisible({ timeout: 60_000 });
 
   // The website's page never gets the editor's cookies: they are for another host.
@@ -72,7 +72,7 @@ test("an editor sees the drafts beside the form, behind the preview's gate", asy
   expect(await preview.locator("body").evaluate(() => "stays" in window)).toBe(true);
 
   // A developer changes a template, and the CI pushes the new ones: the open page shows it, with the draft still in it.
-  const path = "src/components/SiteFooter.astro";
+  const path = "src/layouts/Page.astro";
   const file = (await (await request.get(`${FORGEJO}/contents/${path}?ref=main`, { headers: { authorization: FORGEJO_AUTH } })).json()) as {
     content: string;
     sha: string;

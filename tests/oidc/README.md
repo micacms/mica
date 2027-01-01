@@ -14,7 +14,7 @@ over Git, with the container as it is deployed.
 | Who                      | Rule                 | Expected               |
 | ------------------------ | -------------------- | ---------------------- |
 | `alice@gmail.com`        | `MICA_ADMIT_EMAILS`  | Admitted               |
-| `bob@harborlane.example` | `MICA_ADMIT_DOMAINS` | Admitted               |
+| `bob@mirasolberg.example`| `MICA_ADMIT_DOMAINS` | Admitted               |
 | `carol@pinecrest.example` | `MICA_ADMIT_GROUPS` (`mica-editors`) | Admitted |
 | `dave@pinecrest.example` | none (group `everyone`) | Authenticated, refused |
 | `mallory@gmail.com`      | none                 | Authenticated, refused |

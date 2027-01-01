@@ -1,0 +1,13 @@
+{
+  "name": "Pixel",
+  "id": "pixel",
+  "role": {
+    "en": "Studio dog, head of breaks",
+    "de": "Atelierhund, zuständig für Pausen"
+  },
+  "portrait": {
+    "path": "/media/people/pixel/portrait.jpg",
+    "alt": "Pixel, a brown dachshund with a blue collar"
+  },
+  "website": null
+}

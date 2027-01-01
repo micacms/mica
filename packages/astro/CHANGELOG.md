@@ -1,6 +1,36 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+
+## 0.21.0
+Fri, 01 Jan 2027 08:01:46 GMT
+
+### Minor changes
+
+- `renderRichText` and `<RichText>` have the option `headingIds`, which gives each heading an `id` as Astro does for Markdown.
+
+### Updates
+
+- The upgrade guide uses the name of the new example website.
+- The setup reference says when `npx mica` is not Mica.
+
+## 0.20.1
+Thu, 31 Dec 2026 16:08:34 GMT
+
+### Patches
+
+- The self-hosted live preview and `mica preview build` work with Astro 7.5.6, which changed how it notes the images of the content: each page with an image gave an error.
+
+## 0.20.0
+Thu, 31 Dec 2026 15:11:30 GMT
+
+### Minor changes
+
+- Mica is a public beta: a patch version contains no breaking change, and the changelog names each one in a minor version. The package has the keywords of Astro's integrations directory.
+
+### Patches
+
+- The live preview hides Astro's toolbar, which covered the page beside the form. The setup guides cover dates with a time, texts in the code, images without alt text and curly quotes.
 
 ## 0.19.2
 Wed, 30 Dec 2026 23:01:43 GMT

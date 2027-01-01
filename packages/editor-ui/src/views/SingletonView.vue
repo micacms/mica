@@ -112,7 +112,7 @@ defineExpose({ atRisk: doc.atRisk });
         <button v-if="failed" type="button" class="btn-secondary" :disabled="saving" :title="failed" @click="doc.retry()">
           {{ t("Try again") }}
         </button>
-        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">{{ t("Publish…") }}</RouterLink>
+        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">{{ t("Show changes") }}</RouterLink>
       </template>
 
       <template v-if="formLocale && localized && !loading && !loadError" #toolbar>
@@ -137,7 +137,7 @@ defineExpose({ atRisk: doc.atRisk });
         >
           <p class="text-sm font-medium text-warning">{{ t("These settings were changed on the website while you edited") }}</p>
           <p class="mt-1 text-xs text-muted">
-            {{ t("Your saved version is kept. Choose which version to publish on the Publish page.") }}
+            {{ t("Your saved version is kept. Choose which version to publish on the Changes page.") }}
           </p>
           <RouterLink :to="{ name: 'changes' }" class="btn-secondary mt-2.5 inline-flex">{{ t("Choose a version") }}</RouterLink>
         </div>

@@ -1,7 +1,7 @@
 /**
  * Which fields of the live preview have unpublished changes. The page names its
  * fields; this compares each one that a pending edit touches with the
- * repository's version, as the Publish page does.
+ * repository's version, as the Changes page does.
  */
 
 import { api, type CompareTarget } from "@/api";

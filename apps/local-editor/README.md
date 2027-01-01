@@ -1,7 +1,8 @@
 # Mica Editor
 
 > **Public.** From 1.0, semver covers the `mica` CLI (`init`, `check` and the
-> editor's flags). Pre-1.0: it can still change in a minor release.
+> editor's flags). Public beta: before 1.0, a minor version can break it, and
+> the changelog says how.
 
 The local Mica editor: `@micacms/runtime` and `@micacms/editor-ui` composed for
 a developer's own machine. No authentication, no user, no database — the
@@ -29,7 +30,8 @@ npx mica start --preview   # also the project's astro dev, for the live preview
 
 The published package carries the API and the built admin, so this is one
 command and no clone. Before it is installed, `npx @micacms/editor start` does
-the same. It binds to **loopback** and refuses anything else,
+the same. Do not run `npx mica` there: npx then takes the package `mica` from
+npm, which is not Mica. The editor binds to **loopback** and refuses anything else,
 answers only to `localhost` / `127.0.0.1` / `[::1]` — any other Host gets a 403
 pointing at the self-hosted distribution — and prints a banner instead of
 startup log lines before opening a browser on the editor.
@@ -81,7 +83,7 @@ rush dev                               # API on :6422, admin on :5173
 ```
 
 `rush dev` reads `dev.env`, which sets
-`MICA_CONTENT_ROOT=../../examples/company-site/content`, so the server edits
+`MICA_CONTENT_ROOT=../../examples/portfolio/content`, so the server edits
 the example project's content. There is nothing to seed: the
 content is already there, in Git.
 

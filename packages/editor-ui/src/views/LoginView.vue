@@ -18,7 +18,7 @@
  */
 
 import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import { useSession } from "@/stores/session";
 import Wordmark from "@/components/Wordmark.vue";
@@ -27,6 +27,7 @@ import { t, type Text } from "@/lib/language";
 
 const session = useSession();
 const route = useRoute();
+const router = useRouter();
 
 const busy = ref(false);
 
@@ -62,6 +63,15 @@ onMounted(() => {
   if (authDisabled.value && !error.value) signIn();
 });
 
+/** After a start that failed: the same page again, when Mica answers. */
+async function tryAgain(): Promise<void> {
+  busy.value = true;
+  await session.restore();
+  busy.value = false;
+  const redirect = route.query["redirect"];
+  if (session.isActive.value) await router.replace(typeof redirect === "string" && redirect.startsWith("/") ? redirect : "/");
+}
+
 function signIn(): void {
   busy.value = true;
   session.signIn(returnTo.value);
@@ -72,6 +82,14 @@ function signIn(): void {
   <!-- Local mode: a held breath, not a screen. -->
   <div v-if="authDisabled && !error" class="grid min-h-full place-items-center p-6">
     <p class="text-sm text-muted">{{ t("Opening the editor…") }}</p>
+  </div>
+
+  <div v-else-if="session.startProblem.value" class="grid min-h-full place-items-center p-6">
+    <div class="w-full max-w-sm space-y-4 text-center">
+      <h1 class="text-lg font-semibold tracking-tight">{{ t("The editor could not open") }}</h1>
+      <p role="alert" class="text-sm text-muted">{{ session.startProblem.value }}</p>
+      <button type="button" class="btn-primary" :disabled="busy" @click="tryAgain">{{ t("Try again") }}</button>
+    </div>
   </div>
 
   <div v-else class="grid min-h-full place-items-center p-6">

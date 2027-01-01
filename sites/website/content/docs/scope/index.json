@@ -1,7 +1,6 @@
 {
-  "title": "Scope and non-goals",
+  "title": "Is Mica for you?",
   "id": "scope",
   "section": "start",
-  "summary": "What Mica does, what it does not do and how to work without it, how it compares with other Git-based editors, and how to undo a publish.",
-  "readTime": 6
+  "summary": "Mica is an editor for Astro websites with the content in Git. When it fits, what it does not have, what to do instead, and its limits."
 }

@@ -2,6 +2,5 @@
   "title": "Fields",
   "id": "reference-fields",
   "section": "reference",
-  "summary": "Every field builder of @micacms/core, its options, and what it stores in the repository.",
-  "readTime": 7
+  "summary": "Each field, block and collection option of the content model, with its default and the value that it stores."
 }

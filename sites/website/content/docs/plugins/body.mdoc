@@ -1,103 +1,32 @@
-> Plugins are experimental. The contract can change in a minor version of Mica.
+A plugin is an npm package that adds a feature to the Mica editor. The first one is the spell check, which marks unknown words in your content.
 
-A plugin is an npm package that adds a feature to Mica, such as a spell check. It runs inside Mica, with the rights of Mica. Install only a plugin that you trust, and pin its version.
-
-## What a plugin can do
-
-Mica does not put a plugin in a sandbox. The code of a plugin, and of each package that it installs, can do what Mica can do:
-
-- read the environment variables of Mica: the repository token, `MICA_SESSION_SECRET` and the OIDC client secret;
-- read and change the files of the clone, the drafts included;
-- call any host that the container can reach;
-- stop Mica, or make it slow.
-
-With the repository token, code can push to the repository. With the session secret, it can create a session for any editor. So a plugin that you permit has more power than an editor.
-
-A plugin has no code in the editor page. It sends data, and Mica draws it. Mica asks a plugin only for advice or data: an editor saves and publishes.
+> Plugins are experimental. A minor version of Mica can change how they work.
 
 ## Before you install a plugin
 
+A plugin runs inside Mica, with no sandbox. Its code, and the code of each package that it installs, can do what Mica can do:
+
+- read the repository token, `MICA_SESSION_SECRET` and the OIDC client secret;
+- read and change the content, drafts included;
+- call each host that the server can reach;
+- stop Mica, or make it slow.
+
+With the repository token, code can push to your repository. With the session secret, it can sign in as any editor. A plugin thus has more power than an editor.
+
 1. Read who publishes the package, and where its source is.
-2. Read which hosts it calls and which variables it needs, and why.
-3. Install one exact version, as below. Read the changes before each upgrade.
-4. Try it with the local editor, on a computer without secrets of the production site.
+2. Read which hosts it calls and which variables it reads.
+3. Install one exact version, and read the changes before each upgrade.
+4. Try it in the local editor first, on a computer without the secrets of your live website.
 
-## When Mica loads a plugin
+## Add the spell check
 
-Mica loads a plugin only when the content model names it and Mica can find its package:
+1. Install the plugin in your project, with a dictionary for each language but English:
 
-- The model names it in `plugins` of `defineSite()`. See [Field reference](/docs/reference-fields/). A developer adds it there and installs the package in the project.
-- The self-hosted image loads it from its plugin folder, and only when `MICA_PLUGINS` permits the package.
-- The local editor loads it from the packages of the project. It does not read `MICA_PLUGINS`: you installed the packages, and `astro dev` runs them already.
-
-A package that `MICA_PLUGINS` permits, but that the model does not name, does not load.
-
-## Add a plugin to the self-hosted image
-
-The image of Mica has no package manager. Build an image of your own that adds the plugin folder, `/opt/mica/plugins`. Install the packages into its `node_modules` in a build stage with Node and npm:
-
-```dockerfile
-FROM node:24-alpine AS plugins
-WORKDIR /opt/mica/plugins
-RUN npm install --omit=dev --ignore-scripts @micacms/plugin-spellcheck@<version> @cspell/dict-de-de@4.1.5
-# Mica does not load native modules.
-RUN if find node_modules -name '*.node' | grep .; then exit 1; fi
-
-FROM ghcr.io/micacms/mica:0.19.1
-COPY --from=plugins /opt/mica/plugins /opt/mica/plugins
+```bash
+npm install --save-exact @micacms/plugin-spellcheck @cspell/dict-de-de
 ```
 
-- Pin the version of each plugin and of the Mica image. An upgrade is then a decision.
-- An exact version does not pin the packages that a plugin installs. To pin them too, keep a `package.json` and its `package-lock.json` beside the Dockerfile, copy them into the build stage, and run `npm ci --omit=dev --ignore-scripts`.
-- `--ignore-scripts` stops the install scripts of the packages. A plugin does not need them.
-- Mica refuses native modules. When the plugin folder has a `.node` file, Mica loads no plugin.
-- `MICA_PLUGIN_DIR` moves the plugin folder.
-
-In `compose.yml`, use your image for the `mica` service. Then permit the packages, and set the variables that each plugin needs, in `.env`:
-
-```env
-MICA_PLUGINS=@micacms/plugin-spellcheck
-```
-
-`MICA_PLUGINS` is a comma-separated list of package names, such as `@micacms/plugin-spellcheck,@acme/mica-media`.
-
-## The checks at the start
-
-At the start, and for each new content model, Mica checks each plugin that the model names:
-
-1. `MICA_PLUGINS` permits the package.
-2. The package is in the plugin folder.
-3. The package has a `./server` entry point, and the entry point loads.
-4. The entry point declares the same name as the model.
-5. Each environment variable that the plugin declares is set.
-
-A plugin that does not pass is off. Mica starts without it, and logs an error with the reason. `docker compose run --rm mica check` and `npx mica check` show the same checks.
-
-These checks find mistakes. They do not protect you from a bad plugin: Mica runs the code of the entry point to read what it declares. So the code of a permitted plugin can run also when the plugin is then off.
-
-## What the System page shows
-
-The System page lists each plugin that the model names, with its state: **On**, **Not allowed**, **Not installed** or **Off**, and the reason. For a plugin that loads, it also shows:
-
-- the version of the package;
-- the hosts that the plugin calls;
-- the environment variables that the plugin reads, and which of them are not set;
-- what the plugin provides.
-
-The hosts and the variables are what the author of the plugin declares. Mica shows them, and does not enforce them. Use the list to see what a plugin says about itself, and to find a variable that is not set. It is not a proof of what the plugin does. To limit the hosts, use the network rules of your server. **Copy report** adds the state of each plugin.
-
-The page never shows the value of a variable.
-
-## Remove a plugin
-
-1. Remove its package from `MICA_PLUGINS`, and restart Mica. A change of the content model alone does not stop code that runs already.
-2. Remove the plugin from the content model and from your image.
-
-If you do not trust the plugin any more, also replace the repository token, `MICA_SESSION_SECRET`, the OIDC client secret and each variable that the plugin read. Then look at the last commits in the repository.
-
-## The spell check
-
-`@micacms/plugin-spellcheck` marks the words that no dictionary has. Install it in the project, with the dictionary package of each language but English, and name it in the model:
+2. Name the plugin in the model, and add a collection for the words of your site:
 
 ```ts
 import spellcheck from "@micacms/plugin-spellcheck";
@@ -115,49 +44,68 @@ export const site = defineSite({
 });
 ```
 
-- `language` is the language of the texts that are not in a localized field. Default: `en`.
-- `languages` gives the dictionary package of each language but English. A text in another language is not checked.
-- `dictionary` is the collection with the words of the site. Without it, an editor cannot add a word.
-- `names` gives the collections whose entries have names that are correct words, each with its text field: `names: { places: "title" }`. The check then does not mark the name of a place that the site has.
+3. Run `npx astro sync` to write the model, and start the local editor again.
 
-The check reads the text, textarea and rich text fields. It leaves out code, web addresses, email addresses and words of fewer than 4 letters. A dictionary takes about 150 MB of memory for each language, from the first text in that language. The Compose file limits Mica to 768 MB: raise `mem_limit` before you permit the spell check, for example to `1200m` for two languages. The dictionary packages have their own licenses: the German one is LGPL-3.0, for example.
+| Option | Effect |
+| --- | --- |
+| `language` | The language of the fields that are not localized. Default: `en`. |
+| `languages` | The dictionary package of each language but English. Mica does not check a text in another language. |
+| `dictionary` | The collection with the words of your site, in a text field with the name `word`. Without it, an editor cannot add a word. |
+| `names` | The collections whose entries have names that are correct words, each with its text field: `{ places: "title" }`. |
 
-## What an editor sees
+The spell check calls no host. Each dictionary has its own license, for example LGPL-3.0 for the German one.
 
-After each save, the editor underlines the words that a plugin gives advice about. A click on a word shows the advice there. The line below the field, such as **2 things to check**, opens the same advice for the keyboard. An editor can:
+After each save, the editor underlines the unknown words. An editor selects a word, and then replaces it, adds it to the dictionary, or ignores it in this browser. This advice never stops a save or **Publish**.
 
-- select one of the proposed words, which replaces the word in the text;
-- select **Add to the dictionary**, which saves the word as a draft in the dictionary collection;
-- select **Ignore**, which hides the advice in that browser only.
+## Add it to the self-hosted editor
 
-The Publish page shows how many things to check a change has, for the first 25 changes. Advice never stops a save or Publish. If a plugin gives no answer, the editor says so, and the log has the reason.
+The image has no package manager, so build an image of your own:
 
-## Write a plugin
+```dockerfile
+FROM node:24-alpine AS plugins
+WORKDIR /opt/mica/plugins
+RUN npm install --omit=dev --ignore-scripts @micacms/plugin-spellcheck@0.21.0 @cspell/dict-de-de@4.1.5
 
-A plugin package has two entry points: the main entry point for the content model, which returns the plugin item, and `./server` for Mica, with the hooks and the `declaration` export. The types are in `@micacms/core`.
-
-The hook `issues` gives advice about a saved document:
-
-```js
-// server.js
-export const declaration = { name: "no-shouting", hosts: [], env: [], provides: ["issues"] };
-
-/** @type {import("@micacms/core").PluginIssuesHook} */
-export function issues({ texts }) {
-  return texts.flatMap(({ path, text }) =>
-    [...text.matchAll(/!{2,}/g)].map((match) => ({
-      path,
-      range: { start: match.index, end: match.index + match[0].length },
-      message: "One exclamation mark is enough.",
-      suggestions: ["!"],
-    })),
-  );
-}
+FROM ghcr.io/micacms/mica:0.21.0
+COPY --from=plugins /opt/mica/plugins /opt/mica/plugins
 ```
 
-- `texts` has each text of the document with its path, and its `locale` in a localized field. In a rich text, spaces replace the marks, the addresses and the code.
-- `data` has all values of the document, `options` the options in the model, and `collections` the entries of each collection that the plugin item names in `collections`.
-- `add` in an item proposes an entry for one of these collections: `{ label, collection, data }`. Mica saves it as a draft when an editor selects the button.
-- A hook has 10 seconds. After an error or a wrong answer, Mica shows no advice of that plugin.
+1. Use this image for the `mica` service in `compose.yml`.
+2. Permit the package in `.env`. Mica loads a plugin only when the model names it and this list has it:
 
-The other hook types are not ready yet.
+```env
+MICA_PLUGINS=@micacms/plugin-spellcheck
+```
+
+3. Raise `mem_limit` in `compose.yml`. Each language needs about 150 MB more: `1200m` is enough for 2 languages.
+4. Run `docker compose run --rm mica check`. It says for each plugin if it loads.
+
+Keep `--ignore-scripts`: it stops the install scripts of the packages. An exact version does not pin the packages that a plugin installs. To pin them too, copy a `package.json` and its `package-lock.json` into the build stage, and run `npm ci --omit=dev --ignore-scripts`.
+
+## When a plugin does not load
+
+Mica starts without the plugin. The log and the **System** page give the reason:
+
+- **Not allowed**: `MICA_PLUGINS` does not have the package.
+- **Not installed**: the package is not in the plugin folder.
+- **Off**: a variable is not set, or the code does not load. Mica refuses a plugin folder that has a native module (a `.node` file), and then loads no plugin.
+
+The **System** page also shows the hosts and the variables of each plugin. The author of the plugin declares them, and Mica does not enforce them. To limit the hosts, use the network rules of your server.
+
+The code of a permitted plugin can run even when its state is **Off**.
+
+## Remove a plugin
+
+1. Remove the package from `MICA_PLUGINS`, and restart Mica. A change of the model alone does not stop code that runs already.
+2. Remove the plugin from the model and from your image.
+
+If you do not trust the plugin any more, also replace the repository token, `MICA_SESSION_SECRET`, the OIDC client secret and each variable that the plugin read. Then examine the last commits in the repository.
+
+## For authors
+
+The types in `@micacms/core` describe the contract, and [the spell check](https://github.com/micacms/mica/tree/main/packages/plugins/spellcheck) is an example. A package has 2 entry points:
+
+- The main one returns the item for `plugins` in the model: `name`, `package`, `options` and `collections`.
+- `./server` exports `declaration` and the hook `issues`, which gives advice about a saved text. Mica supports no other hook yet.
+
+A hook has 10 seconds. After an error or a wrong answer, Mica shows no advice of that plugin. Mica uses the first 200 items of an answer, and the first 5 suggestions of each item.

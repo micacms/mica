@@ -12,6 +12,10 @@ The guides link here. Read the section that a step names.
 | `npx mica import` | Moves Astro collections into Mica, from Astro's data store. See [content-collections.md](./content-collections.md#6-convert-the-entries) |
 | `npx mica start` | Opens the editor in the browser. Only for the user; do not run it yourself |
 
+Run `npx mica` only in the project folder, after `@micacms/editor` is
+installed. Without it, npx installs and starts the package `mica` from npm,
+which is not Mica. `npx @micacms/editor <command>` is always Mica.
+
 `mica check` reads the model from `content/.mica/schema.json`. After every
 change to `src/mica.ts`, run `npx astro sync` before `npx mica check`.
 
@@ -129,7 +133,7 @@ in the entry list; `"optional"` offers a column that each editor can add), `read
 | `repeater()` | array of objects | `fields` (required), `min`, `max`, `itemLabel`, `addLabel` |
 | `blocks()` | array of `{ "_key", "_block": "quote", …values }` | `blocks` (required: names from the site's `blocks`), `min`, `max`, `addLabel` |
 | `relation()` | the ID of an entry | `collection` (required), `multiple` |
-| `media()` | `{ path }`, or `{ path, alt }` with `alt` | `accept: "image" \| "document" \| "any"`, `multiple`, `max`, `alt: "required" \| "optional"` |
+| `media()` | `{ path }`, or `{ path, alt }` with `alt` | `accept: "image" \| "document" \| "any"`, `multiple`, `max`, `alt: "required" \| "optional"`. `alt: "required"` asks for the alt text of an image that is there; `required: true` asks for the image |
 | `color()` | `"#rrggbb"` | `presets`, `default` |
 | `location()` | a GeoJSON Feature: `{ "type": "Feature", "geometry": { "type": "Point", "coordinates": [8.54, 47.37] }, "properties": {} }`, with the longitude first. `coordinatesOf(value)` from `@micacms/core` gives `{ latitude, longitude }` | `map`: a map in the editor to pick the place. `"liberty"`, `"bright"` or `"positron"` (OpenFreeMap styles), or `{ style, hosts }` with `https` addresses. Without `map`, there is no map |
 | `tags()` | `["design", "web"]` | `max`, `maxLength`, `suggestions`, `default` |
@@ -268,6 +272,10 @@ const body = await renderRichText(article.data.body, article.data);
 - A date is a `"YYYY-MM-DD"` string. `new Date()` reads it as UTC midnight,
   so format it in UTC, or it shows the day before west of UTC:
   `new Date(value).toLocaleDateString("en-GB", { timeZone: "UTC" })`.
+- With `includeTime: true`, the value is a moment. The editor saves it in UTC,
+  such as `"2026-11-12T17:30:00.000Z"`, and shows it in the time zone of the
+  person's computer. Format it in the time zone of the website, not in UTC:
+  `new Date(value).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Zurich" })`.
 - A relation is an ID. `related` from `@micacms/astro/relations` returns the
   entry, typed, and leaves out a missing one with a warning in `astro dev`:
   `await related("team", article.data.author)`. `relatedAll` does the same for
@@ -355,9 +363,17 @@ const { cover } = article.data; // media({ accept: "image", alt: "required" })
 
 ### What Markdoc renders differently from Astro's Markdown
 
-- Headings have no `id`, and code blocks are not highlighted. To add them,
-  pass Markdoc nodes in `renderRichText(source, entry.data, { config })`; see
+- Headings have no `id`. `renderRichText(source, entry.data, { headingIds: true })`
+  adds the same ones as Astro. Use it when a page or a link needs them.
+- Code blocks are not highlighted. To add it, pass a Markdoc node in
+  `renderRichText(source, entry.data, { config })`; see
   https://markdoc.dev/docs/nodes. Ask the user first.
+- The HTML has an `<article>` around the text. A CSS rule for a direct child,
+  such as `.post > p`, needs a change.
+- A bare address, such as `hello@example.com`, is not a link. Write
+  `[hello@example.com](mailto:hello@example.com)`.
 - Raw HTML, MDX components and footnotes are not rendered. `mica check` warns
   about them.
+- Quotes and dashes stay as they are typed. Astro's Markdown makes `Don’t` from
+  `Don't`. Type the curly character in the content if the website needs it.
 - A `{% tag %}` renders only if `config.tags` declares it.

@@ -2,12 +2,52 @@
   "protocolVersion": 1,
   "contentVersion": 1,
   "generatedBy": "@micacms/astro",
+  "label": "My site",
   "collections": {
+    "pages": {
+      "type": "collection",
+      "name": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "icon": "file",
+      "url": "/{id}",
+      "sortable": true,
+      "fields": {
+        "title": {
+          "kind": "text",
+          "label": "Title",
+          "required": true,
+          "maxLength": 60
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "title"
+        },
+        "intro": {
+          "kind": "textarea",
+          "label": "Introduction",
+          "rows": 3
+        },
+        "sections": {
+          "kind": "blocks",
+          "label": "Sections",
+          "blocks": [
+            "imageText",
+            "quote",
+            "latestPosts"
+          ],
+          "addLabel": "Add a section"
+        }
+      }
+    },
     "posts": {
       "type": "collection",
       "name": "posts",
       "label": "Posts",
       "labelSingular": "Post",
+      "icon": "news",
+      "url": "/posts/{id}",
       "defaultSort": {
         "field": "publishDate",
         "direction": "desc"
@@ -51,16 +91,56 @@
         },
         "body": {
           "kind": "richText",
-          "label": "Text"
+          "label": "Text",
+          "toolbar": "full",
+          "blocks": [
+            "quote"
+          ]
         }
       }
     }
   },
   "singletons": {
+    "home": {
+      "type": "singleton",
+      "name": "home",
+      "label": "Home page",
+      "icon": "home",
+      "url": "/",
+      "fields": {
+        "heading": {
+          "kind": "text",
+          "label": "Heading",
+          "required": true
+        },
+        "intro": {
+          "kind": "textarea",
+          "label": "Introduction",
+          "rows": 3
+        },
+        "image": {
+          "kind": "media",
+          "label": "Image",
+          "accept": "image",
+          "alt": "required"
+        },
+        "sections": {
+          "kind": "blocks",
+          "label": "Sections",
+          "blocks": [
+            "imageText",
+            "quote",
+            "latestPosts"
+          ],
+          "addLabel": "Add a section"
+        }
+      }
+    },
     "site": {
       "type": "singleton",
       "name": "site",
       "label": "Website",
+      "icon": "settings",
       "fields": {
         "title": {
           "kind": "text",
@@ -70,8 +150,109 @@
         "description": {
           "kind": "textarea",
           "label": "Description",
+          "description": "Search engines show it.",
           "rows": 2,
           "maxLength": 160
+        },
+        "footer": {
+          "kind": "text",
+          "label": "Last line of each page"
+        }
+      }
+    }
+  },
+  "groups": [
+    {
+      "label": "Pages",
+      "items": [
+        "home",
+        "pages"
+      ]
+    },
+    {
+      "label": "Content",
+      "items": [
+        "posts"
+      ]
+    },
+    {
+      "label": "General",
+      "items": [
+        "site"
+      ]
+    }
+  ],
+  "blocks": {
+    "imageText": {
+      "type": "block",
+      "name": "imageText",
+      "label": "Text with an image",
+      "icon": "image",
+      "titleField": "heading",
+      "thumbnailField": "image",
+      "fields": {
+        "heading": {
+          "kind": "text",
+          "label": "Heading",
+          "required": true
+        },
+        "text": {
+          "kind": "richText",
+          "label": "Text"
+        },
+        "image": {
+          "kind": "media",
+          "label": "Image",
+          "accept": "image",
+          "alt": "required"
+        },
+        "side": {
+          "kind": "select",
+          "label": "Side of the image",
+          "default": "right",
+          "options": [
+            {
+              "value": "left",
+              "label": "Left"
+            },
+            {
+              "value": "right",
+              "label": "Right"
+            }
+          ]
+        }
+      }
+    },
+    "quote": {
+      "type": "block",
+      "name": "quote",
+      "label": "Quote",
+      "icon": "quote",
+      "titleField": "text",
+      "fields": {
+        "text": {
+          "kind": "textarea",
+          "label": "Words",
+          "rows": 3,
+          "required": true
+        },
+        "name": {
+          "kind": "text",
+          "label": "Name"
+        }
+      }
+    },
+    "latestPosts": {
+      "type": "block",
+      "name": "latestPosts",
+      "label": "Latest posts",
+      "icon": "news",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "text",
+          "label": "Heading",
+          "required": true
         }
       }
     }

@@ -1,5 +1,5 @@
 {
 	"mcpServers": {
-		"mica": { "command": "npx", "args": ["mica", "mcp"] }
+		"mica": { "command": "npx", "args": ["@micacms/editor", "mcp"] }
 	}
 }

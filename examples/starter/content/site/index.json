@@ -1,4 +1,5 @@
 {
   "title": "My site",
-  "description": "A website made with Astro and Mica."
+  "description": "A website made with Astro and Mica.",
+  "footer": "Made with Astro and Mica."
 }

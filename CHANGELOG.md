@@ -10,6 +10,92 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.21.0] — 2027-01-01
+
+It is easier to move an existing website to Mica. `mica import` handles more
+Astro ids and images, and `mica check` names each text that the editor cannot
+edit.
+
+An existing site needs no change. Update all `@micacms/*` packages and both
+images together. `mica check` can show new warnings about read-only texts. They
+are not errors, and the texts are not new: the editor showed them read-only
+before too.
+
+### Added
+
+- `mica check` names each text that the editor shows read-only, with the cause
+  and its line. It also finds MDX components that go over several lines, and
+  lines with `import` and `export` (`@micacms/editor`).
+- `mica import` takes an ID or a field from a part of the Astro id, for example
+  `--map blog.id=@id.last`. It finds images in `public/` and in the directory of
+  `--images`, and removes the import lines of MDX (`@micacms/editor`).
+- `renderRichText` and `<RichText>` have the option `headingIds`, which gives
+  each heading an `id` as Astro does for Markdown (`@micacms/astro`).
+
+### Changed
+
+- **The page with the saved changes is Changes in the menu**, as in the iPhone
+  app. Before, it was Publish. The button in a form that leads there is **Show
+  changes**, and the button that publishes is still **Publish**
+  (`@micacms/editor`).
+- The editor keeps the title of a link and of an image. Before, a text with one
+  was read-only (`@micacms/editor`).
+
+### Fixed
+
+- The live preview follows a value in the address of the page after Mica saved by
+  itself. Before, a new entry showed its page only after you loaded the form
+  again (`@micacms/editor`).
+- `mica mcp` shows a configuration for agents with `npx @micacms/editor mcp`. With
+  `npx mica mcp`, an agent that started before the installation got a different
+  package from npm (`@micacms/editor`).
+- The Changes page does not say that the website has everything while other work
+  waits. With publishing off, the start of `mica start` says so. A start that
+  fails shows the reason, not the sign-in page. The date field fits into a narrow
+  column (`@micacms/editor`).
+
+## [0.20.1] — 2026-12-31
+
+Mica is a public beta, and the first hour with it is better: a new starter, a
+setup that names the live preview, and an import that keeps your dates.
+
+An existing site needs no change. Update all `@micacms/*` packages and both
+images together. There is no 0.20.0 on npm: its release stopped at a test, when
+Astro 7.5.6 came out.
+
+**If you moved a website to Mica with `mica import`, look at the dates.** Astro
+reads a date such as `Jul 08 2022` in the time zone of your computer. East of UTC,
+the import of an earlier version stored the day before. Dates that were written
+as `2022-07-08` are correct.
+
+### Added
+
+- **Mica is a public beta.** A patch version contains no breaking change. A minor
+  version can contain one, and this file then names it with a guide.
+  [Versions and support](https://mica.build/docs/versions/) has the rules.
+- **A new starter** for `npm create astro`: a home page and pages from sections,
+  posts with images and quotes in the text, a menu that follows the order in the
+  editor, and a look of its own in light and dark.
+
+### Changed
+
+- `mica init` names the live preview, starts it with `npm run mica`, and writes
+  the commands of the project's package manager: npm, pnpm, yarn or bun
+  (`@micacms/editor`).
+- The live preview hides Astro's toolbar, which covered the page beside the form
+  (`@micacms/astro`).
+- The setup guides for coding agents cover dates with a time, texts that are in
+  the code, images without alt text, and curly quotes (`@micacms/astro`).
+
+### Fixed
+
+- The self-hosted live preview and `mica preview build` work with Astro 7.5.6:
+  each page with an image from the content gave an error (`@micacms/astro`).
+- `mica import` keeps the day of a date that Astro read in local time
+  (`@micacms/editor`).
+- `mica init` gives the posts an address, so that the live preview shows beside a
+  post (`@micacms/editor`).
+
 ## [0.19.2] — 2026-12-31
 
 The self-hosted live preview has no dev server any more. It starts in seconds,

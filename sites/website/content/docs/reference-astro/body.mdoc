@@ -1,6 +1,6 @@
-`@micacms/astro` connects the model to Astro's content layer. It reads the files during the build and needs no server, no token and no network.
+`@micacms/astro` gives the content that people write in the Mica editor to the pages of your Astro website. It reads the files in your repository during the build. It needs no server, no token and no network. For examples of each part, see [Show content on your pages](/docs/recipes/).
 
-## micaCollections(site, options)
+## micaCollections
 
 ```ts
 // src/content.config.ts
@@ -10,59 +10,60 @@ import { site } from "./mica";
 export const collections = micaCollections(site);
 ```
 
-It gives one Astro collection for each collection and for each singleton of the model. A singleton is a collection with one entry, whose id is the singleton's name. The build also writes the model to `<content root>/.mica/schema.json`. Commit that file: the editor reads the model from it. In CI (when the environment variable `CI` is set), the build does not write the file. It fails when the committed file is not the current model.
+`micaCollections(site, options?)` gives one Astro collection for each collection and each singleton of the model. A singleton is a collection with one entry, whose ID is the name of the singleton.
 
-| Option | Type | Default | Effect |
-| --- | --- | --- | --- |
-| `root` | `string` | `defineSite({ root })`, else `./content` | The content root. A relative path starts at the Astro project. Use an absolute path for content in a different checkout. |
-| `publishModel` | `false` | on | `false` does not write `.mica/schema.json`. Use it only for a project that nobody edits with Mica. |
-| `debounceMs` | `number` | `100` | In `astro dev`, the wait after a file change before Mica reloads. One save changes several files. |
-| `strict` | `boolean` | `false` | Stops the build at a relation to a missing entry or at a missing media file. Without it, the build shows a warning. A missing image stops the build in all cases. |
+| Option | Default | Effect |
+| --- | --- | --- |
+| `strict` | `false` | `true` stops the build at a relation to a missing entry and at a missing media file. Without it, the build shows a warning. A missing image always stops the build. |
+| `publishModel` | on | `false` does not write `.mica/schema.json`. Use it only for a project that nobody edits with Mica. |
+| `debounceMs` | `100` | In `astro dev`, the wait in milliseconds after a file change, before the content loads again. |
 
-You can put ordinary Astro collections next to the Mica collections:
+The content folder is `root` in `defineSite()`. See [Fields](/docs/reference-fields/).
 
-```ts
-export const collections = { ...micaCollections(site), glossary };
-```
+### The manifest
 
-For a reference set of the model, the loader also writes its index to `<content root>/.mica/references/<name>.json`. It writes it again in `astro dev` when the file changes. In CI, the build fails when the committed index is not the one of the file. See [Reference data](/docs/reference-data/).
+`astro sync`, `astro dev` and `astro build` write the model to `.mica/schema.json` in the content folder, and an index of each reference set to `.mica/references/`. Commit these files: the editor reads the model from them.
+
+In CI (the variable `CI` is set), the build does not write them. It fails when a committed file does not agree with the model.
+
+In `astro dev`, save `src/content.config.ts` after a change of the model, or start the dev server again.
+
+### Entries with errors
+
+A build stops at an entry that does not agree with the model. `astro dev` leaves the entry out and shows a warning.
 
 ## The data of an entry
 
-`entry.id` is the ID, which is also the folder or file name in the repository. Each entry of a collection has `data._mica`. It holds three keys:
-
-| Key | Meaning |
-| --- | --- |
-| `position` | The place in the collection's order, the order that the editor shows: the `defaultSort` of the collection, else the order in `_order.json` when there is one, then the other IDs in the order of their characters (UTF-16 code units), the same on every computer. |
-| `images` | The images of the entry's rich text whose files are in the content, as `{ path, src }`: the path as the text writes it, and the image that Astro made. A singleton has `data._mica.images` too. `renderRichText` reads them, so you rarely use them yourself. |
-| `blocks` | The blocks in the entry's rich text, as `{ source, block }`: the tag as written, and its values with their images. A singleton has them too. `<RichText>` reads them. |
-
-`_mica` has no `id` or `collection`. Use `entry.id` and the name of the collection. There are no dates in `_mica`, because in Git a date is commit data. Add a `date()` field when editors must see or set a date.
-
-A localized field is an object with a value for each locale, such as `{ de: "Über uns", en: null }`. `localize` gives the data in one locale.
-
-## Helpers for pages
-
-| Helper | Gives |
-| --- | --- |
-| `inEditorOrder` | A function for `sort`: it puts the entries in the order that the editor shows. `(await getCollection("team")).sort(inEditorOrder)` |
-| `getSingleton(site, name)` | The data of a singleton, typed by the model. It stops the build with a clear message when nobody saved the singleton yet. |
-| `localize(site, name, data, locale)` | The data of an entry or a singleton in one locale, such as `Astro.currentLocale`, typed by the model. Each localized field gives the value of that locale, or of the next locale in its chain: `fallback`, then `defaultLocale`. Without `locale`, the default locale. See [Localization](/docs/multilingual/). |
-| `mediaFile(site, path)` | The file on disk for a media path, to read a GPX track or another file at build time. A `..` in the path is refused. |
-
-See [Recipes](/docs/recipes/) for each one in use.
-
-## Media
+`entry.id` is the ID. `entry.data` has the fields, with the types of the model.
 
 | Field | Value in Astro |
 | --- | --- |
-| `media({ accept: "image" })` | `{ src, alt }`, where `src` is an image (`ImageMetadata`), so `<Image {...entry.data.cover} />` is enough. Without alt text, `alt` is `""`. |
-| `media()` with another `accept` | `{ path, alt }`, with the path of the file in the media library, such as `/media/tours/ridge/track.gpx`. Without alt text, `alt` is `null`. Astro does not copy such a file. Read it with `mediaFile`, or copy it in an endpoint. |
-| `multiple: true` | A list of the values above. |
+| `media({ accept: "image" })` | `{ src, alt }`, so `<Image {...entry.data.cover} />` is enough. Without alt text, `alt` is `""`. |
+| `media()` for other files | `{ path, alt }`, such as `/media/tours/track.gpx`. Without alt text, `alt` is `null`. Astro does not copy the file: read it with `mediaFile`, or copy it in an endpoint. |
+| `richText()` | The Markdoc source. Use `renderRichText` or `<RichText>`. |
+| `relation()` | The ID of the other entry. Use `related`. |
+| `blocks()` | A list of blocks. `_block` is the name of the block. See [Page blocks](/docs/page-blocks/). |
+| A localized field | An object with a value for each locale. Use `localize`. |
+
+For the other fields, the value is as in [Fields](/docs/reference-fields/). An empty value is `null`, an empty list is `[]`.
+
+`entry.data._mica` belongs to Mica: the helpers below read it. It has no dates, so add a `date()` field when a page must show one.
+
+## Helpers for pages
+
+Import these from `@micacms/astro`.
+
+| Helper | Gives |
+| --- | --- |
+| `inEditorOrder` | A function for `sort`, for the order that the editor shows: `(await getCollection("team")).sort(inEditorOrder)`. |
+| `getSingleton(site, name)` | The data of a singleton. It stops the build with a clear message when nobody saved the singleton yet. |
+| `localize(site, name, data, locale)` | The data in one locale, such as `Astro.currentLocale`. A missing value comes from the fallback of the locale. Without `locale`, the default locale. |
+| `localesOf(site, name, data)` | The locales that an entry has a translation for, for `getStaticPaths`, lists and `hreflang`: the default locale, and each locale in which all required localized fields, and at least one, have a value. |
+| `mediaFile(site, path)` | The file on disk for a media path, to read it at build time. It refuses a `..` in the path. |
+
+For `localize` and `localesOf`, the model must have `locales`. See [Localization](/docs/multilingual/).
 
 ## Relations
-
-A relation stores the ID of the target entry, which is also its `id` in Astro. `@micacms/astro/relations` gives two functions for your pages.
 
 ```ts
 import { related, relatedAll } from "@micacms/astro/relations";
@@ -71,113 +72,107 @@ const author = await related("team", article.data.author);
 const people = await relatedAll("team", project.data.team);
 ```
 
-- `related(collection, id)` gives the entry, or `undefined` when the field is empty or the entry does not exist.
-- `relatedAll(collection, ids)` gives the entries in the order that the editor chose, and leaves out the entries that do not exist.
+- `related(collection, id)` gives the entry. It gives `undefined` when the field is empty or the entry does not exist.
+- `relatedAll(collection, ids)` gives the entries in the order that the editor chose, without the entries that do not exist.
 
-In `astro dev`, a missing entry shows a warning. Use them only in pages and components: they import `astro:content`. They also read the items of a reference set, because it is an Astro collection.
+Both also read the items of a reference set. Use them only in pages and components.
 
 ## Rich text
 
-A `richText()` field is Markdoc, in a `.mdoc` file beside the entry. The functions run during the build.
-
 | Function | Gives |
 | --- | --- |
-| `await renderRichText(source, entry.data, options?)` | An HTML string. An empty source gives `""`. It is async. |
-| `await transformRichText(source, entry.data, options?)` | Markdoc's render tree, to render with your own components. |
-| `<RichText text={source} from={entry.data} blocks={…} />` | The text with a component for each block. For a field with the option `blocks`. |
-| `validateRichText(source, options?)` | Markdoc's list of problems, for a strict build. `renderRichText` does not stop at a problem. |
+| `await renderRichText(source, entry.data, options?)` | A string of HTML. An empty source gives `""`. |
+| `await transformRichText(source, entry.data, options?)` | The render tree of Markdoc, for components of your own. |
+| `validateRichText(source, options?)` | The list of problems that Markdoc finds. The other functions do not stop at a problem. |
 
-The second argument is the data of the entry or the singleton. `renderRichText` finds its images in `_mica.images`, and Astro's image service makes them smaller: a `srcset` and `sizes` in 480, 800, 1200 and 1600 px as WebP, up to the width of the original. The site needs `sharp`, as for `<Image>`. An image with a `/path` that is not in the content, for example one in `public/`, keeps its path.
+The second argument is the data of the entry or the singleton. It gives the images in the text. Astro makes them smaller, so the website needs `sharp`, as for `<Image>`.
 
 | Option | Effect |
 | --- | --- |
-| `config` | A Markdoc configuration. Add your own tags there; a tag that the configuration does not declare gives no output. |
-| `optimize` | `false` writes the original files with their width and height. An object sets `widths`, `sizes` and `format` (`"webp"`, `"avif"`, `"png"` or `"jpeg"`). |
-| `link` | A function that gives each link its address, for example with the page's locale: `/team/` becomes `/de/team/`. Editors then write one address for all languages. |
+| `config` | A Markdoc configuration with your own tags. A tag that is not in it gives no output. |
+| `optimize` | `false` keeps the original images. An object sets `widths` (default: 480, 800, 1200 and 1600), `sizes` (default: `(min-width: 50rem) 50rem, 100vw`) and `format` (`"webp"`, `"avif"`, `"png"` or `"jpeg"`; default: `"webp"`). |
+| `link` | A function that changes the address of each link, for example `/team/` to `/de/team/`. |
+| `headingIds` | `true` gives each heading an `id` from its words, as Astro does for Markdown: `## Opening hours` gets `opening-hours`. |
 
-`RichText` is a component: `import RichText from "@micacms/astro/components/RichText.astro"`. `blocks` names the component of each block: `{ quote: Quote }`. The component gets the values of the block as props, and `from`. `options` are the options of the table above, and the other props go to the `<article>` around the text. The build stops at a block without a component. `renderRichText` gives a string, so it leaves the blocks out, with a warning. See [Build a page from blocks](/docs/page-blocks/).
+**Security:** Markdoc refuses `javascript:` and `data:` addresses in ordinary links and images, but not in a tag or a node that you add. Check each address in your own tags, so that nobody can add a script to your website. Mica does not render raw HTML in a text.
 
-Markdoc refuses `javascript:` and `data:` links in its own nodes, but not in a tag or node that you add: check every URL attribute of your own tags, so that an editor cannot add a script link. Raw HTML in the source is not rendered. See [Recipes](/docs/recipes/) for a custom tag.
+### RichText
 
-## Maps: @micacms/astro/components
+Use this component for a field with the option `blocks`:
 
-`LocationMap` draws the value of a `location()` field with MapLibre. It has no styles of its own: give it a size with `class` or `style`.
+```astro
+---
+import RichText from "@micacms/astro/components/RichText.astro";
+import Quote from "../components/Quote.astro";
+---
+<RichText text={post.data.body} from={post.data} blocks={{ quote: Quote }} />
+```
+
+| Prop | Effect |
+| --- | --- |
+| `text` | The value of the field. |
+| `from` | The data of the entry or the singleton. |
+| `blocks` | The component for each block. It gets the values of the block as props, and `from`. The build stops at a block without a component. |
+| `options` | The options in the table above. |
+
+The other props, such as `class`, go to the `<article>` around the text. `renderRichText` leaves blocks out, with a warning.
+
+## Maps
+
+`LocationMap` draws the value of a `location()` field. Add `maplibre-gl` to your dependencies, and give the map a size:
 
 ```astro
 ---
 import { LocationMap } from "@micacms/astro/components";
 ---
-<LocationMap place={venue.place} map="positron" label="Map: Town hall" class="block h-56 w-full" />
+<LocationMap place={venue.place} label="Map: Town hall" style="display: block; height: 14rem" />
 ```
 
 | Prop | Effect |
 | --- | --- |
 | `place` | The value of the field. |
-| `map` | The field's `map` option, or another style. Default: `"liberty"`. |
-| `zoom` | The zoom when the value has no `properties.zoom`. Default: 14. |
-| `label` | The name of the map for a screen reader. |
-| `linkText` | The text of the link that stands in for the map. |
+| `map` | The same as the option `map` of the field. Default: `"liberty"`. |
+| `zoom` | The zoom for a value without one. Default: 14. |
+| `label` | The name of the map for a screen reader. Default: "Map". |
+| `linkText` | The text of the link to OpenStreetMap, which shows until the map loads and without JavaScript. Default: "Show the place on OpenStreetMap". |
 
-The website needs `maplibre-gl` in its dependencies. The map loads when it comes near the screen. Until then, and without JavaScript, the element holds a link to the place on OpenStreetMap. `mapView(place, { map, zoom })` from `@micacms/astro` gives the same view as data, for a map that you draw yourself. For the two numbers only, use `coordinatesOf(place)` from `@micacms/core`: it gives `{ latitude, longitude }`.
+The browser of your visitor loads the map from the host of the map style.
 
-## Live preview: @micacms/astro/preview
+To draw a map of your own, `mapView(place, { map, zoom })` from `@micacms/astro` gives `{ style, lat, lng, zoom, link }`. `coordinatesOf(place)` from `@micacms/core` gives `{ latitude, longitude }`.
 
-`micaPreview()` lets the local editor's preview find the texts of a page. A click on a text in the preview opens its field, and the preview scrolls to the field that the editor works in.
+## micaPreview
+
+`micaPreview()` connects your pages to the editor, for the [live preview](/docs/previews/):
 
 ```js
 // astro.config.mjs
+import { defineConfig } from "astro/config";
 import { micaPreview } from "@micacms/astro/preview";
 
 export default defineConfig({ integrations: [micaPreview()] });
 ```
 
-Start the dev server with `MICA_PREVIEW=1 astro dev`. Only then does the integration mark the page. The pages of a build and of a plain `astro dev` do not change. `mica start --preview` starts the dev server like this beside the local editor, on every system:
+`npx mica start --preview` starts the dev server with the preview. To start `astro dev` yourself, set `MICA_PREVIEW=1`. Without this variable, and in each build, your pages do not change.
 
-```json
-{
-  "scripts": {
-    "mica": "mica start --preview"
-  }
-}
-```
+The page answers only an editor on the same computer. To allow another one, set `MICA_PREVIEW_EDITOR` to its address. Separate more than one with commas.
 
-`MICA_PREVIEW=1 astro dev` sets the variable in a POSIX shell only. For a package script of the dev server alone that also runs on Windows, use `cross-env MICA_PREVIEW=1 astro dev`.
-
-In each `astro dev`, also without `MICA_PREVIEW`, the integration tells the local editor the port that the dev server listens on. So the editor finds the dev server also when Astro takes another port, because the port of the config is busy.
-
-- The loaders append invisible characters to the values of text, textarea and rich-text fields, and to the alt text of images. Values that look like an address or a phone number get none, because a template puts them in a link. In the preview, a template that compares a text value or makes an address from it can act differently.
-- A value that the page shows formatted, such as a date, a number, an option, a map or an image without alt text, cannot carry the characters. The preview adds to each element what its expressions read, such as the key `altitude` of `tour`, before Astro or Vue compiles the template. The files on disk do not change, and you add nothing to them. When the page renders, the texts in the same object say which entry it is: the marked `tour.title` gives the entry of `tour.altitude`. This also works for an object that your code makes from an entry, if it keeps the names of the fields.
-- A value has no mark when its object has no text field, has texts of several entries, or names the field in another way than the model. Then it cannot be clicked, and you change it in the form. The same is true inside a component of a package, and of React, Preact, Svelte or Solid. When such a component gives its other props to its element, this element offers the fields of the props.
-- In `.vue` files, this needs `<script setup>`. The preview uses the Vue of your website.
-- The parser of the `.astro` templates is `@astrojs/compiler-rs`, the one that the site's Astro installs. You install nothing for it. At the start, the dev server checks that the parser places the fields right. The parser of Astro 7.0 to 7.2 does not: then only the marked values can be clicked, and the dev server says so. Astro 7.3 or newer has a parser that works.
-- `renderRichText` and `transformRichText` take the characters off a rich text. They mark the whole text with its field (`data-mica-field`) and each top-level block with its place (`data-mica-block`). A template that renders rich text in another way gets no marks for it.
-- A component gets its values as props, under any name. The element that uses it, such as `<TagList items={post.data.tags} />`, says the field of each prop, and the elements inside the component find it there.
-- In a loop, the elements name the row of the item, such as `sections.2.layout`, and a click goes to that row. This also works after `.filter()`, `.slice()` or `.toSorted()`. After `.sort()` on the list itself, an item without a text names the whole list. In Vue, give the item a name: `v-for="{ from } in hours"` has no field.
-- Each page gets a small script. It answers only an editor on the same computer. To allow another editor, set `MICA_PREVIEW_EDITOR` to its origins, separated by commas.
-
-See [Preview changes](/docs/previews/).
-
-### Options
-
-The options are for `npx mica preview`, which builds the templates for a self-hosted preview without a dev server. `astro dev` does not use them. All are optional.
+The options are for the [preview on a server](/docs/preview-server/) only:
 
 | Option | Effect |
 | --- | --- |
-| `hosts` | The other hosts that the pages load from, such as `["https://tiles.example.com"]`. The preview blocks all others. |
-| `integrations` | The names of the integrations that the pages need, such as `["my-integration"]`. The ones of Astro for Vue, React, Preact, Svelte, Solid, Alpine, MDX and Markdoc run without it, and all others do not run. |
-| `model` | The file that exports `site`, from the project. Default: `src/mica.ts`. |
-
-See [Add the live preview](/docs/self-hosting/).
+| `hosts` | The other hosts that your pages load from, such as `["https://tiles.example.com"]`. The preview blocks all others. |
+| `integrations` | The names of the Astro integrations that your pages need. The integrations of Astro for Vue, React, Preact, Svelte, Solid, Alpine, MDX and Markdoc run without it. All others do not run. |
+| `model` | The file that exports `site`. Default: `src/mica.ts`. |
 
 ### mica.json
 
-With `micaPreview()`, each build has the file `/mica.json`. It holds the commit of the content that the build has:
+With `micaPreview()`, each build also writes `/mica.json`. It holds the commit of the content in the build, so you can see if a published change is on the website:
 
 ```json
 { "commit": "9fceb02d0ae598e95dc970b74767f19372d61af8" }
 ```
 
-With it, you can see if a published change is on the website. The file holds no content. The build needs Git and the `.git` folder of the content: without them, it writes no file and says so.
+The build needs Git and the `.git` folder of the content. Without them, it writes no file and shows a message.
 
 ## Types
 
@@ -185,8 +180,8 @@ With it, you can see if a published change is on the website. The file holds no 
 import type { CollectionDocument, SingletonDocument } from "@micacms/astro";
 import type { site } from "./mica";
 
-type Project = CollectionDocument<typeof site, "projects">;
+type Post = CollectionDocument<typeof site, "posts">;
 type Settings = SingletonDocument<typeof site, "settings">;
 ```
 
-`getCollection` and `getEntry` also give these types, because the schema comes from the model.
+`getCollection` and `getEntry` give these types too.

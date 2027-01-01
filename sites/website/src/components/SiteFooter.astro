@@ -25,7 +25,7 @@ const groups = await Promise.all(navigation.footerGroups.map(async (group) => ({
           <span class="h-2 w-2 rounded-full bg-glint ring-1 ring-on-glint ring-inset" aria-hidden="true"></span>v{site.currentVersion} · {site.status.label}
         </a>
       </div>
-      <div class="grid grid-cols-2 gap-8 sm:grid-cols-4">
+      <div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
         {groups.map((group) => (
           <div>
             <h2 class="mt-0 mb-3 font-sans text-[13px] font-semibold tracking-[.08em] text-ink-muted uppercase">{group.title}</h2>
@@ -40,7 +40,7 @@ const groups = await Promise.all(navigation.footerGroups.map(async (group) => ({
     </div>
     <div class="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-[14px] text-ink-subtle sm:flex-row sm:justify-between">
       <span>
-        © {new Date().getFullYear()} Mica ·
+        © {new Date().getFullYear()} Mica ·{" "}
         <a class="transition hover:text-ink" href="/imprint/">Imprint</a>
       </span>
       <span>{navigation.footerNote}</span>

@@ -12,12 +12,15 @@
 
 import { computed, ref } from "vue";
 
-import { api, ApiError, type AuthConfig, type Identity } from "@/api";
+import { api, ApiError, messageOf, type AuthConfig, type Identity } from "@/api";
+import { t } from "@/lib/language";
 
 const identity = ref<Identity | null>(null);
 const active = ref(false);
 const checked = ref(false);
 const authConfig = ref<AuthConfig | null>(null);
+/** Why the start failed, when it is not a missing sign-in: too many requests, or a failure of the server. */
+const startProblem = ref<string | null>(null);
 /** When the session ends, as the server last said. Null without sign-in. */
 const expiresAt = ref<string | null>(null);
 /** The session ended while the editor was working: the page stays, and offers to sign in again. */
@@ -48,12 +51,14 @@ export function useSession() {
     config: computed(() => authConfig.value),
     /** True only where there is a provider, and therefore something to show. */
     showsIdentity: computed(() => authConfig.value?.authRequired === true),
+    startProblem: computed(() => startProblem.value),
     expiresAt: computed(() => expiresAt.value),
     ended: computed(() => ended.value),
     leaving: computed(() => leaving.value),
 
     /** Restores the session on a page load. Never throws. */
     async restore(): Promise<void> {
+      startProblem.value = null;
       try {
         // The config decides everything else. Where this deployment does not
         // authenticate — the local editor — there is no session to restore,
@@ -75,6 +80,7 @@ export function useSession() {
       } catch (error) {
         if (!(error instanceof ApiError) || !error.isUnauthenticated) {
           console.error("Failed to restore session", error);
+          startProblem.value = messageOf(error, t("Mica does not answer."));
         }
         identity.value = null;
         active.value = false;

@@ -1,0 +1,73 @@
+{
+  "title": {
+    "en": "Moon calendar",
+    "de": "Mondkalender"
+  },
+  "id": "moon-calendar",
+  "cover": {
+    "path": "/media/projects/moon-calendar/moon-calendar-1.jpg",
+    "alt": "The moon with rings around it, month 1"
+  },
+  "summary": {
+    "en": null,
+    "de": "Ein Kalender ohne Termine, dafür mit dem Mond."
+  },
+  "kind": "poster",
+  "year": 2024,
+  "technique": "screen-print",
+  "tags": [
+    "screen print"
+  ],
+  "colour": "#e0a526",
+  "people": [
+    "jonas-berg"
+  ],
+  "link": null,
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-2.jpg",
+      "alt": "The moon with rings around it, month 2"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-3.jpg",
+      "alt": "The moon with rings around it, month 3"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-4.jpg",
+      "alt": "The moon with rings around it, month 4"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-5.jpg",
+      "alt": "The moon with rings around it, month 5"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-6.jpg",
+      "alt": "The moon with rings around it, month 6"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-7.jpg",
+      "alt": "The moon with rings around it, month 7"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-8.jpg",
+      "alt": "The moon with rings around it, month 8"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-9.jpg",
+      "alt": "The moon with rings around it, month 9"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-10.jpg",
+      "alt": "The moon with rings around it, month 10"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-11.jpg",
+      "alt": "The moon with rings around it, month 11"
+    },
+    {
+      "path": "/media/projects/moon-calendar/moon-calendar-12.jpg",
+      "alt": "The moon with rings around it, month 12"
+    }
+  ]
+}

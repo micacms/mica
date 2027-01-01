@@ -1,6 +1,25 @@
 # Change Log - @micacms/runtime
 
-This log was last generated on Wed, 30 Dec 2026 23:01:43 GMT and should not be manually modified.
+This log was last generated on Fri, 01 Jan 2027 08:01:46 GMT and should not be manually modified.
+
+## 0.21.0
+Fri, 01 Jan 2027 08:01:46 GMT
+
+### Updates
+
+- The image build knows the manifest of the browser demo.
+- Comments name the page Changes.
+- The tests use the name of the new example website.
+
+## 0.20.1
+Thu, 31 Dec 2026 16:08:34 GMT
+
+_Version update only_
+
+## 0.20.0
+Thu, 31 Dec 2026 15:11:30 GMT
+
+_Version update only_
 
 ## 0.19.2
 Wed, 30 Dec 2026 23:01:43 GMT

@@ -1,0 +1,13 @@
+{
+  "name": "Jonas Berg",
+  "id": "jonas-berg",
+  "role": {
+    "en": "Printer",
+    "de": "Drucker"
+  },
+  "portrait": {
+    "path": "/media/people/jonas-berg/portrait.jpg",
+    "alt": "Jonas Berg with glasses and a grey jacket"
+  },
+  "website": "https://druckerei-berg.example"
+}

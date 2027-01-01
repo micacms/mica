@@ -1,0 +1,7 @@
+[
+  { "id": "acrylic", "en": "Acrylic on plaster", "de": "Acryl auf Verputz" },
+  { "id": "ink", "en": "Ink on paper", "de": "Tusche auf Papier" },
+  { "id": "linocut", "en": "Linocut", "de": "Linolschnitt" },
+  { "id": "paper-cut", "en": "Paper cut", "de": "Papierschnitt" },
+  { "id": "screen-print", "en": "Screen print", "de": "Siebdruck" }
+]

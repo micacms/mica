@@ -1,6 +1,6 @@
-Some pages have no fixed shape: one starts with a quote, the next has three texts with images and a button. A `blocks()` field lets editors put such a page together from parts that you define. Your website keeps control of the look.
+Page blocks let editors build a page in Mica from parts that you define, such as a quote, a text beside an image or a button. Editors choose the parts and their order. Your website keeps control of the look.
 
-Use a `repeater()` when each item has the same fields, such as a list of opening hours. Use rich text for an article.
+Use blocks when the parts of a page differ. When each item has the same fields, such as a list of opening hours, use a `repeater()`. For an article, use rich text.
 
 ## Define the blocks
 
@@ -15,6 +15,7 @@ export const site = defineSite({
   collections: {
     pages: collection({
       label: "Pages",
+      url: "/{id}",
       fields: {
         title: text({ label: "Title", required: true }),
         id: id({ from: "title" }),
@@ -28,7 +29,6 @@ export const site = defineSite({
       description: "A text beside a photo.",
       icon: "image",
       titleField: "heading",
-      summaryFields: ["layout"],
       thumbnailField: "image",
       fields: {
         heading: text({ label: "Heading", required: true }),
@@ -58,20 +58,29 @@ export const site = defineSite({
 });
 ```
 
-`icon`, `titleField`, `summaryFields` and `thumbnailField` describe the card that editors see. `description` is the help text in the menu. See [Fields](/docs/reference-fields/) for each option.
+In the editor, each block is a card with its own form. `icon`, `titleField`, `summaryFields` and `thumbnailField` say what the card shows. `description` is the help text in the menu of blocks. [Fields](/docs/reference-fields/) has each option.
 
-Choose blocks by their meaning ("Quote"), not by their look ("Grey box"). Then a new design of the website needs no change of the content.
+Name a block by its meaning ("Quote"), not by its look ("Grey box"). Then a new design needs no change of the content.
 
 ## Show the blocks
 
-A page gets a list of values. `_block` is the name of the block. Write a component for each block, and choose it by the name:
+Your page gets a list of values. `_block` is the name of the block. Write a component for each block, and choose it by this name:
 
 ```astro
 ---
+// src/pages/[id].astro
+import { getCollection } from "astro:content";
 import ImageText from "../components/ImageText.astro";
 import Quote from "../components/Quote.astro";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("pages");
+  return pages.map((page) => ({ params: { id: page.id }, props: { page } }));
+}
+
 const { page } = Astro.props;
 ---
+<h1>{page.data.title}</h1>
 {page.data.parts.map((part) => (
   <>
     {part._block === "imageText" && <ImageText {...part} from={page.data} />}
@@ -80,44 +89,55 @@ const { page } = Astro.props;
 ))}
 ```
 
+The component of a block gets the fields as props:
+
 ```astro
 ---
 // src/components/ImageText.astro
 import { Image } from "astro:assets";
-import { renderRichText } from "@micacms/astro";
+import RichText from "@micacms/astro/components/RichText.astro";
+
 const { heading, text, image, layout, from } = Astro.props;
 ---
 <section class={layout}>
   <h2>{heading}</h2>
-  <Fragment set:html={await renderRichText(text, from)} />
-  {image && <Image {...image} />}
+  <RichText text={text} from={from} />
+  {image && <Image {...image} width={800} />}
 </section>
 ```
 
-`renderRichText` needs the data of the page (`from`), because the images in the text belong to the page. TypeScript knows the fields of each block: `part.name` is an error for an `imageText` block.
+```astro
+---
+// src/components/Quote.astro
+const { text, name } = Astro.props;
+---
+<figure>
+  <blockquote>{text}</blockquote>
+  <figcaption>{name}</figcaption>
+</figure>
+```
 
-`src/pages/[...locale]/[id].astro` of the [example](https://github.com/micacms/mica/tree/main/examples/company-site) shows three blocks, in more than one language.
+`RichText` needs the data of the page in `from`, because the images in the text belong to the page.
+
+TypeScript knows the fields of each block: `part.name` is an error for an `imageText` block. The [example site](https://github.com/micacms/mica/tree/main/examples/portfolio) builds its pages from seven blocks, in two languages.
 
 ## Put blocks into a text
 
-An article is one text, but it can need a quote or a callout between its paragraphs. A `richText()` field can permit blocks too:
+An article is one text, but it can need a quote between its paragraphs. A `richText()` field can permit the same blocks:
 
 ```ts
-body: richText({ label: "Text", toolbar: "full", blocks: ["quote"] }),
+body: richText({ label: "Text", blocks: ["quote"] }),
 ```
 
-`RichText` shows such a text, with the same component as above:
+Give `RichText` the component of each block:
 
 ```astro
----
-import RichText from "@micacms/astro/components/RichText.astro";
-import Quote from "../components/Quote.astro";
-const { page } = Astro.props;
----
-<RichText text={page.data.body} from={page.data} blocks={{ quote: Quote }} />
+<RichText text={post.data.body} from={post.data} blocks={{ quote: Quote }} />
 ```
 
-In the `.mdoc` file, the block is a tag on lines of its own, with its values as attributes:
+The build stops when a block has no component. `renderRichText` cannot show blocks: it leaves them out, with a warning.
+
+Editors add a block from the **Add block** menu above the text. In the `.mdoc` file, the block is a tag on lines of its own, with its values as attributes:
 
 ```markdoc {% process=false %}
 We build houses in the valley.
@@ -129,13 +149,20 @@ We build houses in the valley.
 We start with a visit to the site.
 ```
 
-The rich text of a block goes between its tags: `{% callout tone="info" %}`, the text, `{% /callout %}`. A file has its path in the media library, such as `{path: "/media/team/anna.jpg", alt: "Anna"}`.
+## Where a block can be
 
-In the editor, the block is a card in the text, with the same form as in a list of parts. Editors add it from the **Add block** menu above the text. A text with a tag that the field does not permit is read-only.
+| Place | Rule |
+| --- | --- |
+| A `blocks()` field | In a collection, a singleton or an `object()`. Not in a `repeater()` or in another block. |
+| Rich text with blocks | In the same places. A block is between paragraphs, not in a list, a quote or a table. |
+| In a block | All other fields, also a `repeater()`, for example for a list of questions. |
+| In a block for rich text | One `richText()` field at most, and none in an `object()` or a `repeater()`. |
+
+On a site with more than one language, a `blocks()` field has the same blocks in the same order in each language. Set `localized` on the fields in the block, not on the list. For blocks in a text, set `localized` on the text: a block in it has one value for each field.
 
 ## How it is stored
 
-Each block is an object in `index.json`, with a key, its name and its values:
+Each block is an object in `index.json`:
 
 ```json
 "parts": [
@@ -144,12 +171,10 @@ Each block is an object in `index.json`, with a key, its name and its values:
 ]
 ```
 
-The rich text of the first block is in `parts.kintro.text.mdoc`. Mica writes the key. A block keeps it when it moves, so a new order changes only `index.json`.
+The rich text of the first block is in the file `parts.kintro.text.mdoc`. Mica writes `_key`. Do not change it, because the file name contains it.
 
-## Rules
+## Remove or change a block
 
-- A `blocks()` field goes in a collection, a singleton or an `object()`. It does not go in a `repeater()` or in a block. A block can have a `repeater()`, for example for a list of questions.
-- Each language has the same blocks in the same order. Localize the fields in the block, not the list. In rich text it is the other way round: localize the text. A block in it has one value for each field.
-- A block in rich text is between the paragraphs, not in a list, a quote or a table. It can have one `richText()` field, and none in an `object()` or a `repeater()`.
-- When you remove a block from the model, Mica keeps the content that uses it. Publish, `npx mica check` and the build name each place, until you remove the block there or put it back in the model. In rich text, `npx mica check` warns about the tag, and the website does not show it.
-- To change a `repeater()` to a `blocks()` field, add `"_block"` with the name of the block to each row in `index.json`. The rich-text files keep their names.
+When you remove a block from the model, Mica keeps the content that uses it. Publish, `npx mica check` and the build name each place. Remove the block there, or put it back in the model. For a block in a rich text, `npx mica check` gives only a warning, and the website shows only the text between its tags, if there is one.
+
+To change a `repeater()` to a `blocks()` field, add `"_block"` with the name of the block to each row in `index.json`. The rich-text files keep their names. For other changes, see [Change the model](/docs/model-changes/).

@@ -19,6 +19,7 @@ function permitBlocks(content: string): void {
   const model = JSON.parse(readFileSync(path, "utf8"));
   model.collections.posts.fields.body.blocks = ["quote", "callout"];
   model.blocks = {
+    ...model.blocks,
     quote: {
       type: "block",
       name: "quote",

@@ -1,0 +1,26 @@
+{
+  "name": "@micacms/demo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Mica to try in a browser: the editor, its server and the example website on one static page.",
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build && node scripts/assemble.mjs",
+    "preview": "vite preview --port 4399 --strictPort",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@micacms/astro": "workspace:*",
+    "@micacms/core": "workspace:*",
+    "@micacms/editor-ui": "workspace:*",
+    "@micacms/example-portfolio": "workspace:*",
+    "@micacms/runtime": "workspace:*",
+    "@types/node": "^22.20.1",
+    "typescript": "^5.7.3",
+    "vite": "^8.3.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

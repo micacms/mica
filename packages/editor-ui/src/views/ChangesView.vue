@@ -67,6 +67,9 @@ const {
 /** Advice of plugins about each change. It never blocks one. */
 const adviceCounts = useAdviceCounts(edits);
 
+/** Work that did not reach the website is named in a notice above the list, so the empty list must not say that the website has everything. */
+const waitsElsewhere = computed(() => waitingToSend.value || otherWork.value > 0 || !!sync.value?.pendingPush);
+
 const sync = computed(() => status.value?.sync ?? null);
 
 onMounted(refresh);
@@ -89,7 +92,7 @@ function short(revision: string): string {
 </script>
 
 <template>
-  <PageHeader :title="t('Publish')" :subtitle="t('Saved changes that are not on the website yet')">
+  <PageHeader :title="t('Changes')" :subtitle="t('Saved changes that are not on the website yet')">
     <button type="button" class="btn-ghost px-2" :disabled="loading" @click="refresh">
       <RefreshCw :size="16" aria-hidden="true" />
       <span class="sr-only">{{ t("Refresh the list of changes") }}</span>
@@ -256,9 +259,13 @@ function short(revision: string): string {
       </div>
 
       <div v-if="edits.length === 0" class="card p-8 text-center">
-        <p class="text-sm font-medium">{{ t("Nothing waiting to be published") }}</p>
+        <p class="text-sm font-medium">{{ waitsElsewhere ? t("No saved changes in Mica") : t("Nothing waiting to be published") }}</p>
         <p class="mt-1 text-sm text-muted">
-          {{ t("Saved changes collect here until somebody publishes them. Right now the website has everything.") }}
+          {{
+            waitsElsewhere
+              ? t("Saved changes collect here until somebody publishes them.")
+              : t("Saved changes collect here until somebody publishes them. Right now the website has everything.")
+          }}
         </p>
       </div>
 
@@ -419,7 +426,7 @@ function short(revision: string): string {
     @confirm="discard"
   >
     <p>
-      {{ t("This puts it back as it was at the last publication: something new is deleted, and something changed or removed comes back. It cannot be undone.") }}
+      {{ t("This puts it back as it was before the changes: something new is deleted, and something changed or removed comes back. It cannot be undone.") }}
     </p>
   </ConfirmDialog>
 </template>

@@ -1,23 +1,8 @@
 {
   "eyebrow": "Compare",
   "title": "Mica next to other Git-backed editors.",
-  "lead": "Mica is a small content editor for static Astro websites. It keeps structured content in Git, uses Astro's Content Collections, and needs no database and no CMS on the published website. Here is how it compares with six other editors, and when one of them is the better choice.",
-  "statusNote": "Mica is experimental and not ready for production. It has no roles, no approval steps and no page builder.",
-  "guideTitle": "Which approach fits you?",
-  "guide": [
-    {
-      "title": "Choose Mica",
-      "text": "You build with Astro and want content as plain files in Git, single-language or multilingual, a local or self-hosted editor, a live preview of the real page, and agents through MCP, with no database."
-    },
-    {
-      "title": "Choose a hosted CMS",
-      "text": "Managed infrastructure, support, roles or approval steps matter more to you than an editor that you run yourself."
-    },
-    {
-      "title": "Choose another Git editor",
-      "text": "Its Git hosts, localization, editing experience or way to integrate fit your project better."
-    }
-  ],
+  "lead": "Mica is an editor for Astro websites that keeps content in Git. Here are six other editors next to it. The page of each product says when it is the better choice.",
+  "statusNote": "Mica is a public beta. It has no roles, no approval steps and no page builder.",
   "links": [
     {
       "label": "Try Mica with Astro",
@@ -28,11 +13,9 @@
       "href": "/docs/scope/"
     }
   ],
-  "productsTitle": "Product by product",
   "checkedLabel": "Checked on",
   "changeNote": "These products change often. Read their documentation before you decide.",
   "featureLabel": "Feature",
-  "linkText": "Mica vs. {name}",
   "backLabel": "All comparisons",
   "chooseMicaTitle": "Choose Mica when",
   "chooseOtherTitle": "Choose {name} when",

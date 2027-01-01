@@ -1,0 +1,206 @@
+This page helps you run the self-hosted Mica, the editor for your Astro website, and repair it when something is wrong. To install it, see [Set up the self-hosted editor](/docs/self-hosting/).
+
+Your website does not depend on Mica. When Mica is down, the website stays up, and all published content is in the Git repository. Only drafts, which are saved and not published, are on Mica's data volume alone.
+
+## Find the cause
+
+1. Open **System** in the editor. It shows the sync, the preview, the free disk space, and the last warnings and errors. With **Copy report**, an editor can send all this to you. The report has no passwords, tokens or email addresses, but it names the repository and the rule of who may edit.
+2. Read the log and the state on the server:
+
+```bash
+docker compose logs mica
+curl -s https://cms.example.com/ready
+```
+
+3. Run the check. It changes nothing, so you can run it while Mica runs:
+
+```bash
+docker compose run --rm mica check
+```
+
+The log also says who published, discarded or resolved a conflict, with the email address of the editor. It never contains the content. For a longer log, set `MICA_LOG_LEVEL=debug`.
+
+> After each change in `.env`, run `docker compose up -d`. `docker compose restart` keeps the old values.
+
+## Mica does not start
+
+The log names each problem.
+
+| Message | What to do |
+| --- | --- |
+| `MICA_SESSION_SECRET: is required` or `Nothing says who may edit this site` | Set the secret, or a rule from [Sign-in](/docs/sign-in/). |
+| `MICA_REPOSITORY_URL contains credentials` or `must be an https:// URL` | Use the HTTPS URL without credentials, and `MICA_REPOSITORY_TOKEN`. |
+| `There is no .mica/schema.json in the repository` | Run `npx astro build`, commit the content folder with that file, and push it to `MICA_REPOSITORY_BRANCH`. |
+| `.mica/schema.json is at the top of the repository` | Move the content into a folder, such as `content/`. |
+| `Could not clone …` | Read the reason after it, and look in the [table of codes](#health). |
+| `Another Mica uses this data volume` | Stop the other one. Mica waits 45 seconds for it, then refuses. |
+| `The clone on the data volume is for …` | You changed the branch, and the volume holds drafts of the old one. Set the old branch and publish them. Or copy them out, then delete the volume. |
+| `… says that the data volume has layout version …` | Start the Mica version that made the volume. |
+
+A new URL for the same repository needs nothing else: Mica keeps the clone and its drafts.
+
+## Sign-in does not work
+
+| What you see | What to do |
+| --- | --- |
+| "… that account has no access to this site" | The sign-in works, but no rule admits the person. The log line `Authenticated but not admitted` has the reason. For a group rule, check the scope and the claim: see [Sign-in](/docs/sign-in/). |
+| "That sign-in attempt expired or was not started here" | `MICA_PUBLIC_URL` is not the address in the browser. Make them the same. |
+| "The identity provider could not be reached" | `MICA_OIDC_ISSUER` is wrong, or the container cannot reach the provider. Run the check. |
+| "Sign-in could not be completed" | Read the log line with the same words. The client secret can be wrong. |
+| "Too many sign-in attempts" | Wait 15 minutes. If this happens to all editors at once, the proxy does not send their addresses: see `MICA_TRUST_PROXY` in [Security](/docs/security/#harden-your-deployment). |
+| Google shows `redirect_uri_mismatch` | The redirect URI at Google must equal `<MICA_PUBLIC_URL>/api/auth/callback`, character for character. |
+
+`/ready` does not check the provider. When the provider is down, only new sign-ins stop.
+
+## Publish does not work
+
+- **"The website refused this publication".** The host refused the push. The changes are drafts again, and nothing is lost. The Changes page and the System page show the reason. Usual causes are a protected branch, a server hook, required signed commits, or a token that cannot write. The check cannot see the first three. Correct it at the host, then publish again.
+- **"Published in Mica, not on the website yet".** The commit is on the data volume, but the host did not take it. Mica tries again at each sync. Look at the codes below for the cause.
+- **"Some of these changes were edited while they were being published".** A colleague saved during the publish. Look at the changes again, then publish.
+- **The proxy shows a timeout.** A large push takes minutes. Increase the read timeout of the proxy.
+- **The website shows old content.** Look if the build ran on the commit of the publish. When the [content is in its own repository](/docs/content-in-its-own-repository/), the build must fetch the newest content.
+- **Local editor: Publish names a command with `git switch`.** The repository is on a detached HEAD, as a Git submodule often is. A commit there is on no branch. Run the command, then publish. Your drafts stay.
+
+## Health
+
+Two addresses answer without a sign-in. They do not name the repository.
+
+- **`/health`** answers `{ "status": "ok" }` while the process runs. Use it for restarts: a problem at the Git host does not change it.
+- **`/ready`** says if editors can work. Use it for monitoring, not for restarts.
+
+```json
+{ "status": "ok", "repository": "ok", "reasons": [], "lastSyncAt": "2026-10-14T10:00:00.000Z" }
+```
+
+`status` is `ok`, `degraded` (a person must look) or `error` (Mica starts, HTTP 503). `degraded` has HTTP 200, so read `status` and not the HTTP code. `repository` is `ok`, `degraded` or `unavailable`. `lastSyncAt` is the last time that a sync worked, or `null`. Mica keeps an answer for 30 seconds.
+
+The codes in `reasons`:
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `cloning` | Mica starts, or the first clone runs. | Wait. If it stays, read the log. |
+| `auth_failed` | The host refused the token. It is wrong, expired or revoked. | Put a new token in `.env`. |
+| `write_forbidden` | The token can read, but not write. | GitHub: Contents: read and write. GitLab: `write_repository`, and a role that can push. |
+| `repo_not_found` | The repository does not exist, or the token cannot see it. The host gives the same answer for both. | Correct `MICA_REPOSITORY_URL`, or the access of the token. |
+| `branch_not_found` | The branch does not exist at the host. | Correct `MICA_REPOSITORY_BRANCH`, or push the branch. |
+| `network` | The host cannot be reached. | Check DNS and outgoing HTTPS. |
+| `pending_push` | A publication waits for the host. | Look at the other codes. |
+| `prefetch_incomplete` | Files of the new version did not download, often from Git LFS. Mica keeps the old version. | If it stays, check the quota of the host and `MICA_REPOSITORY_LFS_URL`. See [Large files with Git LFS](/docs/git-lfs/). |
+| `model_unreadable` | This Mica cannot read the new content model. Mica keeps the old version, and Publish waits. | Update Mica, or push a model that it can read. |
+| `read_only` | A sync failed half-way. Editors cannot save or publish. | Restart the container: the start finishes the sync. |
+| `diverged` | Somebody rewrote the branch during a publish. | Nothing. The next sync follows the branch. |
+| `fast_forward_failed`, `sync_failing` | Another sync problem. | Read the log, and run the check. |
+| `conflict` | A draft and the website changed the same entry. `status` stays as it is. | An editor chooses: see [below](#sync-and-conflicts). |
+
+Mica tries again at each sync, every 60 seconds by default. During most of these problems, editors can go on and save.
+
+**Alerts.** Alert at once on `auth_failed`, `write_forbidden`, `read_only` and `model_unreadable`. Alert when `status` is not `ok` for some minutes, or `lastSyncAt` is older than one hour. Do not alert on `conflict`.
+
+## Sync and conflicts
+
+Developers can push to the branch at any time. Mica fetches it and moves its clone forward. It never merges and never forces a push.
+
+- **The same entry changed on both sides.** The editor sees the conflict on the Overview, on the Changes page and on the entry, and chooses **Keep my version** or **Use the website's version**. Until then, nobody can publish, and newer changes of the website do not come in.
+- **Somebody rewrote the branch** with a force push or a reset. Mica follows it. The drafts stay, and show as conflicts. After a restart, they stay as normal drafts and no longer show as conflicts, so compare them on the Changes page.
+- **The content model changed.** Mica uses the new model after the next sync, with no restart.
+- **"Read-only in this version of Mica"** on a collection. The model has a field type or an option from a newer version. Update Mica.
+
+> Do not run `git fetch`, `git push` or another Git command that writes in the container. It has no credentials there, and it can break a sync or a publish. To look at the drafts, use `docker compose exec -e GIT_OPTIONAL_LOCKS=0 mica git -C /data/repository status`.
+
+## Undo a publish
+
+Each publish is one commit with the line `Published-with: Mica`. To undo it, revert that commit on your machine:
+
+```bash
+git pull
+git log --oneline --grep "Published-with: Mica"
+git revert <commit>
+git push
+```
+
+The push starts your build, as a publish does. Mica gets the revert at its next sync. When an editor has a draft of the same entry, it shows as a conflict.
+
+A revert undoes the whole publish. To undo only one entry, change it in the editor and publish again.
+
+## Update Mica
+
+1. Read the [changelog](/changelog/). Before 1.0, a minor version can need a change from you: see [Versions and support](/docs/versions/).
+2. Ask the editors to publish, or [back up](#back-up-and-restore) the drafts.
+3. Change the version in `compose.yml`. Use the same version for `mica` and `preview`.
+4. Run:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+5. Look at `/ready`, then update the `@micacms/*` packages of the website.
+
+Update the image before `@micacms/astro`, or at the same time. An older image cannot read what is new in the model: it makes that collection read-only, or stops the sync with `model_unreadable`.
+
+Pin a version, not `latest`. Run one Mica for each volume. On a platform other than Docker Compose, use the strategy "recreate" and not a rolling update.
+
+### Verify the image
+
+Each image has a [cosign](https://docs.sigstore.dev/) signature from the release workflow, an SBOM and build provenance. The preview image has them too.
+
+```bash
+cosign verify ghcr.io/micacms/mica:<version> \
+  --certificate-identity-regexp '^https://github.com/micacms/mica/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+docker buildx imagetools inspect ghcr.io/micacms/mica:<version> --format '{{ json .SBOM }}'
+```
+
+## Back up and restore
+
+**Published content** is in the repository, with its history. Each clone is a full copy. To keep your own copy, mirror it on a schedule:
+
+```bash
+git clone --mirror https://github.com/acme/website.git
+git --git-dir=website.git remote update --prune
+```
+
+With Git LFS, the mirror has only pointers. Also run `git lfs fetch --all` in it. To restore, clone the mirror. You do not need Mica to read the files.
+
+**Drafts** exist only on the data volume. If you lose the volume, you lose them, and nothing else. The best backup is to publish often.
+
+Before you copy the volume, publish all drafts or stop the container. A copy during a Git write can be broken. The name of the volume starts with the name of the folder of `compose.yml`, here `mica`. Look at `docker volume ls` first: with a wrong name, the backup is empty.
+
+```bash
+docker compose stop mica
+docker run --rm -v mica_mica-data:/data -v "$PWD":/backup alpine tar czf /backup/mica-data.tgz -C /data .
+docker compose start mica
+```
+
+To restore on a new server, put `compose.yml`, `.env` and the archive in a folder with the same name. Then make the empty volume, fill it, and start Mica:
+
+```bash
+docker compose create mica
+docker run --rm -v mica_mica-data:/data -v "$PWD":/backup alpine tar xzf /backup/mica-data.tgz -C /data
+docker compose up -d
+```
+
+To copy only the content folder with the drafts, run `docker compose cp mica:/data/repository/content ./mica-drafts`.
+
+Also keep a copy of `.env` in a safe place. It holds secrets.
+
+## Disk space
+
+The System page shows the free space of the volume. Plan about twice the size of your content: the Git objects and the files. With Git LFS, each large file is there twice, and old versions stay. The small images that the editor shows need up to 200 MB for 5,000 photos.
+
+The clone grows with each change of media. To make it small again:
+
+1. Publish or discard all drafts. `compact` refuses a clone with drafts or with a publication that waits.
+2. Run:
+
+```bash
+docker compose stop mica
+docker compose run --rm mica compact
+docker compose start mica
+```
+
+Mount the volume at `/data`, never at its folder `repository`.
+
+## Get help
+
+Look at the [discussions](https://github.com/micacms/mica/discussions), or open an issue with the text of **Copy report**. Read the text first: an issue is public. Report a vulnerability in private: see [Security](/docs/security/#report-a-vulnerability).

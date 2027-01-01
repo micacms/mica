@@ -93,11 +93,11 @@ jobs:
       - name: Build the example website
         env:
           SITE_URL: https://example.com
-        run: node common/scripts/install-run-rush.js build --to @micacms/example-company-site
+        run: node common/scripts/install-run-rush.js build --to @micacms/example-portfolio
 
       - name: Assert the output is self-contained
         run: |
-          if grep -rl "localhost:6422" examples/company-site/dist; then
+          if grep -rl "localhost:6422" examples/portfolio/dist; then
             echo "::error::The static output references the CMS."
             exit 1
           fi
@@ -111,10 +111,15 @@ jobs:
       # means someone changed a collection and did not commit the result, which
       # would leave a deployed Mica serving the previous model.
       - name: Assert the published content model is committed
-        run: git diff --exit-code examples/company-site/content/.mica/schema.json
+        run: git diff --exit-code examples/portfolio/content/.mica/schema.json
 
       - name: Check the example's content
-        run: node apps/local-editor/dist/cli.js check examples/company-site/content
+        run: node apps/local-editor/dist/cli.js check examples/portfolio/content
+
+      # The demo runs the runtime in a browser: an import from Node that
+      # `apps/demo/src/node` has no stand-in for fails here.
+      - name: Build the demo
+        run: node common/scripts/install-run-rush.js build --to @micacms/demo
 
       # The public website is built here rather than only on Vercel, so that a
       # pull request fails on a broken site before it can reach main — Vercel
@@ -193,7 +198,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
       # The live preview's test runs the example site with `astro dev`: it needs its packages and a built @micacms/astro.
-      - run: node common/scripts/install-run-rush.js install --to @micacms/editor --to @micacms/browser-test --to @micacms/example-company-site
+      - run: node common/scripts/install-run-rush.js install --to @micacms/editor --to @micacms/browser-test --to @micacms/example-portfolio
       - run: node common/scripts/install-run-rush.js build --to @micacms/editor --to @micacms/astro
       - name: Install Chromium
         working-directory: tests/browser

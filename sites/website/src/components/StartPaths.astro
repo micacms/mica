@@ -1,11 +1,11 @@
 ---
 /** The ways to start, as tabs: a prompt for a coding agent or commands, each with where it goes and a copy button. */
-import { Bot, Check, Copy, SquareTerminal } from "@lucide/astro";
+import { ArrowRight, Bot, Check, Copy, SquareTerminal } from "@lucide/astro";
 
-interface Path { label: string; kind: string; instruction: string; content: string; }
+interface Path { label: string; kind: string; instruction: string; content: string; link: { label: string; href: string }; }
 interface Props { paths: Path[]; labelledBy: string; }
 const { paths, labelledBy } = Astro.props;
-const columns = paths.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4";
+const columns = paths.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
 ---
 
 <div data-tabs>
@@ -32,7 +32,7 @@ const columns = paths.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-
       </p>
       <div class="flex items-start gap-3 p-4 sm:p-5">
         {path.kind === "commands" ? (
-          <pre class="m-0 min-w-0 flex-1 overflow-x-auto font-mono text-[14px] leading-[1.7] text-ink" tabindex="0"><code>{path.content.split("\n").map((line) => <span class:list={["block", line.startsWith("#") && "text-ink-subtle"]}>{line || " "}</span>)}</code></pre>
+          <pre class="m-0 min-w-0 flex-1 overflow-x-auto font-mono text-[13px] leading-[1.8] text-ink" tabindex="0"><code>{path.content.split("\n").map((line) => <span class:list={["block", line.startsWith("#") && "text-ink-subtle"]}>{line || " "}</span>)}</code></pre>
         ) : (
           <p class="m-0 min-w-0 flex-1 text-[18px] leading-[1.6] text-ink">{path.content}</p>
         )}
@@ -42,6 +42,7 @@ const columns = paths.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-
         </button>
       </div>
       </div>
+      <a class="link mt-5 inline-flex items-center gap-1.5" href={path.link.href}>{path.link.label}<ArrowRight size={16} aria-hidden="true" /></a>
     </div>
   ))}
   <p class="sr-only" aria-live="polite" data-copy-status></p>

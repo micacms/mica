@@ -30,7 +30,7 @@ Add two scripts to `package.json`, so that the user has short commands:
   the editor, and stops it with the editor.
 - If the project has a self-hosted Mica with a live preview, its CI must run
   `npx --no mica preview push --branch <branch>` after each change of a
-  template. The job is on https://mica.build/docs/self-hosting/, in "Push the
+  template. The job is on https://mica.build/docs/preview-server/, in "Push the
   templates from CI". Ask the user before you add it.
 - If the project has no `@astrojs/check`, use `"check": "mica check"`. Do not
   install it only for this: without it, `astro check` asks to install it, and a

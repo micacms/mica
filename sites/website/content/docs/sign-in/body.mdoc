@@ -1,0 +1,128 @@
+In the self-hosted Mica, editors of your Astro website sign in with an OpenID Connect provider, such as Google. This page connects the provider and says who may edit. The local editor has no sign-in.
+
+Two things are separate:
+
+1. **The provider says who a person is.** It can know many people.
+2. **Your rules say who may edit.** Mica does not start without a rule.
+
+Everybody whom a rule admits is an editor and can do everything, Publish included. There are no roles, no user list and no invitations.
+
+## Say who may edit
+
+Set at least one of these variables in `.env`. Each one is a list with commas. A person needs to match only one rule.
+
+| Variable | Admits | Use it when |
+| --- | --- | --- |
+| `MICA_ADMIT_GROUPS` | The members of a group at the provider, such as `mica-editors` | Your provider sends groups. You then add editors there. |
+| `MICA_ADMIT_EMAILS` | These verified addresses | You use Google, or have few editors. |
+| `MICA_ADMIT_DOMAINS` | Each verified address in a domain | The whole organisation may edit. |
+| `MICA_ADMIT_SUBJECTS` | These `issuer\|subject` pairs | You want the strictest rule. |
+
+- **Groups.** Mica compares the names with upper and lower case. The groups come from the claim `groups`. For another claim, set `MICA_OIDC_GROUPS_CLAIM`. Make sure that only your administrators can create a group with an admitted name.
+- **Emails and domains.** The provider must send `email_verified`. Otherwise, Mica refuses the person. If an organisation gives the address of a former editor to a new person, that person gets access.
+- **Domains.** Mica refuses public domains, such as `gmail.com`. Google has one more condition: see [below](#a-google-workspace-domain).
+- **Subjects.** The subject is the `sub` claim, which most consoles show as the user ID. A provider never gives it to another person. Example: `MICA_ADMIT_SUBJECTS=https://auth.example.com|a1b2c3`.
+
+`.env.example` contains `MICA_ADMIT_GROUPS=mica-editors`. Remove that line if you do not use the group: every rule in the file counts.
+
+## Connect a provider
+
+Each provider needs the same settings:
+
+```env
+MICA_OIDC_ISSUER=https://auth.example.com
+MICA_OIDC_CLIENT_ID=
+MICA_OIDC_CLIENT_SECRET=
+```
+
+1. Register Mica as a web application at the provider. The redirect URI is `<MICA_PUBLIC_URL>/api/auth/callback`, such as `https://cms.example.com/api/auth/callback`.
+2. Copy the client ID and the client secret. Leave the secret out for a public client with PKCE.
+3. Set `MICA_OIDC_ISSUER` to the exact `issuer` in `<issuer>/.well-known/openid-configuration`.
+4. Run `docker compose run --rm mica check`. It asks the provider, and shows the redirect URI to register.
+5. Run `docker compose up -d`, and sign in.
+
+## Google
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/), and select or create a project.
+2. Set up the OAuth consent screen. For a Google Workspace organisation, choose **Internal**: then only its members can sign in. Otherwise, choose **External**.
+3. Create an OAuth client ID with the type **Web application**, and add the redirect URI. Google shows the screens in [Setting up OAuth 2.0](https://support.google.com/cloud/answer/6158849).
+4. Fill in `.env`:
+
+```env
+MICA_OIDC_ISSUER=https://accounts.google.com
+MICA_OIDC_CLIENT_ID=<the client ID from Google>
+MICA_OIDC_CLIENT_SECRET=<the client secret from Google>
+MICA_ADMIT_EMAILS=alice@gmail.com,bob@example.com
+```
+
+Google sends no groups, so `MICA_ADMIT_GROUPS` admits nobody.
+
+### A Google Workspace domain
+
+To admit your whole Workspace, set its domain:
+
+```env
+MICA_ADMIT_DOMAINS=example.com
+```
+
+Google also reports a personal Google account with an address at your domain as verified, for example one that a former employee keeps. So Mica also needs the `hd` claim, which Google sends only for an account of a Workspace. It holds the primary domain of the Workspace. If your addresses have another domain than the primary one, put both in the list.
+
+To admit a personal account, add its address to `MICA_ADMIT_EMAILS`.
+
+## Pocket ID
+
+We suggest [Pocket ID](https://pocket-id.org) if you have no provider. You host it yourself, people sign in with passkeys, and it has groups.
+
+1. Run Pocket ID at its own HTTPS address, such as `https://id.example.com`. Follow [its documentation](https://pocket-id.org/docs).
+2. In **OIDC clients**, add a client with the redirect URI as the callback URL. Choose the type **Confidential**, and copy the client ID and the secret.
+3. In **Groups**, add the group `mica-editors`, and add your editors to it.
+4. Fill in `.env`:
+
+```env
+MICA_OIDC_ISSUER=https://id.example.com
+MICA_OIDC_CLIENT_ID=
+MICA_OIDC_CLIENT_SECRET=
+MICA_ADMIT_GROUPS=mica-editors
+MICA_OIDC_SCOPE=openid profile email groups
+```
+
+Pocket ID sends the groups only for the scope `groups`. Without `MICA_OIDC_SCOPE`, Mica refuses the members of the group. The variable replaces the default list, so name all four scopes.
+
+Pocket ID also signs in people whose address is not verified. The email and domain rules refuse them.
+
+## Other providers
+
+Any OpenID Connect provider works. CI tests Mica with Pocket ID and Dex.
+
+- **Keycloak** normally sends `groups`. The path `/mica-editors` and the name `mica-editors` both match.
+- **Microsoft Entra** normally sends `groups` as object IDs. Put the ID of the group in `MICA_ADMIT_GROUPS`, not its name.
+- **Authentik, ZITADEL, Okta, Auth0:** look for the claim with the groups, for example `roles`, and set `MICA_OIDC_GROUPS_CLAIM`. Without groups, use another rule.
+- **Dex** sends the groups only for the scope `groups`, as Pocket ID does. Its test file in the Mica repository, `tests/oidc/dex.yaml`, is insecure: do not use it on a server.
+
+> **Dex with GitHub:** the connector puts the names of GitHub organisations and teams into the groups, and each GitHub user can create an organisation. Use a group rule only when the connector lists your organisations in `orgs`. Otherwise, a stranger can create a group with an admitted name.
+
+> **Google behind Dex, Keycloak or ZITADEL:** the broker is then the issuer, so Mica cannot check `hd`. For a domain rule, limit the broker to your Workspace, in Dex with `hostedDomains`. Otherwise, use a group, `MICA_ADMIT_EMAILS` or `MICA_ADMIT_SUBJECTS`.
+
+## How long a session lasts
+
+```env
+MICA_SESSION_TTL_HOURS=8
+MICA_SESSION_IDLE_HOURS=4
+```
+
+A session ends after 8 hours, or after 4 hours without use. The editor warns five minutes before the end. When a session ended, the page keeps unsaved changes in the browser tab, and the editor offers them again after the next sign-in.
+
+## Remove a person
+
+A removal at the provider, such as from a group, counts from the next sign-in. Until then, the person can go on for at most `MICA_SESSION_TTL_HOURS`.
+
+To stop a person at once:
+
+- **Emails or subjects:** remove the person from the rule in `.env`, and run `docker compose up -d`. Mica checks the rules on each request.
+- **Groups or domains:** remove the person at the provider. Then set a new `MICA_SESSION_SECRET`, and run `docker compose up -d`. This ends all sessions, and everybody signs in again.
+
+Mica cannot end one single session. The same is true for the access of an [agent](/docs/agents/). A person who also has access to the Git repository keeps that access: remove it at the Git host.
+
+## If sign-in does not work
+
+See [Run and repair](/docs/operations/#sign-in-does-not-work).

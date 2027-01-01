@@ -2,6 +2,5 @@
   "title": "@micacms/astro",
   "id": "reference-astro",
   "section": "reference",
-  "summary": "The loader options, the _mica metadata, the helpers for pages, the rich-text functions, the map component, the live preview, and the shape of images and relations.",
-  "readTime": 7
+  "summary": "The package that gives the content to your Astro pages: micaCollections, helpers, relations, rich text, maps and the preview."
 }

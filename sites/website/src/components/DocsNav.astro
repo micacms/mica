@@ -1,0 +1,24 @@
+---
+/** The pages of the documentation, by section: the sidebar on wide screens, a menu on phones. */
+import { DOC_SECTIONS, getDocs } from "@/lib/content";
+interface Props { current: string; }
+const { current } = Astro.props;
+const docs = await getDocs();
+const sections = DOC_SECTIONS.filter((section) => docs.some((doc) => doc.data.section === section.key));
+---
+
+{sections.map((section) => (
+  <div class="mb-6">
+    <span class="mb-2 block px-3 text-[13px] font-semibold tracking-[.08em] text-ink-subtle uppercase">{section.label}</span>
+    {docs.filter((doc) => doc.data.section === section.key).map((doc) => (
+      <a
+        class:list={[
+          "mb-0.5 block rounded-md px-3 py-1.5 text-[15px] leading-6 text-ink-muted transition hover:bg-surface hover:text-ink",
+          doc.id === current && "bg-primary-soft font-semibold !text-ink",
+        ]}
+        href={`/docs/${doc.id}/`}
+        aria-current={doc.id === current ? "page" : undefined}
+      >{doc.data.title}</a>
+    ))}
+  </div>
+))}

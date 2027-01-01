@@ -1,0 +1,46 @@
+{
+  "title": {
+    "en": "Corner Coffee",
+    "de": "Corner Coffee"
+  },
+  "id": "corner-coffee",
+  "cover": {
+    "path": "/media/projects/corner-coffee/corner-coffee-1.jpg",
+    "alt": "Pattern of cups, beans and circles, version 1"
+  },
+  "summary": {
+    "en": "Bags, cups and a window for a small roastery.",
+    "de": "Tüten, Becher und ein Schaufenster für eine kleine Rösterei."
+  },
+  "kind": "identity",
+  "year": 2025,
+  "technique": "screen-print",
+  "tags": [
+    "screen print",
+    "city"
+  ],
+  "colour": "#7a3b69",
+  "people": [
+    "rafael-costa"
+  ],
+  "link": "https://corner-coffee.example",
+  "story": {},
+  "gallery": [
+    {
+      "path": "/media/projects/corner-coffee/corner-coffee-2.jpg",
+      "alt": "Pattern of cups, beans and circles, version 2"
+    },
+    {
+      "path": "/media/projects/corner-coffee/corner-coffee-3.jpg",
+      "alt": "Pattern of cups, beans and circles, version 3"
+    },
+    {
+      "path": "/media/projects/corner-coffee/corner-coffee-4.jpg",
+      "alt": "Pattern of cups, beans and circles, version 4"
+    },
+    {
+      "path": "/media/projects/corner-coffee/corner-coffee-5.jpg",
+      "alt": "Pattern of cups, beans and circles, version 5"
+    }
+  ]
+}
