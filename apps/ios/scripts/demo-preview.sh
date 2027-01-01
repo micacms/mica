@@ -6,7 +6,7 @@ here=${0:A:h:h}; mica=${${1:-$here/../..}:A}
 work=$mica/examples/.demo; rm -rf $work; mkdir $work; trap 'rm -rf $work' EXIT
 rsync -a --exclude preview --exclude node_modules --exclude .astro $here/Demo/ $work/
 # The packages of the example website are all that this one needs.
-mkdir $work/node_modules; for one in $mica/examples/company-site/node_modules/{@micacms,astro,sharp}; do ln -s ${one:A} $work/node_modules/${one:t}; done
+mkdir $work/node_modules; for one in $mica/examples/portfolio/node_modules/{@micacms,astro,sharp}; do ln -s ${one:A} $work/node_modules/${one:t}; done
 cd $work; ASTRO_TELEMETRY_DISABLED=1 node $mica/apps/local-editor/dist/cli.js preview build
 diff $work/content/.mica/schema.json $here/Demo/content/.mica/schema.json
 rsync -a --delete $work/node_modules/.mica/preview-bundle/ $here/Demo/preview/

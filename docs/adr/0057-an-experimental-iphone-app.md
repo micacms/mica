@@ -21,8 +21,8 @@ A person who changes a price or a photo often has only a phone. The local editor
 
 ## Consequences
 
-- The bundle `mica.js` is generated and committed, so that Xcode builds the app without Rush. After a change to the core, somebody must run `scripts/bundle.sh`.
-- CI does not build the app. `apps/ios/scripts/check.sh` needs a Mac.
+- The bundle `mica.js` is generated and committed, so that Xcode builds the app without Rush. After a change to the core and after each release, somebody must run `scripts/bundle.sh`.
+- CI runs the checks and an unsigned build on a Mac of GitHub (`.github/workflows/ios.yml`). It signs nothing and sends nothing to Apple.
 - Somebody must run `scripts/libgit2.sh` before Xcode can build the app. A new version of `libgit2` is a new commit in that script.
 - SwiftNIO SSH knows Ed25519 and ECDSA host keys, and no RSA. A Git host with only an RSA key does not work.
 - Nobody knows when iOS starts the app for a change that waits. The app says so, and sends the change at once when somebody opens it.

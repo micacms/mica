@@ -20786,25 +20786,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     * which includes url-encoding, punycode, etc.
     */
     normalizeLink(url2) {
-      let parsed = parse_default(url2, !0);
-      if (parsed.hostname && (!parsed.protocol || RECODE_HOSTNAME_FOR.indexOf(parsed.protocol) >= 0))
+      let parsed2 = parse_default(url2, !0);
+      if (parsed2.hostname && (!parsed2.protocol || RECODE_HOSTNAME_FOR.indexOf(parsed2.protocol) >= 0))
         try {
-          parsed.hostname = punycode_es6_default.toASCII(parsed.hostname);
+          parsed2.hostname = punycode_es6_default.toASCII(parsed2.hostname);
         } catch {
         }
-      return parsed.auth && (parsed.auth = encode_default(parsed.auth)), parsed.hostname && (parsed.hostname = encode_default(parsed.hostname)), parsed.pathname && (parsed.pathname = encode_default(parsed.pathname)), parsed.search && (parsed.search = encode_default(parsed.search)), parsed.hash && (parsed.hash = encode_default(parsed.hash)), format2(parsed);
+      return parsed2.auth && (parsed2.auth = encode_default(parsed2.auth)), parsed2.hostname && (parsed2.hostname = encode_default(parsed2.hostname)), parsed2.pathname && (parsed2.pathname = encode_default(parsed2.pathname)), parsed2.search && (parsed2.search = encode_default(parsed2.search)), parsed2.hash && (parsed2.hash = encode_default(parsed2.hash)), format2(parsed2);
     }
     /**
     * Function used to decode link url to a human-readable format`
     */
     normalizeLinkText(url2) {
-      let parsed = parse_default(url2, !0);
-      if (parsed.hostname && (!parsed.protocol || RECODE_HOSTNAME_FOR.indexOf(parsed.protocol) >= 0))
+      let parsed2 = parse_default(url2, !0);
+      if (parsed2.hostname && (!parsed2.protocol || RECODE_HOSTNAME_FOR.indexOf(parsed2.protocol) >= 0))
         try {
-          parsed.hostname = punycode_es6_default.toUnicode(parsed.hostname);
+          parsed2.hostname = punycode_es6_default.toUnicode(parsed2.hostname);
         } catch {
         }
-      return decode_default(format2(parsed), decode_default.defaultChars + "%");
+      return decode_default(format2(parsed2), decode_default.defaultChars + "%");
     }
     constructor(...args) {
       _defineProperty(
@@ -22709,13 +22709,13 @@ ${body}
     let dataPath = `${folder}/${INDEX_FILE}`, data = await source2.read(dataPath);
     if (data === null)
       return null;
-    let documents = await readDocuments(source2, folder), parsed;
+    let documents = await readDocuments(source2, folder), parsed2;
     try {
-      parsed = parseEntry(fields, { data, documents });
+      parsed2 = parseEntry(fields, { data, documents });
     } catch (error63) {
       throw error63 instanceof FormatError ? new ContentReadError(`${dataPath}: ${error63.message}`, dataPath, { cause: error63 }) : error63;
     }
-    return parsed;
+    return parsed2;
   }
   async function readDocuments(source2, base2) {
     let documents = {};
@@ -22971,6 +22971,90 @@ ${body}
       (field.kind === "object" || field.kind === "repeater") && found.push(...knownAccepts(field.fields, here));
     }
     return found;
+  }
+
+  // packages/core/dist/read-only-text.js
+  var SUPPORTED = /* @__PURE__ */ new Set([
+    "document",
+    "paragraph",
+    "inline",
+    "text",
+    "softbreak",
+    "hardbreak",
+    "strong",
+    "em",
+    "s",
+    "code",
+    "link",
+    "heading",
+    "blockquote",
+    "hr",
+    "fence",
+    "list",
+    "item",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "image"
+  ]);
+  function loneImage(inlines) {
+    let meaningful = inlines.filter((node4) => !(node4.type === "text" && String(node4.attributes.content ?? "").trim() === ""));
+    return meaningful.length === 1 && meaningful[0].type === "image" ? meaningful[0] : void 0;
+  }
+  function widerRows(source2, table5) {
+    let [first, last] = [table5.lines[0], table5.lines.at(-1)];
+    if (first === void 0 || last === void 0)
+      return !1;
+    let cells = (line) => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).length, rows = source2.split(`
+`).slice(first, last).filter((line) => line.trim() !== ""), header = rows[0] === void 0 ? 0 : cells(rows[0]);
+    return rows.slice(2).some((row) => cells(row) > header);
+  }
+  var hardTitle = (node4) => node4.attributes.title != null && /\n|\{%/.test(String(node4.attributes.title));
+  function parsed(source2) {
+    try {
+      return Markdoc.parse(source2);
+    } catch {
+      return null;
+    }
+  }
+  function readOnlyTextParts(field, source2, document3 = parsed(source2), blocks2 = readTextBlocks(field, source2).blocks) {
+    if (!document3)
+      return [{ text: "Markdoc that does not parse", values: {}, line: 1 }];
+    let found = /* @__PURE__ */ new Map(), add = (line, text3, values = {}) => {
+      let key = JSON.stringify([text3, values]);
+      found.has(key) || found.set(key, { text: text3, values, line: (line ?? 0) + 1 });
+    }, names = new Set(blocks2.map((block6) => block6.name));
+    for (let { name, lossy, start } of blocks2)
+      lossy && add(source2.slice(0, start).split(`
+`).length - 1, "a {% {name} %} tag with something that its form has no field for", { name });
+    let visit2 = (node4, ancestors) => {
+      let parent = ancestors.at(-1), line = [node4, ...ancestors.toReversed()].find((one) => one.lines.length > 0)?.lines[0];
+      if (!(node4.type === "tag" && ancestors.length === 1 && names.has(node4.tag ?? ""))) {
+        if (node4.type === "document" && node4.attributes.frontmatter && add(0, "front matter"), node4.type === "text" && typeof node4.attributes.content != "string" && add(line, "a variable such as {% $name %}"), node4.type === "tag")
+          add(line, "a {% {name} %} tag", { name: node4.tag ?? "" });
+        else if (node4.type === "comment")
+          add(line, "a comment");
+        else if (!SUPPORTED.has(node4.type))
+          add(line, 'a "{type}" node', { type: node4.type });
+        else if (node4.type === "link" && hardTitle(node4))
+          add(line, "a link title with a tag or a line break");
+        else if ((node4.type === "th" || node4.type === "td") && node4.attributes.align)
+          add(line, "a table with aligned columns");
+        else if (node4.type === "table" && widerRows(source2, node4))
+          add(line, "a table row with more cells than the header");
+        else if (node4.type === "image") {
+          let paragraph3 = ancestors.at(-2), alone = parent?.type === "inline" && paragraph3?.type === "paragraph" && loneImage(parent.children) === node4;
+          hardTitle(node4) ? add(line, "an image title with a tag or a line break") : !alone || ancestors.some((ancestor) => ancestor.type === "table") ? add(line, "an image inside a line of text") : ancestors.some((ancestor) => ancestor.type === "item") && add(line, "an image in a list");
+        } else ["list", "fence", "table", "blockquote"].includes(node4.type) && ancestors.some((ancestor) => ancestor.type === "table") && add(line, "a block inside a table");
+        node4.type !== "tag" && node4.annotations.length > 0 && add(line, "an attribute such as {% .class %}"), node4.errors.length > 0 && add(line, "Markdoc that does not parse");
+        for (let child of node4.children)
+          visit2(child, [...ancestors, node4]);
+      }
+    };
+    return visit2(document3, []), [...found.values()];
   }
 
   // packages/core/dist/owner.js
@@ -23608,13 +23692,18 @@ ${body}
     let inline6 = text3.replace(/([\\`*_[\]<]|\{(?=%))/g, "\\$1");
     return inCell ? inline6 : inline6.replace(/^(\s*)(>|#(?=\s|$)|-(?!\d))/gm, "$1\\$2").replace(/^(\s*\d+)\.(?=\s|$)/gm, "$1\\.");
   }
+  function titleOf(attrs) {
+    let title = String(attrs?.title ?? "");
+    return title === "" ? "" : ` "${title.replace(/[\\"]|&(?=#?\w+;)/g, "\\$&")}"`;
+  }
+  var withTitle = (node4) => node4.attributes.title ? { title: String(node4.attributes.title) } : {};
   function applyMarks(text3, marks = []) {
     let result = text3;
     marks.some((mark) => mark.type === "code") && (result = `\`${result}\``), marks.some((mark) => mark.type === "bold") && (result = `**${result}**`), marks.some((mark) => mark.type === "italic") && (result = `_${result}_`), marks.some((mark) => mark.type === "strike") && (result = `~~${result}~~`);
     let link3 = marks.find((mark) => mark.type === "link");
     if (link3) {
       let href = String(link3.attrs?.href ?? "");
-      result = `[${result}](${href})`;
+      result = `[${result}](${href}${titleOf(link3.attrs)})`;
     }
     return result;
   }
@@ -23659,7 +23748,7 @@ ${body}
       case "horizontalRule":
         return "---";
       case "image":
-        return `![${String(node4.attrs?.alt ?? "")}](${markdocAddress(String(node4.attrs?.src ?? ""))})`;
+        return `![${String(node4.attrs?.alt ?? "")}](${markdocAddress(String(node4.attrs?.src ?? ""))}${titleOf(node4.attrs)})`;
       case "table":
         return table4(node4);
       case "codeBlock": {
@@ -23728,7 +23817,7 @@ ${text3}
         result.push(
           ...fromInline(node4.children, [
             ...marks,
-            { type: "link", attrs: { href: String(node4.attributes.href ?? "") } }
+            { type: "link", attrs: { href: String(node4.attributes.href ?? ""), ...withTitle(node4) } }
           ])
         );
         continue;
@@ -23764,7 +23853,7 @@ ${text3}
         case "paragraph": {
           let inlines = node4.children.flatMap((child) => child.type === "inline" ? child.children : [child]), image3 = loneImage(inlines);
           if (image3) {
-            result.push({ type: "image", attrs: { src: String(image3.attributes.src ?? ""), alt: String(image3.attributes.alt ?? "") } });
+            result.push({ type: "image", attrs: { src: String(image3.attributes.src ?? ""), alt: String(image3.attributes.alt ?? ""), ...withTitle(image3) } });
             break;
           }
           let content = fromInline(inlines, []);
@@ -23830,72 +23919,14 @@ ${text3}
       }
     return result;
   }
-  function loneImage(inlines) {
-    let meaningful = inlines.filter((node4) => !(node4.type === "text" && String(node4.attributes.content ?? "").trim() === ""));
-    return meaningful.length === 1 && meaningful[0].type === "image" ? meaningful[0] : void 0;
-  }
-  var SUPPORTED = /* @__PURE__ */ new Set([
-    "document",
-    "paragraph",
-    "inline",
-    "text",
-    "softbreak",
-    "hardbreak",
-    "strong",
-    "em",
-    "s",
-    "code",
-    "link",
-    "heading",
-    "blockquote",
-    "hr",
-    "fence",
-    "list",
-    "item",
-    "table",
-    "thead",
-    "tbody",
-    "tr",
-    "th",
-    "td",
-    "image"
-  ]), nodeName = (type) => type === "html" ? "HTML" : type === "comment" ? t("a comment") : t('a "{type}" node', { type });
-  function widerRows(source2, table5) {
-    let [first, last] = [table5.lines[0], table5.lines.at(-1)];
-    if (first === void 0 || last === void 0) return !1;
-    let cells = (line) => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).length, rows = source2.split(`
-`).slice(first, last).filter((line) => line.trim() !== ""), header = rows[0] === void 0 ? 0 : cells(rows[0]);
-    return rows.slice(2).some((row) => cells(row) > header);
-  }
-  function unsupportedIn(source2, ast, siteBlocks) {
-    let found = /* @__PURE__ */ new Set(), names = new Set(siteBlocks.map((block6) => block6.name));
-    for (let { name, lossy } of siteBlocks) lossy && found.add(t("a {% {name} %} tag with something that its form has no field for", { name }));
-    let visit2 = (node4, ancestors) => {
-      let parent = ancestors.at(-1);
-      if (!(node4.type === "tag" && ancestors.length === 1 && names.has(node4.tag ?? ""))) {
-        if (node4.type === "document" && node4.attributes.frontmatter && found.add(t("front matter")), node4.type === "text" && typeof node4.attributes.content != "string" && found.add(t("a variable such as {% $name %}")), node4.type === "tag") found.add(t("a {% {name} %} tag", { name: node4.tag ?? "" }));
-        else if (!SUPPORTED.has(node4.type)) found.add(nodeName(node4.type));
-        else if (node4.type === "link" && node4.attributes.title) found.add(t("a link title"));
-        else if ((node4.type === "th" || node4.type === "td") && node4.attributes.align) found.add(t("a table with aligned columns"));
-        else if (node4.type === "table" && widerRows(source2, node4)) found.add(t("a table row with more cells than the header"));
-        else if (node4.type === "image") {
-          let paragraph3 = ancestors.at(-2), alone = parent?.type === "inline" && paragraph3?.type === "paragraph" && loneImage(parent.children) === node4;
-          node4.attributes.title ? found.add(t("an image title")) : !alone || ancestors.some((ancestor) => ancestor.type === "table") ? found.add(t("an image inside a line of text")) : ancestors.some((ancestor) => ancestor.type === "item") && found.add(t("an image in a list"));
-        } else (node4.type === "list" || node4.type === "fence" || node4.type === "table" || node4.type === "blockquote") && ancestors.some((ancestor) => ancestor.type === "table") && found.add(t("a block inside a table"));
-        node4.annotations.length > 0 && found.add(t("an attribute such as {% .class %}")), node4.errors.length > 0 && found.add(t("Markdoc that does not parse"));
-        for (let child of node4.children) visit2(child, [...ancestors, node4]);
-      }
-    };
-    return visit2(ast, []), [...found];
-  }
   function docFrom(ast, siteBlocks = []) {
     let content = ast ? fromBlocks(ast.children, siteBlocks) : [];
     return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
   }
   function readMarkdoc(source2, field = {}) {
     if (!source2?.trim()) return { unsupported: [], doc: docFrom(null) };
-    let ast = Markdoc.parse(source2), { blocks: siteBlocks } = readTextBlocks({ kind: "richText", ...field }, source2);
-    return { unsupported: unsupportedIn(source2, ast, siteBlocks), doc: docFrom(ast, siteBlocks) };
+    let ast = Markdoc.parse(source2), richText2 = { kind: "richText", ...field }, { blocks: siteBlocks } = readTextBlocks(richText2, source2);
+    return { unsupported: readOnlyTextParts(richText2, source2, ast, siteBlocks).map(({ text: text3, values }) => t(text3, values)), doc: docFrom(ast, siteBlocks) };
   }
 
   // apps/ios/Bridge/words.ts
@@ -24563,7 +24594,7 @@ ${lead}`);
   }
 
   // apps/ios/Bridge/bridge.ts
-  var version2 = () => "0.19.2";
+  var version2 = () => "0.21.0";
   async function page(name, id, locale, isDraft) {
     let { url: url2 } = definition(name);
     if (url2 && isDraft && pagePlaceholders(url2).some((part) => part !== "id" && !(part === "locale" && site.locales))) return null;

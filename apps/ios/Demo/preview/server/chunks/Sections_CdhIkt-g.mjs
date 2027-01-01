@@ -1,6 +1,6 @@
 import { S as createComponent, _ as take, d as pathIn, g as passed, h as fields, n as chosen, x as createAstro, y as $$Image } from "./Page_lzVatFup.mjs";
 import { _ as maybeRenderHead, b as addAttribute, c as Fragment, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { i as $$Gallery, n as $$Quote, r as $$Projects, t as $$Words } from "./Words_DyjqbaJv.mjs";
+import { i as $$Gallery, n as $$Quote, r as $$Projects, t as $$Words } from "./Words_D_jX1ob2.mjs";
 // src/components/Sections.astro
 createAstro("https://mirasolberg.example");
 var $$Sections = createComponent(async ($$result, $$props, $$slots) => {

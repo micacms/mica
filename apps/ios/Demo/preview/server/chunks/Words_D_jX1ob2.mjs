@@ -94,6 +94,26 @@ async function imageAttributes(sources, images, options) {
 function rewriteLinks(document, link) {
 	for (const node of document.walk()) if (node.type === "link" && typeof node.attributes["href"] === "string") node.attributes["href"] = link(node.attributes["href"]);
 }
+/** The words of a node, with the code in them. */
+var wordsOf = (node) => node.type === "text" || node.type === "code" ? String(node.attributes["content"] ?? "") : node.type === "softbreak" ? " " : node.children.map(wordsOf).join("");
+/** Gives each heading an `id`, with the rules of GitHub, which Astro uses for Markdown too. The same words again get a number. */
+function addHeadingIds(document) {
+	const headings = [...document.walk()].filter((node) => node.type === "heading");
+	const used = /* @__PURE__ */ new Map();
+	for (const { attributes } of headings) if (typeof attributes["id"] === "string") used.set(attributes["id"], 0);
+	for (const heading of headings) {
+		if (typeof heading.attributes["id"] === "string") continue;
+		const slug = wordsOf(heading).toLowerCase().replace(/[^\p{Alphabetic}\p{M}\p{Nd}\p{Nl}\p{Pc}\- ]/gu, "").replace(/ /g, "-");
+		if (slug === "") continue;
+		let id = slug;
+		for (let n = used.get(slug) ?? 0; used.has(id);) {
+			id = `${slug}-${++n}`;
+			used.set(slug, n);
+		}
+		used.set(id, 0);
+		heading.attributes["id"] = id;
+	}
+}
 /** The `src` of every image in a document. */
 function imageSources(document) {
 	const sources = [];
@@ -152,6 +172,7 @@ async function treeOf(source, from, options, components) {
 		});
 	}
 	if (options.link) rewriteLinks(document, options.link);
+	if (options.headingIds) addHeadingIds(document);
 	const found = await imageAttributes(imageSources(document), from?._mica?.images ?? [], options);
 	const config = withImages(options.config ?? {}, found);
 	const tags = {

@@ -1,6 +1,6 @@
 import { C as __exportAll, S as createComponent, _ as take, a as entryOf, g as passed, o as entryPaths, t as $$Page, x as createAstro } from "./Page_lzVatFup.mjs";
 import { _ as maybeRenderHead, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Sections } from "./Sections_CJ14AeYG.mjs";
+import { t as $$Sections } from "./Sections_CdhIkt-g.mjs";
 // src/pages/[...locale]/[id].astro
 var _id__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Id,

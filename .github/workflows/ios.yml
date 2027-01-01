@@ -8,12 +8,14 @@ on:
     paths: &paths
       - .github/workflows/ios.yml
       - apps/ios/**
-      - examples/company-site/content/**
+      - examples/portfolio/content/**
+      - examples/starter/content/**
       - packages/astro/src/app-preview/**
       - packages/astro/src/preview/**
       - packages/core/src/**
       - packages/editor-ui/src/lib/**
       - packages/runtime/src/lib/**
+      - sites/website/content/**
       - rush.json
       - common/config/rush/**
   push:
@@ -68,7 +70,8 @@ jobs:
       - run: scripts/check-lfs.sh
       - run: scripts/check-web.sh
       - run: scripts/check-forms.sh Fixture
-      - run: scripts/check-forms.sh ../../examples/company-site
+      - run: scripts/check-forms.sh ../../examples/portfolio
+      - run: scripts/check-forms.sh ../../examples/starter
       - run: scripts/check-forms.sh ../../sites/website
 
   build:

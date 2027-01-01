@@ -1,6 +1,6 @@
 import { C as __exportAll, S as createComponent, _ as take, a as entryOf, d as pathIn, f as sheet, g as passed, h as fields, m as wordsOf, n as chosen, o as entryPaths, p as wordFor, t as $$Page, x as createAstro, y as $$Image } from "./Page_lzVatFup.mjs";
 import { _ as maybeRenderHead, b as addAttribute, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { i as $$Gallery, t as $$Words } from "./Words_DyjqbaJv.mjs";
+import { i as $$Gallery, t as $$Words } from "./Words_D_jX1ob2.mjs";
 // src/pages/[...locale]/projects/[id].astro
 var _id__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Id,

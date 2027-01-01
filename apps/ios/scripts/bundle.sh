@@ -3,6 +3,8 @@
 # It also writes the models of Fixture and Demo, and copies the licences of all that is in the app. Run `rush build` first.
 set -e
 here=${0:A:h:h}; mica=${here:h:h}
+# esbuild writes the paths of the modules into the bundle, from the folder where it runs.
+cd $mica
 types=$(mktemp -d); trap 'rm -rf $types' EXIT
 cat > $types/tsconfig.json <<T
 { "compilerOptions": { "strict": true, "noUnusedLocals": true, "noEmit": true, "target": "ES2023", "lib": ["ES2023"], "module": "ESNext", "moduleResolution": "bundler", "skipLibCheck": true, "types": [],
@@ -32,7 +34,8 @@ node -e "import('$mica/packages/core/dist/internal.js').then(({ ICONS }) => {
   if (missing.length) throw new Error('No drawing for the icons ' + missing.join(', ') + '. Run node scripts/icons.mjs.');
 })"
 
-# The app shows them.
+# The app shows them. They need the packages of Swift, so a computer without Swift keeps the ones in Git.
+if ! command -v swift > /dev/null; then echo "No Swift here: the licence texts stay as they are."; exit; fi
 licences=$here/App/Licenses; rm -rf $licences; mkdir $licences
 $here/scripts/libgit2.sh; swift package --package-path $here resolve
 cp $here/Vendor/libgit2/upstream/COPYING $licences/libgit2-LICENSE.txt
@@ -43,3 +46,5 @@ cp $mica/LICENSE $licences/Mica-LICENSE.txt
 cp $mica/packages/core/node_modules/zod/LICENSE $licences/Zod-LICENSE.txt
 cp $mica/packages/editor-ui/node_modules/@lucide/vue/LICENSE $licences/Lucide-LICENSE.txt
 cp $mica/packages/editor-ui/node_modules/@markdoc/markdoc/LICENSE $licences/Markdoc-LICENSE.txt
+# The preview of the demo contains a part of Astro.
+cp $mica/packages/astro/node_modules/astro/LICENSE $licences/Astro-LICENSE.txt

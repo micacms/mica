@@ -1,6 +1,6 @@
 import { C as __exportAll, S as createComponent, _ as take, a as entryOf, g as passed, h as fields, m as wordsOf, o as entryPaths, r as dateIn, t as $$Page, u as mapLink, x as createAstro } from "./Page_lzVatFup.mjs";
 import { _ as maybeRenderHead, b as addAttribute, g as renderTemplate, s as renderComponent } from "./console_Bkia3Lnl.mjs";
-import { t as $$Words } from "./Words_DyjqbaJv.mjs";
+import { t as $$Words } from "./Words_D_jX1ob2.mjs";
 // src/pages/[...locale]/talks/[id].astro
 var _id__exports = /* @__PURE__ */ __exportAll({
 	default: () => $$Id,

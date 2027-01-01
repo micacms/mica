@@ -88,7 +88,7 @@ Measure each step with a large website. Without a folder, the script invents one
 
     scripts/check-speed.sh [<folder of a website>]
 
-Make the bridge, the models of `Fixture` and `Demo`, the licence texts and the preview of the demo again after a change in `Bridge`, to a `model.ts`, to the templates in `Demo/src` or to the core. Run `rush build` first. Commit the result:
+Make the bridge, the models of `Fixture` and `Demo`, the licence texts and the preview of the demo again after a change in `Bridge`, to a `model.ts`, to the templates in `Demo/src` or to the core. Run `rush build` first. Commit the result. `bundle.sh` needs zsh. It also runs on Linux (on Windows, in WSL), and gives the same `mica.js` there. Without Swift, it leaves the licence texts as they are:
 
     scripts/bundle.sh
     scripts/demo-preview.sh
@@ -97,7 +97,7 @@ Give the Swift files the form of `.swift-format`, with the formatter of Xcode. `
 
     scripts/format.sh [--check]
 
-Draw the pictures and the slides of the demo again. No other person has rights in them. The portraits are those of `examples/company-site` (see its `IMAGES.md`):
+Draw the pictures and the slides of the demo again. No other person has rights in them. The portraits are those of `examples/portfolio` (see its `IMAGES.md`):
 
     swift scripts/demo-art.swift Demo/content/media
 
@@ -138,7 +138,7 @@ A debug build signs in at the server of `check-web.sh` when it starts with `-git
 - An organisation can want that an owner allows the GitHub App first.
 - The app cannot open a pull request or sign a commit. When a rule of the project needs that, the host refuses the change, and the app says so.
 - An image or a block inside a formatted text is not kept while a value in it is not correct.
-- When two people change the same part of an entry, one version wins for all files that both changed. The app keeps no copy of the other one.
+- When two people change the same part of an entry, one version wins for all files that both changed. The other one stays on the phone for 30 days.
 - For an image that two people changed, the app shows both versions only as a name.
 - The bundle has a fixed version of the core. A website with a newer format needs a new app.
 
