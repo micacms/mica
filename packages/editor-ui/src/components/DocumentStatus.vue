@@ -162,6 +162,6 @@ async function discard(): Promise<void> {
     @confirm="discard"
   >
     <p v-if="edit?.state === 'new'">{{ t("This deletes it. It was never published. It cannot be undone.") }}</p>
-    <p v-else>{{ t("This puts it back as it was at the last publication. It cannot be undone.") }}</p>
+    <p v-else>{{ t("This puts it back as it was before the changes. It cannot be undone.") }}</p>
   </ConfirmDialog>
 </template>

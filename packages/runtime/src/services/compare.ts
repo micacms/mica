@@ -1,4 +1,4 @@
-/** A document before and after a pending change, for the Publish page. */
+/** A document before and after a pending change, for the Changes page. */
 
 import {
   type Collection,

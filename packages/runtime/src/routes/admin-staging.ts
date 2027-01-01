@@ -39,7 +39,7 @@ const compareSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("order"), collection: z.string().min(1) }),
 ]);
 
-/** The most documents that one request compares. The Publish page sends as many (`useComparisons`). */
+/** The most documents that one request compares. The Changes page sends as many (`useComparisons`). */
 export const COMPARE_BATCH = 25;
 
 const compareManySchema = z.array(compareSchema).min(1).max(COMPARE_BATCH);
@@ -72,7 +72,7 @@ export function adminStagingRoutes(): Hono<Env> {
   });
 
   // Raw data before and after one pending change; the editor renders the comparison.
-  // With `targets`, a JSON list, many at once: the Publish page compares the rows on the screen with one status of the files.
+  // With `targets`, a JSON list, many at once: the Changes page compares the rows on the screen with one status of the files.
   app.get("/changes/compare", async (c) => {
     const { staging } = c.get("ctx").services;
     const against = c.req.query("against") === "origin" ? "origin" : "head";

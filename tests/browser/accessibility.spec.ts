@@ -48,7 +48,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       ["Entry with sections", "/admin/collections/pages/about"],
       ["Singleton", "/admin/singletons/settings"],
       ["Media", "/admin/media"],
-      ["Publish", "/admin/changes"],
+      ["Changes", "/admin/changes"],
       ["System", "/admin/system"],
     ];
     for (const [view, path] of views) {

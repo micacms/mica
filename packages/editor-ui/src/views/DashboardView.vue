@@ -44,7 +44,7 @@ const subtitle = computed(() => {
   return lastChange ? `${count} · ${t("Last change: {time}", { time: relativeTime(lastChange) })}` : count;
 });
 
-/** Why a publication is not on the website, or why the website's newest version is not here. The Publish page has the details. */
+/** Why a publication is not on the website, or why the website's newest version is not here. The Changes page has the details. */
 const trouble = computed(() => {
   const status = staging.status.value;
   if (status?.sync?.refused) return t("The last publication was refused");

@@ -363,9 +363,15 @@ const { cover } = article.data; // media({ accept: "image", alt: "required" })
 
 ### What Markdoc renders differently from Astro's Markdown
 
-- Headings have no `id`, and code blocks are not highlighted. To add them,
-  pass Markdoc nodes in `renderRichText(source, entry.data, { config })`; see
+- Headings have no `id`. `renderRichText(source, entry.data, { headingIds: true })`
+  adds the same ones as Astro. Use it when a page or a link needs them.
+- Code blocks are not highlighted. To add it, pass a Markdoc node in
+  `renderRichText(source, entry.data, { config })`; see
   https://markdoc.dev/docs/nodes. Ask the user first.
+- The HTML has an `<article>` around the text. A CSS rule for a direct child,
+  such as `.post > p`, needs a change.
+- A bare address, such as `hello@example.com`, is not a link. Write
+  `[hello@example.com](mailto:hello@example.com)`.
 - Raw HTML, MDX components and footnotes are not rendered. `mica check` warns
   about them.
 - Quotes and dashes stay as they are typed. Astro's Markdown makes `Don’t` from

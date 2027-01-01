@@ -1,5 +1,5 @@
 /**
- * The review on the Publish page: the saved changes, which of them to publish
+ * The review on the Changes page: the saved changes, which of them to publish
  * now, their comparisons, and Publish, "Try again" and Discard. The whole site
  * shares the changes; the editor chooses, and the rest stays saved. Publish
  * and Discard send the revisions of the comparisons on the page, or of the list

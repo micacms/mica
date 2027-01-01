@@ -22,7 +22,7 @@ editor can do the same by clicking.
 - signs in through Mica's login view and Dex's login form;
 - opens the settings from the sidebar and changes one line;
 - saves, and the repository does not move;
-- sees the edit on the Publish page and publishes it as one commit on top of
+- sees the edit on the Changes page and publishes it as one commit on top of
   the old head, by the editor who pressed Publish;
 - signs out, and the admin API refuses the browser.
 
@@ -36,7 +36,7 @@ while a form has changes, and checks that the changes come back after the next s
 
 [`collections.spec.ts`](collections.spec.ts) takes one entry of a collection
 from start to end (#138): it creates a team member, uploads a portrait with alt
-text, changes the ID, discards another edit on the Publish page, publishes, and
+text, changes the ID, discards another edit on the Changes page, publishes, and
 checks the files on the Git host. Then it deletes the entry and publishes the
 deletion, and the files are gone from the Git host. A second test makes a team
 member from the team field of a project (#461).

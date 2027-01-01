@@ -58,7 +58,7 @@ export interface PublishSubject {
 
 const editor = { name: "Erika Editor", email: "erika@example.com" };
 
-/** The reviewed paths of the pending changes under `prefix`, with their revisions, as the Publish page sends them. */
+/** The reviewed paths of the pending changes under `prefix`, with their revisions, as the Changes page sends them. */
 async function review(service: Staging, prefix: string): Promise<Record<string, string | null>> {
   const { changes } = await service.status();
   return Object.fromEntries(changes.filter((change) => change.path.startsWith(prefix)).map((change) => [change.path, change.revision ?? null]));

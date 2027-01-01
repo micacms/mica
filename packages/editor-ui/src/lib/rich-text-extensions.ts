@@ -33,7 +33,11 @@ export function createRichTextExtensions(toolbar: readonly RichTextFeature[] = [
   return [
     // Markdoc has no underline, and the link below has its own settings.
     StarterKit.configure({ document: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, link: false, underline: false }),
-    Link.configure({
+    Link.extend({
+      addAttributes() {
+        return { ...this.parent?.(), title: storedTitle };
+      },
+    }).configure({
       openOnClick: false,
       autolink: toolbar.includes("link"),
       protocols: ["http", "https", "mailto", "tel"],
@@ -51,6 +55,7 @@ export function createRichTextExtensions(toolbar: readonly RichTextFeature[] = [
           ...this.parent?.(),
           // On a paste, the stored path comes back from `data-mica-src`, not from the preview address.
           src: { default: null, parseHTML: (element) => element.getAttribute("data-mica-src") ?? element.getAttribute("src") },
+          title: storedTitle,
         };
       },
       // The stored path is relative to the entry; the preview needs an address that the browser can load.
@@ -65,6 +70,13 @@ export function createRichTextExtensions(toolbar: readonly RichTextFeature[] = [
     keepable(options.onRefuse),
   ];
 }
+
+/** The title of a link or an image. On a paste, only a title from a text in Mica stays: one from another website is not content. */
+const storedTitle = {
+  default: null,
+  parseHTML: (element: HTMLElement) => element.getAttribute("data-mica-title"),
+  renderHTML: ({ title }: Record<string, unknown>) => (title ? { title, "data-mica-title": title } : {}),
+};
 
 /** A block of the site in the text. A copy carries its values, and stays only in a text that permits the block. */
 function textBlock({ blocks = {}, blockView, onRefuse }: RichTextExtensionOptions) {

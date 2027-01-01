@@ -28,7 +28,7 @@ describe("pages on the website", () => {
     const tours = { collections: [{ name: "tours", page: "https://example.com/{activity}/{id}" }], singletons: [] } as unknown as Schema;
     const owner = { kind: "entry", collection: "tours", id: "breithorn", label: "Breithorn" } as const;
     assert.equal(pageOfOwner(owner, tours, { activity: "hochtouren" }), "https://example.com/hochtouren/breithorn");
-    assert.equal(pageOfOwner(owner, tours), null, "the Publish page before the comparison loaded");
+    assert.equal(pageOfOwner(owner, tours), null, "the Changes page before the comparison loaded");
     assert.equal(pageHref("https://example.com/{activity}/{id}", "breithorn", { activity: "" }), null);
   });
 });

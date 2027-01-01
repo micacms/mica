@@ -58,9 +58,9 @@ content/
 └── site/index.json    the settings of the website
 ```
 
-## 4. Look at the Publish page
+## 4. Look at the Changes page
 
-Select **Publish** in the menu. The page shows each saved change, with its value before and after. You choose the changes to publish and say what changed.
+Select **Changes** in the menu. The page shows each saved change, with its value before and after. You choose the changes to publish and say what changed.
 
 Publish makes one Git commit of the chosen changes and pushes it. To save, you need no remote. To publish, you need one.
 
@@ -73,7 +73,7 @@ git remote add origin <url>
 git push -u origin main
 ```
 
-Go back to the Publish page and select **Publish**. The commit is now on your Git host. Mica pushes with the Git credentials of your computer.
+Go back to the Changes page and select **Publish**. The commit is now on your Git host. Mica pushes with the Git credentials of your computer.
 
 To put the website online, connect the repository to a host that builds Astro websites. Each publish then starts a build.
 

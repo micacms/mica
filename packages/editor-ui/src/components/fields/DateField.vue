@@ -66,7 +66,7 @@ function setToday(): void {
     :hint-id="hintId"
     :error-id="errorId"
   >
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <input
         :id="inputId"
         :type="field.includeTime ? 'datetime-local' : 'date'"
@@ -77,7 +77,7 @@ function setToday(): void {
         :readonly="locked"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
-        :class="['input', error && 'input-invalid']"
+        :class="['input flex-1', field.includeTime ? 'min-w-52' : 'min-w-36', error && 'input-invalid']"
         @input="onInput"
       />
       <button

@@ -303,7 +303,9 @@ function applyLink(): void {
     return;
   }
   linkDialog.value.open = false;
-  instance.chain().focus().extendMarkRange("link").setLink({ href }).run();
+  // A title describes the page behind the old address, so a new address drops it.
+  const stored = instance.getAttributes("link") as { href?: string; title?: string | null };
+  instance.chain().focus().extendMarkRange("link").setLink({ href, title: stored.href === href ? (stored.title ?? null) : null }).run();
 }
 
 function removeLink(): void {

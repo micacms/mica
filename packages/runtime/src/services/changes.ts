@@ -84,7 +84,7 @@ export interface ContentStagingService {
   lastChange(): Promise<string | null>;
 }
 
-/** What to compare on the Publish page. */
+/** What to compare on the Changes page. */
 export type CompareTarget =
   /** `from` names the published ID of a renamed entry. */
   | { kind: "entry"; collection: string; id: string; from?: string }

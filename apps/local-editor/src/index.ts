@@ -130,6 +130,7 @@ async function main(): Promise<void> {
               collections: Object.keys(model.collections).length,
               singletons: Object.keys(model.singletons).length,
               devServer: config.MICA_DEV_SERVER,
+              publish: config.MICA_LOCAL_PUBLISH,
               ...(detached ? { detached: { submodule: detached.superproject !== null, command: detached.command } } : {}),
             },
             useColor,

@@ -153,7 +153,7 @@ const devServer = usePreview();
 /** The dev server's address with a page's path; none while the page has no address, such as an empty {activity}. */
 const withAddress = (address: string, path: string | null): string | null => (path ? `${address}${path}` : null);
 /** The saved data: the dev server shows it, not what the form holds before the next save. */
-const saved = computed(() => doc.version.value?.data);
+const saved = doc.saved;
 /** An address with other names than {id}, such as /{activity}/{id}: a draft of such a field moves the page. */
 // On a site with locales, {locale} is the page's language, not a field.
 const addressNamesFields = computed(() =>
@@ -302,7 +302,7 @@ defineExpose({ atRisk: doc.atRisk });
         <button v-else-if="failed" type="button" class="btn-secondary" :disabled="saving" :title="failed" @click="doc.retry()">
           {{ t("Try again") }}
         </button>
-        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">{{ t("Publish…") }}</RouterLink>
+        <RouterLink v-if="pending" :to="{ name: 'changes' }" class="btn-primary">{{ t("Show changes") }}</RouterLink>
       </template>
 
       <template v-if="formLocale && localized && !loading" #toolbar>
@@ -324,7 +324,7 @@ defineExpose({ atRisk: doc.atRisk });
         >
           <p class="text-sm font-medium text-warning">{{ t("This entry was changed on the website while you edited") }}</p>
           <p class="mt-1 text-xs text-muted">
-            {{ t("Your saved version is kept. Choose which version to publish on the Publish page.") }}
+            {{ t("Your saved version is kept. Choose which version to publish on the Changes page.") }}
           </p>
           <RouterLink :to="{ name: 'changes' }" class="btn-secondary mt-2.5 inline-flex">{{ t("Choose a version") }}</RouterLink>
         </div>
@@ -407,7 +407,11 @@ defineExpose({ atRisk: doc.atRisk });
       @confirm="remove"
     >
       <p>
-        {{ t("Like any change, the removal is saved first, and the entry leaves the website when you publish.") }}
+        {{
+          pending?.state === "new"
+            ? t("This deletes it. It was never published. It cannot be undone.")
+            : t("Like any change, the removal is saved first, and the entry leaves the website when you publish.")
+        }}
       </p>
 
       <div v-if="references.length" class="mt-3 rounded-md border border-warning/15 bg-warning-soft p-4">

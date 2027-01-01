@@ -32,6 +32,9 @@ import { unflatten } from "./devalue.js";
 /** The `--map` value for the Markdown body. Not `$body`: a shell would expand it. */
 const BODY = "@body";
 
+/** The `--map` value for the Astro id, or for one of its parts between the slashes: `@id`, `@id.1`, `@id.last`. */
+const ID_PART = /^@id(?:\.(\d+|last))?$/;
+
 /** Astro's marker for a path that `image()` resolves against the entry's file. */
 const IMAGE_MARKER = "__ASTRO_IMAGE_";
 
@@ -42,12 +45,14 @@ export interface ImportOptions {
   project: string;
   /** Astro's data store from before Mica replaced the collections: `node_modules/.astro/data-store.json`. */
   store: string;
-  /** `collection.targetField` (dots for fields in an object, and `.alt`) → source key; `@body` is the Markdown body. Not inside repeater rows. */
+  /** `collection.targetField` (dots for fields in an object, and `.alt`) → source key; `@body` is the Markdown body, `@id.1` and `@id.last` are parts of the Astro id. Not inside repeater rows. */
   map?: Record<string, string>;
   /** Collection → the number field that gives the initial manual order. */
   order?: Record<string, string>;
   /** Only these collections and singletons; all that match by name when empty. */
   only?: string[];
+  /** Where the images are that an entry names by a path which does not start at its own file. Relative to the project. */
+  images?: string;
   /** Puts all files directly into the media library, not into a folder for each entry. */
   flat?: boolean;
 }
@@ -100,7 +105,7 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
       throw new ImportError(`${target} exists in the content root. Delete it to import "${name}" again.`);
     }
     if (!site.singletons[name]) {
-      const empty = astro.get(name)!.find((entry) => toId(entry.id.replace(/\//g, "-")) === "");
+      const empty = astro.get(name)!.find((entry) => idOf(site.collections[name]!.fields, name, entry, map) === "");
       if (empty) throw new ImportError(`${name}: the Astro id "${empty.id}" gives no ID. Rename the entry first.`);
     }
   }
@@ -117,10 +122,13 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
     const used = new Set<string>();
     let bodyTaken = false;
     const ids = new Map<string, string>();
+    const withImports: string[] = [];
     const written: Array<{ id: string; source: StoredEntry }> = [];
 
-    for (const entry of entries) {
-      const id = toId(entry.id.replace(/\//g, "-"));
+    for (const stored of entries) {
+      const body = /\.mdx$/i.test(stored.filePath ?? "") ? withoutImports(stored.body) : stored.body;
+      const entry = body === undefined ? stored : { ...stored, body };
+      const id = idOf(fields, name, entry, map);
       if (!singleton && ids.has(id)) {
         result.problems.push(`${name}: "${entry.id}" and "${ids.get(id)}" both become "${id}". Not imported: "${entry.id}".`);
         continue;
@@ -131,6 +139,7 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
       const context: Context = { options, map, name, entry, base, id, used, problems: result.problems, copies: [], placed, body: false };
       const data = convertFields(fields, entry.data, "", context, singleton ? undefined : id);
       bodyTaken ||= context.body;
+      if (context.body && body !== stored.body) withImports.push(id);
 
       const check = validateFields(fields, data);
       if (!check.ok) {
@@ -145,6 +154,10 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
         await copyFile(from, within(options.root, to));
       }
       written.push({ id, source: entry });
+    }
+
+    if (withImports.length > 0) {
+      result.problems.push(`${name}: removed the import lines of MDX from ${withImports.join(", ")}. Look at the components in these texts: Markdoc does not run them.`);
     }
 
     const orderField = options.order?.[name];
@@ -171,6 +184,28 @@ async function importAll(options: ImportOptions): Promise<ImportResult> {
   }
 
   return result;
+}
+
+/** The ID of an entry: from `--map <collection>.<id field>=…`, else from the whole Astro id. */
+function idOf(fields: FieldMap, name: string, entry: StoredEntry, map: Record<string, string>): string {
+  const key = Object.keys(fields).find((one) => fields[one]!.kind === "id");
+  const mapped = key === undefined ? undefined : map[`${name}.${key}`];
+  const value = mapped === undefined ? entry.id : mappedValue(mapped, entry);
+  return toId(String(value ?? "").replace(/\//g, "-"));
+}
+
+/** What a `--map` value names in an entry: a part of its Astro id, or a key of its data. */
+function mappedValue(mapped: string, entry: StoredEntry): unknown {
+  const part = ID_PART.exec(mapped);
+  if (!part) return mapped.split(".").reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), entry.data);
+  if (part[1] === undefined) return entry.id;
+  const parts = entry.id.split("/");
+  return part[1] === "last" ? parts.at(-1) : parts[Number(part[1]) - 1];
+}
+
+/** An MDX text without its `import` lines, which Markdoc shows as text. Code blocks stay. */
+function withoutImports(body: string | undefined): string | undefined {
+  return body?.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$|^import\s+(?:[^"';]+?\s+from\s+)?["'][^"'\n]+["'];?[ \t]*(?:\n|$)/gm, (found, fence?: string) => (fence ? found : ""));
 }
 
 interface Context {
@@ -201,6 +236,8 @@ function convertFields(
   for (const [key, field] of Object.entries(fields)) {
     const at = prefix ? `${prefix}.${key}` : key;
     if (field.kind === "id" && prefix === "" && id !== undefined) {
+      const mapped = context.map[`${context.name}.${key}`];
+      if (mapped !== undefined && !ID_PART.test(mapped)) context.used.add(mapped.split(".")[0]!);
       data[key] = id;
       continue;
     }
@@ -217,8 +254,8 @@ function read(source: Record<string, unknown>, at: string, key: string, context:
     return context.entry.body?.trim() || null;
   }
   if (mapped !== undefined) {
-    context.used.add(mapped.split(".")[0]!);
-    return mapped.split(".").reduce<unknown>((value, part) => (isRecord(value) ? value[part] : undefined), context.entry.data);
+    if (!ID_PART.test(mapped)) context.used.add(mapped.split(".")[0]!);
+    return mappedValue(mapped, context.entry);
   }
   if (!at.includes(".")) context.used.add(key);
   return source[key];
@@ -338,10 +375,14 @@ function copyMedia(value: unknown, where: string, context: Context): string | nu
     context.problems.push(`${where}: "${raw}" is a URL. Download the file and add it in the editor.`);
     return null;
   }
-  const from = raw.startsWith("/")
-    ? path.join(context.options.project, raw)
-    : path.resolve(context.options.project, path.dirname(context.entry.filePath ?? "."), raw);
-  if (!existsSync(from)) {
+  const { project, images } = context.options;
+  const candidates = [
+    // A path from the root is one of the project, or of the website, whose files are in `public/`.
+    ...(raw.startsWith("/") ? [path.join(project, raw), path.join(project, "public", raw)] : [path.resolve(project, path.dirname(context.entry.filePath ?? "."), raw)]),
+    ...(images ? [path.join(path.resolve(project, images), raw)] : []),
+  ];
+  const from = candidates.find((file) => existsSync(file));
+  if (from === undefined) {
     context.problems.push(`${where}: the file "${raw}" does not exist.`);
     return null;
   }

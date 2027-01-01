@@ -1,4 +1,4 @@
-/** Moving to a field from a message about it: the summary, the Publish page, the live preview. */
+/** Moving to a field from a message about it: the summary, the Changes page, the live preview. */
 
 import { nextTick } from "vue";
 

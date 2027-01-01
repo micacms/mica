@@ -46,7 +46,7 @@ describe("the core boundary", () => {
         const specifier = match[1]!;
         if (specifier.startsWith("./") || specifier.startsWith("../")) continue;
         if (specifier === "zod") continue;
-        if (specifier === "@markdoc/markdoc" && name === "text-blocks.ts") continue;
+        if (specifier === "@markdoc/markdoc" && ["text-blocks.ts", "read-only-text.ts"].includes(name)) continue;
         if (specifier.startsWith("node:")) {
           // The one place a filesystem is allowed, and it is a separate entry
           // point precisely so the main graph never pulls it in.

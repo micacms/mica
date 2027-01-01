@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The editor keeps the title of a link and of an image. Before, a text with one was read-only.",
+      "type": "minor",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}
