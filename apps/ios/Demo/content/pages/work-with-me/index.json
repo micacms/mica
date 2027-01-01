@@ -1,0 +1,94 @@
+{
+  "title": {
+    "en": "Work with me",
+    "de": "Zusammenarbeiten"
+  },
+  "id": "work-with-me",
+  "intro": {
+    "en": "From the first call to the print, it takes about six weeks.",
+    "de": null
+  },
+  "sections": [
+    {
+      "_key": "k2b0ab",
+      "_block": "steps",
+      "heading": {
+        "en": "How it goes",
+        "de": "So läuft es ab"
+      },
+      "steps": [
+        {
+          "title": {
+            "en": "We talk",
+            "de": "Wir reden"
+          },
+          "text": {
+            "en": "Half an hour, by phone or with coffee.",
+            "de": "Eine halbe Stunde, am Telefon oder bei einem Kaffee."
+          }
+        },
+        {
+          "title": {
+            "en": "I cut",
+            "de": "Ich schneide"
+          },
+          "text": {
+            "en": "You get three ideas made of paper.",
+            "de": "Du bekommst drei Ideen aus Papier."
+          }
+        },
+        {
+          "title": {
+            "en": "You choose",
+            "de": "Du wählst"
+          },
+          "text": {
+            "en": "One of them. Mixing is not allowed.",
+            "de": "Eine davon. Mischen gilt nicht."
+          }
+        },
+        {
+          "title": {
+            "en": "We print",
+            "de": "Wir drucken"
+          },
+          "text": {
+            "en": "Jonas and I are at the press ourselves.",
+            "de": "Jonas und ich stehen selbst an der Presse."
+          }
+        }
+      ]
+    },
+    {
+      "_key": "k699f3",
+      "_block": "projects",
+      "heading": {
+        "en": "This is what came out of it",
+        "de": "Das ist dabei herausgekommen"
+      },
+      "projects": [
+        "corner-coffee",
+        "autumn-jazz"
+      ]
+    },
+    {
+      "_key": "k19951",
+      "_block": "callToAction",
+      "heading": {
+        "en": "Shall we start?",
+        "de": "Fangen wir an?"
+      },
+      "text": {
+        "en": "I have time again from March.",
+        "de": "Ab März habe ich wieder Zeit."
+      },
+      "link": {
+        "label": {
+          "en": "Contact",
+          "de": "Kontakt"
+        },
+        "page": "contact"
+      }
+    }
+  ]
+}

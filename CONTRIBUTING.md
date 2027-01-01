@@ -64,7 +64,11 @@ the local editor needs only `rush build`. See
    the editor UI goes on `@micacms/editor`. A change to the OIDC gate or to the
    image (`apps/self-hosted`, `Dockerfile`) goes on `@micacms/runtime`. CI does
    not find a missing change file for these.
-5. Update the documentation that your change makes wrong. The user guides are
+5. If you changed `packages/core/src`, `packages/editor-ui/src/lib` or
+   `packages/runtime/src/lib`, run `apps/ios/scripts/bundle.sh` after `rush build`
+   and commit `mica.js`. It needs zsh, but no Mac. If you cannot run it, say so in
+   the pull request, and the maintainer does it.
+6. Update the documentation that your change makes wrong. The user guides are
    on the website, in `sites/website/content/docs`. The contributor docs are in
    `docs/`.
 

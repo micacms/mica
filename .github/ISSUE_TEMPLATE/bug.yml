@@ -26,7 +26,7 @@ body:
     id: version
     attributes:
       label: Mica version
-      description: The version of @micacms/editor, @micacms/astro or the image. The System page shows it.
+      description: The version of @micacms/editor, @micacms/astro or the image. The System page shows it. For the iPhone app, its version at the end of the settings.
       placeholder: 0.8.0
     validations:
       required: true
@@ -38,6 +38,7 @@ body:
         - The local editor (npx mica)
         - The self-hosted image
         - Only the website build (@micacms/astro)
+        - The iPhone app
     validations:
       required: true
   - type: input

@@ -1,0 +1,50 @@
+{
+  "title": {
+    "en": "About me",
+    "de": "Über mich"
+  },
+  "id": "about",
+  "intro": {
+    "en": "I grew up by the sea and live in the mountains. Both have good shapes.",
+    "de": "Ich bin am Meer aufgewachsen und lebe in den Bergen. Beide haben gute Formen."
+  },
+  "sections": [
+    {
+      "_key": "k78e42",
+      "_block": "imageText",
+      "heading": {
+        "en": "Hello, I am Mira",
+        "de": "Hallo, ich bin Mira"
+      },
+      "text": {},
+      "image": {
+        "path": "/media/mira/portrait.jpg",
+        "alt": "Mira Solberg in a dark blue cardigan"
+      },
+      "side": "right"
+    },
+    {
+      "_key": "kc5b4a",
+      "_block": "imageText",
+      "heading": {
+        "en": "And this is Pixel",
+        "de": "Und das ist Pixel"
+      },
+      "text": {},
+      "image": {
+        "path": "/media/people/pixel/portrait.jpg",
+        "alt": "Pixel, a brown dachshund with a blue collar"
+      },
+      "side": "left"
+    },
+    {
+      "_key": "k61a67",
+      "_block": "quote",
+      "text": {
+        "en": "If a shape can go, it goes.",
+        "de": "Wenn eine Form weg kann, kommt sie weg."
+      },
+      "name": "Mira"
+    }
+  ]
+}

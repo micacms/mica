@@ -59,6 +59,7 @@ work.
 | `@micacms/editor`         | `apps/local-editor` — the `npx` composition: loopback, no auth, no database           |
 | `@micacms/self-hosted`    | `apps/self-hosted` — the Docker composition: runtime + UI behind OIDC, on its own clone |
 | `@micacms/preview`        | `apps/preview` — the live preview's image: the website's pages with the drafts in Mica's clone |
+| `apps/ios`                | The experimental iPhone app: a Git clone on the phone, without a Mica server ([ADR 57](adr/0057-an-experimental-iphone-app.md)) |
 | `examples/portfolio` | A complete Astro site that uses every field kind: an example to read, not a dependency |
 | `examples/starter`      | The small starter for `npm create astro -- --template micacms/mica/examples/starter` |
 
@@ -339,6 +340,7 @@ The container runs no dev server
 ([63](adr/0063-the-hosted-preview-has-no-dev-server.md)). The editor's process never runs a template, and the website never calls Mica. In the self-hosted app, a gate in the
 Mica process answers on an origin of its own and lets only the editors'
 browsers through, so the website's scripts never run with an editor's rights.
+The iPhone app runs the same bundle in WebKit, on the phone.
 
 ### Agents are a second interface, not a second app
 

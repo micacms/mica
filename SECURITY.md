@@ -6,7 +6,7 @@ Do not open a public issue for a vulnerability.
 
 Report it privately through GitHub: open the repository's **Security** tab and
 select **Report a vulnerability**. Include the affected version, the mode (the
-local editor or the self-hosted image), the steps to reproduce, and the effect.
+local editor, the self-hosted image or the iPhone app), the steps to reproduce, and the effect.
 
 ## What to expect
 
@@ -25,6 +25,8 @@ dependency audit.
 
 Only the latest release gets fixes, security fixes included. Until 1.0, that
 is the latest `0.x` release. When 1.0 ships, `0.x` gets no more fixes.
+
+The iPhone app has a version of its own. Only its newest build gets fixes.
 
 ## Disclosure
 

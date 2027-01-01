@@ -1,0 +1,13 @@
+{
+  "name": "Ngozi Ade",
+  "id": "ngozi-ade",
+  "role": {
+    "en": "Directs the Autumn Jazz festival",
+    "de": "Leitet das Festival Herbstjazz"
+  },
+  "portrait": {
+    "path": "/media/people/ngozi-ade/portrait.jpg",
+    "alt": "Ngozi Ade in a dark blue jacket"
+  },
+  "website": "https://autumn-jazz.example"
+}

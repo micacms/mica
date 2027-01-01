@@ -1,0 +1,1043 @@
+{
+  "protocolVersion": 1,
+  "contentVersion": 1,
+  "generatedBy": "@micacms/astro",
+  "label": "Mira Solberg",
+  "locales": [
+    "en",
+    "de"
+  ],
+  "defaultLocale": "en",
+  "collections": {
+    "projects": {
+      "type": "collection",
+      "name": "projects",
+      "label": "Projects",
+      "icon": "gallery",
+      "labelSingular": "Project",
+      "sortable": true,
+      "url": "/{locale}/projects/{id}",
+      "fields": {
+        "title": {
+          "kind": "object",
+          "label": "Title",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Title (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Title (DE)"
+            }
+          }
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "title"
+        },
+        "cover": {
+          "kind": "media",
+          "label": "Cover",
+          "accept": "image",
+          "alt": "required",
+          "required": true
+        },
+        "summary": {
+          "kind": "object",
+          "label": "Summary",
+          "description": "One or two sentences for the overview.",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 3,
+              "maxLength": 200,
+              "label": "Summary (EN)"
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 3,
+              "maxLength": 200,
+              "label": "Summary (DE)"
+            }
+          }
+        },
+        "kind": {
+          "kind": "select",
+          "label": "Kind",
+          "required": true,
+          "listed": true,
+          "options": [
+            {
+              "value": "poster",
+              "label": "Poster"
+            },
+            {
+              "value": "book",
+              "label": "Book"
+            },
+            {
+              "value": "identity",
+              "label": "Identity"
+            },
+            {
+              "value": "mural",
+              "label": "Mural"
+            }
+          ]
+        },
+        "year": {
+          "kind": "number",
+          "label": "Year",
+          "integer": true,
+          "listed": true
+        },
+        "featured": {
+          "kind": "boolean",
+          "label": "On the home page",
+          "listed": "optional"
+        },
+        "tags": {
+          "kind": "tags",
+          "label": "Tags",
+          "max": 6,
+          "listed": "optional",
+          "suggestions": [
+            "screen print",
+            "ink",
+            "music",
+            "nature",
+            "city"
+          ]
+        },
+        "colour": {
+          "kind": "color",
+          "label": "Accent colour",
+          "description": "The page of the project uses it.",
+          "presets": [
+            "#1f3a5f",
+            "#d9572b",
+            "#2f6b4f",
+            "#e0a526",
+            "#7a3b69"
+          ]
+        },
+        "people": {
+          "kind": "relation",
+          "label": "Made with",
+          "collection": "people",
+          "multiple": true,
+          "listed": "optional"
+        },
+        "link": {
+          "kind": "url",
+          "label": "Website of the project"
+        },
+        "story": {
+          "kind": "object",
+          "label": "The story",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "richText",
+              "toolbar": "full",
+              "blocks": [
+                "quote",
+                "gallery"
+              ],
+              "label": "The story (EN)"
+            },
+            "de": {
+              "kind": "richText",
+              "toolbar": "full",
+              "blocks": [
+                "quote",
+                "gallery"
+              ],
+              "label": "The story (DE)"
+            }
+          }
+        },
+        "gallery": {
+          "kind": "media",
+          "label": "Gallery",
+          "accept": "image",
+          "alt": "required",
+          "multiple": true,
+          "max": 40
+        }
+      }
+    },
+    "posts": {
+      "type": "collection",
+      "name": "posts",
+      "label": "Journal",
+      "icon": "news",
+      "labelSingular": "Post",
+      "defaultSort": {
+        "field": "date",
+        "direction": "desc"
+      },
+      "url": "/{locale}/journal/{id}",
+      "fields": {
+        "title": {
+          "kind": "object",
+          "label": "Title",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Title (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Title (DE)"
+            }
+          }
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "title"
+        },
+        "date": {
+          "kind": "date",
+          "label": "Date",
+          "required": true,
+          "listed": true
+        },
+        "topic": {
+          "kind": "select",
+          "label": "Topic",
+          "listed": true,
+          "options": [
+            {
+              "value": "studio",
+              "label": "Atelier"
+            },
+            {
+              "value": "technique",
+              "label": "Technique"
+            },
+            {
+              "value": "travel",
+              "label": "On the road"
+            }
+          ]
+        },
+        "cover": {
+          "kind": "media",
+          "label": "Cover",
+          "accept": "image",
+          "alt": "required"
+        },
+        "place": {
+          "kind": "location",
+          "label": "Place on the map"
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "richText",
+              "toolbar": "full",
+              "blocks": [
+                "quote",
+                "gallery",
+                "projects"
+              ],
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "richText",
+              "toolbar": "full",
+              "blocks": [
+                "quote",
+                "gallery",
+                "projects"
+              ],
+              "label": "Text (DE)"
+            }
+          }
+        },
+        "related": {
+          "kind": "relation",
+          "label": "Projects in it",
+          "collection": "projects",
+          "multiple": true,
+          "listed": "optional"
+        }
+      }
+    },
+    "talks": {
+      "type": "collection",
+      "name": "talks",
+      "label": "Talks and workshops",
+      "icon": "ticket",
+      "labelSingular": "Date",
+      "defaultSort": {
+        "field": "start",
+        "direction": "desc"
+      },
+      "url": "/{locale}/talks/{id}",
+      "fields": {
+        "title": {
+          "kind": "object",
+          "label": "Title",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Title (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Title (DE)"
+            }
+          }
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "title"
+        },
+        "start": {
+          "kind": "date",
+          "label": "Start",
+          "includeTime": true,
+          "required": true,
+          "listed": true
+        },
+        "venue": {
+          "kind": "text",
+          "label": "Venue",
+          "listed": true
+        },
+        "place": {
+          "kind": "location",
+          "label": "Place on the map"
+        },
+        "seats": {
+          "kind": "number",
+          "label": "Seats",
+          "integer": true,
+          "min": 0
+        },
+        "price": {
+          "kind": "number",
+          "label": "Price",
+          "min": 0,
+          "unit": "CHF"
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "richText",
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "richText",
+              "label": "Text (DE)"
+            }
+          }
+        },
+        "tickets": {
+          "kind": "url",
+          "label": "Tickets"
+        },
+        "slides": {
+          "kind": "media",
+          "label": "Slides",
+          "accept": "document"
+        }
+      }
+    },
+    "people": {
+      "type": "collection",
+      "name": "people",
+      "label": "People",
+      "icon": "people",
+      "labelSingular": "Person",
+      "fields": {
+        "name": {
+          "kind": "text",
+          "label": "Name",
+          "required": true
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "name"
+        },
+        "role": {
+          "kind": "object",
+          "label": "What they do",
+          "listed": true,
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "What they do (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "What they do (DE)"
+            }
+          }
+        },
+        "portrait": {
+          "kind": "media",
+          "label": "Portrait",
+          "accept": "image",
+          "alt": "required"
+        },
+        "website": {
+          "kind": "url",
+          "label": "Website"
+        }
+      }
+    },
+    "pages": {
+      "type": "collection",
+      "name": "pages",
+      "label": "Pages",
+      "icon": "file",
+      "labelSingular": "Page",
+      "sortable": true,
+      "url": "/{locale}/{id}",
+      "fields": {
+        "title": {
+          "kind": "object",
+          "label": "Title",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Title (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Title (DE)"
+            }
+          }
+        },
+        "id": {
+          "kind": "id",
+          "label": "ID",
+          "from": "title"
+        },
+        "intro": {
+          "kind": "object",
+          "label": "Introduction",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 3,
+              "label": "Introduction (EN)"
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 3,
+              "label": "Introduction (DE)"
+            }
+          }
+        },
+        "sections": {
+          "kind": "blocks",
+          "label": "Sections",
+          "blocks": [
+            "opening",
+            "imageText",
+            "gallery",
+            "projects",
+            "quote",
+            "steps",
+            "callToAction"
+          ],
+          "addLabel": "Add a section"
+        }
+      }
+    }
+  },
+  "singletons": {
+    "home": {
+      "type": "singleton",
+      "name": "home",
+      "label": "Home page",
+      "icon": "home",
+      "url": "/{locale}",
+      "fields": {
+        "sections": {
+          "kind": "blocks",
+          "label": "Sections",
+          "blocks": [
+            "opening",
+            "imageText",
+            "gallery",
+            "projects",
+            "quote",
+            "steps",
+            "callToAction"
+          ],
+          "addLabel": "Add a section"
+        },
+        "search": {
+          "kind": "object",
+          "label": "In a search engine",
+          "collapsible": true,
+          "collapsed": true,
+          "fields": {
+            "title": {
+              "kind": "object",
+              "label": "Title",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "text",
+                  "maxLength": 60,
+                  "label": "Title (EN)"
+                },
+                "de": {
+                  "kind": "text",
+                  "maxLength": 60,
+                  "label": "Title (DE)"
+                }
+              }
+            },
+            "description": {
+              "kind": "object",
+              "label": "Description",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "textarea",
+                  "rows": 3,
+                  "maxLength": 160,
+                  "label": "Description (EN)"
+                },
+                "de": {
+                  "kind": "textarea",
+                  "rows": 3,
+                  "maxLength": 160,
+                  "label": "Description (DE)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "singleton",
+      "name": "settings",
+      "label": "Contact and menu",
+      "icon": "mail",
+      "fields": {
+        "name": {
+          "kind": "text",
+          "label": "Name",
+          "required": true,
+          "group": "About you"
+        },
+        "job": {
+          "kind": "object",
+          "label": "What you do",
+          "group": "About you",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "What you do (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "What you do (DE)"
+            }
+          }
+        },
+        "portrait": {
+          "kind": "media",
+          "label": "Portrait",
+          "accept": "image",
+          "alt": "required",
+          "group": "About you"
+        },
+        "email": {
+          "kind": "email",
+          "label": "Email",
+          "required": true,
+          "group": "Contact"
+        },
+        "phone": {
+          "kind": "text",
+          "label": "Phone",
+          "group": "Contact"
+        },
+        "studio": {
+          "kind": "location",
+          "label": "Studio",
+          "group": "Contact"
+        },
+        "open": {
+          "kind": "boolean",
+          "label": "Takes new work",
+          "group": "Contact"
+        },
+        "colour": {
+          "kind": "color",
+          "label": "Colour of the website"
+        },
+        "menu": {
+          "kind": "repeater",
+          "label": "Menu",
+          "itemLabel": "label",
+          "max": 6,
+          "fields": {
+            "label": {
+              "kind": "object",
+              "label": "Words in the menu",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "text",
+                  "label": "Words in the menu (EN)",
+                  "required": true
+                },
+                "de": {
+                  "kind": "text",
+                  "label": "Words in the menu (DE)"
+                }
+              }
+            },
+            "page": {
+              "kind": "relation",
+              "label": "Page",
+              "collection": "pages"
+            }
+          }
+        },
+        "social": {
+          "kind": "repeater",
+          "label": "Elsewhere",
+          "itemLabel": "label",
+          "fields": {
+            "label": {
+              "kind": "text",
+              "label": "Name",
+              "required": true
+            },
+            "url": {
+              "kind": "url",
+              "label": "Address",
+              "required": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "groups": [
+    {
+      "label": "Pages",
+      "items": [
+        "home",
+        "pages"
+      ]
+    },
+    {
+      "label": "Content",
+      "items": [
+        "projects",
+        "posts",
+        "talks",
+        "people"
+      ]
+    },
+    {
+      "label": "General",
+      "items": [
+        "settings"
+      ]
+    }
+  ],
+  "blocks": {
+    "opening": {
+      "type": "block",
+      "name": "opening",
+      "label": "Opening",
+      "icon": "star",
+      "titleField": "heading",
+      "thumbnailField": "image",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            }
+          }
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 3,
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 3,
+              "label": "Text (DE)"
+            }
+          }
+        },
+        "image": {
+          "kind": "media",
+          "label": "Image",
+          "accept": "image",
+          "alt": "required"
+        },
+        "link": {
+          "kind": "object",
+          "label": "Button",
+          "fields": {
+            "label": {
+              "kind": "object",
+              "label": "Words on it",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "text",
+                  "label": "Words on it (EN)"
+                },
+                "de": {
+                  "kind": "text",
+                  "label": "Words on it (DE)"
+                }
+              }
+            },
+            "page": {
+              "kind": "relation",
+              "label": "Page",
+              "collection": "pages"
+            }
+          }
+        }
+      }
+    },
+    "imageText": {
+      "type": "block",
+      "name": "imageText",
+      "label": "Text with an image",
+      "icon": "image",
+      "titleField": "heading",
+      "thumbnailField": "image",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            }
+          }
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "richText",
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "richText",
+              "label": "Text (DE)"
+            }
+          }
+        },
+        "image": {
+          "kind": "media",
+          "label": "Image",
+          "accept": "image",
+          "alt": "required"
+        },
+        "side": {
+          "kind": "select",
+          "label": "Side of the image",
+          "default": "right",
+          "options": [
+            {
+              "value": "left",
+              "label": "Left"
+            },
+            {
+              "value": "right",
+              "label": "Right"
+            }
+          ]
+        }
+      }
+    },
+    "gallery": {
+      "type": "block",
+      "name": "gallery",
+      "label": "Gallery",
+      "icon": "gallery",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            }
+          }
+        },
+        "images": {
+          "kind": "media",
+          "label": "Images",
+          "accept": "image",
+          "alt": "required",
+          "multiple": true
+        }
+      }
+    },
+    "projects": {
+      "type": "block",
+      "name": "projects",
+      "label": "Selected projects",
+      "icon": "columns",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            }
+          }
+        },
+        "projects": {
+          "kind": "relation",
+          "label": "Projects",
+          "collection": "projects",
+          "multiple": true
+        }
+      }
+    },
+    "quote": {
+      "type": "block",
+      "name": "quote",
+      "label": "Quote",
+      "icon": "quote",
+      "titleField": "text",
+      "summaryFields": [
+        "name"
+      ],
+      "fields": {
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 3,
+              "label": "Text (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 3,
+              "label": "Text (DE)"
+            }
+          }
+        },
+        "name": {
+          "kind": "text",
+          "label": "Who said it"
+        }
+      }
+    },
+    "steps": {
+      "type": "block",
+      "name": "steps",
+      "label": "Steps",
+      "icon": "list",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)"
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            }
+          }
+        },
+        "steps": {
+          "kind": "repeater",
+          "label": "Steps",
+          "itemLabel": "title",
+          "min": 2,
+          "max": 6,
+          "fields": {
+            "title": {
+              "kind": "object",
+              "label": "Title",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "text",
+                  "label": "Title (EN)",
+                  "required": true
+                },
+                "de": {
+                  "kind": "text",
+                  "label": "Title (DE)"
+                }
+              }
+            },
+            "text": {
+              "kind": "object",
+              "label": "Text",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "textarea",
+                  "rows": 2,
+                  "label": "Text (EN)"
+                },
+                "de": {
+                  "kind": "textarea",
+                  "rows": 2,
+                  "label": "Text (DE)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "callToAction": {
+      "type": "block",
+      "name": "callToAction",
+      "label": "Invitation",
+      "icon": "button",
+      "titleField": "heading",
+      "fields": {
+        "heading": {
+          "kind": "object",
+          "label": "Heading",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "text",
+              "label": "Heading (EN)",
+              "required": true
+            },
+            "de": {
+              "kind": "text",
+              "label": "Heading (DE)"
+            }
+          }
+        },
+        "text": {
+          "kind": "object",
+          "label": "Text",
+          "localized": true,
+          "fields": {
+            "en": {
+              "kind": "textarea",
+              "rows": 2,
+              "label": "Text (EN)"
+            },
+            "de": {
+              "kind": "textarea",
+              "rows": 2,
+              "label": "Text (DE)"
+            }
+          }
+        },
+        "link": {
+          "kind": "object",
+          "label": "Button",
+          "fields": {
+            "label": {
+              "kind": "object",
+              "label": "Words on it",
+              "localized": true,
+              "fields": {
+                "en": {
+                  "kind": "text",
+                  "label": "Words on it (EN)"
+                },
+                "de": {
+                  "kind": "text",
+                  "label": "Words on it (DE)"
+                }
+              }
+            },
+            "page": {
+              "kind": "relation",
+              "label": "Page",
+              "collection": "pages"
+            }
+          }
+        }
+      }
+    }
+  }
+}

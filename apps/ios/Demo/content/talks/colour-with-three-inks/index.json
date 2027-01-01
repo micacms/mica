@@ -1,0 +1,27 @@
+{
+  "title": {
+    "en": "Colour with three inks",
+    "de": "Drucken mit drei Farben"
+  },
+  "id": "colour-with-three-inks",
+  "start": "2027-02-11T19:00:00+01:00",
+  "venue": "Kunsthalle Süd, Basel",
+  "place": {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        7.5936,
+        47.5546
+      ]
+    },
+    "properties": {}
+  },
+  "seats": 120,
+  "price": 18,
+  "text": {},
+  "tickets": "https://tickets.example/three-inks",
+  "slides": {
+    "path": "/media/talks/colour-with-three-inks/slides.pdf"
+  }
+}

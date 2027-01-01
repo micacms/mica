@@ -2,7 +2,7 @@
   "eyebrow": "Mica for iPhone",
   "title": "Privacy of the app",
   "lead": "The app talks to your Git host and to your website. It has no server of its own, and it sends us nothing.",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "email": "app@mica.build",
   "sections": [
     {

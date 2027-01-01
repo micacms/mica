@@ -1,0 +1,59 @@
+---
+import { Image } from "astro:assets";
+
+import { chosen, locales, mapLink, pathIn, settingsIn, sheet, wordsOf } from "../lib/site";
+import "../style.css";
+
+interface Props {
+  locale: string;
+  title?: string | null;
+  description?: string | null;
+  /** The address of this page without its language. */
+  path: string;
+}
+const { locale, title, description, path } = Astro.props;
+const settings = await settingsIn(locale);
+const words = wordsOf(locale);
+const menu = await Promise.all((settings.menu ?? []).map(async (item) => ({ item, page: (await chosen("pages", item.page, locale))[0] })));
+const others = locales.filter((one) => one !== locale);
+const map = mapLink(settings.studio);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title ? `${title} – ${settings.name}` : settings.name}</title>
+    {description && <meta name="description" content={description} />}
+  </head>
+  <body style={sheet(settings.colour)}>
+    <header class="top">
+      <a class="name" href={pathIn(locale, "/")}>{settings.name}</a>
+      <nav>
+        <a href={pathIn(locale, "/projects/")}>{words.projects}</a>
+        <a href={pathIn(locale, "/journal/")}>{words.journal}</a>
+        <a href={pathIn(locale, "/talks/")}>{words.talks}</a>
+        {menu.map(({ item, page }) => page && <a href={pathIn(locale, `/${page.id}/`)}>{item.label}</a>)}
+        {others.map((one) => <a class="language" href={pathIn(one, path)} hreflang={one} lang={one}>{one === "de" ? "Deutsch" : "English"}</a>)}
+      </nav>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <div class="who">
+        {settings.portrait?.src && <Image src={settings.portrait.src} alt={settings.portrait.alt} width={192} height={192} />}
+        <div>
+          <p class="big">{settings.name}</p>
+          <p>{settings.job}</p>
+        </div>
+      </div>
+      <p class="state"><span class:list={["dot", { busy: !settings.open }]}></span>{settings.open ? words.open : words.busy}</p>
+      <ul>
+        <li><a href={`mailto:${settings.email}`}>{settings.email}</a></li>
+        {settings.phone && <li>{settings.phone}</li>}
+        {map && <li><a href={map}>{words.map}</a></li>}
+        {(settings.social ?? []).map((one) => <li><a href={one.url}>{one.label}</a></li>)}
+      </ul>
+    </footer>
+  </body>
+</html>

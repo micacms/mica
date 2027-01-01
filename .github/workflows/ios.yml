@@ -1,0 +1,85 @@
+name: iPhone app
+
+# The app in `apps/ios` (decision record 57): its form, its bundle of the core, its checks and a build. It signs nothing
+# and sends nothing: `scripts/testflight.sh` does that on a Mac of the project.
+
+on:
+  pull_request:
+    paths: &paths
+      - .github/workflows/ios.yml
+      - apps/ios/**
+      - examples/portfolio/content/**
+      - examples/starter/content/**
+      - packages/astro/src/app-preview/**
+      - packages/astro/src/preview/**
+      - packages/core/src/**
+      - packages/editor-ui/src/lib/**
+      - packages/runtime/src/lib/**
+      - sites/website/content/**
+      - rush.json
+      - common/config/rush/**
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+defaults:
+  run:
+    working-directory: apps/ios
+
+jobs:
+  checks:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rush
+            common/temp/pnpm-store
+          key: rush-${{ runner.os }}-${{ hashFiles('rush.json', 'common/config/rush/pnpm-lock.yaml') }}
+          restore-keys: rush-${{ runner.os }}-
+
+      - run: scripts/format.sh --check
+
+      # The bundle is in Git, so that Xcode needs no Node.js. It must be the one of the present source.
+      - run: node ../../common/scripts/install-run-rush.js install
+      - run: node ../../common/scripts/install-run-rush.js build --to @micacms/core
+      - run: scripts/bundle.sh
+      - name: The bundle in Git is up to date
+        run: git diff --exit-code --stat -- .
+
+      - run: scripts/check.sh
+      - run: scripts/check-lfs.sh
+      - run: scripts/check-web.sh
+      - run: scripts/check-forms.sh Fixture
+      - run: scripts/check-forms.sh ../../examples/portfolio
+      - run: scripts/check-forms.sh ../../examples/starter
+      - run: scripts/check-forms.sh ../../sites/website
+
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/libgit2.sh
+      - run: >
+          xcodebuild -project MicaPhone.xcodeproj -scheme MicaPhone -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO -quiet build

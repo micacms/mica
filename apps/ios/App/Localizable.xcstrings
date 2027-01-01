@@ -1,0 +1,5556 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "%@ checks your change…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ prüft deine Änderung …"
+          }
+        }
+      }
+    },
+    "%@ does not answer in this network. Your change is safe on this phone, and the app tries again by itself. Some Wi-Fi networks block the way: then switch Wi-Fi off for a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ antwortet in diesem Netz nicht. Deine Änderung ist auf diesem iPhone sicher, und die App versucht es von selbst wieder. Manche WLAN sperren den Weg: Schalte das WLAN dann kurz aus."
+          }
+        }
+      }
+    },
+    "%@ does not know the key of this phone yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kennt den Schlüssel dieses iPhones noch nicht."
+          }
+        }
+      }
+    },
+    "%@ goes back to what is on the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» ist danach wieder wie auf der Website."
+          }
+        }
+      }
+    },
+    "%@ so far": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bisher %@"
+          }
+        }
+      }
+    },
+    "%@: choose a place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Ort wählen"
+          }
+        }
+      }
+    },
+    "%lld added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hinzugefügt"
+          }
+        }
+      }
+    },
+    "%lld added. The website had the others already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hinzugefügt. Die anderen hatte die Website schon."
+          }
+        }
+      }
+    },
+    "%lld entries need a correction first": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entry needs a correction first"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entries need a correction first"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Eintrag braucht zuerst eine Korrektur"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einträge brauchen zuerst eine Korrektur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files deleted": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei gelöscht"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien gelöscht"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One file deleted"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files deleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld images": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ein Bild"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Bilder"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One image"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld not published": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nicht veröffentlicht"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Zeichen"
+          }
+        }
+      }
+    },
+    "%lld rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Zeilen"
+          }
+        }
+      }
+    },
+    "%lld texts translated": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Text übersetzt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Texte übersetzt"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Text translated"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld texts translated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld unpublished changes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unpublished change"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unpublished changes"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unveröffentlichte Änderung"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unveröffentlichte Änderungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A document has a value that is not correct yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Eintrag hat noch einen Wert, der nicht stimmt."
+          }
+        }
+      }
+    },
+    "A document is not complete yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Eintrag ist noch nicht vollständig."
+          }
+        }
+      }
+    },
+    "A rule of the project does not let this app publish. Your change is safe on this phone. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Regel des Projekts lässt diese App nicht veröffentlichen. Deine Änderung ist auf diesem iPhone sicher. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "A suggestion of this iPhone. Read it before you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Vorschlag dieses iPhones. Lies ihn, bevor du veröffentlichst."
+          }
+        }
+      }
+    },
+    "A tap on a text opens its field.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tipp auf einen Text öffnet sein Feld."
+          }
+        }
+      }
+    },
+    "A web address, or a page of this website, such as /contact/.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Webadresse oder eine Seite dieser Website, zum Beispiel /kontakt/."
+          }
+        }
+      }
+    },
+    "About Mica": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Mica"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
+    "Add %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hinzufügen"
+          }
+        }
+      }
+    },
+    "Add a file from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei von diesem iPhone hinzufügen"
+          }
+        }
+      }
+    },
+    "Add a photo from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto von diesem iPhone hinzufügen"
+          }
+        }
+      }
+    },
+    "Add a website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website hinzufügen"
+          }
+        }
+      }
+    },
+    "Add an image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild hinzufügen"
+          }
+        }
+      }
+    },
+    "Add an image or a file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild oder Datei hinzufügen"
+          }
+        }
+      }
+    },
+    "Add column": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte hinzufügen"
+          }
+        }
+      }
+    },
+    "Add more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch etwas ergänzen"
+          }
+        }
+      }
+    },
+    "Add row": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile hinzufügen"
+          }
+        }
+      }
+    },
+    "Add the address of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse der Website angeben"
+          }
+        }
+      }
+    },
+    "Add the image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild einfügen"
+          }
+        }
+      }
+    },
+    "Add to favourites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu den Favoriten"
+          }
+        }
+      }
+    },
+    "Add to the text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Text einfügen"
+          }
+        }
+      }
+    },
+    "Address of the link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse des Links"
+          }
+        }
+      }
+    },
+    "Address of the project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse des Projekts"
+          }
+        }
+      }
+    },
+    "Address of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse der Website"
+          }
+        }
+      }
+    },
+    "After": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachher"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
+    "All other images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anderen Bilder"
+          }
+        }
+      }
+    },
+    "All others": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anderen"
+          }
+        }
+      }
+    },
+    "Almost done…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast fertig …"
+          }
+        }
+      }
+    },
+    "Already in it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist schon drin"
+          }
+        }
+      }
+    },
+    "Applying the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung wird übernommen"
+          }
+        }
+      }
+    },
+    "Around the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund um die Karte"
+          }
+        }
+      }
+    },
+    "As on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "Asking %@…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird gefragt …"
+          }
+        }
+      }
+    },
+    "Asking GitHub…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub wird gefragt …"
+          }
+        }
+      }
+    },
+    "At least %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindestens %@"
+          }
+        }
+      }
+    },
+    "At most %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstens %@"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        }
+      }
+    },
+    "Before": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorher"
+          }
+        }
+      }
+    },
+    "Block": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baustein"
+          }
+        }
+      }
+    },
+    "Blocks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bausteine"
+          }
+        }
+      }
+    },
+    "Bold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fett"
+          }
+        }
+      }
+    },
+    "Branch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch"
+          }
+        }
+      }
+    },
+    "Bring back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückholen"
+          }
+        }
+      }
+    },
+    "Can the app write for me?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann die App für mich schreiben?"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change something under Content. It appears here before it goes on the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändere etwas unter «Inhalt». Es erscheint hier, bevor es auf die Website geht."
+          }
+        }
+      }
+    },
+    "Change the address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse ändern"
+          }
+        }
+      }
+    },
+    "Changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geändert"
+          }
+        }
+      }
+    },
+    "Changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen"
+          }
+        }
+      }
+    },
+    "Changes stay drafts. You see before and after, and then you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen bleiben Entwürfe. Du siehst vorher und nachher, und dann veröffentlichst du."
+          }
+        }
+      }
+    },
+    "Checking that everything fits together…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird geprüft, ob alles zusammenpasst …"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
+    "Choose a date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum wählen"
+          }
+        }
+      }
+    },
+    "Choose a place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort wählen"
+          }
+        }
+      }
+    },
+    "Choose a project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt wählen"
+          }
+        }
+      }
+    },
+    "Choose a version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version wählen"
+          }
+        }
+      }
+    },
+    "Choose a version for each entry first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle zuerst für jeden Eintrag eine Version"
+          }
+        }
+      }
+    },
+    "Choose another file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Datei wählen"
+          }
+        }
+      }
+    },
+    "Choose another image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Bild wählen"
+          }
+        }
+      }
+    },
+    "Choose file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei wählen"
+          }
+        }
+      }
+    },
+    "Choose files to delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien zum Löschen wählen"
+          }
+        }
+      }
+    },
+    "Choose image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild wählen"
+          }
+        }
+      }
+    },
+    "Choose image or file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild oder Datei wählen"
+          }
+        }
+      }
+    },
+    "Choose more projects on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Projekte auf GitHub wählen"
+          }
+        }
+      }
+    },
+    "Choose projects on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte auf GitHub wählen"
+          }
+        }
+      }
+    },
+    "Chosen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählt"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schliessen"
+          }
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "Column %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte %lld"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalten"
+          }
+        }
+      }
+    },
+    "Come back here. The app then connects by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komm hierher zurück. Die App verbindet sich dann von selbst."
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden"
+          }
+        }
+      }
+    },
+    "Connect a website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website verbinden"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
+        }
+      }
+    },
+    "Content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalt"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieren"
+          }
+        }
+      }
+    },
+    "Copy report": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht kopieren"
+          }
+        }
+      }
+    },
+    "Copy the key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel kopieren"
+          }
+        }
+      }
+    },
+    "Copy the key of this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiere den Schlüssel dieses iPhones."
+          }
+        }
+      }
+    },
+    "Correct the marked field first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrigiere zuerst das markierte Feld."
+          }
+        }
+      }
+    },
+    "Correct this first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuerst korrigieren"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ löschen"
+          }
+        }
+      }
+    },
+    "Delete %lld files": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei löschen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien löschen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete one file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete %lld files?": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei löschen?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien löschen?"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete one file?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld files?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete this file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei löschen"
+          }
+        }
+      }
+    },
+    "Delete this image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Bild löschen"
+          }
+        }
+      }
+    },
+    "Delete with %lld files": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mit der Datei löschen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mit %lld Dateien löschen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete with its file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete with %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete your version of “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Version von «%@» löschen?"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» löschen?"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelöscht"
+          }
+        }
+      }
+    },
+    "Demo, only on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo, nur auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        }
+      }
+    },
+    "Did you sign in with GitHub? Then open the settings of GitHub on another device, and end the access of Mica under Applications. Did you connect with a key? Then remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hast du dich mit GitHub angemeldet? Dann öffne auf einem anderen Gerät die Einstellungen von GitHub und beende unter «Applications» den Zugang von Mica. Hast du die Website mit einem Schlüssel verbunden? Dann entferne den Schlüssel dieses iPhones im Projekt auf GitLab oder GitHub. Danach kann das iPhone die Website nicht mehr ändern."
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        }
+      }
+    },
+    "Discard the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung verwerfen"
+          }
+        }
+      }
+    },
+    "Discard the new entry?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Eintrag verwerfen?"
+          }
+        }
+      }
+    },
+    "Discard this change?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Änderung verwerfen?"
+          }
+        }
+      }
+    },
+    "Divider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennlinie"
+          }
+        }
+      }
+    },
+    "Does GitHub say “Disabled by” an organisation? An owner of the organisation must first allow deploy keys in its settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht bei GitHub «Disabled by» und der Name einer Organisation? Dann muss ein Owner der Organisation dort zuerst Deploy-Keys erlauben."
+          }
+        }
+      }
+    },
+    "Does the project belong to somebody else?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört das Projekt jemand anderem?"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Draft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf"
+          }
+        }
+      }
+    },
+    "Drafts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwürfe"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplizieren"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einträge"
+          }
+        }
+      }
+    },
+    "Everything is published": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles ist veröffentlicht"
+          }
+        }
+      }
+    },
+    "Everything, also Publish. The app sends your changes when the network is back. When the app is closed, iOS decides when it can do that. Open the app to send them at once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst alles bearbeiten und auch veröffentlichen. Die App schickt deine Änderungen, sobald das Netz zurück ist. Ist die App nicht offen, entscheidet iOS über den Zeitpunkt. Öffne die App, dann gehen sie sofort raus."
+          }
+        }
+      }
+    },
+    "Everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall"
+          }
+        }
+      }
+    },
+    "Favourite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorit"
+          }
+        }
+      }
+    },
+    "Favourites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoriten"
+          }
+        }
+      }
+    },
+    "File from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei von diesem iPhone"
+          }
+        }
+      }
+    },
+    "File removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei entfernt"
+          }
+        }
+      }
+    },
+    "Files of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien der Website"
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtern"
+          }
+        }
+      }
+    },
+    "Finish it later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später fertig machen"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner"
+          }
+        }
+      }
+    },
+    "Folder in the project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner im Projekt"
+          }
+        }
+      }
+    },
+    "For GitLab, or when somebody else gives this phone access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für GitLab, oder wenn jemand anderes diesem iPhone Zugang gibt."
+          }
+        }
+      }
+    },
+    "For people who cannot see it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Menschen, die es nicht sehen können"
+          }
+        }
+      }
+    },
+    "For the person who looks after the website, when something does not work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für die Person, die sich um die Website kümmert, wenn etwas nicht funktioniert."
+          }
+        }
+      }
+    },
+    "For this entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Eintrag"
+          }
+        }
+      }
+    },
+    "From %@ to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von %1$@ bis %2$@"
+          }
+        }
+      }
+    },
+    "From the camera to the page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von der Kamera auf die Seite"
+          }
+        }
+      }
+    },
+    "From the photo. Check it before you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus dem Foto. Prüfe es, bevor du veröffentlichst."
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        }
+      }
+    },
+    "Getting the newest version…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die neueste Version wird geholt …"
+          }
+        }
+      }
+    },
+    "Getting what others published": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues von anderen wird geholt"
+          }
+        }
+      }
+    },
+    "Getting your website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Website wird geholt"
+          }
+        }
+      }
+    },
+    "GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
+          }
+        }
+      }
+    },
+    "GitHub asks which projects Mica can open. Choose the one of your website. You can change this at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub fragt, welche Projekte Mica öffnen darf. Wähle das Projekt deiner Website. Du kannst das jederzeit ändern."
+          }
+        }
+      }
+    },
+    "GitHub does not know this phone any more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub kennt dieses iPhone nicht mehr."
+          }
+        }
+      }
+    },
+    "GitHub does not know this phone any more. Sign in again, and Mica goes on where it was. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub kennt dieses iPhone nicht mehr. Melde dich neu an, dann macht Mica dort weiter, wo es war. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map. And the services that your website uses, such as a map or a video, when a preview shows them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit GitLab oder GitHub für die Websites, die du verbindest, und mit dem Speicher, den sie für grosse Bilder verwenden. Mit deiner Website selbst für ihr Icon und um zu sehen, ob eine Änderung dort ist, wenn du ihre Adresse angibst. Mit Apple Karten, wenn du einen Ort suchst oder eine Karte siehst. Und mit den Diensten, die deine Website nutzt, zum Beispiel für eine Karte oder ein Video, wenn eine Vorschau sie zeigt."
+          }
+        }
+      }
+    },
+    "GitLab, or with a key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitLab, oder mit Schlüssel"
+          }
+        }
+      }
+    },
+    "Give the entry a title first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib dem Eintrag zuerst einen Titel."
+          }
+        }
+      }
+    },
+    "Heading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überschrift"
+          }
+        }
+      }
+    },
+    "Hello\n\nI would like to edit our website with the Mica app on my iPhone. For that, my iPhone needs a key in the project %@ on %@:\n\n1. Open %@\n2. Add a deploy key with the title “Mica iPhone”.\n3. Paste this key:\n%@\n4. Select “%@” and save.\n\nThe key opens only this project, and you can remove it at any time. Thank you!\n%@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hallo\n\nIch möchte unsere Website mit der Mica-App auf meinem iPhone bearbeiten. Dafür braucht mein iPhone einen Schlüssel im Projekt %1$@ auf %2$@:\n\n1. Öffne %3$@\n2. Füge einen Deploy-Key mit dem Titel «Mica iPhone» hinzu.\n3. Füge diesen Schlüssel ein:\n%4$@\n4. Wähle «%5$@» und speichere.\n\nDer Schlüssel öffnet nur dieses Projekt, und du kannst ihn jederzeit entfernen. Danke!\n%6$@"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "Hold a file and drag it to its place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine Datei gedrückt und zieh sie an ihren Platz."
+          }
+        }
+      }
+    },
+    "Hold an image and drag it to its place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte ein Bild gedrückt und zieh es an seinen Platz."
+          }
+        }
+      }
+    },
+    "How to add a preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau einrichten"
+          }
+        }
+      }
+    },
+    "I can": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich"
+          }
+        }
+      }
+    },
+    "I lost this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe das iPhone verloren"
+          }
+        }
+      }
+    },
+    "Image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
+          }
+        }
+      }
+    },
+    "Images of the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder der Website"
+          }
+        }
+      }
+    },
+    "It has all that it needs. Add more now, or at any time later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Nötige ist da. Ergänze mehr, jetzt oder später."
+          }
+        }
+      }
+    },
+    "It is new, so nothing of it stays.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Eintrag ist neu, es bleibt nichts davon."
+          }
+        }
+      }
+    },
+    "It is on this phone. You find and change things at once, also without a network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie liegen auf diesem iPhone. Du findest und änderst alles sofort, auch ohne Netz."
+          }
+        }
+      }
+    },
+    "It leaves the website when you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschwindet von der Website, sobald du veröffentlichst."
+          }
+        }
+      }
+    },
+    "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie übersetzt leere Texte: Wähle oben im Formular die Sprache. Auf einem iPhone mit Apple Intelligence schlägt sie auch vor, was ein Foto zeigt. Lies jeden Vorschlag, bevor du veröffentlichst."
+          }
+        }
+      }
+    },
+    "Italic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kursiv"
+          }
+        }
+      }
+    },
+    "Its forms come from your website: texts, photos, building blocks and languages, as you need them. The content is plain files in the project of your website. It stays yours, also without Mica.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Formulare kommen aus deiner Website: Texte, Fotos, Bausteine und Sprachen, so wie du sie brauchst. Die Inhalte sind einfache Dateien im Projekt deiner Website. Sie gehören dir, auch ohne Mica."
+          }
+        }
+      }
+    },
+    "Its owner must allow Mica once with this link. Then pull this page down to refresh it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Person, der es gehört, muss Mica über diesen Link einmal erlauben. Ziehe danach diese Seite nach unten, um sie zu aktualisieren."
+          }
+        }
+      }
+    },
+    "Keep mine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Version behalten"
+          }
+        }
+      }
+    },
+    "Keep the app open until the website is here. This is necessary only once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass die App offen, bis die Website da ist. Das ist nur einmal nötig."
+          }
+        }
+      }
+    },
+    "Key of this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel dieses iPhones"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        }
+      }
+    },
+    "Last change on the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Änderung auf der Website"
+          }
+        }
+      }
+    },
+    "Last contact": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Kontakt"
+          }
+        }
+      }
+    },
+    "Licences": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenzen"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        }
+      }
+    },
+    "Load %lld photos (%@)": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load %lld photo (%@)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load %lld photos (%@)"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Foto laden (%@)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Fotos laden (%@)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Load again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geladen …"
+          }
+        }
+      }
+    },
+    "Looking for your location…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Standort wird gesucht …"
+          }
+        }
+      }
+    },
+    "Make it a draft again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder zum Entwurf machen"
+          }
+        }
+      }
+    },
+    "Making the page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite wird erstellt"
+          }
+        }
+      }
+    },
+    "Media": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medien"
+          }
+        }
+      }
+    },
+    "Mica": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica"
+          }
+        }
+      }
+    },
+    "Mica cannot keep this type of file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Art von Datei kann Mica nicht speichern."
+          }
+        }
+      }
+    },
+    "Mica cannot open a project yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica darf noch kein Projekt öffnen"
+          }
+        }
+      }
+    },
+    "Mica cannot open this": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann das nicht öffnen"
+          }
+        }
+      }
+    },
+    "Mica cannot read a part of the content, so it does not know every use. No file can be deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann einen Teil der Inhalte nicht lesen und kennt darum nicht jede Verwendung. Es lässt sich keine Datei löschen."
+          }
+        }
+      }
+    },
+    "Mica cannot read this photo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann dieses Foto nicht lesen."
+          }
+        }
+      }
+    },
+    "Mica cannot read: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann das nicht lesen: %@"
+          }
+        }
+      }
+    },
+    "Mica cannot show what differs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica kann den Unterschied nicht zeigen."
+          }
+        }
+      }
+    },
+    "Mica collects nothing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica sammelt nichts"
+          }
+        }
+      }
+    },
+    "Mica could not check this change.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica konnte diese Änderung nicht prüfen."
+          }
+        }
+      }
+    },
+    "Mica does not keep videos: they make the website's files large. Put the video on a video service, and link to it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica speichert keine Videos, weil sie die Website gross machen. Stell das Video auf einen Videodienst und verlinke es."
+          }
+        }
+      }
+    },
+    "Mica is not allowed to know where you are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica darf deinen Standort nicht sehen."
+          }
+        }
+      }
+    },
+    "Mica is open source. It contains the work of these projects.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica ist Open Source. Darin steckt die Arbeit dieser Projekte."
+          }
+        }
+      }
+    },
+    "Mica is the editor for websites built with Astro.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica ist der Editor für Websites, die mit Astro gebaut sind."
+          }
+        }
+      }
+    },
+    "Mica is the editor for websites built with Astro. This app puts it in your pocket.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica ist der Editor für Websites, die mit Astro gebaut sind. Mit dieser App hast du ihn in der Tasche."
+          }
+        }
+      }
+    },
+    "Mica sees only the projects that you choose there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mica sieht nur die Projekte, die du dort wählst."
+          }
+        }
+      }
+    },
+    "Mine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr"
+          }
+        }
+      }
+    },
+    "More about Mica on mica.build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr über Mica auf mica.build"
+          }
+        }
+      }
+    },
+    "Move back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter nach hinten"
+          }
+        }
+      }
+    },
+    "Move down": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach unten"
+          }
+        }
+      }
+    },
+    "Move down: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach unten: %@"
+          }
+        }
+      }
+    },
+    "Move forward": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter nach vorn"
+          }
+        }
+      }
+    },
+    "Move up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach oben"
+          }
+        }
+      }
+    },
+    "Move up: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach oben: %@"
+          }
+        }
+      }
+    },
+    "My version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Version"
+          }
+        }
+      }
+    },
+    "Near you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deiner Nähe"
+          }
+        }
+      }
+    },
+    "Near “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Nähe von «%@»"
+          }
+        }
+      }
+    },
+    "Nearby": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Nähe"
+          }
+        }
+      }
+    },
+    "Nearest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste zuerst"
+          }
+        }
+      }
+    },
+    "Needs your attention": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht deine Aufmerksamkeit"
+          }
+        }
+      }
+    },
+    "New": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu"
+          }
+        }
+      }
+    },
+    "New at my location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu an meinem Standort"
+          }
+        }
+      }
+    },
+    "New from a photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu aus Foto"
+          }
+        }
+      }
+    },
+    "New tag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Stichwort"
+          }
+        }
+      }
+    },
+    "New version of the demo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Version der Demo"
+          }
+        }
+      }
+    },
+    "New with the camera": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu mit Kamera"
+          }
+        }
+      }
+    },
+    "New: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu: %@"
+          }
+        }
+      }
+    },
+    "New: %@ “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu: %1$@ «%2$@»"
+          }
+        }
+      }
+    },
+    "Next field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Feld"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
+          }
+        }
+      }
+    },
+    "No account, no server of ours and no statistics. The app talks to your project on GitLab or GitHub.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Konto, kein Server von uns und keine Statistik. Die App spricht mit deinem Projekt auf GitLab oder GitHub."
+          }
+        }
+      }
+    },
+    "No connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung"
+          }
+        }
+      }
+    },
+    "No connection. Try again when the network is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung. Versuche es nochmals, sobald du wieder Netz hast."
+          }
+        }
+      }
+    },
+    "No connection. Your change is safe on this phone. It goes to the website by itself when the network is back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung. Deine Änderung ist auf diesem iPhone sicher. Sie geht von selbst auf die Website, sobald wieder Netz da ist."
+          }
+        }
+      }
+    },
+    "No preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vorschau"
+          }
+        }
+      }
+    },
+    "No version yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Version gewählt"
+          }
+        }
+      }
+    },
+    "Nobody in between": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand dazwischen"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Auswahl"
+          }
+        }
+      }
+    },
+    "Not finished yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht fertig"
+          }
+        }
+      }
+    },
+    "Not on the website yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht auf der Website"
+          }
+        }
+      }
+    },
+    "Not used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verwendet"
+          }
+        }
+      }
+    },
+    "Not used: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verwendet: %lld"
+          }
+        }
+      }
+    },
+    "Nothing else uses %lld of its files.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Eine Datei davon wird sonst nirgends gebraucht."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien davon werden sonst nirgends gebraucht."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nothing else uses one of its files."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nothing else uses %lld of its files."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts gefunden"
+          }
+        }
+      }
+    },
+    "Nothing here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts da"
+          }
+        }
+      }
+    },
+    "Nothing here yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts da"
+          }
+        }
+      }
+    },
+    "Nothing on the website uses this file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts auf der Website verwendet diese Datei."
+          }
+        }
+      }
+    },
+    "Nothing on the website uses this image.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts auf der Website verwendet dieses Bild."
+          }
+        }
+      }
+    },
+    "Numbered list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummerierte Liste"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Often used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oft verwendet"
+          }
+        }
+      }
+    },
+    "On GitLab or GitHub, as the browser shows it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf GitLab oder GitHub, wie sie im Browser steht."
+          }
+        }
+      }
+    },
+    "One website of a project can be on this phone. For another one, take it off the phone and connect the project again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Projekt kann eine Website auf diesem iPhone sein. Für eine andere entfernst du sie vom iPhone und verbindest das Projekt neu."
+          }
+        }
+      }
+    },
+    "Only files that nothing uses": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Dateien ohne Verwendung"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnen"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Open on the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Website ansehen"
+          }
+        }
+      }
+    },
+    "Open Status, copy the report, and send it to the person who looks after your website. Is something wrong with the app itself? Write to app@mica.build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne «Status», kopiere den Bericht und schick ihn der Person, die deine Website betreut. Stimmt etwas mit der App selbst nicht? Dann schreib an app@mica.build."
+          }
+        }
+      }
+    },
+    "Open the deploy keys of the project, and add a new one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die Deploy-Keys des Projekts und füge einen neuen hinzu."
+          }
+        }
+      }
+    },
+    "Open the settings of GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen von GitHub öffnen"
+          }
+        }
+      }
+    },
+    "Open the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website öffnen"
+          }
+        }
+      }
+    },
+    "Open this address?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Adresse öffnen?"
+          }
+        }
+      }
+    },
+    "Open under Content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter «Inhalt» öffnen"
+          }
+        }
+      }
+    },
+    "Open: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen: %@"
+          }
+        }
+      }
+    },
+    "Opening the website…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website wird geöffnet …"
+          }
+        }
+      }
+    },
+    "Opens the browser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet den Browser"
+          }
+        }
+      }
+    },
+    "Order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiteres"
+          }
+        }
+      }
+    },
+    "Other version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Version"
+          }
+        }
+      }
+    },
+    "Other version: %@, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Version: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Pages and details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten und Angaben"
+          }
+        }
+      }
+    },
+    "Paste the key, and select “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge den Schlüssel ein und wähle «%@»."
+          }
+        }
+      }
+    },
+    "Photo removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto entfernt"
+          }
+        }
+      }
+    },
+    "Photos from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos von diesem iPhone"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
+    "Preview the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau der Website"
+          }
+        }
+      }
+    },
+    "Previous field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriges Feld"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        }
+      }
+    },
+    "Problems": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probleme"
+          }
+        }
+      }
+    },
+    "Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "Project on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt auf %@"
+          }
+        }
+      }
+    },
+    "Publish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlichen"
+          }
+        }
+      }
+    },
+    "Publish %lld changes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Publish %lld change"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Publish %lld changes"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Änderung veröffentlichen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Änderungen veröffentlichen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Publish or discard the open change first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentliche oder verwirf zuerst die offene Änderung."
+          }
+        }
+      }
+    },
+    "Published %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht %@"
+          }
+        }
+      }
+    },
+    "Published in the demo. On a real website, everybody would now see it after a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Demo veröffentlicht. Auf einer echten Website wäre es nun nach wenigen Minuten für alle sichtbar."
+          }
+        }
+      }
+    },
+    "Published last": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt veröffentlicht"
+          }
+        }
+      }
+    },
+    "Published, but the website does not show it yet. Its update can have failed. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht, aber die Website zeigt es noch nicht. Vielleicht ist ihre Aktualisierung fehlgeschlagen. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "Published. The website is being updated now. That often takes a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht. Die Website wird jetzt aktualisiert. Das dauert oft ein paar Minuten."
+          }
+        }
+      }
+    },
+    "Published. The website shows it after its next build, often within a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht. Die Website zeigt es nach dem nächsten Aufbau, oft in wenigen Minuten."
+          }
+        }
+      }
+    },
+    "Publishing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird veröffentlicht …"
+          }
+        }
+      }
+    },
+    "Quote": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zitat"
+          }
+        }
+      }
+    },
+    "Reading the content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalte werden gelesen"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisieren"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove the block": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baustein entfernen"
+          }
+        }
+      }
+    },
+    "Remove the image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild entfernen"
+          }
+        }
+      }
+    },
+    "Remove the link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link entfernen"
+          }
+        }
+      }
+    },
+    "Remove the place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort entfernen"
+          }
+        }
+      }
+    },
+    "Remove the table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle entfernen"
+          }
+        }
+      }
+    },
+    "Removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt"
+          }
+        }
+      }
+    },
+    "Required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erforderlich"
+          }
+        }
+      }
+    },
+    "Required: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erforderlich: %@"
+          }
+        }
+      }
+    },
+    "Row %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %lld"
+          }
+        }
+      }
+    },
+    "Rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        }
+      }
+    },
+    "Search for an address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse suchen"
+          }
+        }
+      }
+    },
+    "Search here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier suchen"
+          }
+        }
+      }
+    },
+    "Search the website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website durchsuchen"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitt"
+          }
+        }
+      }
+    },
+    "Send the link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link senden"
+          }
+        }
+      }
+    },
+    "Send the message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht senden"
+          }
+        }
+      }
+    },
+    "Send this message to the person who looks after the project.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schick diese Nachricht der Person, die das Projekt betreut."
+          }
+        }
+      }
+    },
+    "Sending your change: %@ of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung wird gesendet: %1$@ von %2$@"
+          }
+        }
+      }
+    },
+    "Sending your change…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung wird gesendet …"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Share the key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel teilen"
+          }
+        }
+      }
+    },
+    "Show all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle zeigen"
+          }
+        }
+      }
+    },
+    "Show all %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld zeigen"
+          }
+        }
+      }
+    },
+    "Show all fields": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Felder zeigen"
+          }
+        }
+      }
+    },
+    "Show as a list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Liste zeigen"
+          }
+        }
+      }
+    },
+    "Show on a map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte zeigen"
+          }
+        }
+      }
+    },
+    "Show the change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung zeigen"
+          }
+        }
+      }
+    },
+    "Show the image large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild gross zeigen"
+          }
+        }
+      }
+    },
+    "Shows the file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Datei"
+          }
+        }
+      }
+    },
+    "Shows the file, and what you can do with it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Datei, und was du damit tun kannst"
+          }
+        }
+      }
+    },
+    "Sign in again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu anmelden"
+          }
+        }
+      }
+    },
+    "Sign in with GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit GitHub anmelden"
+          }
+        }
+      }
+    },
+    "Sign in, and choose your website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden und deine Website wählen."
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden"
+          }
+        }
+      }
+    },
+    "Sign out of GitHub?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von GitHub abmelden?"
+          }
+        }
+      }
+    },
+    "Signed in as": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet als"
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet als %@"
+          }
+        }
+      }
+    },
+    "Signing in…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird angemeldet …"
+          }
+        }
+      }
+    },
+    "Signing out…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgemeldet …"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grösse"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
+        }
+      }
+    },
+    "Small heading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleine Überschrift"
+          }
+        }
+      }
+    },
+    "Somebody else": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes"
+          }
+        }
+      }
+    },
+    "Somebody else changed the same thing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat dasselbe geändert"
+          }
+        }
+      }
+    },
+    "Somebody else changed the same thing. Choose a version.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat dasselbe geändert. Wähle eine Version."
+          }
+        }
+      }
+    },
+    "Somebody else changed the same thing. Choose for each entry which version goes on the website. If you use theirs, yours stays on this phone for %lld days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat dasselbe geändert. Wähle für jeden Eintrag, welche Version auf die Website kommt. Nimmst du die andere, bleibt deine %lld Tage auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "Somebody else deleted it, and you changed it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat es gelöscht, und du hast es geändert."
+          }
+        }
+      }
+    },
+    "Somebody else published something, and this does not fit with it. Correct it under Content, then publish again. Your change is safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderes hat etwas veröffentlicht, und das passt nicht dazu. Korrigiere es unter «Inhalt» und veröffentliche nochmals. Deine Änderung ist auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "Something does not work": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas funktioniert nicht"
+          }
+        }
+      }
+    },
+    "Something uses this file now. Remove it there first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei wird jetzt verwendet. Entferne sie zuerst dort."
+          }
+        }
+      }
+    },
+    "Space on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platz auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "Start empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer beginnen"
+          }
+        }
+      }
+    },
+    "Start the address with https://, mailto:, tel: or /.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginne die Adresse mit https://, mailto:, tel: oder /."
+          }
+        }
+      }
+    },
+    "Starting the demo…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo wird gestartet …"
+          }
+        }
+      }
+    },
+    "Starting the design": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestaltung wird gestartet"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Still links to it, change this first:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verweist noch darauf, ändere das zuerst:"
+          }
+        }
+      }
+    },
+    "Still missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das fehlt noch"
+          }
+        }
+      }
+    },
+    "Stopping…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgebrochen …"
+          }
+        }
+      }
+    },
+    "Strikethrough": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchgestrichen"
+          }
+        }
+      }
+    },
+    "Style": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stil"
+          }
+        }
+      }
+    },
+    "Suggest a description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text vorschlagen"
+          }
+        }
+      }
+    },
+    "Suggestions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge"
+          }
+        }
+      }
+    },
+    "Table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle"
+          }
+        }
+      }
+    },
+    "Take a photo right where the page needs it. The app removes the place where you took it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm ein Foto direkt dort auf, wo die Seite es braucht. Die App entfernt den Aufnahmeort."
+          }
+        }
+      }
+    },
+    "Take it off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Take photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto aufnehmen"
+          }
+        }
+      }
+    },
+    "Take the website off this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website von diesem iPhone entfernen"
+          }
+        }
+      }
+    },
+    "Take the website off this phone?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website von diesem iPhone entfernen?"
+          }
+        }
+      }
+    },
+    "Tap the map to move the place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf die Karte, um den Ort zu verschieben."
+          }
+        }
+      }
+    },
+    "Tell me when it is there": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benachrichtigen, wenn es so weit ist"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        }
+      }
+    },
+    "Text from another place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text von einer anderen Stelle"
+          }
+        }
+      }
+    },
+    "The Git host has an unknown key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Git-Server hat einen unbekannten Schlüssel."
+          }
+        }
+      }
+    },
+    "The app asks for your location only when you look for entries nearby, use it as a place, or start an entry with the camera. From a photo that you choose for a new entry, it takes the date and the place. Both stay on this phone until you publish the entry.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App fragt nur nach deinem Standort, wenn du Einträge in der Nähe suchst, ihn als Ort verwendest oder einen Eintrag mit der Kamera beginnst. Aus einem Foto, das du für einen neuen Eintrag wählst, übernimmt sie Datum und Ort. Beides bleibt auf diesem iPhone, bis du den Eintrag veröffentlichst."
+          }
+        }
+      }
+    },
+    "The app gets your name and the list of the projects that you choose there, and no password. Your access stays in the keychain of this phone. When you sign out in the settings, GitHub ends it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App erhält deinen Namen und die Liste der Projekte, die du dort wählst, aber kein Passwort. Dein Zugang bleibt im Schlüsselbund dieses iPhones. Wenn du dich in den Einstellungen abmeldest, beendet GitHub ihn."
+          }
+        }
+      }
+    },
+    "The app is still busy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App ist noch beschäftigt."
+          }
+        }
+      }
+    },
+    "The app knows the publications since you connected this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App kennt die Veröffentlichungen, seit du dieses iPhone verbunden hast."
+          }
+        }
+      }
+    },
+    "The app saves each change as a draft. Publish sends all drafts to the website. It then builds itself again, often within a few minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App speichert jede Änderung als Entwurf. «Veröffentlichen» schickt alle Entwürfe an die Website. Danach baut sie sich neu auf, oft in wenigen Minuten."
+          }
+        }
+      }
+    },
+    "The app shows both versions, and you choose for each entry. Until then, nothing on the website changes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App zeigt beide Versionen, und du wählst für jeden Eintrag. Bis dahin ändert sich auf der Website nichts."
+          }
+        }
+      }
+    },
+    "The app then links to the pages of the website, shows its icon, and can see when a change is there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dann verlinkt die App auf die Seiten der Website, zeigt ihr Icon und kann sehen, wann eine Änderung dort ist."
+          }
+        }
+      }
+    },
+    "The change is not published. It is safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderung ist nicht veröffentlicht. Sie ist auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "The demo does not start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo startet nicht"
+          }
+        }
+      }
+    },
+    "The demo is on this phone only. It has no project and no key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo ist nur auf diesem iPhone. Sie hat kein Projekt und keinen Schlüssel."
+          }
+        }
+      }
+    },
+    "The description is missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Beschreibung fehlt"
+          }
+        }
+      }
+    },
+    "The design of the preview is older than the fields of the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Design der Vorschau ist älter als die Felder der Website."
+          }
+        }
+      }
+    },
+    "The file is empty.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist leer."
+          }
+        }
+      }
+    },
+    "The file is larger than %@. Make it smaller, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist grösser als %@. Verkleinere sie und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "The file is not on this phone yet. Try again when you have a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist noch nicht auf diesem iPhone. Versuche es wieder, wenn du Netz hast."
+          }
+        }
+      }
+    },
+    "The folder %@ is not in the project anymore. Take the website off this phone, and connect the project again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Ordner %@ gibt es im Projekt nicht mehr. Entferne die Website von diesem iPhone und verbinde das Projekt neu."
+          }
+        }
+      }
+    },
+    "The form changed while the file was on its way. Choose the file again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Formular hat sich geändert, während die Datei unterwegs war. Wähle die Datei noch einmal."
+          }
+        }
+      }
+    },
+    "The history of the website shows who changed something.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Verlauf der Website zeigt, wer etwas geändert hat."
+          }
+        }
+      }
+    },
+    "The images and files that the website has": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilder und Dateien der Website"
+          }
+        }
+      }
+    },
+    "The key can only read. Remove it on %@, add it again and select “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel darf nur lesen. Entferne ihn auf %1$@, füge ihn nochmals hinzu und wähle «%2$@»."
+          }
+        }
+      }
+    },
+    "The keys are in the keychain of this phone, and do not move to another phone. When you take a website off this phone, its content and your drafts go away. Its key stays, so that you can connect it again. A backup of the phone can have the content and the drafts too, but not the keys.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Schlüssel liegen im Schlüsselbund dieses iPhones und wandern nicht auf ein anderes. Wenn du eine Website von diesem iPhone entfernst, verschwinden ihr Inhalt und deine Entwürfe. Ihr Schlüssel bleibt, damit du sie wieder verbinden kannst. In einem Backup des iPhones können auch der Inhalt und die Entwürfe sein, aber nicht die Schlüssel."
+          }
+        }
+      }
+    },
+    "The last contact with %@ did not work. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der letzte Kontakt mit %@ hat nicht geklappt. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "The last ones since the app started.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die letzten, seit die App gestartet ist."
+          }
+        }
+      }
+    },
+    "The location can be wrong by %@. Tap the map to correct it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Standort kann um %@ danebenliegen. Tippe auf die Karte, um ihn zu korrigieren."
+          }
+        }
+      }
+    },
+    "The page is made on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seite entsteht auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "The phone could not open the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das iPhone konnte die Website nicht öffnen."
+          }
+        }
+      }
+    },
+    "The phone could not open the website. Check the address and the key, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das iPhone konnte die Website nicht öffnen. Prüfe die Adresse und den Schlüssel und versuche es nochmals."
+          }
+        }
+      }
+    },
+    "The photo could not be saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto konnte nicht gesichert werden."
+          }
+        }
+      }
+    },
+    "The photo did not come into Mica.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto ist nicht in Mica angekommen."
+          }
+        }
+      }
+    },
+    "The photo does not say where it was taken.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Foto enthält keinen Aufnahmeort."
+          }
+        }
+      }
+    },
+    "The preview of this website does not work at the moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau dieser Website funktioniert im Moment nicht."
+          }
+        }
+      }
+    },
+    "The preview of this website needs another version of this app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau dieser Website braucht eine andere Version dieser App."
+          }
+        }
+      }
+    },
+    "The preview took too long, so the app stopped it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorschau hat zu lange gebraucht. Die App hat sie darum abgebrochen."
+          }
+        }
+      }
+    },
+    "The search looks at the titles, the texts, the linked entries and the names of the files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Suche schaut in die Titel, die Texte, die verlinkten Einträge und die Namen der Dateien."
+          }
+        }
+      }
+    },
+    "The sign-in did not work. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung hat nicht geklappt. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "The translations and the descriptions of photos come from models on this phone. No text and no photo leaves it for that.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übersetzungen und die Beschreibungen von Fotos kommen von Modellen auf diesem iPhone. Dafür verlässt kein Text und kein Foto das Gerät."
+          }
+        }
+      }
+    },
+    "The website cannot make this page on the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website kann diese Seite auf dem iPhone nicht erstellen."
+          }
+        }
+      }
+    },
+    "The website did not accept the change. It is safe on this phone. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website hat die Änderung nicht angenommen. Sie ist auf diesem iPhone sicher. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "The website has this file already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website hat diese Datei schon."
+          }
+        }
+      }
+    },
+    "The website is being updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website wird aktualisiert"
+          }
+        }
+      }
+    },
+    "The website itself stays as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website selbst bleibt, wie sie ist."
+          }
+        }
+      }
+    },
+    "The website must use Mica. If you do not know where its project is, ask the person who looks after it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website muss Mica verwenden. Wenn du nicht weisst, wo ihr Projekt liegt, frage die Person, die sie betreut."
+          }
+        }
+      }
+    },
+    "The website uses all its files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Website verwendet alle ihre Dateien"
+          }
+        }
+      }
+    },
+    "The website's project leaves out files like this one, so it would not be published. Ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Projekt der Website schliesst solche Dateien aus, sie würde also nicht veröffentlicht. Frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "Theirs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die andere"
+          }
+        }
+      }
+    },
+    "There is no account with Mica, no server of the app and no statistics.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt kein Konto bei Mica, keinen Server der App und keine Statistik."
+          }
+        }
+      }
+    },
+    "They leave the website when you publish.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie sind weg von der Website, sobald du veröffentlichst."
+          }
+        }
+      }
+    },
+    "They stay on this phone for %lld days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie bleiben %lld Tage auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "They wait because you use mobile data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie warten, weil du mobile Daten verwendest."
+          }
+        }
+      }
+    },
+    "This also removes what is not published yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das entfernt auch, was noch nicht veröffentlicht ist."
+          }
+        }
+      }
+    },
+    "This app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App"
+          }
+        }
+      }
+    },
+    "This app cannot change this field yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App kann dieses Feld noch nicht ändern."
+          }
+        }
+      }
+    },
+    "This field does not take this type of file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Feld nimmt diese Art von Datei nicht an."
+          }
+        }
+      }
+    },
+    "This field has the file already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Feld hat die Datei schon."
+          }
+        }
+      }
+    },
+    "This file is not a photo that the app can read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist kein Foto, das die App lesen kann."
+          }
+        }
+      }
+    },
+    "This iPhone cannot translate the texts now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone kann die Texte gerade nicht übersetzen."
+          }
+        }
+      }
+    },
+    "This iPhone does not find its location.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone findet seinen Standort nicht."
+          }
+        }
+      }
+    },
+    "This iPhone does not find its location. Try again where you can see the sky.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone findet seinen Standort nicht. Versuche es unter freiem Himmel nochmals."
+          }
+        }
+      }
+    },
+    "This iPhone has no suggestion for this photo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone hat keinen Vorschlag für dieses Foto."
+          }
+        }
+      }
+    },
+    "This is a demo. Change what you like: it all stays on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist eine Demo. Ändere, was du willst: Alles bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "This is not a project on gitlab.com or github.com.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist kein Projekt auf gitlab.com oder github.com."
+          }
+        }
+      }
+    },
+    "This is not a web address.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine Webadresse."
+          }
+        }
+      }
+    },
+    "This is not here any more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gibt es nicht mehr"
+          }
+        }
+      }
+    },
+    "This phone cannot change the project. Your change is safe here. Ask the person who looks after the website for write access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone darf das Projekt nicht ändern. Deine Änderung ist hier sicher. Bitte die Person, die die Website betreut, um Schreibrechte."
+          }
+        }
+      }
+    },
+    "This project has no Mica model (.mica/schema.json). If the content has a project of its own, connect that one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Projekt hat kein Mica-Modell (.mica/schema.json). Hat der Inhalt ein eigenes Projekt, dann verbinde jenes."
+          }
+        }
+      }
+    },
+    "This takes longer than usual. It still runs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert länger als sonst. Es läuft noch."
+          }
+        }
+      }
+    },
+    "This takes longer than usual. Your change is safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert länger als sonst. Deine Änderung ist auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "This text has parts that only its source can show. Change the words, and leave the signs as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Text hat Teile, die nur der Quelltext zeigen kann. Ändere die Wörter und lass die Zeichen, wie sie sind."
+          }
+        }
+      }
+    },
+    "This website does not open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website lässt sich nicht öffnen."
+          }
+        }
+      }
+    },
+    "This website has no preview for the app yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website hat noch keine Vorschau für die App."
+          }
+        }
+      }
+    },
+    "This website needs an update to Mica 0.18 first. Until then, you can look at it here, but not change it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website braucht zuerst ein Update auf Mica 0.18. Bis dahin kannst du sie hier anschauen, aber nicht ändern."
+          }
+        }
+      }
+    },
+    "This website uses a newer Mica than this app. Update the app to change it. Until then, you can look at it here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Website hat ein neueres Mica als diese App. Aktualisiere die App, um sie zu ändern. Bis dahin kannst du sie hier anschauen."
+          }
+        }
+      }
+    },
+    "Tiles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kacheln"
+          }
+        }
+      }
+    },
+    "To take the access away, remove the key on %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um den Zugriff zu beenden, entferne den Schlüssel auf %@."
+          }
+        }
+      }
+    },
+    "Translate %lld empty texts": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Leeren Text übersetzen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld leere Texte übersetzen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Translate the empty text"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Translate %lld empty texts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals versuchen"
+          }
+        }
+      }
+    },
+    "Try again where you can see the sky.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche es nochmals, wo du den Himmel siehst."
+          }
+        }
+      }
+    },
+    "Try the demo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo ausprobieren"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Up to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis %@"
+          }
+        }
+      }
+    },
+    "Use my location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Standort"
+          }
+        }
+      }
+    },
+    "Use theirs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Version nehmen"
+          }
+        }
+      }
+    },
+    "Used in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet in"
+          }
+        }
+      }
+    },
+    "Used in %lld places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %lld Orten verwendet"
+          }
+        }
+      }
+    },
+    "Version of the content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand der Inhalte"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht"
+          }
+        }
+      }
+    },
+    "Visit mica.build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mica.build besuchen"
+          }
+        }
+      }
+    },
+    "Waiting for the network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf das Netz"
+          }
+        }
+      }
+    },
+    "Waits for the network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Netz"
+          }
+        }
+      }
+    },
+    "Websites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites"
+          }
+        }
+      }
+    },
+    "Websites and settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websites und Einstellungen"
+          }
+        }
+      }
+    },
+    "What can I do without a network?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was geht ohne Netz?"
+          }
+        }
+      }
+    },
+    "What comes from iOS itself, such as the choice of a photo, changes at the next start of the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was von iOS selbst kommt, wie die Auswahl eines Fotos, wechselt beim nächsten Start der App."
+          }
+        }
+      }
+    },
+    "What others can see": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was andere sehen"
+          }
+        }
+      }
+    },
+    "What stays on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was auf dem iPhone bleibt"
+          }
+        }
+      }
+    },
+    "What the file is about": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worum es in der Datei geht"
+          }
+        }
+      }
+    },
+    "What the photo shows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was das Foto zeigt"
+          }
+        }
+      }
+    },
+    "What this app does for you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dir diese App bringt"
+          }
+        }
+      }
+    },
+    "What this phone suggests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dieses iPhone vorschlägt"
+          }
+        }
+      }
+    },
+    "When does the website show my change?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann sehe ich meine Änderung auf der Website?"
+          }
+        }
+      }
+    },
+    "When it is done, open the app again. It then connects by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die App wieder, wenn das erledigt ist. Sie verbindet sich dann von selbst."
+          }
+        }
+      }
+    },
+    "When you sign in with GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du dich mit GitHub anmeldest"
+          }
+        }
+      }
+    },
+    "Where is the project of your website?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo liegt das Projekt deiner Website?"
+          }
+        }
+      }
+    },
+    "Where you are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo du bist"
+          }
+        }
+      }
+    },
+    "Which version goes on the website?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Version kommt auf die Website?"
+          }
+        }
+      }
+    },
+    "Which website do you want to edit?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Website möchtest du bearbeiten?"
+          }
+        }
+      }
+    },
+    "Who builds the website can add it, with Mica 0.19 or newer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer die Website baut, kann sie einrichten, ab Mica 0.19."
+          }
+        }
+      }
+    },
+    "Who can open the settings of the project on %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer kommt in die Einstellungen des Projekts auf %@?"
+          }
+        }
+      }
+    },
+    "Who the app talks to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit wem die App spricht"
+          }
+        }
+      }
+    },
+    "Whole form": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Formular"
+          }
+        }
+      }
+    },
+    "Without a description: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Beschreibung: %lld"
+          }
+        }
+      }
+    },
+    "Without a title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Titel"
+          }
+        }
+      }
+    },
+    "Write a text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text schreiben"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "You are not signed in to GitHub. Your changes are safe on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht bei GitHub angemeldet. Deine Änderungen sind auf diesem iPhone sicher."
+          }
+        }
+      }
+    },
+    "You are signed out on this phone, but GitHub did not answer. End the access of Mica there too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist auf diesem iPhone abgemeldet, aber GitHub hat nicht geantwortet. Beende den Zugang von Mica auch dort."
+          }
+        }
+      }
+    },
+    "You can publish it when nothing is missing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlichen kannst du, sobald nichts mehr fehlt."
+          }
+        }
+      }
+    },
+    "You can read this project, but not change it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst dieses Projekt lesen, aber nicht ändern."
+          }
+        }
+      }
+    },
+    "You can start the demo again at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die Demo jederzeit neu starten."
+          }
+        }
+      }
+    },
+    "You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du verbindest eine Website mit Mica auf GitLab oder GitHub. Die Demo braucht nichts davon und bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "You decide when it goes online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du entscheidest, wann es online geht"
+          }
+        }
+      }
+    },
+    "You deleted it, and somebody else changed it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast es gelöscht, und jemand anderes hat es geändert."
+          }
+        }
+      }
+    },
+    "Your change is not on the website yet, but it is safe. Open Mica to see why.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist noch nicht auf der Website, aber sie ist sicher. Öffne Mica, um den Grund zu sehen."
+          }
+        }
+      }
+    },
+    "Your change is on the website now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist jetzt auf der Website."
+          }
+        }
+      }
+    },
+    "Your change is published, but the website does not show it yet. Its update can have failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist veröffentlicht, aber die Website zeigt sie noch nicht. Vielleicht ist ihre Aktualisierung fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "Your change is published. The website shows it after its next build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderung ist veröffentlicht. Die Website zeigt sie nach dem nächsten Aufbau."
+          }
+        }
+      }
+    },
+    "Your content is with you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Inhalte sind dabei"
+          }
+        }
+      }
+    },
+    "Your last change does not show here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine letzte Änderung erscheint hier nicht"
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name"
+          }
+        }
+      }
+    },
+    "Your name and your changes are in the history of the website. Everybody who can open the project can read it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name und deine Änderungen stehen im Verlauf der Website. Alle, die das Projekt öffnen können, können ihn lesen."
+          }
+        }
+      }
+    },
+    "Your versions from conflicts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Versionen aus Konflikten"
+          }
+        }
+      }
+    },
+    "Your website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Website"
+          }
+        }
+      }
+    },
+    "Your website, wherever you are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Website, wo immer du bist"
+          }
+        }
+      }
+    },
+    "Your websites and drafts stay on this phone. To publish, you sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Websites und Entwürfe bleiben auf diesem iPhone. Zum Veröffentlichen meldest du dich wieder an."
+          }
+        }
+      }
+    },
+    "empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "leer"
+          }
+        }
+      }
+    },
+    "is being updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wird aktualisiert"
+          }
+        }
+      }
+    },
+    "not yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noch nie"
+          }
+        }
+      }
+    },
+    "“%@” deleted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» gelöscht"
+          }
+        }
+      }
+    },
+    "“%@” moved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» verschoben"
+          }
+        }
+      }
+    }
+  }
+}

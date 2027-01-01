@@ -71,6 +71,10 @@ Keep-a-Changelog style, and the source of the GitHub release notes —
 - This rewrites every manifest and the compose image tag, writes each
   package's CHANGELOG from the change files, and deletes the change files.
 
+- Run `apps/ios/scripts/bundle.sh` after `rush build`: the bundle of the iPhone app
+  contains the version, and the workflow `iPhone app` fails without it. Commit
+  the result with the release.
+
 ## 4. Verify
 
 - `node scripts/version.mjs` — must exit 0: every version-bearing file agrees
