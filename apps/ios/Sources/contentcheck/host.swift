@@ -3,13 +3,9 @@ import MicaContent
 import MicaGit
 
 /// The whole way with a real host. `reader` is a deploy key without write access. Without a `writer`, nothing on the host changes.
-/// With one, the project must have the website of `Fixture`. Over HTTPS there is one access, from the variable MICA_TOKEN.
-@MainActor func host(_ text: String, folder: URL, reader: URL?, writer: URL?, writes: Bool) async throws {
+/// With one, the project must have the website of `Fixture`.
+@MainActor func host(_ text: String, folder: URL, reader: URL, writer: URL?) async throws {
     guard let address = Address(text) else { return expect("the address is one of a known host", false, text) }
-    guard let reader else {
-        try await web(address, folder: folder, token: ProcessInfo.processInfo.environment["MICA_TOKEN"] ?? "", writes: writes)
-        return
-    }
     let read = try address.remote(key: DeployKey(rawRepresentation: Data(contentsOf: reader)))
 
     let site = try Site.clone(read, to: folder.appending(path: "read"))
@@ -57,8 +53,10 @@ import MicaGit
     } catch { expect("a phone gets what another one published", false, "\(error)") }
 }
 
-/// With the access of a person who signed in.
-@MainActor private func web(_ address: Address, folder: URL, token: String, writes: Bool) async throws {
+/// With the access of a person who signed in, from the variable MICA_TOKEN.
+@MainActor func web(_ text: String, folder: URL, writes: Bool) async throws {
+    guard let address = Address(text) else { return expect("the address is one of a known host", false, text) }
+    let token = ProcessInfo.processInfo.environment["MICA_TOKEN"] ?? ""
     let github = GitHub(id: "", secret: "", slug: "")
     let remote = github.remote(of: address, token: token)
     let site = try Site.clone(remote, to: folder.appending(path: "read"))

@@ -18,7 +18,7 @@ enum Inbox {
     struct Parcel { let folder: URL, choice: Choice, photos: [URL] }
 
     /// The folder that both programs can open.
-    static var root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.build.mica.app")
+    private static let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.build.mica.app")
     private static var files: FileManager { .default }
     private static var parcelFolder: URL? { root?.appending(path: "parcels") }
     private static var newFolder: URL? { root?.appending(path: "new") }

@@ -1,8 +1,5 @@
-import CoreGraphics
 import Foundation
-import ImageIO
 import MicaContent
-import MicaGit
 
 /// The pages of documents, by the `url` of a model with two languages.
 @MainActor func pages(_ content: URL, in folder: URL) async throws {

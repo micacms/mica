@@ -93,8 +93,8 @@ struct StatusView: View {
                 }
                 Section("Content") {
                     Fact("Entries", "\(status.entries)")
-                    Fact("Media", "\(status.media) · \(size(status.mediaBytes))")
-                    Fact("Space on this phone", size(status.bytes))
+                    Fact("Media", "\(status.media) · \(status.mediaBytes.asBytes)")
+                    Fact("Space on this phone", status.bytes.asBytes)
                 }
                 if !workspace.problems.isEmpty {
                     Section {
@@ -153,15 +153,13 @@ struct StatusView: View {
     }
 
     private func moment(_ date: Date) -> String { date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Speech.shared.locale)) }
-    private func size(_ bytes: Int) -> String { bytes.formatted(.byteCount(style: .file).locale(Speech.shared.locale)) }
 
     /// In English, as the report of the Mica editor: it is for a developer.
     private func report(_ status: Status) -> String {
-        let facts = Bundle.main.infoDictionary ?? [:]
         let system = ProcessInfo.processInfo.operatingSystemVersion
         let time = { (date: Date) in date.formatted(.iso8601) }
         var lines = [
-            "Mica for iPhone \(facts["CFBundleShortVersionString"] ?? "?") (\(facts["CFBundleVersion"] ?? "?")), core \(status.core), iOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
+            "Mica for iPhone \(AppModel.version), core \(status.core), iOS \(system.majorVersion).\(system.minorVersion).\(system.patchVersion)",
             "Project \(app.current ?? "?") (branch \(status.branch), at \(status.commit.prefix(7)))",
             "Last contact \(status.lastSync.map(time) ?? "never")" + (workspace.connection.map { ", failing since \(time($0.date)): \($0.text)" } ?? ""),
             "Drafts \(workspace.drafts.count), waiting \(status.unsent.count), last change on the website: \(workspace.live.map { "\($0)" } ?? "unknown")",
@@ -193,7 +191,7 @@ private struct Entry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: publication.title).lineLimit(2)
-            Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))")
+            Text(verbatim: "\(publication.author) · \(publication.date.inWords)")
                 .font(.subheadline).foregroundStyle(Color.inkSubtle)
         }
         .accessibilityElement(children: .combine)

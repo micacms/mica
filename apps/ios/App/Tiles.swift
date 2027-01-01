@@ -29,6 +29,8 @@ struct TileLayout: Layout {
     }
 }
 
+private let scrollStep: CGFloat = 200
+
 /// Tiles in an order that people change: hold one, and drag it to its place. A tap opens it.
 struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     let items: [Item]
@@ -51,7 +53,6 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
         var isOver = false
     }
     private let gap: CGFloat = 4
-    private static var step: CGFloat { 200 }
     private var columns: Int { TileLayout.columns(width, gap) }
     private var side: CGFloat { TileLayout.side(width, gap) + gap }
 
@@ -69,7 +70,7 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
             width = $0
         }
         .onGeometryChange(for: Int.self) {
-            Int((-$0.frame(in: .global).minY / Self.step).rounded(.down))
+            Int((-$0.frame(in: .global).minY / scrollStep).rounded(.down))
         } action: {
             scrolled = $0
         }
@@ -81,8 +82,8 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
     /// A large album draws only what is on the screen, or almost.
     private var drawn: Range<Int> {
         guard items.count > 30, width > 0 else { return items.indices }
-        let first = Int(CGFloat(scrolled - 1) * Self.step / side)
-        let last = Int((CGFloat(scrolled + 2) * Self.step + UIScreen.main.bounds.height) / side)
+        let first = Int(CGFloat(scrolled - 1) * scrollStep / side)
+        let last = Int((CGFloat(scrolled + 2) * scrollStep + UIScreen.main.bounds.height) / side)
         let start = min(max(0, first * columns), items.count)
         return start..<max(start, min(items.count, (last + 1) * columns))
     }
@@ -92,7 +93,6 @@ struct Tiles<Item: Identifiable, Tile: View, End: View>: View {
         return tile(item, index)
             .overlay {
                 DragHandle(
-                    hold: 0.3,
                     tap: {
                         hideKeyboard()
                         open(index)

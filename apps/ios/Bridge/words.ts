@@ -77,7 +77,7 @@ export function plainText(field: RichTextField, source: string | undefined): str
 
 export function firstImage(data: unknown): string | undefined {
   for (const value of Array.isArray(data) ? data : isRecord(data) ? Object.values(data) : []) {
-    if (isRecord(value) && typeof value["path"] === "string" && /\.(jpe?g|png|webp|avif|gif)$/i.test(value["path"])) return value["path"];
+    if (isRecord(value) && typeof value["path"] === "string" && isImage.test(value["path"])) return value["path"];
     if (Array.isArray(value) && isRecord(value[0]) && "path" in value[0]) return firstImage(value);
   }
   return undefined;

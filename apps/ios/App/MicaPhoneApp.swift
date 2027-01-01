@@ -32,9 +32,9 @@ struct MicaPhoneApp: App {
                 for await path in NWPathMonitor() {
                     app.hasNetwork = path.status == .satisfied
                     app.savesData = path.isExpensive || path.isConstrained
+                    if app.hasNetwork { app.each { await $0.networkReturned() } }
                 }
             }
-            .task { for await path in NWPathMonitor() where path.status == .satisfied { app.each { await $0.networkReturned() } } }
             .onChange(of: phase, initial: true) { _, now in
                 if now == .active { Task { await app.wake() } } else { app.saveAll() }
                 if now == .background { Background.finish(app) }

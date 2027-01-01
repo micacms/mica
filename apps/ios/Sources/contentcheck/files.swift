@@ -1,8 +1,5 @@
-import CoreGraphics
 import Foundation
-import ImageIO
 import MicaContent
-import MicaGit
 
 /// Copies of entries and rows, and what a form says about limits and groups.
 @MainActor func copies(_ content: URL, in folder: URL) async throws {

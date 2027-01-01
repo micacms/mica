@@ -1,6 +1,4 @@
-import CoreGraphics
 import Foundation
-import ImageIO
 import MicaContent
 
 /// The demo: a website with no project and no network. Its folder can move, as the folder of an app does with an update.

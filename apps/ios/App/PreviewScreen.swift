@@ -59,10 +59,10 @@ private struct PreviewBody: View {
 
     var body: some View {
         ZStack {
-            Stage(view: pages.engine.stage).accessibilityHidden(true)
+            Kept(view: pages.engine.stage).accessibilityHidden(true)
             Color.ground
-            WebPage(web: pages.web).ignoresSafeArea(edges: .bottom).opacity(pages.isShown ? 1 : 0)
-            if let cover = pages.cover { Cover(view: cover).ignoresSafeArea(edges: .bottom).allowsHitTesting(false).accessibilityHidden(true) }
+            Kept(view: pages.web).ignoresSafeArea(edges: .bottom).opacity(pages.isShown ? 1 : 0)
+            if let cover = pages.cover { Kept(view: cover).ignoresSafeArea(edges: .bottom).allowsHitTesting(false).accessibilityHidden(true) }
             if !pages.isShown { waiting }
         }
         .ignoresSafeArea(.keyboard)
@@ -81,7 +81,7 @@ private struct PreviewBody: View {
         .overlay(alignment: .bottom) {
             if pages.isShown, pages.selection == nil, !photos.isEmpty {
                 Button(action: pages.loadPhotos) {
-                    Label("Load \(photos.count) photos (\(photos.values.reduce(0, +).formatted(.byteCount(style: .file))))", systemImage: "arrow.down.circle")
+                    Label("Load \(photos.count) photos (\(photos.values.reduce(0, +).asBytes))", systemImage: "arrow.down.circle")
                         .font(.subheadline.weight(.medium)).padding(.horizontal, 20).frame(minHeight: 44).contentShape(.capsule)
                 }
                 .buttonStyle(.plain).foregroundStyle(Color.malachite)
@@ -346,7 +346,6 @@ final class PreviewPages: NSObject {
     struct Selection: Identifiable {
         let editor: Editor
         let fields: [String]
-        let block: Int?
         /// The mark of the first field on the page.
         let mark: [String: Any]
         let id: String
@@ -355,8 +354,8 @@ final class PreviewPages: NSObject {
             fields.count == 1 && ["text", "textarea", "number", "email", "url", "date", "boolean"].contains(editor.node(fields[0])?.kind ?? "")
         }
 
-        @MainActor init(editor: Editor, fields: [String], block: Int?, mark: [String: Any]) {
-            (self.editor, self.fields, self.block, self.mark) = (editor, fields, block, mark)
+        @MainActor init(editor: Editor, fields: [String], mark: [String: Any]) {
+            (self.editor, self.fields, self.mark) = (editor, fields, mark)
             id = "\(editor.part.name)/\(editor.id ?? "")/\(fields.joined(separator: " "))"
         }
     }
@@ -628,7 +627,7 @@ final class PreviewPages: NSObject {
             let fields = paths.filter { editor.node($0) != nil }
             guard !fields.isEmpty else { return }
             selection?.editor.save()
-            let new = Selection(editor: editor, fields: fields, block: first["block"] as? Int, mark: first)
+            let new = Selection(editor: editor, fields: fields, mark: first)
             if !new.isSmall { visible = web.bounds.height * 0.5 }
             selection = new
             try? await Task.sleep(for: .milliseconds(350))
@@ -729,19 +728,8 @@ extension PreviewPages: WKNavigationDelegate {
     }
 }
 
-private struct WebPage: UIViewRepresentable {
-    let web: WKWebView
-    func makeUIView(context: Context) -> WKWebView { web }
-    func updateUIView(_ view: WKWebView, context: Context) {}
-}
-
-private struct Cover: UIViewRepresentable {
-    let view: UIView
-    func makeUIView(context: Context) -> UIView { view }
-    func updateUIView(_ view: UIView, context: Context) {}
-}
-
-private struct Stage: UIViewRepresentable {
+/// A view that the pages keep.
+private struct Kept: UIViewRepresentable {
     let view: UIView
     func makeUIView(context: Context) -> UIView { view }
     func updateUIView(_ view: UIView, context: Context) {}

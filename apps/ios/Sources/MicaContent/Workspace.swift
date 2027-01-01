@@ -6,9 +6,7 @@ public typealias Remote = MicaGit.Remote
 public typealias DeployKey = MicaGit.DeployKey
 public typealias SiteError = MicaGit.SiteError
 public typealias Winner = MicaGit.Winner
-typealias Decisions = MicaGit.Decisions
 public typealias Kept = MicaGit.Kept
-typealias Versions = MicaGit.Versions
 public typealias Publication = MicaGit.Publication
 public typealias Pointer = MicaGit.Pointer
 
@@ -325,7 +323,7 @@ public final class Workspace {
     }
 
     var largeFiles: LargeFiles { site.largeFiles }
-    func reopened() throws -> Site { try site.reopened() }
+    func reopened() throws -> sending Site { try site.reopened() }
 
     public func close() async { await site.largeFiles.close() }
 
@@ -490,7 +488,7 @@ public final class Workspace {
         guard waiting == 0, draft?.review.isNew != true else { return nil }
         let key = "\(part.name)/\(id ?? "") \(language ?? "") \(draft != nil) \(version)"
         if let page = pages[key] { return page }
-        let page = (try? engine.call("page", [part.name, id, language, draft != nil]) as String?) ?? nil
+        let page = try? engine.call("page", [part.name, id, language, draft != nil]) as String?
         if pages.count > 50 { pages = [:] }
         pages[key] = page
         return page

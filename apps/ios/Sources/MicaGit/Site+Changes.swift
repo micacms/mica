@@ -65,11 +65,11 @@ extension Site {
     /// The commits of this device that the host never had, the newest first.
     func ownCommits() throws -> [git_oid] { try commits(from: head(), without: [id(of: upstreamName())] + [commonState()].compactMap { $0 }) }
 
-    func commits(from start: git_oid, without hidden: [git_oid]) throws -> [git_oid] {
+    func commits(from start: git_oid, without hidden: [git_oid] = [], order: git_sort_t = GIT_SORT_TOPOLOGICAL, limit: Int = .max) throws -> [git_oid] {
         var walk: OpaquePointer?
         try check(git_revwalk_new(&walk, repo))
         defer { git_revwalk_free(walk) }
-        git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue)
+        git_revwalk_sorting(walk, order.rawValue)
         var start = start
         var next = git_oid()
         var found: [git_oid] = []
@@ -78,7 +78,7 @@ extension Site {
             var one = one
             try check(git_revwalk_hide(walk, &one))
         }
-        while git_revwalk_next(&next, walk) == 0 { found.append(next) }
+        while found.count < limit, git_revwalk_next(&next, walk) == 0 { found.append(next) }
         return found
     }
 
@@ -88,7 +88,9 @@ extension Site {
     }
 
     /// The newest commits of the host's branch. A lean clone knows them from the day of the clone.
-    public func published(_ limit: Int) throws -> [Publication] { try log(from: id(of: upstreamName()), limit: limit) }
+    public func published(_ limit: Int) throws -> [Publication] {
+        try commits(from: id(of: upstreamName()), order: git_sort_t(GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_TIME.rawValue), limit: limit).map(publication)
+    }
 
     /// The newest change of the content in `folder` that the host has. Code and the model do not count: a person knows the website by its content.
     /// Nil when this device does not know it: a lean clone starts with one state.

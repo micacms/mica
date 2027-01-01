@@ -22,6 +22,8 @@ final class SecureShell: @unchecked Sendable {
     private var isOver = false
     /// The connection is gone.
     private var isClosed = false
+    /// The host has the part that `write` sent.
+    private var isSent = false
     private var problem: SiteError?
     private var connection: Channel?
     private var command: Channel?
@@ -30,8 +32,6 @@ final class SecureShell: @unchecked Sendable {
 
     /// See `open`.
     func start(at door: Door, user: String, _ key: DeployKey, _ remote: Remote, _ line: String) throws {
-        let guest = Guest(user: user, key: key) { [weak self] in self?.fail(.refused("The host does not accept the key of this device.")) }
-        let guardian = Guardian(remote) { [weak self] in self?.fail(.unknownHost) }
         ClientBootstrap(group: Self.loops)
             .connectTimeout(.milliseconds(Int64(Site.patience.connect * 1000)))
             // The host speaks first, and nobody listens yet.
@@ -51,6 +51,8 @@ final class SecureShell: @unchecked Sendable {
                         (isOver, isClosed) = (true, true)
                     }
                 }
+                let guest = Guest(user: user, key: key) { [weak self] in self?.fail(.refused("The host does not accept the key of this device.")) }
+                let guardian = Guardian(remote) { [weak self] in self?.fail(.unknownHost) }
                 let ssh = NIOSSHHandler(
                     role: .client(.init(userAuthDelegate: guest, serverAuthDelegate: guardian)), allocator: channel.allocator,
                     inboundChildChannelInitializer: nil)
@@ -98,7 +100,7 @@ final class SecureShell: @unchecked Sendable {
         // In parts, so that a slow network has time for each one.
         for start in stride(from: 0, to: bytes.count, by: 1 << 16) {
             let part = ByteBuffer(bytes: bytes[start..<min(start + 1 << 16, bytes.count)])
-            var isSent = false
+            change { isSent = false }
             command.writeAndFlush(SSHChannelData(type: .channel, data: .byteBuffer(part))).whenComplete { [self] answer in
                 if case .failure(let error) = answer { lose(error) } else { change { isSent = true } }
             }

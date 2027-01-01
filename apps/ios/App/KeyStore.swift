@@ -9,7 +9,7 @@ enum KeyStore {
     private static let old = "deploy-key"
 
     /// The app sends what waits also when iOS starts it on a locked phone.
-    private static let access: [CFString: Any] = [kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+    private static var access: [CFString: Any] { [kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly] }
 
     private static func item(_ account: String) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "mica-iphone", kSecAttrAccount: account]
@@ -21,14 +21,10 @@ enum KeyStore {
         if takesOld {
             let moved = SecItemUpdate(item(old) as CFDictionary, [kSecAttrAccount: account] as CFDictionary)
             if moved == errSecSuccess, let key = try read(account) { return key }
-            guard moved == errSecItemNotFound else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(moved)) }
+            guard moved == errSecItemNotFound else { throw error(moved) }
         }
         let key = DeployKey()
-        let added = SecItemAdd(
-            item(account).merging([
-                kSecValueData: key.rawRepresentation
-            ]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
-        guard added == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(added)) }
+        try add(key.rawRepresentation, account)
         return key
     }
 
@@ -37,10 +33,16 @@ enum KeyStore {
     static func token() throws -> String? { try data(person).map { String(decoding: $0, as: UTF8.self) } }
     static func setToken(_ token: String?) throws {
         let removed = SecItemDelete(item(person) as CFDictionary)
-        guard removed == errSecSuccess || removed == errSecItemNotFound else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(removed)) }
+        guard removed == errSecSuccess || removed == errSecItemNotFound else { throw error(removed) }
         guard let token else { return }
-        let added = SecItemAdd(item(person).merging([kSecValueData: Data(token.utf8)]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
-        guard added == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(added)) }
+        try add(Data(token.utf8), person)
+    }
+
+    private static func error(_ status: OSStatus) -> NSError { NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+
+    private static func add(_ data: Data, _ account: String) throws {
+        let added = SecItemAdd(item(account).merging([kSecValueData: data]) { $1 }.merging(access) { $1 } as CFDictionary, nil)
+        guard added == errSecSuccess else { throw error(added) }
     }
 
     private static func read(_ account: String) throws -> DeployKey? { try data(account).map(DeployKey.init(rawRepresentation:)) }
@@ -50,7 +52,7 @@ enum KeyStore {
         let status = SecItemCopyMatching(item(account).merging([kSecReturnData: true, kSecReturnAttributes: true]) { $1 } as CFDictionary, &found)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let facts = found as? [CFString: Any], let data = facts[kSecValueData] as? Data else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+            throw error(status)
         }
         // A key from before opens only while the phone is unlocked.
         if facts[kSecAttrAccessible] as? String != kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String {

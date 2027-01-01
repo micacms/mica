@@ -1,6 +1,6 @@
 /** The model of the website. */
 import {
-  acceptedFileTypes, type AnyField, type Collection, type FieldMap, isLocalizedObject, type MediaField, menuGroups, readManifest, type Singleton, type Site,
+  acceptedFileTypes, type AnyField, type Collection, type FieldMap, innerFields, isLocalizedObject, type MediaField, menuGroups, readManifest, type Singleton, type Site,
 } from "@micacms/core/internal";
 
 import { speak } from "@/lib/language";
@@ -38,10 +38,8 @@ export function open(manifest: string, appLanguage: string) {
     photo: (firstField(def.fields, (field) => takesImage(field) && !(field as MediaField).multiple) ?? firstField(def.fields, takesImage))?.join("."),
     date: firstField(def.fields, (field) => field.kind === "date" && !field.readonly)?.join("."),
   });
-  const targets = targetsOf({});
-  for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
   const locales = site.locales ? [...new Set([site.defaultLocale ?? site.locales[0]!, ...site.locales])] : [];
-  return { label: site.label, age, locales, targets: [...targets], groups: menuGroups(site), parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+  return { label: site.label, age, locales, targets: [...allTargets()], groups: menuGroups(site), parts: allParts(site).map(part) };
 }
 
 const takesImage = (field: AnyField) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
@@ -57,12 +55,19 @@ export function firstField(fields: FieldMap, fits: (field: AnyField) => boolean)
   return undefined;
 }
 
+export const allParts = (one: Site): Array<Collection | Singleton> => [...Object.values(one.collections), ...Object.values(one.singletons)];
+
+export function allTargets() {
+  const found = new Set<string>();
+  for (const def of allParts(site)) targetsOf(def.fields, found);
+  return found;
+}
+
 /** The names of the collections that the relations in these fields point to. */
 export function targetsOf(fields: FieldMap, found = new Set<string>()): Set<string> {
   for (const field of Object.values(fields)) {
     if (field.kind === "relation") found.add(field.collection);
-    if (field.kind === "object" || field.kind === "repeater") targetsOf(field.fields, found);
-    if (field.kind === "blocks" || field.kind === "richText") for (const block of Object.values(field.definitions ?? {})) targetsOf(block.fields, found);
+    for (const inside of innerFields(field)) targetsOf(inside, found);
   }
   return found;
 }

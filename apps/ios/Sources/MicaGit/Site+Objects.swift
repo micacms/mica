@@ -16,19 +16,6 @@ extension Site {
         return String(cString: git_oid_tostr_s(&id))
     }
 
-    func log(from start: git_oid, limit: Int) throws -> [Publication] {
-        var walk: OpaquePointer?
-        try check(git_revwalk_new(&walk, repo))
-        defer { git_revwalk_free(walk) }
-        git_revwalk_sorting(walk, GIT_SORT_TOPOLOGICAL.rawValue | GIT_SORT_TIME.rawValue)
-        var start = start
-        var next = git_oid()
-        var found: [Publication] = []
-        try check(git_revwalk_push(walk, &start))
-        while found.count < limit, git_revwalk_next(&next, walk) == 0 { found.append(try publication(next)) }
-        return found
-    }
-
     func publication(_ id: git_oid) throws -> Publication {
         let commit = try lookup(id)
         defer { git_commit_free(commit) }

@@ -269,6 +269,6 @@ extension Workspace {
 
     /// The path of the page of a document in the preview, also of one that is not published yet.
     public func previewPath(of part: Part, _ id: String?, language: String? = nil) -> String? {
-        (try? engine.call("page", [part.name, id, language, false]) as String?) ?? nil
+        try? engine.call("page", [part.name, id, language, false]) as String?
     }
 }

@@ -49,7 +49,7 @@ enum Messages {
     /// The person sees the app itself now.
     static func clear() { center.removeAllDeliveredNotifications() }
 
-    private final class Taps: NSObject, UNUserNotificationCenterDelegate {
+    @MainActor private final class Taps: NSObject, UNUserNotificationCenterDelegate {
         private weak var app: AppModel?
         init(_ app: AppModel) { self.app = app }
 

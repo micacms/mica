@@ -31,7 +31,7 @@ struct FileCard: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: (path as NSString).lastPathComponent).foregroundStyle(Color.ink).lineLimit(2)
                         if let size = workspace.size(path) {
-                            Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale)))
+                            Text(verbatim: size.asBytes)
                                 .font(.subheadline).foregroundStyle(Color.inkSubtle)
                         }
                     }

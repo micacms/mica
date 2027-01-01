@@ -75,7 +75,7 @@ struct EntriesView: View {
                     })
             }
             .fullScreenCover(isPresented: $shoots) {
-                Camera { image in if let data = image.jpegData(compressionQuality: 0.95) { open(NewPhoto(isNew: true) { data }) } }.ignoresSafeArea()
+                Camera { data in open(NewPhoto(isNew: true) { data }) }.ignoresSafeArea()
             }
     }
 
@@ -87,7 +87,7 @@ struct EntriesView: View {
         } else {
             Menu("Add \(part.single ?? part.label)", systemImage: "plus") {
                 if takesPhoto {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button("New with the camera", systemImage: "camera") { shoots = true } }
+                    if Camera.isHere { Button("New with the camera", systemImage: "camera") { shoots = true } }
                     Button("New from a photo", systemImage: "photo") { picks = true }
                 }
                 if part.place != nil { Button("New at my location", systemImage: "location") { adds = .here } }
@@ -151,8 +151,8 @@ struct EntriesView: View {
             unfinished
             if canMove {
                 Section {
-                    ForEach(shown) { entry in row(entry, states, shown) }
-                        .onMove { from, to in if let step = [Entry].step(from, to) { move(shown.map(\.id), step.from, step.to) } }
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in row(entry, states, (index, shown)) }
+                        .moves { move(shown.map(\.id), $0, $1) }
                 } footer: {
                     help
                 }
@@ -223,19 +223,17 @@ struct EntriesView: View {
         }
     }
 
-    /// `movable`: the whole list, when people can arrange it.
-    private func row(_ entry: Entry, _ states: [String: Bool], _ movable: [Entry]?) -> some View {
+    /// `place`: where it is in the whole list, when people can arrange it.
+    private func row(_ entry: Entry, _ states: [String: Bool], _ place: (index: Int, all: [Entry])?) -> some View {
         NavigationLink(value: Route.entry(part.name, entry.id)) {
             HStack(spacing: 8) {
                 label(entry, states)
-                if let movable {
-                    ReorderHandle(
-                        name: entry.title, up: entry.id == movable.first?.id ? nil : { step(entry, -1, movable) },
-                        down: entry.id == movable.last?.id ? nil : { step(entry, 1, movable) })
+                if let place {
+                    ReorderHandle(name: entry.title, index: place.index, count: place.all.count) { move(place.all.map(\.id), $0, $1) }
                 }
             }
         }
-        .navigationLinkIndicatorVisibility(movable == nil ? .automatic : .hidden)
+        .hasHandle(place != nil)
         .swipeActions { if part.locked == nil { delete(entry).tint(.danger) } }
         .contextMenu {
             if part.locked == nil {
@@ -275,10 +273,6 @@ struct EntriesView: View {
             let removed = try await workspace.remove(part, entry.id, removal, withFiles: withFiles)
             shell?.offer(String(localized: "“\(entry.title)” deleted")) { Task { try? await workspace.putBack(removed) } }
         } catch { failure = error.localizedDescription }
-    }
-
-    private func step(_ entry: Entry, _ way: Int, _ all: [Entry]) {
-        if let from = all.firstIndex(where: { $0.id == entry.id }) { move(all.map(\.id), from, from + way) }
     }
 
     private func move(_ ids: [String], _ from: Int, _ to: Int) {

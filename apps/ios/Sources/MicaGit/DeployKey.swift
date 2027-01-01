@@ -12,12 +12,7 @@ public struct DeployKey: Sendable {
     /// The secret bytes, for the Keychain.
     public var rawRepresentation: Data { key.rawRepresentation }
 
-    public var publicLine: String { "ssh-ed25519 \(publicBlob.base64EncodedString()) mica-iphone" }
+    public var publicLine: String { "\(String(openSSHPublicKey: shellKey.publicKey)) mica-iphone" }
 
     var shellKey: NIOSSHPrivateKey { NIOSSHPrivateKey(ed25519Key: key) }
-
-    private var publicBlob: Data { field("ssh-ed25519") + field(key.publicKey.rawRepresentation) }
-    private func field(_ text: String) -> Data { field(Data(text.utf8)) }
-    private func field(_ data: Data) -> Data { number(UInt32(data.count)) + data }
-    private func number(_ value: UInt32) -> Data { withUnsafeBytes(of: value.bigEndian) { Data($0) } }
 }

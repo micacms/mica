@@ -1,6 +1,6 @@
 /** The open documents, and the forms that Swift draws from them. */
 import {
-  acceptedFileTypes, type AnyField, BLOCK_KEY, type BlocksField, type Collection, defaultValues, entryTitle, type FieldIssue, type FieldMap, humanise,
+  acceptedFileTypes, type AnyField, BLOCK_KEY, type BlocksField, type Collection, type ContentSource, defaultValues, entryTitle, type FieldIssue, type FieldMap, humanise,
   isLocalizedObject, isRecord, readCollectionEntry, readSingleton, type RepeaterField, resolveIdField, resolveTitleField, richTextFeatures, rowFields,
   validateFields, wantedId, withEmptyValues,
 } from "@micacms/core/internal";
@@ -66,8 +66,8 @@ async function copy(def: Collection, original: string) {
   return openDraft(draft);
 }
 
-export const readStored = (name: string, id: string | null) =>
-  id === null ? readSingleton(source, site.singletons[name]!, name) : readCollectionEntry(source, site.collections[name]!, name, id);
+export const readStored = (name: string, id: string | null, from: ContentSource = source) =>
+  id === null ? readSingleton(from, site.singletons[name]!, name) : readCollectionEntry(from, site.collections[name]!, name, id);
 
 export const close = (draft: number) => void drafts.delete(draft);
 
@@ -196,7 +196,7 @@ export function rowOf(field: RepeaterField | BlocksField, row: Data, index: numb
   const title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "";
   const numbers = inside.filter((one) => one.kind === "number");
   const flat = inside.every((one) => !one.nodes && !one.rows);
-  const quick = flat && numbers.length === 1 ? numbers[0] : undefined;
+  const quick = flat && numbers.length === 1 ? numbers : undefined;
   const summaryKeys = block?.summaryFields ?? Object.keys(fields).filter((key) => key !== titleKey && fields[key]!.kind === "text" && !fields[key]!.hidden);
   const summary = [title && block ? block.label : "", ...summaryKeys.map((key) => preview(fields[key], row[key], titles))].filter(Boolean).join(" · ");
   return { id, key, title: title || block?.label || `${index + 1}`, summary, thumbnail: firstImage(block?.thumbnailField ? { image: row[block.thumbnailField] } : row), nodes: inside, quick, issue };

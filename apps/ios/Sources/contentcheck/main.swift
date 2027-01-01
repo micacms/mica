@@ -5,8 +5,8 @@ import MicaContent
 import MicaGit
 import UniformTypeIdentifiers
 
-// Checks the content part without a screen: `forms <clone>` for any website, `run …` for the whole way to the host,
-// `large …` for images in Git LFS, `account …` for the sign-in with GitHub, `host …` for a real host.
+// Checks the content part without a screen: `forms <clone>` for any website, `demo …`, `showcase …`, `safety …` and `run …` for what the app does,
+// `large …` for images in Git LFS, `account …` for the sign-in with GitHub, `host …` and `web …` for a real host, `speed <clone>` for the time.
 // Start them with scripts/check-forms.sh, check.sh, check-lfs.sh, check-web.sh and check-host.sh.
 var failed = 0
 @MainActor func expect(_ name: String, _ ok: Bool, _ detail: String = "") {
@@ -59,22 +59,24 @@ let arg = CommandLine.arguments
 switch arg[1] {
 case "forms": try await forms(URL(filePath: arg[2]))
 case "host":
-    try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(filePath: arg[4]), writer: arg.count > 5 ? URL(filePath: arg[5]) : nil, writes: false)
-case "web": try await host(arg[2], folder: URL(filePath: arg[3]), reader: nil, writer: nil, writes: arg.count > 4)
+    try await host(arg[2], folder: URL(filePath: arg[3]), reader: URL(filePath: arg[4]), writer: arg.count > 5 ? URL(filePath: arg[5]) : nil)
+case "web": try await web(arg[2], folder: URL(filePath: arg[3]), writes: arg.count > 4)
 case "demo":
-    try await demo(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
-    try await pages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "pages"))
-    try await copies(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "copies"))
-    try await files(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "files"))
-    try await lists(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "lists"))
-    try await stops(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "stops"))
-    try await ages(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "ages"))
+    let (source, place) = (URL(filePath: arg[2]), URL(filePath: arg[3]))
+    try await demo(source, in: place)
+    try await pages(source, in: place.appending(path: "pages"))
+    try await copies(source, in: place.appending(path: "copies"))
+    try await files(source, in: place.appending(path: "files"))
+    try await lists(source, in: place.appending(path: "lists"))
+    try await stops(source, in: place.appending(path: "stops"))
+    try await ages(source, in: place.appending(path: "ages"))
 case "showcase":
-    try await showcase(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
-    try await library(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "library"))
-    try await search(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "search"))
-    try await suggestions(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "suggestions"))
-    try await several(URL(filePath: arg[2]), in: URL(filePath: arg[3]).appending(path: "several"))
+    let (source, place) = (URL(filePath: arg[2]), URL(filePath: arg[3]))
+    try await showcase(source, in: place)
+    try await library(source, in: place.appending(path: "library"))
+    try await search(source, in: place.appending(path: "search"))
+    try await suggestions(source, in: place.appending(path: "suggestions"))
+    try await several(source, in: place.appending(path: "several"))
 case "safety": try await safety(URL(filePath: arg[2]), in: URL(filePath: arg[3]))
 case "speed": try await speed(URL(filePath: arg[2]))
 case "account": try await account(Array(arg.dropFirst(2)))

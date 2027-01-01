@@ -16,7 +16,6 @@ struct Icon: View {
 
 /// Two things next to each other. With the very large text sizes of iOS there is no room for that, and the second one goes below.
 struct Beside<First: View, Second: View>: View {
-    var alignment = VerticalAlignment.center
     var spacing: CGFloat = 12
     @ViewBuilder let first: First
     @ViewBuilder let second: Second
@@ -29,7 +28,7 @@ struct Beside<First: View, Second: View>: View {
                 second
             }.frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            HStack(alignment: alignment, spacing: spacing) {
+            HStack(spacing: spacing) {
                 first
                 Spacer(minLength: 0)
                 second

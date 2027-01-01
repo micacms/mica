@@ -1,11 +1,9 @@
 import SwiftUI
 
 struct DragHandle: UIViewRepresentable {
-    /// How long a finger rests on it before it moves something.
-    var hold: TimeInterval = 0
-    var tap: (() -> Void)?
+    let tap: () -> Void
     let follow: (HandleView.Step) -> Void
-    func makeUIView(context: Context) -> HandleView { HandleView(hold: hold) }
+    func makeUIView(context: Context) -> HandleView { HandleView() }
     func updateUIView(_ view: HandleView, context: Context) {
         view.follow = follow
         view.tap = tap
@@ -20,25 +18,25 @@ final class HandleView: UIView {
         case ended(Bool)
     }
     var follow: (Step) -> Void = { _ in }
-    var tap: (() -> Void)?
+    var tap: () -> Void = {}
     private weak var page: UIScrollView?
     private var start = CGPoint.zero
     private var finger = CGPoint.zero
     private var clock: CADisplayLink?
     private var lastStep: CFTimeInterval?
 
-    init(hold: TimeInterval = 0) {
+    init() {
         super.init(frame: .zero)
         let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed))
-        press.minimumPressDuration = hold
-        if hold == 0 { press.allowableMovement = .infinity } else { addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped))) }
+        press.minimumPressDuration = 0.3
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         addGestureRecognizer(press)
     }
     required init?(coder: NSCoder) { nil }
 
     @objc private func pressed(_ press: UIGestureRecognizer) { track(press.state, press.location(in: nil)) }
 
-    @objc private func tapped() { tap?() }
+    @objc private func tapped() { tap() }
 
     /// `point` is a place in the window.
     func track(_ state: UIGestureRecognizer.State, _ point: CGPoint) {

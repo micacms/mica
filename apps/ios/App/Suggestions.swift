@@ -1,7 +1,8 @@
 import FoundationModels
 import MicaContent
 import SwiftUI
-import Translation
+// Apple has not marked its session yet. It stays in the one task that iOS starts for it.
+@preconcurrency import Translation
 
 // What the models on this iPhone suggest. No text and no photo leaves the phone, and a person reads each suggestion before it goes to the website.
 
@@ -24,13 +25,11 @@ private struct TranslationJob: Equatable {
 
     /// iOS knows the two languages, or can get them.
     static func isPossible(from: String, to: String) async -> Bool {
-        guard #available(iOS 18, macCatalyst 26, *) else { return false }
-        return await LanguageAvailability().status(from: .init(identifier: from), to: .init(identifier: to)) != .unsupported
+        await LanguageAvailability().status(from: .init(identifier: from), to: .init(identifier: to)) != .unsupported
     }
 }
 
 /// iOS translates for a view: it asks there when it must first load a language.
-@available(iOS 18, macCatalyst 26, *)
 private struct Translator: ViewModifier {
     @Binding var job: TranslationJob?
     @State private var languages: TranslationSession.Configuration?
@@ -41,7 +40,7 @@ private struct Translator: ViewModifier {
             .translationTask(languages) { session in
                 guard let now = job else { return }
                 do {
-                    let answers = try await session.translations(from: now.texts.enumerated().map { .init(sourceText: $1, clientIdentifier: "\($0)") })
+                    let answers = try await session.translations(from: Self.requests(now.texts))
                     let texts = Dictionary(answers.map { ($0.clientIdentifier, $0.targetText) }) { first, _ in first }
                     guard job == now else { return }
                     now.done(now.texts.indices.map { localSpelling(texts["\($0)"] ?? "", language: now.to, region: Locale.current.region?.identifier) })
@@ -49,12 +48,14 @@ private struct Translator: ViewModifier {
                 if job == now { job = nil }
             }
     }
+
+    private nonisolated static func requests(_ texts: [String]) -> [TranslationSession.Request] {
+        texts.enumerated().map { .init(sourceText: $1, clientIdentifier: "\($0)") }
+    }
 }
 
 extension View {
-    @ViewBuilder fileprivate func translates(_ job: Binding<TranslationJob?>) -> some View {
-        if #available(iOS 18, macCatalyst 26, *) { modifier(Translator(job: job)) } else { self }
-    }
+    fileprivate func translates(_ job: Binding<TranslationJob?>) -> some View { modifier(Translator(job: job)) }
 }
 
 /// Translates the empty texts of a form from a language that has them.
@@ -134,14 +135,14 @@ struct DescribeButton: View {
         }
         .translates($job)
         .task {
-            guard #available(iOS 27, macCatalyst 27, *), SystemLanguageModel.default.isAvailable else { return }
+            guard #available(iOS 27, *), SystemLanguageModel.default.isAvailable else { return }
             let language = language
             isPossible = language.hasPrefix("en") ? true : await TranslationJob.isPossible(from: "en", to: language)
         }
     }
 
     private func describe() {
-        guard #available(iOS 27, macCatalyst 27, *) else { return }
+        guard #available(iOS 27, *) else { return }
         (works, hasFailed) = (true, false)
         Task {
             do {
@@ -172,7 +173,7 @@ struct DescribeButton: View {
         editor.suggestAlt(now, index, text)
     }
 
-    @available(iOS 27, macCatalyst 27, *)
+    @available(iOS 27, *)
     private static func sentence(about image: CGImage) async throws -> String {
         let session = LanguageModelSession(
             instructions: """

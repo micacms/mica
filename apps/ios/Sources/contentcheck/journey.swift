@@ -302,7 +302,7 @@ import MicaGit
         let stepBack = men.moveRow(rows(), from: 0, to: 2)
         expect("a row keeps its key when it moves", rows().rows!.map(\.id) == [keys[1], keys[0]] + keys.dropFirst(2), "\(keys) \(rows().rows!.map(\.id))")
         stepBack()
-        expect("and when it goes back", rows().rows!.map(\.id) == keys)
+        expect("and when it goes back", rows().rows!.map(\.id) == keys && rows().rows!.map(\.title) == titles)
         men.copyRow(rows(), 0)
         expect(
             "a copy has a key of its own", Set(rows().rows!.map(\.id)).count == keys.count + 1 && rows().rows![0].id == keys[0] && rows().rows![2].id == keys[1]
@@ -411,11 +411,6 @@ import MicaGit
     again.addRow(services())
     again.set(services().rows![4].nodes[0], "Shave")
     again.set(services().rows![4].number!, 20.5)
-    let rows = services().rows!.map(\.title)
-    let moveBack = again.moveRow(services(), from: 0, to: 3)
-    let moved = services().rows!.map(\.title)
-    moveBack()
-    expect("a moved row goes back", moved != rows && services().rows!.map(\.title) == rows, "\(moved)")
     again.moveRow(services(), from: 4, to: 0)
     expect("a new row moves to the top", services().rows![0].title == "Shave" && services().rows![0].number?.number == 20.5 && services().rows!.count == 5)
     again.removeRow(services(), 1)

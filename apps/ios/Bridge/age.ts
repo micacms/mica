@@ -1,5 +1,7 @@
 /** Whether the website stores its content in the form that this app writes (docs/adr/0058-the-manifest-names-the-version-of-the-content-format.md). */
-import { type AnyField, type Collection, CONTENT_VERSION, type FieldMap, type Singleton, type Site } from "@micacms/core/internal";
+import { type AnyField, CONTENT_VERSION, type FieldMap, type Site } from "@micacms/core/internal";
+
+import { allParts } from "./site";
 
 /** As many documents of a part, at most: a website is all in one form. */
 const SAMPLE = 20;
@@ -12,7 +14,7 @@ export function ageOf(manifest: { contentVersion?: unknown }, site: Site): "old"
 
 /** Mica before 0.17 stored a file as a text or beside its entry, and a place with `lat` and `lng`. Its model has no version. */
 function hasOldValues(site: Site): boolean {
-  const parts: Array<Collection | Singleton> = [...Object.values(site.collections), ...Object.values(site.singletons)];
+  const parts = allParts(site);
   return parts.some((def) => hasKind(def.fields, "coordinates")) || parts.filter((def) => hasKind(def.fields, "media")).some((def) => {
     const folders = def.type === "singleton" ? [def.name] : native.list(def.name).filter((one) => one.type === "directory").map((one) => `${def.name}/${one.name}`);
     return folders.slice(0, SAMPLE).some((folder) => {

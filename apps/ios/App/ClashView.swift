@@ -15,7 +15,7 @@ struct ClashPage: View {
                 Text("Which version goes on the website?")
             } footer: {
                 if let other = clash.other {
-                    Text("Other version: \(other.author), \(other.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))")
+                    Text("Other version: \(other.author), \(other.date.inWords)")
                 }
             }
             switch clash.remover {

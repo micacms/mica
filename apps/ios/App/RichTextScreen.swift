@@ -169,11 +169,9 @@ struct LinkSheet: View {
                 }
                 if tools.link != nil {
                     Section {
-                        Button(role: .destructive) {
+                        RemoveButton(title: Text("Remove the link")) {
                             tools.setLink(nil)
                             dismiss()
-                        } label: {
-                            Text("Remove the link").foregroundStyle(Color.danger).frame(maxWidth: .infinity)
                         }
                     }
                 }

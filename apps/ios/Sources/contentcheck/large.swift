@@ -153,7 +153,9 @@ import MicaGit
                     } catch { return true }
                 }
             }
-            return await group.reduce(0) { $0 + ($1 ? 1 : 0) }
+            var count = 0
+            for await hasFailed in group where hasFailed { count += 1 }
+            return count
         }
     }
     let files = LargeFiles(folder: elsewhere, remote: remote)

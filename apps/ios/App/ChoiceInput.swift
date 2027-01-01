@@ -155,20 +155,19 @@ struct ChoicesPage<Head: View>: View {
     private func selection(_ all: [Entry], _ title: LocalizedStringKey) -> some View {
         let titles = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
         let rows = chosen.map { titles[$0] ?? Entry(id: $0, title: $0) }
+        let move = { (from: Int, to: Int) in self.move(from, to, rows[from].title) }
         return Section(title) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, entry in
                 HStack(spacing: 8) {
                     label(entry)
                     Spacer(minLength: 0)
                     if rows.count > 1 {
-                        ReorderHandle(
-                            name: entry.title, up: index == 0 ? nil : { move(index, index - 1, entry.title) },
-                            down: index == rows.count - 1 ? nil : { move(index, index + 1, entry.title) })
+                        ReorderHandle(name: entry.title, index: index, count: rows.count, move: move)
                     }
                 }
                 .swipeActions { Button("Remove", systemImage: "minus.circle") { withAnimation { choose(entry.id) } }.tint(.danger) }
             }
-            .onMove { from, to in if let step = [Entry].step(from, to) { move(step.from, step.to, rows[step.from].title) } }
+            .moves(when: rows.count > 1, move)
         }
     }
 

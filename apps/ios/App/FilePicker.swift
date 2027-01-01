@@ -67,11 +67,11 @@ struct FilePicker: View {
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 8) {
                     if takesImages {
-                        PhotosPicker(selection: $item, matching: .images) {
+                        PhotosPicker(selection: $item, matching: .images) { [isBusy = loading != nil] in
                             Label {
                                 Text("Add a photo from this iPhone")
                             } icon: {
-                                if loading != nil { ProgressView() } else { Image(systemName: "photo.badge.plus") }
+                                if isBusy { ProgressView() } else { Image(systemName: "photo.badge.plus") }
                             }
                         }
                     }

@@ -129,8 +129,7 @@ private struct Album: View {
     private func move(_ from: Int, _ to: Int) {
         let title = name(from)
         let back = editor.moveRow(node, from: from, to: to > from ? to + 1 : to)
-        let shape = editor.shape
-        shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, back)
+        shell?.offer(String(localized: "“\(title)” moved"), in: editor, back)
     }
 
     private func name(_ index: Int) -> String {
@@ -232,10 +231,7 @@ struct FileScreen: View {
     private func remove(_ node: Node, _ index: Int) {
         let left = (node.files?.count ?? 0) - 1
         let back = editor.removeFile(node, index)
-        let shape = editor.shape
-        shell?.offer(
-            node.files?[index].isImage == false ? String(localized: "File removed") : String(localized: "Photo removed"),
-            while: { [weak editor] in editor?.shape == shape }, back)
+        shell?.offer(node.files?[index].isImage == false ? String(localized: "File removed") : String(localized: "Photo removed"), in: editor, back)
         if left == 0 { dismiss() }
     }
 }
@@ -305,7 +301,7 @@ private struct DescriptionInput: View {
 }
 
 extension Node {
-    @MainActor fileprivate var hasCamera: Bool { takesImages && UIImagePickerController.isSourceTypeAvailable(.camera) }
+    @MainActor fileprivate var hasCamera: Bool { takesImages && Camera.isHere }
 }
 
 /// The two ways to a file for one place of a field: the library, or the camera.
@@ -332,8 +328,8 @@ private struct TakesFile: ViewModifier {
                 }
             }
             .fullScreenCover(isPresented: $shoots) {
-                Camera { image in
-                    if let node = editor.node(id), let data = image.jpegData(compressionQuality: 0.95) { Task { await editor.setPhoto(node, index, data) } }
+                Camera { data in
+                    if let node = editor.node(id) { Task { await editor.setPhoto(node, index, data) } }
                 }.ignoresSafeArea()
             }
     }

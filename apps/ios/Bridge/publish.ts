@@ -2,7 +2,7 @@
 import {
   analyseChanges, type AnyField, type BlocksField, canonicalJson, type Collection, collectionIds, compareDocuments, type ContentChange, type ContentSource,
   declaresDocument, type DocumentChange, documentLinks, documentPath, entryDataPath, entryFiles, entryFolder, entryTitle, type FieldMap, firstFree, humanise, isRecord, type NameOfRow,
-  ORDER_FILE, ownerOfPath, readCollectionEntry, readOrder, readSingleton, type Referrer, type RepeaterField, resolveIdField, rowFields, scanSite, serializeEntry, type Singleton,
+  ORDER_FILE, ownerOfPath, readOrder, type Referrer, type RepeaterField, resolveIdField, rowFields, scanSite, serializeEntry, type Singleton,
   validateFields, wantedId, withEmptyValues,
 } from "@micacms/core/internal";
 
@@ -60,7 +60,7 @@ const publishedSource = (texts: Record<string, string>): ContentSource => ({
 async function asWritten(def: Collection | Singleton, id: string | null, from: ContentSource): Promise<Record<string, string> | null> {
   const folder = entryFolder(def.name, id ?? undefined), text = await from.read(entryDataPath(def.name, id ?? undefined));
   if (text === null) return null;
-  const data = def.type === "collection" ? await readCollectionEntry(from, def, def.name, id!) : await readSingleton(from, def, def.name);
+  const data = await readStored(def.name, id, from);
   const result = data && validateFields<Data>(def.fields, withEmptyValues(def.fields, data), { enforceRequired: false });
   return result && result.ok ? entryFiles(folder, serializeEntry(def.fields, result.data, JSON.parse(text))) : null;
 }
@@ -72,7 +72,7 @@ export async function review(name: string, id: string | null, before: Record<str
   const def = definition(name);
   const now = await readStored(name, id);
   const old = publishedSource(before);
-  const then = id === null ? await readSingleton(old, def as Singleton, name) : await readCollectionEntry(old, def as Collection, name, id);
+  const then = await readStored(name, id, old);
   if (!now) return { title: then && def.type === "collection" ? entryTitle(def, then) : (id ?? def.label), isNew: false, isRemoved: true, changes: [] };
   return {
     title: def.type === "collection" ? entryTitle(def, now) : def.label,
@@ -86,8 +86,7 @@ export async function review(name: string, id: string | null, before: Record<str
 /** Two versions of a document that two people changed: `before` of each change is theirs, and `after` is mine. */
 export async function versions(name: string, id: string | null, theirs: Record<string, string>, mine: Record<string, string>) {
   const def = definition(name);
-  const read = (texts: Record<string, string>) => id === null ? readSingleton(publishedSource(texts), def as Singleton, name) : readCollectionEntry(publishedSource(texts), def as Collection, name, id);
-  const [a, b] = [await read(theirs), await read(mine)];
+  const [a, b] = [await readStored(name, id, publishedSource(theirs)), await readStored(name, id, publishedSource(mine))];
   const one = b ?? a;
   return { title: one && def.type === "collection" ? entryTitle(def, one) : (id ?? def.label), isNew: false, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, await titlesFor(def.fields)) : [] };
 }

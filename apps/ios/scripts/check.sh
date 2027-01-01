@@ -26,5 +26,3 @@ mkdir $tmp/preview; $here/.build/debug/previewcheck $here/Demo $tmp/preview
 HOME=$tmp/home $tool run $tmp/phone.key $url ${url/$port/2298} $print $tmp/site.git $tmp/other $tmp/phone || { tail -20 $tmp/sshd.log; exit 1; }
 git -C $tmp/other pull -q --rebase
 HOME=$tmp/home $here/.build/debug/contentcheck run $tmp/phone.key $url ${url/$port/2298} $print $tmp/site.git $tmp/other $tmp/phone2
-# The result, for a check with Mica itself
-[[ -z $KEEP ]] || git clone -q $tmp/site.git $KEEP

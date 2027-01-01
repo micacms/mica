@@ -252,7 +252,7 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
     private let gone: (PreviewRenderer) -> Void
     private var loaded: CheckedContinuation<Void, Error>?
     /// The scripts that gave no answer yet.
-    private var waiting: [Int: CheckedContinuation<Any?, Error>] = [:]
+    private var waiting: [Int: CheckedContinuation<Answer, Error>] = [:]
     private var count = 0
     private var isClosed = false
     /// How many seconds a script can take. The slowest pages of a large website take three on a phone.
@@ -340,6 +340,9 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
         return try JSONDecoder().decode([Document].self, from: Data(text.utf8))
     }
 
+    /// What a script gives: texts, numbers and lists that WebKit made only for this answer.
+    private struct Answer: @unchecked Sendable { let value: Any? }
+
     private func run(_ script: String, _ values: [String: Any]) async throws -> Any? {
         guard !isClosed else { throw PreviewProblem.broken("The renderer ended") }
         count += 1
@@ -350,20 +353,21 @@ public final class PreviewRenderer: NSObject, WKNavigationDelegate {
             self?.answer(id, .failure(PreviewProblem.slow))
         }
         defer { limit.cancel() }
-        return try await withCheckedThrowingContinuation {
+        let answer = try await withCheckedThrowingContinuation {
             waiting[id] = $0
             web.callAsyncJavaScript(script, arguments: values, in: nil, in: .page) { [weak self] in
                 // What the template said, and not only that something went wrong.
                 self?.answer(
                     id,
-                    $0.map { $0 }.mapError {
+                    $0.map { Answer(value: $0) }.mapError {
                         PreviewProblem.broken(($0 as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? $0.localizedDescription)
                     })
             }
         }
+        return answer.value
     }
 
-    private func answer(_ id: Int, _ result: Result<Any?, Error>) { waiting.removeValue(forKey: id)?.resume(with: result) }
+    private func answer(_ id: Int, _ result: Result<Answer, Error>) { waiting.removeValue(forKey: id)?.resume(with: result) }
 
     /// The templates stay on their own page: another address could carry the content away.
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

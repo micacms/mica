@@ -6,7 +6,7 @@ import {
 import { readable } from "./files";
 import { readStored } from "./form";
 import { choices } from "./lists";
-import { type Data, site, targetsOf } from "./site";
+import { allTargets, type Data, site } from "./site";
 import { firstImage, list } from "./words";
 
 /** The label of a field with its words. */
@@ -42,9 +42,8 @@ export async function texts() {
   }
   const now = new Set(all);
   for (const key of sent.keys()) if (!now.has(key)) sent.delete(key);
-  const others: Record<string, string> = {}, targets = new Set<string>();
-  for (const def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
-  for (const name of targets) if (!site.collections[name]) for (const { value, label } of await choices(name)) others[`${name}/${value}`] = label;
+  const others: Record<string, string> = {};
+  for (const name of allTargets()) if (!site.collections[name]) for (const { value, label } of await choices(name)) others[`${name}/${value}`] = label;
   return { all, fresh, others };
 }
 

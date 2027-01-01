@@ -103,7 +103,3 @@ The build of the bundle runs one page of each route with these limits and prints
 
 - Does Apple accept it? The app runs JavaScript that comes from the project of the person, inside WebKit, and it shows only the website of that person. Guideline 2.5.2 allows no code that changes what the app does. Only a review can answer this.
 - Does iOS stop a renderer with 250 MB after a long time or on an older phone?
-
-## Next
-
-- An old bundle stays in the clone until Git removes it.

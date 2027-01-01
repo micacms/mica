@@ -52,21 +52,28 @@ private struct MainButton: PrimitiveButtonStyle {
     }
 }
 
+extension View {
+    /// For a link with a `ReorderHandle` in it: no arrow beside the handle, and Voice Control taps the row, not the handle.
+    func hasHandle(_ has: Bool) -> some View {
+        navigationLinkIndicatorVisibility(has ? .hidden : .automatic).accessibilityActivationPoint(.center)
+    }
+}
+
 /// The handle of a row that people can move. It always shows, and a touch on it starts the move of the list at once.
-/// The row needs `onMove` around it: without this handle, a person holds the row first.
+/// The row needs `moves` around it: without this handle, a person holds the row first.
 struct ReorderHandle: View {
     let name: String
-    /// Nobody can drag with VoiceOver. Nil at the end of the list.
-    var up: (() -> Void)?
-    var down: (() -> Void)?
+    let index: Int, count: Int
+    let move: (_ from: Int, _ to: Int) -> Void
 
     var body: some View {
         Image(systemName: "line.3.horizontal").foregroundStyle(Color(.tertiaryLabel)).frame(width: 44, height: 44).background { Mark() }
             .padding(.trailing, -12).padding(.vertical, -6)
             .accessibilityElement().accessibilityLabel("Move \(name)")
+            // Nobody can drag with VoiceOver.
             .accessibilityActions {
-                if let up { Button("Move up", action: up) }
-                if let down { Button("Move down", action: down) }
+                if index > 0 { Button("Move up") { move(index, index - 1) } }
+                if index < count - 1 { Button("Move down") { move(index, index + 1) } }
             }
     }
 
@@ -129,13 +136,24 @@ struct ReorderHandle: View {
     }
 }
 
-extension Array {
-    /// The indexes of `onMove` as the place of one row before and after: `after` counts without the row itself.
-    static func step(_ from: IndexSet, _ to: Int) -> (from: Int, to: Int)? {
-        guard let first = from.first else { return nil }
-        let after = to > first ? to - 1 : to
-        return after == first ? nil : (first, after)
+extension DynamicViewContent {
+    /// People move one row. `to` is its place after the move: it counts without the row itself.
+    func moves(when isOn: Bool = true, _ move: @escaping (_ from: Int, _ to: Int) -> Void) -> some DynamicViewContent {
+        onMove(
+            perform: isOn
+                ? { rows, to in
+                    guard let from = rows.first else { return }
+                    let after = to > from ? to - 1 : to
+                    if after != from { move(from, after) }
+                } : nil)
     }
+}
+
+/// The last row of a page: it takes something away.
+struct RemoveButton: View {
+    let title: Text
+    let remove: () -> Void
+    var body: some View { Button(role: .destructive, action: remove) { title.foregroundStyle(Color.danger).frame(maxWidth: .infinity) } }
 }
 
 /// An entry or a part that is not published yet, at the end of its row.

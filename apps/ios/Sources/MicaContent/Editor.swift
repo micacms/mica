@@ -151,7 +151,7 @@ public final class Editor {
     /// What a text shows for an image or a block.
     public func card(_ node: Node, _ piece: JSON) -> PieceCard? { try? engine.call("card", [draft, node.id, piece.any]) }
     /// Why a text cannot be the address of a link; nil when it can.
-    public func linkProblem(_ address: String) -> String? { (try? engine.call("linkProblem", [address]) as String?) ?? nil }
+    public func linkProblem(_ address: String) -> String? { try? engine.call("linkProblem", [address]) as String? }
     public func setPlace(_ node: Node, latitude: Double, longitude: Double) {
         fromPhoto.remove(node.id)
         change { try $0.run("setLocation", [draft, node.id, latitude, longitude]) }
@@ -343,11 +343,11 @@ public final class Editor {
     }
 
     /// A file can need a long time, such as one in iCloud. It comes only when its place is still the same: `stay` throws when it is not.
-    private func bring(_ node: Node, _ index: Int, _ load: (_ stay: () throws -> Void) async throws -> NewFile) async {
+    private func bring(_ node: Node, _ index: Int, _ load: (_ stay: @MainActor () throws -> Void) async throws -> NewFile) async {
         let place = Self.place(node, index)
         let before = (shape, reloads)
         guard let workspace, !loading.contains(place) else { return }
-        let stay = {
+        let stay: @MainActor () throws -> Void = {
             guard (self.shape, self.reloads) == before, !self.root.isRemoved, !workspace.isOutdated else {
                 throw EngineError(message: String(localized: "The form changed while the file was on its way. Choose the file again."))
             }

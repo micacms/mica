@@ -1,4 +1,4 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
@@ -19,9 +19,9 @@ let package = Package(
             ]),
         .target(name: "MicaContent", dependencies: ["MicaGit"], resources: [.copy("Resources/mica.js")]),
         .target(name: "MicaPreview", dependencies: ["MicaContent"]),
-        .executableTarget(name: "gitcheck", dependencies: ["MicaGit"]),
+        .executableTarget(name: "gitcheck", dependencies: ["MicaGit"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         .executableTarget(name: "contentcheck", dependencies: ["MicaContent", "MicaGit"]),
         .executableTarget(name: "previewcheck", dependencies: ["MicaPreview", "MicaContent", "MicaGit"]),
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

@@ -54,13 +54,10 @@ extension View {
             Button("Delete", role: .destructive) { delete(removal, false) }
             if !removal.files.isEmpty { Button("Delete with \(removal.files.count) files", role: .destructive) { delete(removal, true) } }
         } message: { removal in
-            let saved = Text("It leaves the website when you publish.")
-            let links =
-                removal.referrers.isEmpty
-                ? Text(verbatim: "")
-                : Text(verbatim: "\n\n") + Text("Still links to it, change this first:") + Text(verbatim: "\n" + removal.referrers.joined(separator: "\n"))
-            let files = removal.files.isEmpty ? Text(verbatim: "") : Text(verbatim: "\n\n") + Text("Nothing else uses \(removal.files.count) of its files.")
-            saved + links + files
+            let saved = String(localized: "It leaves the website when you publish.")
+            let links = ([String(localized: "Still links to it, change this first:")] + removal.referrers).joined(separator: "\n")
+            let files = String(localized: "Nothing else uses \(removal.files.count) of its files.")
+            Text(verbatim: [saved, removal.referrers.isEmpty ? nil : links, removal.files.isEmpty ? nil : files].compactMap { $0 }.joined(separator: "\n\n"))
         }
     }
 }

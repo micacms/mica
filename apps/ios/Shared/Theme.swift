@@ -15,8 +15,6 @@ extension UIColor {
     static let glint = token(0xF2C230, 0xF2C230)
     static let glintSoft = token(0xFBEBB5, 0x3D3216)
     static let strataSoft = token(0xDCE6EE, 0x1B2C3A)
-    /// A bar that lies over the page: ink in the light, and the line of the dark theme.
-    static let bar = token(0x1C2522, 0x2F3A36)
     static let onBar = token(0xFFFCF4, 0xF1EBDD)
     static let danger = token(0xA3402F, 0xF2998A)
     static let dangerSoft = token(0xF6DED8, 0x3A1D18)
@@ -37,7 +35,6 @@ extension UIColor {
 extension ShapeStyle where Self == Color {
     static var ground: Color { Color(uiColor: .ground) }
     static var surface: Color { Color(uiColor: .surface) }
-    static var sidebar: Color { Color(uiColor: .sidebar) }
     static var ink: Color { Color(uiColor: .ink) }
     static var inkMuted: Color { Color(uiColor: .inkMuted) }
     static var inkSubtle: Color { Color(uiColor: .inkSubtle) }
@@ -48,7 +45,6 @@ extension ShapeStyle where Self == Color {
     static var glint: Color { Color(uiColor: .glint) }
     static var glintSoft: Color { Color(uiColor: .glintSoft) }
     static var strataSoft: Color { Color(uiColor: .strataSoft) }
-    static var bar: Color { Color(uiColor: .bar) }
     static var onBar: Color { Color(uiColor: .onBar) }
     static var danger: Color { Color(uiColor: .danger) }
     static var dangerSoft: Color { Color(uiColor: .dangerSoft) }

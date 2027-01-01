@@ -143,18 +143,10 @@ public struct Row: Decodable, Identifiable, Sendable {
     public let unknown: Bool?
     public var number: Node? { quick?.first }
 
-    private enum Key: CodingKey { case id, key, title, summary, thumbnail, issue, nodes, quick, unknown }
-    public init(from decoder: Decoder) throws {
-        let box = try decoder.container(keyedBy: Key.self)
-        path = try box.decode(String.self, forKey: .id)
-        id = try box.decode(String.self, forKey: .key)
-        title = try box.decode(String.self, forKey: .title)
-        summary = try box.decode(String.self, forKey: .summary)
-        thumbnail = try box.decodeIfPresent(String.self, forKey: .thumbnail)
-        issue = try box.decodeIfPresent(String.self, forKey: .issue)
-        nodes = try box.decode([Node].self, forKey: .nodes)
-        quick = try box.decodeIfPresent(Node.self, forKey: .quick).map { [$0] }
-        unknown = try box.decodeIfPresent(Bool.self, forKey: .unknown)
+    private enum CodingKeys: String, CodingKey {
+        case path = "id"
+        case id = "key"
+        case title, summary, thumbnail, issue, nodes, quick, unknown
     }
 }
 
@@ -188,7 +180,7 @@ public struct Removal: Decodable, Sendable {
 }
 
 /// What the bridge says about a file from the device.
-struct NewFileAnswer: Decodable { let path: String?, type: String?, isPhoto: Bool?, problem: String? }
+struct NewFileAnswer: Decodable { let path: String?, type: String?, problem: String? }
 struct Saved: Decodable {
     let ok: Bool
     let id: String?

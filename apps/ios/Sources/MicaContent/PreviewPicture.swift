@@ -49,11 +49,7 @@ public struct PreviewPicture: Sendable, CustomStringConvertible {
         goal = CGSize(width: goal.width * less, height: goal.height * less)
         let crops = fit == "cover" && width != nil && height != nil
         let scale = min(1, crops ? max(goal.width / own.width, goal.height / own.height) : min(goal.width / own.width, goal.height / own.height))
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: max(1, Int((max(own.width, own.height) * scale).rounded(.up))),
-        ]
-        guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        guard var image = Photo.small(source, max(1, Int((max(own.width, own.height) * scale).rounded(.up)))) else { return nil }
         if crops {
             // A small original keeps its size, and only its form changes.
             let form = goal.width / goal.height

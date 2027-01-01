@@ -50,9 +50,7 @@ struct FieldView: View {
                 NavigationLink {
                     ChoicesPage(title: label, workspace: workspace, editor: editor, node: node) {}
                 } label: {
-                    let options = editor.choices(node)
-                    let names = (node.chosen ?? []).map { one in options.first { $0.value == one }?.label ?? one }
-                    field { Value(text: names.joined(separator: ", "), empty: node.required ? "Required" : "None") }
+                    field { Value(text: node.chosenLabels(editor), empty: node.required ? "Required" : "None") }
                 }
             } else {
                 noted { ChoiceInput(workspace: workspace, editor: editor, node: node, label: label) }

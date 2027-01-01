@@ -43,14 +43,13 @@ async function fileFor(accept: MediaField["accept"], fileName: string, head: num
   // Websites cannot show HEIC, and a JPEG of a camera has the place where it was taken.
   const isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
   if (!isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept)) return { problem: "accept" };
-  if (isPhoto) return { isPhoto };
+  if (isPhoto) return {};
   return { type: typeOf(`.${type.extension}`), path: await pathFor(uploadName(fileName), type.extension) };
 }
 
 async function freePath(number: number, stem: string, extension: string, removed: string[]) {
   const { name, id } = drafts.get(number)!;
-  const def = definition(name);
-  const own = uploadFolder(name, def.type === "collection" ? (id ?? undefined) : undefined);
+  const own = uploadFolder(name, id ?? undefined);
   const known = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
   return freeIn(folderForUpload(known, own), stem, extension, removed);
 }

@@ -46,7 +46,7 @@ extension Site {
     public var offersBundle: Bool { !FileManager.default.fileExists(atPath: noOffer.path) }
 
     /// The same clone once more, for another thread.
-    public func reopened() throws -> Site { try Site.open(folder, remote: remote) }
+    public func reopened() throws -> sending Site { try Site.open(folder, remote: remote) }
 
     /// The commit of the bundle that is on this device.
     public func bundleCommit() -> String? { (try? id(of: bundleRef())).map(Self.text) }

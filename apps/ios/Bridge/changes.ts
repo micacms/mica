@@ -101,34 +101,25 @@ export const moveRow = (number: number, id: string, from: number, to: number) =>
   rows.splice(to, 0, ...rows.splice(from, 1));
 };
 
-/** Puts a file at a place of a media field. As in the Mica editor, another file starts without the alt text of the old one. `path` null takes the file away. */
-export function setFile(number: number, id: string, index: number, path: string | null) {
+/** Changes the files of a media field. */
+function withFiles<T>(number: number, id: string, change: (files: Data[]) => T): T {
   const { field, holder, key } = find(drafts.get(number)!, id);
-  const files = list(holder[key]) as Data[];
-  index = Math.min(index, files.length);
-  if (path === null) files.splice(index, 1);
-  else if (files[index]?.["path"] !== path) files[index] = { path };
+  const files = [...(list(holder[key]) as Data[])], answer = change(files);
   holder[key] = (field as MediaField).multiple ? files : (files[0] ?? null);
+  return answer;
 }
+
+/** Puts a file at a place. As in the Mica editor, another file starts without the alt text of the old one. */
+export const setFile = (number: number, id: string, index: number, path: string) => withFiles(number, id, (files) => {
+  const place = Math.min(index, files.length);
+  if (files[place]?.["path"] !== path) files[place] = { path };
+});
 
 /** Gives the file, for `putFile`: a person can take the step back. */
-export function takeFile(number: number, id: string, index: number) {
-  const { field, holder, key } = find(drafts.get(number)!, id);
-  const files = [...(list(holder[key]) as Data[])];
-  const [file] = files.splice(index, 1);
-  holder[key] = (field as MediaField).multiple ? files : null;
-  return file ?? null;
-}
+export const takeFile = (number: number, id: string, index: number) => withFiles(number, id, (files) => files.splice(index, 1)[0] ?? null);
 
-export function putFile(number: number, id: string, index: number, file: Data) {
-  const { field, holder, key } = find(drafts.get(number)!, id);
-  const files = [...(list(holder[key]) as Data[])];
-  files.splice(index, 0, file);
-  holder[key] = (field as MediaField).multiple ? files : file;
-}
+export const putFile = (number: number, id: string, index: number, file: Data) => withFiles(number, id, (files) => void files.splice(index, 0, file));
 
-export function setAlt(number: number, id: string, index: number, alt: string) {
-  const { field, holder, key } = find(drafts.get(number)!, id);
-  const files = (list(holder[key]) as Data[]).map((file, at) => (at === index ? { ...file, alt: alt.trim() === "" ? null : alt } : file));
-  holder[key] = (field as MediaField).multiple ? files : files[0];
-}
+export const setAlt = (number: number, id: string, index: number, alt: string) => withFiles(number, id, (files) => {
+  if (files[index]) files[index] = { ...files[index], alt: alt.trim() === "" ? null : alt };
+});

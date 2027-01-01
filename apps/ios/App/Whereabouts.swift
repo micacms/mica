@@ -8,7 +8,6 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
     static let shared = Whereabouts()
     enum Problem { case denied, unknown }
 
-    private(set) var isLooking = false
     private(set) var problem: Problem?
     @ObservationIgnored var last: CLLocation?
     @ObservationIgnored private var searches = 0
@@ -38,13 +37,9 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
         problem = nil
         if let last, isFresh(last), last.horizontalAccuracy <= goal { return last }
         searches += 1
-        isLooking = true
         defer {
             searches -= 1
-            if searches == 0 {
-                isLooking = false
-                manager.stopUpdatingLocation()
-            }
+            if searches == 0 { manager.stopUpdatingLocation() }
         }
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         while manager.authorizationStatus == .notDetermined { guard await wait() else { return nil } }

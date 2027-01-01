@@ -2,7 +2,9 @@ import MicaContent
 import SwiftUI
 
 struct Camera: UIViewControllerRepresentable {
-    let take: (UIImage) -> Void
+    /// Gets the photo as JPEG.
+    let take: (Data) -> Void
+    static var isHere: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
     @Environment(\.dismiss) private var dismiss
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
@@ -18,7 +20,7 @@ struct Camera: UIViewControllerRepresentable {
         private let camera: Camera
         init(_ camera: Camera) { self.camera = camera }
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-            if let image = info[.originalImage] as? UIImage { camera.take(image) }
+            if let data = (info[.originalImage] as? UIImage)?.jpegData(compressionQuality: 0.95) { camera.take(data) }
             camera.dismiss()
         }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { camera.dismiss() }

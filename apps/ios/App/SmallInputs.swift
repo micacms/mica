@@ -39,7 +39,7 @@ struct NumberInput: View {
     }
 
     private func show() {
-        text = node.number.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Speech.shared.locale)) } ?? ""
+        text = node.number?.plain ?? ""
     }
 }
 

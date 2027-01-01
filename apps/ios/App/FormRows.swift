@@ -83,7 +83,7 @@ struct Rows: View {
     var body: some View {
         Section {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in line(row, index) }
-                .onMove(perform: canMove ? { from, to in if let step = [Row].step(from, to) { move(step.from, step.to) } } : nil)
+                .moves(when: canMove, move)
             if canAdd { add }
         } header: {
             if let title { Text(verbatim: title) }
@@ -108,7 +108,7 @@ struct Rows: View {
                 } label: {
                     label(row, index)
                 }
-                .navigationLinkIndicatorVisibility(canMove ? .hidden : .automatic)
+                .hasHandle(canMove)
             }
         }
         // A button with the role of a deletion takes the row away before the undo knows it.
@@ -130,8 +130,7 @@ struct Rows: View {
                 if let number = row.number { NumberInput(editor: editor, node: number, isSmall: true).frame(width: min(numberWidth, 160)) }
             }
             if canMove {
-                ReorderHandle(
-                    name: row.title, up: index == 0 ? nil : { move(index, index - 1) }, down: index == rows.count - 1 ? nil : { move(index, index + 1) })
+                ReorderHandle(name: row.title, index: index, count: rows.count, move: move)
             }
         }
     }
@@ -163,16 +162,13 @@ struct Rows: View {
 
     private func remove(_ row: Row, _ index: Int) {
         let back = withAnimation { editor.removeRow(node, index) }
-        // Another change of the rows can give the place to another row.
-        let shape = editor.shape
-        shell?.offer(String(localized: "“\(row.title)” deleted"), while: { [weak editor] in editor?.shape == shape }, { withAnimation { back() } })
+        shell?.offer(String(localized: "“\(row.title)” deleted"), in: editor) { withAnimation { back() } }
     }
 
     /// `to` is the place after the move.
     private func move(_ from: Int, _ to: Int) {
         let title = rows[from].title
         let back = editor.moveRow(node, from: from, to: to > from ? to + 1 : to)
-        let shape = editor.shape
-        shell?.offer(String(localized: "“\(title)” moved"), while: { [weak editor] in editor?.shape == shape }, { withAnimation { back() } })
+        shell?.offer(String(localized: "“\(title)” moved"), in: editor) { withAnimation { back() } }
     }
 }

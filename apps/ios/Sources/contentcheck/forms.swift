@@ -1,13 +1,9 @@
-import CoreGraphics
 import Foundation
-import ImageIO
 import MicaContent
-import MicaGit
 
 /// Writes a value again in every document. A save must not change a file whose content is the same.
 @MainActor func forms(_ folder: URL) async throws {
-    let none = Remote(url: "", hostFingerprints: [], key: DeployKey())
-    let site = try Workspace(folder: folder, remote: none, author: "Test")
+    let site = try Workspace(folder: folder, remote: .device, author: "Test")
     var kinds: [String: Int] = [:]
     var documents = 0
     var texts = 0
@@ -39,10 +35,10 @@ import MicaGit
                     guard let type = piece["type"]?.string, ["table", "image", "textBlock"].contains(type) else { continue }
                     opened[type, default: 0] += 1
                     if type == "table" {
-                        if RichText.Table(piece)?.node != piece {
+                        if RichText.Table(piece).map({ sorted($0.node) }) != sorted(piece) {
                             expect(
                                 "\(part.name)/\(id ?? "") \(node.id): a table comes back as it is", false,
-                                differences(piece, RichText.Table(piece)?.node ?? .null))
+                                differences(sorted(piece), sorted(RichText.Table(piece)?.node ?? .null)))
                         }
                     } else if (try? Editor(piece: piece, of: node, in: editor) { _ in }) == nil || editor.card(node, piece) == nil {
                         expect("\(part.name)/\(id ?? "") \(node.id): \(type) opens", false)
@@ -73,4 +69,19 @@ import MicaGit
     )
     let status = git(["diff", "--stat"], in: folder)
     expect("a save without a change changes no file", status.isEmpty, "\n" + status + "\n" + String(git(["diff"], in: folder).prefix(1500)))
+}
+
+/// With the marks of each text in one order: Markdown has none for them.
+private func sorted(_ node: JSON) -> JSON {
+    switch node {
+    case .list(let all): .list(all.map(sorted))
+    case .object(let fields):
+        .object(
+            Dictionary(
+                uniqueKeysWithValues: fields.map { key, value in
+                    guard key == "marks", case .list(let marks) = value else { return (key, sorted(value)) }
+                    return (key, .list(marks.sorted { ($0["type"]?.string ?? "") < ($1["type"]?.string ?? "") }))
+                }))
+    default: node
+    }
 }

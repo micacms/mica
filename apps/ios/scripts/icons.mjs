@@ -28,11 +28,10 @@ for (const [name, word] of [...names.map((name) => [name, wordOf(name)]), ...mod
 }
 
 const dark = [{ appearance: "luminosity", value: "dark" }];
-for (const [name, light, night] of [["wordmark", "mica-wordmark", "mica-wordmark-light"]]) {
-  mkdirSync(`${catalog}${name}.imageset`);
-  for (const file of new Set([light, night])) copyFileSync(`${editor}/public/brand/${file}.svg`, `${catalog}${name}.imageset/${file}.svg`);
-  json(`${name}.imageset/Contents.json`, { images: [{ filename: `${light}.svg`, idiom: "universal" }, { appearances: dark, filename: `${night}.svg`, idiom: "universal" }], info, properties: { "preserves-vector-representation": true } });
-}
+const [light, night] = ["mica-wordmark.svg", "mica-wordmark-light.svg"];
+mkdirSync(`${catalog}wordmark.imageset`);
+for (const file of [light, night]) copyFileSync(`${editor}/public/brand/${file}`, `${catalog}wordmark.imageset/${file}`);
+json("wordmark.imageset/Contents.json", { images: [{ filename: light, idiom: "universal" }, { appearances: dark, filename: night, idiom: "universal" }], info, properties: { "preserves-vector-representation": true } });
 
 // The launch screen draws its image in its own size, so this logo has one.
 mkdirSync(`${catalog}launch.imageset`);

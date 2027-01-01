@@ -104,6 +104,9 @@
 
   // packages/core/dist/walk.js
   var BLOCK_KEY = "_block";
+  function innerFields(field) {
+    return field.kind === "object" || field.kind === "repeater" ? [field.fields] : field.kind === "blocks" || field.kind === "richText" ? Object.values(field.definitions ?? {}).map((block6) => block6.fields) : [];
+  }
   var hasRows = (field) => field.kind === "repeater" || field.kind === "blocks";
   function rowFields(field, row) {
     if (field.kind === "repeater")
@@ -23452,7 +23455,7 @@ ${body}
   }
 
   // packages/editor-ui/src/lib/german-messages.ts
-  var FIELD = "(.+?)", count = (one, many) => (parts) => parts[2] === "1" ? one : many, LABELS = [
+  var FIELD = "(.+?)", count = (one, many) => (parts) => parts[2] === "1" ? one : many, HOW_TO_START = "Start the editor with mica start --preview, or run astro dev beside it\\.", HOW_TO_START_GERMAN = "Starte den Editor mit mica start --preview, oder lass astro dev daneben laufen.", UNCONFIRMED = "Mica cannot confirm this address: .+ this can be another website\\.", UNCONFIRMED_GERMAN = "Mica kann diese Adresse nicht bestätigen: Ist der Port besetzt, nimmt Astro einen anderen, und nur micaPreview() in astro.config sagt Mica, welchen. Ohne das kann es eine andere Website sein.", LABELS = [
     ["^(.+): order$", "$1: Reihenfolge"],
     ["^Media$", "Medien"],
     ["^Images$", "Bilder"],
@@ -23550,6 +23553,10 @@ ${body}
     ["^The preview waits for the templates of the website\\.$", "Die Vorschau wartet auf die Vorlagen der Website."],
     ["^Mica has no templates for the preview yet\\. The CI of the website pushes them with `mica preview push`\\. Tell the person who runs Mica\\.$", "Mica hat noch keine Vorlagen für die Vorschau. Die CI der Website bringt sie mit `mica preview push`. Sag es der Person, die Mica betreibt."],
     ["^The preview starts the website\\.$", "Die Vorschau startet die Website."],
+    [`^The website's dev server is starting\\.(?: (${UNCONFIRMED}))?$`, (parts) => `Der Entwicklungsserver der Website startet.${parts[1] ? ` ${UNCONFIRMED_GERMAN}` : ""}`],
+    [`^The website's dev server stopped\\.(?: It ended with (?:exit code )?(\\w+)\\.)? ${HOW_TO_START}$`, (parts) => `Der Entwicklungsserver der Website läuft nicht mehr${parts[1] ? ` (${parts[1]})` : ""}. ${HOW_TO_START_GERMAN}`],
+    [`^No dev server runs for this content\\. ${HOW_TO_START}$`, `Für diese Inhalte läuft kein Entwicklungsserver. ${HOW_TO_START_GERMAN}`],
+    [`^${UNCONFIRMED}$`, UNCONFIRMED_GERMAN],
     ["^The preview is starting\\. It shows in a moment\\.$", "Die Vorschau startet. Sie ist gleich da."],
     ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],
     ["^The preview does not answer\\. Tell the person who runs Mica\\.$", "Die Vorschau antwortet nicht. Sag es der Person, die Mica betreibt."],
@@ -23625,7 +23632,7 @@ ${body}
     return version3 === void 0 ? hasOldValues(site2) ? "old" : void 0 : version3 === CONTENT_VERSION ? void 0 : typeof version3 == "number" && version3 < CONTENT_VERSION ? "old" : "new";
   }
   function hasOldValues(site2) {
-    let parts = [...Object.values(site2.collections), ...Object.values(site2.singletons)];
+    let parts = allParts(site2);
     return parts.some((def) => hasKind(def.fields, "coordinates")) || parts.filter((def) => hasKind(def.fields, "media")).some((def) => (def.type === "singleton" ? [def.name] : native.list(def.name).filter((one) => one.type === "directory").map((one) => `${def.name}/${one.name}`)).slice(0, SAMPLE).some((folder) => {
       try {
         return hasOldFile(def.fields, JSON.parse(native.read(`${folder}/index.json`) ?? "{}"));
@@ -23666,10 +23673,8 @@ ${body}
       // For a new entry from a photo. One picture tells more about an entry than a gallery.
       photo: (firstField(def.fields, (field) => takesImage(field) && !field.multiple) ?? firstField(def.fields, takesImage))?.join("."),
       date: firstField(def.fields, (field) => field.kind === "date" && !field.readonly)?.join(".")
-    }), targets = targetsOf({});
-    for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
-    let locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
-    return { label: site.label, age, locales, targets: [...targets], groups: menuGroups(site), parts: [...Object.values(site.collections), ...Object.values(site.singletons)].map(part) };
+    }), locales = site.locales ? [.../* @__PURE__ */ new Set([site.defaultLocale ?? site.locales[0], ...site.locales])] : [];
+    return { label: site.label, age, locales, targets: [...allTargets()], groups: menuGroups(site), parts: allParts(site).map(part) };
   }
   var takesImage = (field) => field.kind === "media" && !field.readonly && acceptedFileTypes(field.accept).includes("image");
   function firstField(fields, fits) {
@@ -23680,9 +23685,17 @@ ${body}
       if (inside) return [key, ...inside];
     }
   }
+  var allParts = (one) => [...Object.values(one.collections), ...Object.values(one.singletons)];
+  function allTargets() {
+    let found = /* @__PURE__ */ new Set();
+    for (let def of allParts(site)) targetsOf(def.fields, found);
+    return found;
+  }
   function targetsOf(fields, found = /* @__PURE__ */ new Set()) {
-    for (let field of Object.values(fields))
-      if (field.kind === "relation" && found.add(field.collection), (field.kind === "object" || field.kind === "repeater") && targetsOf(field.fields, found), field.kind === "blocks" || field.kind === "richText") for (let block6 of Object.values(field.definitions ?? {})) targetsOf(block6.fields, found);
+    for (let field of Object.values(fields)) {
+      field.kind === "relation" && found.add(field.collection);
+      for (let inside of innerFields(field)) targetsOf(inside, found);
+    }
     return found;
   }
 
@@ -23971,7 +23984,7 @@ ${lead}`);
   }
   function firstImage(data) {
     for (let value of Array.isArray(data) ? data : isRecord(data) ? Object.values(data) : []) {
-      if (isRecord(value) && typeof value.path == "string" && /\.(jpe?g|png|webp|avif|gif)$/i.test(value.path)) return value.path;
+      if (isRecord(value) && typeof value.path == "string" && isImage.test(value.path)) return value.path;
       if (Array.isArray(value) && isRecord(value[0]) && "path" in value[0]) return firstImage(value);
     }
   }
@@ -24111,7 +24124,7 @@ ${lead}`);
     let draft = { name, id: null, fields, data, titles: await titlesFor(fields), issues: [], followsTitle: !0 };
     return followTitle(draft), openDraft(draft);
   }
-  var readStored = (name, id) => id === null ? readSingleton(source, site.singletons[name], name) : readCollectionEntry(source, site.collections[name], name, id), close = (draft) => {
+  var readStored = (name, id, from = source) => id === null ? readSingleton(from, site.singletons[name], name) : readCollectionEntry(from, site.collections[name], name, id), close = (draft) => {
     drafts.delete(draft);
   };
   function form(draft) {
@@ -24219,7 +24232,7 @@ ${lead}`);
   function rowOf(field, row, index, id, titles, issues, locked) {
     let fields = rowFields(field, row), issue2 = issues.find((one) => one.path.startsWith(`${id}.`) || one.path === id)?.message, key = keyOf(row);
     if (!fields) return { id, key, title: String(row[BLOCK_KEY] ?? "?"), summary: "", nodes: [], unknown: !0, issue: issue2 };
-    let block6 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block6?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers[0] : void 0, summaryKeys = block6?.summaryFields ?? Object.keys(fields).filter((key2) => key2 !== titleKey && fields[key2].kind === "text" && !fields[key2].hidden), summary = [title && block6 ? block6.label : "", ...summaryKeys.map((key2) => preview(fields[key2], row[key2], titles))].filter(Boolean).join(" · ");
+    let block6 = field.kind === "blocks" ? field.definitions[row[BLOCK_KEY]] : void 0, titleKey = field.kind === "blocks" ? block6?.titleField : field.itemLabel, inside = nodes(fields, row, id, titles, issues, locked), title = titleKey ? preview(fields[titleKey], row[titleKey], titles) : "", numbers = inside.filter((one) => one.kind === "number"), quick = inside.every((one) => !one.nodes && !one.rows) && numbers.length === 1 ? numbers : void 0, summaryKeys = block6?.summaryFields ?? Object.keys(fields).filter((key2) => key2 !== titleKey && fields[key2].kind === "text" && !fields[key2].hidden), summary = [title && block6 ? block6.label : "", ...summaryKeys.map((key2) => preview(fields[key2], row[key2], titles))].filter(Boolean).join(" · ");
     return { id, key, title: title || block6?.label || `${index + 1}`, summary, thumbnail: firstImage(block6?.thumbnailField ? { image: row[block6.thumbnailField] } : row), nodes: inside, quick, issue: issue2 };
   }
   function issueAt(field, id, issues) {
@@ -24275,22 +24288,18 @@ ${lead}`);
     let { rows } = rowsOf(number4, id);
     rows.splice(to, 0, ...rows.splice(from, 1));
   };
-  function setFile(number4, id, index, path) {
-    let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]);
-    index = Math.min(index, files.length), path === null ? files.splice(index, 1) : files[index]?.path !== path && (files[index] = { path }), holder[key] = field.multiple ? files : files[0] ?? null;
+  function withFiles(number4, id, change) {
+    let { field, holder, key } = find(drafts.get(number4), id), files = [...list3(holder[key])], answer = change(files);
+    return holder[key] = field.multiple ? files : files[0] ?? null, answer;
   }
-  function takeFile(number4, id, index) {
-    let { field, holder, key } = find(drafts.get(number4), id), files = [...list3(holder[key])], [file2] = files.splice(index, 1);
-    return holder[key] = field.multiple ? files : null, file2 ?? null;
-  }
-  function putFile(number4, id, index, file2) {
-    let { field, holder, key } = find(drafts.get(number4), id), files = [...list3(holder[key])];
-    files.splice(index, 0, file2), holder[key] = field.multiple ? files : file2;
-  }
-  function setAlt(number4, id, index, alt) {
-    let { field, holder, key } = find(drafts.get(number4), id), files = list3(holder[key]).map((file2, at) => at === index ? { ...file2, alt: alt.trim() === "" ? null : alt } : file2);
-    holder[key] = field.multiple ? files : files[0];
-  }
+  var setFile = (number4, id, index, path) => withFiles(number4, id, (files) => {
+    let place2 = Math.min(index, files.length);
+    files[place2]?.path !== path && (files[place2] = { path });
+  }), takeFile = (number4, id, index) => withFiles(number4, id, (files) => files.splice(index, 1)[0] ?? null), putFile = (number4, id, index, file2) => withFiles(number4, id, (files) => {
+    files.splice(index, 0, file2);
+  }), setAlt = (number4, id, index, alt) => withFiles(number4, id, (files) => {
+    files[index] && (files[index] = { ...files[index], alt: alt.trim() === "" ? null : alt });
+  });
 
   // packages/runtime/src/lib/file-type.ts
   var startsWith = (bytes, signature, offset = 0) => signature.every((byte, index) => bytes[offset + index] === byte), ascii = (bytes, offset, length) => Array.from(bytes.slice(offset, offset + length), (byte) => String.fromCharCode(byte)).join("");
@@ -24356,10 +24365,10 @@ ${lead}`);
     if (type?.mimeType === VIDEO_TYPE) return { problem: "video" };
     if (!type || type.mimeType === SVG_TYPE) return { problem: "unknown" };
     let isPhoto = ["image/heic", "image/jpeg"].includes(type.mimeType);
-    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? { isPhoto } : { type: typeOf(`.${type.extension}`), path: await pathFor(uploadName(fileName), type.extension) } : { problem: "accept" };
+    return isAccepted(isPhoto ? "image/jpeg" : type.mimeType, accept) ? isPhoto ? {} : { type: typeOf(`.${type.extension}`), path: await pathFor(uploadName(fileName), type.extension) } : { problem: "accept" };
   }
   async function freePath(number4, stem, extension, removed) {
-    let { name, id } = drafts.get(number4), def = definition(name), own2 = uploadFolder(name, def.type === "collection" ? id ?? void 0 : void 0), known2 = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
+    let { name, id } = drafts.get(number4), own2 = uploadFolder(name, id ?? void 0), known2 = (await source.list(`media/${name}`)).length > 0 ? [`/media/${name}/x`] : [];
     return freeIn(folderForUpload(known2, own2), stem, extension, removed);
   }
   async function freeIn(folder, stem, extension, removed) {
@@ -24423,12 +24432,12 @@ ${lead}`);
   async function asWritten(def, id, from) {
     let folder = entryFolder(def.name, id ?? void 0), text3 = await from.read(entryDataPath(def.name, id ?? void 0));
     if (text3 === null) return null;
-    let data = def.type === "collection" ? await readCollectionEntry(from, def, def.name, id) : await readSingleton(from, def, def.name), result = data && validateFields(def.fields, withEmptyValues(def.fields, data), { enforceRequired: !1 });
+    let data = await readStored(def.name, id, from), result = data && validateFields(def.fields, withEmptyValues(def.fields, data), { enforceRequired: !1 });
     return result && result.ok ? entryFiles(folder, serializeEntry(def.fields, result.data, JSON.parse(text3))) : null;
   }
   var isSame2 = (a, b) => a !== null && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([path, text3]) => b[path] === text3);
   async function review(name, id, before) {
-    let def = definition(name), now = await readStored(name, id), old = publishedSource(before), then = id === null ? await readSingleton(old, def, name) : await readCollectionEntry(old, def, name, id);
+    let def = definition(name), now = await readStored(name, id), old = publishedSource(before), then = await readStored(name, id, old);
     return now ? {
       title: def.type === "collection" ? entryTitle(def, now) : def.label,
       isNew: then === null,
@@ -24438,7 +24447,7 @@ ${lead}`);
     } : { title: then && def.type === "collection" ? entryTitle(def, then) : id ?? def.label, isNew: !1, isRemoved: !0, changes: [] };
   }
   async function versions(name, id, theirs, mine) {
-    let def = definition(name), read = (texts2) => id === null ? readSingleton(publishedSource(texts2), def, name) : readCollectionEntry(publishedSource(texts2), def, name, id), [a, b] = [await read(theirs), await read(mine)], one = b ?? a;
+    let def = definition(name), [a, b] = [await readStored(name, id, publishedSource(theirs)), await readStored(name, id, publishedSource(mine))], one = b ?? a;
     return { title: one && def.type === "collection" ? entryTitle(def, one) : id ?? def.label, isNew: !1, isRemoved: !b, changes: a && b ? compare(def.fields, a, b, await titlesFor(def.fields)) : [] };
   }
   async function check2(changes) {
@@ -24527,9 +24536,8 @@ ${lead}`);
     }
     let now = new Set(all);
     for (let key of sent.keys()) now.has(key) || sent.delete(key);
-    let others = {}, targets = /* @__PURE__ */ new Set();
-    for (let def of [...Object.values(site.collections), ...Object.values(site.singletons)]) targetsOf(def.fields, targets);
-    for (let name of targets) if (!site.collections[name]) for (let { value, label: label2 } of await choices(name)) others[`${name}/${value}`] = label2;
+    let others = {};
+    for (let name of allTargets()) if (!site.collections[name]) for (let { value, label: label2 } of await choices(name)) others[`${name}/${value}`] = label2;
     return { all, fresh, others };
   }
   function wordsIn(fields, data, translated, found = { pieces: [], links: /* @__PURE__ */ new Map() }) {

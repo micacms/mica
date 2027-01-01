@@ -44,16 +44,15 @@ struct WorkPanel: View {
     private var now: LocalizedStringKey {
         switch work.step {
         case .asking: if let host { "Asking \(host)…" } else { "Getting the newest version…" }
-        case .receiving(_, let bytes): "\(size(bytes)) so far"
+        case .receiving(_, let bytes): "\(bytes.asBytes) so far"
         case .writing: "Almost done…"
         case .checking: "Checking that everything fits together…"
         // The size of a text says nothing.
-        case .sending(let bytes, let all): if all < 300_000 { "Sending your change…" } else { "Sending your change: \(size(bytes)) of \(size(all))" }
+        case .sending(let bytes, let all): if all < 300_000 { "Sending your change…" } else { "Sending your change: \(bytes.asBytes) of \(all.asBytes)" }
         case .answering: if let host { "\(host) checks your change…" } else { "Almost done…" }
         }
     }
 
-    private func size(_ bytes: Int) -> String { bytes.formatted(.byteCount(style: .file).locale(Speech.shared.locale)) }
 }
 
 /// The line itself. A lighter piece glides over it, so that a person sees that the app works also when the part does not change.

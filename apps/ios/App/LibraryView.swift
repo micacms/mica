@@ -74,8 +74,8 @@ struct LibraryView: View {
             }
         }
         .fullScreenCover(isPresented: isOpen(.camera)) {
-            Camera { image in
-                if let data = image.jpegData(compressionQuality: 0.95) { add([{ try await workspace.addToLibrary(photo: data, name: Self.photoName()) }]) }
+            Camera { data in
+                add([{ try await workspace.addToLibrary(photo: data, name: Self.photoName()) }])
             }.ignoresSafeArea()
         }
         .onChange(of: picks) { _, chosen in
@@ -202,7 +202,7 @@ struct LibraryView: View {
                 } else {
                     Menu("Add", systemImage: "plus") {
                         Button("Photos from this iPhone", systemImage: "photo.on.rectangle") { way = .photos }
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) { Button("Take photo", systemImage: "camera") { way = .camera } }
+                        if Camera.isHere { Button("Take photo", systemImage: "camera") { way = .camera } }
                         Button("File from this iPhone", systemImage: "folder") { way = .files }
                     }
                 }

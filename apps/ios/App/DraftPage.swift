@@ -51,12 +51,8 @@ struct DraftPage: View {
                 }
             }
             Section {
-                Button(role: .destructive) {
-                    asks = true
-                } label: {
-                    Text("Discard the change").foregroundStyle(Color.danger).frame(maxWidth: .infinity)
-                }
-                .disabled(workspace.isBusy).asksDiscard($asks, of: now, in: workspace)
+                RemoveButton(title: Text("Discard the change")) { asks = true }
+                    .disabled(workspace.isBusy).asksDiscard($asks, of: now, in: workspace)
             }
         }
         .navigationSubtitle(Text(verbatim: now.review.title == now.label ? now.state : "\(now.label) · \(now.state)"))
@@ -142,7 +138,7 @@ struct KeptPage: View {
 
     private func row(_ one: Kept) -> some View {
         let isBlocked = workspace.isBlocked(one)
-        let when = one.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale))
+        let when = one.date.inWords
         return Beside(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: one.name.title)

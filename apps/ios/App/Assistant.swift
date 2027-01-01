@@ -204,30 +204,17 @@ private struct Exits: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Button {
-                    assistant.showForm()
-                } label: {
-                    Label("Show all fields", systemImage: "list.bullet.rectangle")
-                }
+            Menu("More", systemImage: "ellipsis") {
+                Button("Show all fields", systemImage: "list.bullet.rectangle", action: assistant.showForm)
                 if assistant.editor.id == nil, !assistant.editor.isUntouched {
-                    Button {
-                        assistant.postpone()
-                    } label: {
-                        Label("Finish it later", systemImage: "clock")
-                    }
+                    Button("Finish it later", systemImage: "clock", action: assistant.postpone)
                 }
-                Button(role: .destructive) {
-                    asks = true
-                } label: {
-                    Label("Discard", systemImage: "trash")
-                }
-            } label: {
-                Image(systemName: "ellipsis")
+                Button("Discard", systemImage: "trash", role: .destructive) { asks = true }
             }
-            .accessibilityLabel("More")
-            .confirmationDialog("Discard the new entry?", isPresented: $asks, titleVisibility: .visible) {
+            // An alert, for the same reason as in `FormScreen`.
+            .alert("Discard the new entry?", isPresented: $asks) {
                 Button("Discard", role: .destructive, action: assistant.discard)
+                Button("Cancel", role: .cancel) {}
             }
         }
     }
@@ -256,15 +243,10 @@ extension Node {
         switch kind {
         case "date": return DateInput.words(self) ?? text ?? ""
         case "number":
-            return [number?.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Speech.shared.locale)), unit].compactMap { $0 }.joined(
-                separator: " ")
+            return [number?.plain, unit].compactMap { $0 }.joined(separator: " ")
         case "boolean": return on == true ? String(localized: "Yes") : String(localized: "No")
-        case "location":
-            return [latitude, longitude].compactMap { $0?.formatted(.number.precision(.fractionLength(4)).locale(Speech.shared.locale)) }.joined(
-                separator: " / ")
-        case "select", "relation", "tags":
-            let options = editor.choices(self)
-            return (chosen ?? []).map { one in options.first { $0.value == one }?.label ?? one }.joined(separator: ", ")
+        case "location": return coordinates
+        case "select", "relation", "tags": return chosenLabels(editor)
         case "media": return (files ?? []).map { $0.alt.isEmpty ? (($0.path ?? $0.url ?? "") as NSString).lastPathComponent : $0.alt }.joined(separator: ", ")
         default:
             if localized == true { return nodes?.first { !$0.isEmpty }?.words(editor) ?? "" }

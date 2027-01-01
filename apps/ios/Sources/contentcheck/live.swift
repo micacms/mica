@@ -22,7 +22,7 @@ private final class Page: URLProtocol, @unchecked Sendable {
     let site = try open()
     URLProtocol.registerClass(Page.self)
     defer { URLProtocol.unregisterClass(Page.self) }
-    func newest() -> String { git(["rev-parse", "main"], in: bare).trimmingCharacters(in: .whitespacesAndNewlines) }
+    func newest() -> String { git(["rev-parse", "main"], in: bare) }
     func build(_ commit: String, at path: String = "/mica.json") { Page.answers = [path: (200, #"{"commit":"\#(commit)"}"#)] }
     let editor = try site.editor(site.parts.first { $0.name == "pricing" }!, "men")
     func publish(_ value: Double) async throws {

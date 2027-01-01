@@ -31,22 +31,18 @@ struct ImageView: View {
             Section {
                 if !image.folder.isEmpty { LabeledContent("Folder") { Text(verbatim: image.folder) } }
                 if let size = workspace.size(image.path) {
-                    LabeledContent("Size") { Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale))) }
+                    LabeledContent("Size") { Text(verbatim: size.asBytes) }
                 }
             }
             if uses?.isUnused(image.path) == true {
                 Section {
-                    Button(role: .destructive) {
-                        asks = true
-                    } label: {
-                        Text(image.isImage ? "Delete this image" : "Delete this file").foregroundStyle(Color.danger).frame(maxWidth: .infinity)
-                    }
-                    .disabled(workspace.isBusy)
-                    .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
-                        Button("Delete", role: .destructive, action: remove)
-                    } message: {
-                        Text("It leaves the website when you publish.")
-                    }
+                    RemoveButton(title: Text(image.isImage ? "Delete this image" : "Delete this file")) { asks = true }
+                        .disabled(workspace.isBusy)
+                        .confirmationDialog("Delete “\(image.name)”?", isPresented: $asks, titleVisibility: .visible) {
+                            Button("Delete", role: .destructive, action: remove)
+                        } message: {
+                            Text("It leaves the website when you publish.")
+                        }
                 } footer: {
                     Text(image.isImage ? "Nothing on the website uses this image." : "Nothing on the website uses this file.")
                 }

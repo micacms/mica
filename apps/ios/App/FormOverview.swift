@@ -83,21 +83,15 @@ struct FormOverview: View {
         if let nodes = node.nodes { return nodes.compactMap { words(Shown($0, language)) }.joined(separator: " · ") }
         switch node.kind {
         case "boolean": return node.on == true ? field.label : nil
-        case "number":
-            let number = node.number.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...10)).locale(Speech.shared.locale)) }
-            return ([field.label] + [number, node.unit].compactMap { $0 }).joined(separator: " ")
+        case "number": return ([field.label] + [node.number?.plain, node.unit].compactMap { $0 }).joined(separator: " ")
         case "date": return DateInput.words(node)
         case "richText": return node.plain
-        case "select", "relation", "tags":
-            let options = editor.choices(node)
-            return node.chosen?.map { one in options.first { $0.value == one }?.label ?? one }.joined(separator: ", ")
+        case "select", "relation", "tags": return node.chosenLabels(editor)
         case "media":
             let files = node.files ?? []
             if files.count == 1 { return files[0].alt.isEmpty ? files[0].path.map { ($0 as NSString).lastPathComponent } : files[0].alt }
             return files.allSatisfy(\.isImage) ? String(localized: "\(files.count) images") : String(localized: "\(files.count) files")
-        case "location":
-            return [node.latitude, node.longitude].compactMap { $0?.formatted(.number.precision(.fractionLength(4)).locale(Speech.shared.locale)) }
-                .joined(separator: " / ")
+        case "location": return node.coordinates
         // The title of the page says it already.
         default: return node.text == editor.form.title ? nil : node.text
         }

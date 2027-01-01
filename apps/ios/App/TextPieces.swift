@@ -93,12 +93,12 @@ struct TableScreen: View {
                     line(column.name, column.id, of: columns.count, canDelete: columns.count > 1) {
                         opened = 0
                     } move: {
-                        moveColumn(column.id, $0)
+                        moveColumn($0, $1)
                     } delete: {
                         removeColumn(column.id)
                     }
                 }
-                .onMove(perform: columns.count > 1 ? { from, to in if let step = [Column].step(from, to) { moveColumn(step.from, step.to) } } : nil)
+                .moves(when: columns.count > 1, moveColumn)
                 Button("Add column", systemImage: "plus") { add { $0.addColumn(after: $0.width - 1) } }
             }
             Section("Rows") {
@@ -106,15 +106,15 @@ struct TableScreen: View {
                     line(name(row, index), index, of: rows.count, isEmpty: row.words.isEmpty) {
                         opened = index + 1
                     } move: {
-                        moveRow(index, $0)
+                        moveRow($0, $1)
                     } delete: {
                         removeRow(index)
                     }
                 }
-                .onMove(perform: rows.count > 1 ? { from, to in if let step = [RichText.Table.Row].step(from, to) { moveRow(step.from, step.to) } } : nil)
+                .moves(when: rows.count > 1, moveRow)
                 Button("Add row", systemImage: "plus") { add { $0.addRow(after: $0.rows.count - 1) } }
             }
-            Section { Button(role: .destructive, action: remove) { Text("Remove the table").foregroundStyle(Color.danger).frame(maxWidth: .infinity) } }
+            Section { RemoveButton(title: Text("Remove the table"), remove: remove) }
         }
         // The names of the columns are the first row of the table.
         .navigationDestination(item: $opened) { row in
@@ -134,14 +134,14 @@ struct TableScreen: View {
 
     private func line(
         _ name: String, _ index: Int, of count: Int, isEmpty: Bool = false, canDelete: Bool = true, open: @escaping () -> Void,
-        move: @escaping (Int) -> Void, delete: @escaping () -> Void
+        move: @escaping (Int, Int) -> Void, delete: @escaping () -> Void
     ) -> some View {
         Button(action: open) {
             HStack(spacing: 8) {
                 Text(verbatim: name).foregroundStyle(isEmpty ? Color.placeholder : .ink).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if count > 1 {
-                    ReorderHandle(name: name, up: index == 0 ? nil : { move(index - 1) }, down: index == count - 1 ? nil : { move(index + 1) })
+                    ReorderHandle(name: name, index: index, count: count, move: move)
                 }
             }.contentShape(.rect)
         }

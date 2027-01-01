@@ -115,11 +115,9 @@ struct FormScreen: View {
 
     /// The last row takes something away.
     private func last(_ title: Text, _ run: @escaping () -> Void) -> some View {
-        Button(role: .destructive) {
+        RemoveButton(title: title) {
             hideKeyboard()
             run()
-        } label: {
-            title.foregroundStyle(Color.danger).frame(maxWidth: .infinity)
         }
     }
 

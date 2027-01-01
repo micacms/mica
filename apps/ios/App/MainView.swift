@@ -132,17 +132,15 @@ struct WebsiteView: View {
                     HStack(spacing: 8) {
                         row(part)
                         if favourites.count > 1 {
-                            ReorderHandle(
-                                name: part.label, up: index > 0 ? { move(index, index - 1) } : nil,
-                                down: index < favourites.count - 1 ? { move(index, index + 1) } : nil)
+                            ReorderHandle(name: part.label, index: index, count: favourites.count, move: move)
                         }
                     }
                 }
-                .navigationLinkIndicatorVisibility(favourites.count > 1 ? .hidden : .automatic)
+                .hasHandle(favourites.count > 1)
                 .swipeActions { remove(part, "Remove") }
                 .contextMenu { remove(part, "Remove from favourites") }
             }
-            .onMove { from, to in if let step = [Part].step(from, to) { move(step.from, step.to) } }
+            .moves(move)
         }
     }
 

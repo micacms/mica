@@ -35,6 +35,12 @@ final class Shell {
     /// Shows a page of the content by itself, for what came from the share menu.
     func show(_ route: Route) { (tab, content) = (.content, [route]) }
 
+    /// The way back of a change in the rows of a form, until another change can give their places to other rows.
+    func offer(_ text: String, in editor: Editor, _ back: @escaping () -> Void) {
+        let shape = editor.shape
+        offer(text, while: { [weak editor] in editor?.shape == shape }, back)
+    }
+
     /// Offers the way back for a few seconds. `isValid` can read an object, but no `@State`: during a draw, that gives an old value.
     func offer(_ text: String, while isValid: @escaping () -> Bool = { true }, _ back: @escaping () -> Void) {
         let new = Step(text: text, isValid: isValid, back: back)
