@@ -30,7 +30,7 @@ The app holds a lean clone of the website's repository. It reads the content mod
 - `Sources/MicaContent/Unfinished.swift`: what a form has and a file cannot have, such as a wrong address or a new entry without a title. It is in `.git/mica-unfinished` until it is correct, so it is still there when iOS ends the app.
 - `Sources/MicaContent/Reader.swift`: a second engine, away from the main thread, for each question about the whole website: the lists, the titles of linked entries, the uses, the check before Publish. It keeps the documents in memory and reads a file again only when its time or size changes. The engine of the main thread reads only the open documents, so the size of the website does not slow down a form.
 - `App`: the SwiftUI screens, in English and German. They draw what the bridge describes.
-- `App/AppView.swift`: the page of the app itself, behind the icon of the website: the websites on this phone, the name of the person, the language, and the pages about Mica, help, privacy and licences. `App/SettingsView.swift` has only what belongs to one website.
+- `App/WebsitesMenu.swift`: the menu behind the icon of the website: the websites on this phone, and the settings. `App/AppPages.swift`: the pages about Mica, help, privacy and licences.
 - `App/SiteIcon.swift` and `Sources/MicaContent/SiteIcon.swift`: the icon of a website. It comes from a `public` or `static` folder in its project, or from the website itself when a person gave its address. Without one, the app shows the first letters of the name.
 - `App/Zoom.swift`: an image as large as the screen.
 - `App/PreviewScreen.swift` and `Sources/MicaPreview`: a page of the website with the drafts, made on the phone. See [Preview.md](Preview.md).
@@ -60,7 +60,7 @@ Get the source of `libgit2`. Do this one time before you open the project in Xco
 
     scripts/libgit2.sh
 
-GitHub runs the checks, `format.sh --check` and a build for each pull request and on `main` (`.github/workflows/ios.yml`). It also makes the bundle again and compares it with the one in Git. It does not run `check-host.sh` and `check-speed.sh`.
+GitHub runs the checks, the taps through the demo, `format.sh --check` and a build for each pull request and on `main` (`.github/workflows/ios.yml`). It also makes the bundle again and compares it with the one in Git. It does not run `check-host.sh` and `check-speed.sh`.
 
 Check the way from a form to the Git host, against a temporary SSH server. The checks use the small invented website in `Fixture`:
 
@@ -79,6 +79,10 @@ Check the whole way with a real host. The script adds temporary deploy keys with
     scripts/check-host.sh github.com/<owner>/<name> [--write] [--web]
 
 `--web` goes over HTTPS with the access of `gh`, and adds no keys.
+
+Tap through the demo on a new iPhone in the simulator: a change, a new entry, an incorrect value, the preview, and the largest text. The steps are in `UITests`:
+
+    scripts/check-ui.sh
 
 Open and save each document of any website with Mica. No file may change:
 
@@ -127,7 +131,7 @@ A debug build signs in at the server of `check-web.sh` when it starts with `-git
 
 ## Limits
 
-- The status page does not know whether the website's build worked: the app can open the repository only.
+- The app sees that a change is not on the website yet, but not why a build failed.
 - The text editor does not change a code block: it stays in the text as it is. A text with parts that the Mica editor cannot show either is edited as its Markdoc source.
 - The app does not change the ID of a saved entry.
 - After a restart of the phone, the app sends nothing in the background until somebody unlocks the phone.

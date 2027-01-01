@@ -4,7 +4,7 @@
 set -e
 cd ${0:A:h:h}
 if [[ $1 == --check ]]; then
-  xcrun swift-format lint --strict -r -p App Share Shared Sources
+  xcrun swift-format lint --strict -r -p App Share Shared Sources UITests
 else
-  xcrun swift-format format -i -r -p App Share Shared Sources
+  xcrun swift-format format -i -r -p App Share Shared Sources UITests
 fi

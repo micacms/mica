@@ -23,6 +23,13 @@
 			remoteGlobalIDString = A00000000000000000000020;
 			remoteInfo = MicaShare;
 		};
+		A0000000000000000000E001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000005;
+			remoteInfo = MicaPhone;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -46,6 +53,7 @@
 		A0000000000000000000001A /* icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = icon.png; path = Demo/icon.png; sourceTree = "<group>"; };
 		A00000000000000000000018 /* schema.de.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = schema.de.json; path = Demo/schema.de.json; sourceTree = "<group>"; };
 		A00000000000000000000021 /* MicaShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MicaShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0000000000000000000E002 /* MicaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MicaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -62,6 +70,11 @@
 		A00000000000000000000026 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		A0000000000000000000E003 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -84,6 +97,7 @@
 				A00000000000000000000004 /* App */,
 				A00000000000000000000025 /* Share */,
 				A00000000000000000000026 /* Shared */,
+				A0000000000000000000E003 /* UITests */,
 				A00000000000000000000016 /* content */,
 				A00000000000000000000018 /* schema.de.json */,
 				A0000000000000000000001A /* icon.png */,
@@ -97,6 +111,7 @@
 			children = (
 				A00000000000000000000006 /* Mica.app */,
 				A00000000000000000000021 /* MicaShare.appex */,
+				A0000000000000000000E002 /* MicaUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -150,6 +165,25 @@
 			productReference = A00000000000000000000021 /* MicaShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A0000000000000000000E004 /* MicaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0000000000000000000E005 /* Build configuration list for PBXNativeTarget "MicaUITests" */;
+			buildPhases = (
+				A0000000000000000000E006 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A0000000000000000000E007 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A0000000000000000000E003 /* UITests */,
+			);
+			name = MicaUITests;
+			productName = MicaUITests;
+			productReference = A0000000000000000000E002 /* MicaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -178,6 +212,7 @@
 			targets = (
 				A00000000000000000000005 /* MicaPhone */,
 				A00000000000000000000020 /* MicaShare */,
+				A0000000000000000000E004 /* MicaUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -218,6 +253,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A0000000000000000000E006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -225,6 +267,11 @@
 			isa = PBXTargetDependency;
 			target = A00000000000000000000020 /* MicaShare */;
 			targetProxy = A00000000000000000000023 /* PBXContainerItemProxy */;
+		};
+		A0000000000000000000E007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000005 /* MicaPhone */;
+			targetProxy = A0000000000000000000E001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -343,6 +390,28 @@
 			};
 			name = Release;
 		};
+		A0000000000000000000E008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MicaPhone;
+			};
+			name = Debug;
+		};
+		A0000000000000000000E009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = build.mica.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MicaPhone;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -369,6 +438,15 @@
 			buildConfigurations = (
 				A00000000000000000000029 /* Debug */,
 				A0000000000000000000002A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A0000000000000000000E005 /* Build configuration list for PBXNativeTarget "MicaUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A0000000000000000000E008 /* Debug */,
+				A0000000000000000000E009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
