@@ -54,7 +54,7 @@ struct Notice<Action: View>: View {
                 if isBusy {
                     ProgressView().frame(width: 20, height: 20)
                 } else {
-                    Image(systemName: kind == .success ? "checkmark.circle" : "exclamationmark.triangle")
+                    Image(systemName: kind == .success ? "checkmark.circle" : "exclamationmark.triangle").accessibilityHidden(true)
                 }
                 text.foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
             }

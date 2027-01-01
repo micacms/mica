@@ -119,7 +119,7 @@ private struct QuestionScreen: View {
         let hasPicture = node.id != editor.part.photo && (editor.picture != nil || editor.isLoading)
         if !help.isEmpty || hasPicture {
             HStack(alignment: .top, spacing: 12) {
-                Text(verbatim: help).foregroundStyle(.secondary)
+                Text(verbatim: help).foregroundStyle(Color.inkSubtle)
                 Spacer(minLength: 0)
                 if hasPicture { NewPicture(assistant: assistant) }
             }.bareText()
@@ -161,7 +161,7 @@ private struct OverviewScreen: View {
         ListPage(title: editor.form.title, isLarge: true) {
             HStack(alignment: .top, spacing: 12) {
                 Text(missing.isEmpty ? "It has all that it needs. Add more now, or at any time later." : "You can publish it when nothing is missing.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.inkSubtle)
                 Spacer(minLength: 0)
                 NewPicture(assistant: assistant)
             }.bareText()

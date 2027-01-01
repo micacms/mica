@@ -17,13 +17,13 @@ struct WelcomeView: View {
                     VStack(spacing: 16) {
                         Image("wordmark").resizable().scaledToFit().frame(height: 40).accessibilityLabel("Mica")
                         Text("Your website, wherever you are").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                        Text("Mica is the editor for websites built with Astro. This app puts it in your pocket.").foregroundStyle(.secondary)
+                        Text("Mica is the editor for websites built with Astro. This app puts it in your pocket.").foregroundStyle(Color.inkSubtle)
                     }
                     .multilineTextAlignment(.center).padding(.top, 24)
                     Benefits()
                     if let problem { Notice(kind: .error, text: Text(verbatim: problem)) }
                     Text("You connect a website that uses Mica, on GitLab or GitHub. The demo needs nothing and stays on this phone.")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.footnote).foregroundStyle(Color.inkSubtle).multilineTextAlignment(.center)
                 }
                 .padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity)
             }

@@ -85,7 +85,7 @@ struct ShareView: View {
         VStack(alignment: .leading, spacing: 12) {
             strip
             Text(title).font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-            if let words { Text(words).foregroundStyle(.secondary) }
+            if let words { Text(words).foregroundStyle(Color.inkSubtle) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).bareText()
     }
@@ -124,7 +124,7 @@ struct ShareView: View {
                     Image(uiImage: picture).resizable().scaledToFill().frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 10))
                         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }
                 }
-                if photos.count > pictures.count { Text(verbatim: "+\(photos.count - pictures.count)").font(.headline).foregroundStyle(.secondary) }
+                if photos.count > pictures.count { Text(verbatim: "+\(photos.count - pictures.count)").font(.headline).foregroundStyle(Color.inkSubtle) }
             }
             .accessibilityHidden(true)
         } else if count == nil {

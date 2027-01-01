@@ -32,7 +32,7 @@ struct WebsitesMenu: View {
         } label: {
             HStack(spacing: 6) {
                 if let website = app.website { SiteIconView(website: website, side: 36) }
-                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.inkSubtle)
             }
             .frame(minHeight: 44).contentShape(.rect)
         }

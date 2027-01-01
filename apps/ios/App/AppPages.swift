@@ -17,10 +17,10 @@ struct Benefits: View {
 
     private func point(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 16) {
-            Image(systemName: icon).font(.title2).foregroundStyle(Color.malachite).frame(width: 36)
+            Image(systemName: icon).font(.title2).foregroundStyle(Color.malachite).frame(width: 36).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(text).font(.subheadline).foregroundStyle(Color.inkSubtle)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
@@ -36,7 +36,7 @@ struct AboutView: View {
                     Text("Mica is the editor for websites built with Astro.").font(.headline)
                     Text(
                         "Its forms come from your website: texts, photos, building blocks and languages, as you need them. The content is plain files in the project of your website. It stays yours, also without Mica."
-                    ).foregroundStyle(.secondary)
+                    ).foregroundStyle(Color.inkSubtle)
                 }.padding(.vertical, 8)
             }
             Section("What this app does for you") { Benefits().padding(.vertical, 8) }
@@ -73,12 +73,18 @@ struct HelpView: View {
                     "Somebody else changed the same thing",
                     "The app shows both versions, and you choose for each entry. Until then, nothing on the website changes."
                 ),
-                ("I lost this phone", "Remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website."),
+                (
+                    "I lost this phone",
+                    "Did you sign in with GitHub? Then open the settings of GitHub on another device, and end the access of Mica under Applications. Did you connect with a key? Then remove the key of this phone from the project on GitLab or GitHub. The phone can then no longer change the website."
+                ),
                 (
                     "Can the app write for me?",
                     "It translates empty texts: choose the language at the top of a form. On an iPhone with Apple Intelligence, it also suggests what a photo shows. Read each suggestion before you publish."
                 ),
-                ("Something does not work", "Open Status, copy the report, and send it to the person who looks after your website."),
+                (
+                    "Something does not work",
+                    "Open Status, copy the report, and send it to the person who looks after your website. Is something wrong with the app itself? Write to app@mica.build."
+                ),
             ])
     }
 }
@@ -91,7 +97,7 @@ struct PrivacyView: View {
                 ("Mica collects nothing", "There is no account with Mica, no server of the app and no statistics."),
                 (
                     "Who the app talks to",
-                    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map."
+                    "GitLab or GitHub, for the websites that you connect, and the storage that they use for large images. Your website itself, for its icon and to see whether a change is there, when you give its address. Apple Maps, when you search for a place or see a map. And the services that your website uses, such as a map or a video, when a preview shows them."
                 ),
                 (
                     "Where you are",
@@ -108,7 +114,7 @@ struct PrivacyView: View {
                 ("What others can see", "Your name and your changes are in the history of the website. Everybody who can open the project can read it."),
                 (
                     "What stays on this phone",
-                    "The keys are in the keychain of this phone, and do not move to another phone. The content of the website and your drafts go away when you take the website off this phone."
+                    "The keys are in the keychain of this phone, and do not move to another phone. When you take a website off this phone, its content and your drafts go away. Its key stays, so that you can connect it again. A backup of the phone can have the content and the drafts too, but not the keys."
                 ),
             ])
     }

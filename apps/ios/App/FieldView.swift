@@ -65,7 +65,7 @@ struct FieldView: View {
             }
         case "location": PlaceInput(editor: editor, node: node, label: label, help: help)
         case "media": field { PhotosInput(workspace: workspace, editor: editor, node: node, label: label) }
-        default: field { Text("This app cannot change this field yet.").foregroundStyle(.secondary) }
+        default: field { Text("This app cannot change this field yet.").foregroundStyle(Color.inkSubtle) }
         }
     }
 

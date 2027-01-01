@@ -176,13 +176,13 @@ struct WebsiteView: View {
 
     private func row(_ part: Part) -> some View {
         let count = workspace.drafts.count { $0.part == part }
-        return HStack(spacing: 8) {
+        return Beside(spacing: 8) {
             Label {
                 Text(verbatim: part.label)
             } icon: {
                 Icon(part.drawing, 22).foregroundStyle(Color.malachite)
             }
-            Spacer(minLength: 0)
+        } second: {
             if count > 0 {
                 if part.collection {
                     DraftMark(text: Text(verbatim: "\(count)")).accessibilityLabel("\(count) not published")

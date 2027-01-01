@@ -50,8 +50,11 @@ struct NameInput: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         Field(label: String(localized: "Your name"), help: String(localized: "The history of the website shows who changed something.")) {
-            TextInput(text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), isLine: true)
-                .textContentType(.name)
+            TextInput(
+                text: Binding(get: { app.author }, set: { app.setAuthor($0) }), label: String(localized: "Your name"), prompt: String(localized: "Required"),
+                isLine: true
+            )
+            .textContentType(.name)
         }
     }
 }
@@ -128,7 +131,7 @@ struct Code: View {
     init(_ text: String, label: Text) { (self.text, self.label) = (text, label) }
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            label.font(.footnote).foregroundStyle(.secondary)
+            label.font(.footnote).foregroundStyle(Color.inkSubtle)
             Text(verbatim: text).font(.subheadline.monospaced()).textSelection(.enabled)
         }.accessibilityElement(children: .combine)
     }

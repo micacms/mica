@@ -32,7 +32,7 @@ struct FileCard: View {
                         Text(verbatim: (path as NSString).lastPathComponent).foregroundStyle(Color.ink).lineLimit(2)
                         if let size = workspace.size(path) {
                             Text(verbatim: size.formatted(.byteCount(style: .file).locale(Speech.shared.locale)))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Color.inkSubtle)
                         }
                     }
                     .multilineTextAlignment(.leading)

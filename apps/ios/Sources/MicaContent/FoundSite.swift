@@ -48,7 +48,10 @@ extension Workspace {
             return chosen
         }
         guard let first = roots(in: folder, all: false).first else {
-            throw EngineError(message: String(localized: "This project has no Mica model (.mica/schema.json)."))
+            throw EngineError(
+                message: String(
+                    localized:
+                        "This project has no Mica model (.mica/schema.json). If the content has a project of its own, connect that one."))
         }
         return first
     }

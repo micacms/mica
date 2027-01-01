@@ -144,7 +144,7 @@ struct DraftMark: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(.glint).frame(width: 8, height: 8)
-            text.font(.subheadline).foregroundStyle(.secondary)
+            text.font(.subheadline).foregroundStyle(Color.inkSubtle)
         }
         .fixedSize().accessibilityElement(children: .combine)
     }

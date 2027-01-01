@@ -77,7 +77,7 @@ struct ImageView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: place.title)
-                    if place.id != nil { Text(verbatim: part.label).font(.subheadline).foregroundStyle(.secondary) }
+                    if place.id != nil { Text(verbatim: part.label).font(.subheadline).foregroundStyle(Color.inkSubtle) }
                 }
             }
         }

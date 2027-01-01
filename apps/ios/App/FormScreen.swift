@@ -51,7 +51,7 @@ struct FormScreen: View {
         ListPage(title: title) {
             if let locked = editor.part.locked { Notice(kind: .warning, text: Text(verbatim: workspace.age?.words ?? locked)).bare() }
             if let problem = failure ?? editor.problem { Notice(kind: .error, text: Text(verbatim: problem)).bare() }
-            if let help { Section { Text(verbatim: help).font(.subheadline).foregroundStyle(.secondary).bareText() }.listSectionSpacing(8) }
+            if let help { Section { Text(verbatim: help).font(.subheadline).foregroundStyle(Color.inkSubtle).bareText() }.listSectionSpacing(8) }
             if let screen {
                 if section == nil, FormSection.isLong(sections) {
                     FormOverview(workspace: workspace, editor: editor, place: place, sections: sections, language: $language)
@@ -105,7 +105,7 @@ struct FormScreen: View {
     /// Only what is not as usual.
     private var state: Text {
         if editor.isPiece || isNew { return Text(verbatim: "") }
-        if editor.hasProblem { return Text("Not saved yet") }
+        if editor.hasProblem { return Text("Not finished yet") }
         if workspace.isDraft(editor.part, editor.id) { return Text("Draft") }
         if workspace.waiting > 0 { return Text("Waits for the network") }
         if place == nil, section == nil { return Text(verbatim: "") }

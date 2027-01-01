@@ -66,7 +66,7 @@ struct FormOverview: View {
                     } else {
                         Text(verbatim: words)
                     }
-                }.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                }.font(.subheadline).foregroundStyle(Color.inkSubtle).lineLimit(2)
             }
             if let picture = fields.lazy.flatMap({ $0.node.files ?? [] }).first(where: { $0.isImage && $0.path != nil })?.path {
                 Spacer(minLength: 0)

@@ -101,7 +101,7 @@ struct Rows: View {
     @ViewBuilder private func line(_ row: Row, _ index: Int) -> some View {
         Group {
             if row.unknown == true {
-                label(row, index).foregroundStyle(.secondary)
+                label(row, index).foregroundStyle(Color.inkSubtle)
             } else {
                 NavigationLink {
                     FormScreen(workspace: workspace, editor: editor, place: row.path, language: $language)

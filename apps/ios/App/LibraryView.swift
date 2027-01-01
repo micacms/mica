@@ -265,7 +265,7 @@ struct LibraryView: View {
                     .frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: image.name).foregroundStyle(Color.ink).lineLimit(size.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
-                    if let words = place(image) { Text(verbatim: words).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                    if let words = place(image) { Text(verbatim: words).font(.subheadline).foregroundStyle(Color.inkSubtle).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
                 if chosen == nil {

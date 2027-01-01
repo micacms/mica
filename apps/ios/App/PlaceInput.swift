@@ -49,7 +49,7 @@ struct PlaceInput: View {
             if looks == true {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Looking for your location…").foregroundStyle(.secondary)
+                    Text("Looking for your location…").foregroundStyle(Color.inkSubtle)
                 }
             } else {
                 HereButton { here in editor.setPlace(node, latitude: here.coordinate.latitude, longitude: here.coordinate.longitude) }
@@ -108,7 +108,7 @@ private struct PlaceSheet: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: item.name ?? "").foregroundStyle(Color.ink)
-                                    if let address = item.address?.fullAddress { Text(verbatim: address).font(.subheadline).foregroundStyle(.secondary) }
+                                    if let address = item.address?.fullAddress { Text(verbatim: address).font(.subheadline).foregroundStyle(Color.inkSubtle) }
                                 }.multilineTextAlignment(.leading)
                             }
                         }

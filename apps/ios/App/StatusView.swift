@@ -100,7 +100,7 @@ struct StatusView: View {
                     Section {
                         ForEach(workspace.problems) { problem in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: moment(problem.date)).font(.subheadline).foregroundStyle(.secondary)
+                                Text(verbatim: moment(problem.date)).font(.subheadline).foregroundStyle(Color.inkSubtle)
                                 Text(verbatim: problem.text).font(.subheadline.monospaced()).textSelection(.enabled)
                             }
                         }
@@ -194,7 +194,7 @@ private struct Entry: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: publication.title).lineLimit(2)
             Text(verbatim: "\(publication.author) · \(publication.date.formatted(.relative(presentation: .named).locale(Speech.shared.locale)))")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Color.inkSubtle)
         }
         .accessibilityElement(children: .combine)
     }

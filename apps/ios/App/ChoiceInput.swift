@@ -99,7 +99,7 @@ struct ChoicesPage<Head: View>: View {
                         Text("None")
                     }
                 }
-                if shown.isEmpty { Text(search.isOn ? "Nothing found" : "Nothing here yet").foregroundStyle(.secondary) }
+                if shown.isEmpty { Text(search.isOn ? "Nothing found" : "Nothing here yet").foregroundStyle(Color.inkSubtle) }
                 Chapters(shown, isWhole: !search.isOn) {
                     tick($0)
                 } header: {
@@ -230,7 +230,7 @@ struct ChoicesPage<Head: View>: View {
             RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
             if let way = search.way(to: entry) {
                 Spacer(minLength: 0)
-                Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize()
             }
         }
     }

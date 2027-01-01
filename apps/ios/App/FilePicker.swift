@@ -125,7 +125,7 @@ struct FilePicker: View {
         let images = all.filter(\.isImage)
         let files = all.filter { !$0.isImage }
         return VStack(alignment: .leading, spacing: 8) {
-            if let title { Text(title).font(.headline).foregroundStyle(.secondary).padding(.horizontal, 20).accessibilityAddTraits(.isHeader) }
+            if let title { Text(title).font(.headline).foregroundStyle(Color.inkSubtle).padding(.horizontal, 20).accessibilityAddTraits(.isHeader) }
             if !images.isEmpty {
                 FileGrid(files: images) { image in
                     Button {
@@ -147,7 +147,7 @@ struct FilePicker: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: file.name).foregroundStyle(Color.ink).lineLimit(2)
                                     if let place = uses?.places(file.path).first?.title ?? (file.folder.isEmpty ? nil : file.folder) {
-                                        Text(verbatim: place).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                        Text(verbatim: place).font(.subheadline).foregroundStyle(Color.inkSubtle).lineLimit(1)
                                     }
                                 }
                                 Spacer(minLength: 0)

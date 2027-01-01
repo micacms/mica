@@ -28,7 +28,7 @@ struct DraftPage: View {
                     }
                 }
             }
-            if now.review.isRemoved { Text("It leaves the website when you publish.").foregroundStyle(.secondary) }
+            if now.review.isRemoved { Text("It leaves the website when you publish.").foregroundStyle(Color.inkSubtle) }
             ForEach(now.review.changes, id: \.self) { change in
                 Section {
                     if !now.review.isNew, !change.isAdded { Version(title: change.isRemoved ? "Removed" : "Before", text: change.before, isOld: true) }
@@ -74,8 +74,8 @@ struct Version: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let title { Text(title).font(.footnote).foregroundStyle(.secondary) }
-            if text.isEmpty { Text("empty").foregroundStyle(.secondary) } else { Text(verbatim: text).foregroundStyle(isOld ? Color.inkSubtle : .ink) }
+            if let title { Text(title).font(.footnote).foregroundStyle(Color.inkSubtle) }
+            if text.isEmpty { Text("empty").foregroundStyle(Color.inkSubtle) } else { Text(verbatim: text).foregroundStyle(isOld ? Color.inkSubtle : .ink) }
         }.accessibilityElement(children: .combine)
     }
 }
@@ -146,7 +146,7 @@ struct KeptPage: View {
         return Beside(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: one.name.title)
-                Text(verbatim: (one.name.label == one.name.title ? "" : "\(one.name.label) · ") + when).font(.subheadline).foregroundStyle(.secondary)
+                Text(verbatim: (one.name.label == one.name.title ? "" : "\(one.name.label) · ") + when).font(.subheadline).foregroundStyle(Color.inkSubtle)
                 if isBlocked { Help("Publish or discard the open change first.") }
             }
         } second: {

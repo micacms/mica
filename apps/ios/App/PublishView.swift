@@ -31,7 +31,10 @@ struct PublishView: View {
     }
     private var obstacles: [Obstacle] {
         let open = workspace.incorrect.map {
-            Obstacle(id: "\($0.part.name)/\($0.id ?? "")", title: $0.form.title, text: String(localized: "Not saved yet"), part: $0.part, entry: $0.id)
+            Obstacle(
+                id: "\($0.part.name)/\($0.id ?? "")", title: $0.form.title,
+                text: $0.form.nodes.lazy.compactMap(\.firstIssue).first ?? String(localized: "Not finished yet"), part: $0.part,
+                entry: $0.id)
         }
         return open
             + workspace.drafts.filter { draft in !draft.problems.isEmpty && !open.contains { $0.id == draft.id } }.map {
@@ -78,8 +81,8 @@ struct PublishView: View {
                         } label: {
                             row(clash.title, label(clash.label, clash.title, nil)) {
                                 switch answers[clash.id] {
-                                case .mine: Text("Mine").foregroundStyle(.secondary)
-                                case .theirs: Text("Theirs").foregroundStyle(.secondary)
+                                case .mine: Text("Mine").foregroundStyle(Color.inkSubtle)
+                                case .theirs: Text("Theirs").foregroundStyle(Color.inkSubtle)
                                 case nil: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.danger).accessibilityLabel("No version yet")
                                 }
                             }
@@ -127,7 +130,7 @@ struct PublishView: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).lineLimit(2).truncationMode(.middle)
-                if !words.isEmpty { Text(verbatim: words).font(.subheadline).foregroundStyle(.secondary) }
+                if !words.isEmpty { Text(verbatim: words).font(.subheadline).foregroundStyle(Color.inkSubtle) }
             }
             Spacer(minLength: 0)
             end()
@@ -167,9 +170,9 @@ struct PublishView: View {
         let count = workspace.drafts.count
         return VStack(spacing: 8) {
             if !obstacles.isEmpty {
-                Text("\(obstacles.count) entries need a correction first").font(.subheadline).foregroundStyle(.secondary)
+                Text("\(obstacles.count) entries need a correction first").font(.subheadline).foregroundStyle(Color.inkSubtle)
             } else if needsAnswer {
-                Text("Choose a version for each entry first").font(.subheadline).foregroundStyle(.secondary)
+                Text("Choose a version for each entry first").font(.subheadline).foregroundStyle(Color.inkSubtle)
             }
             Button {
                 publish()

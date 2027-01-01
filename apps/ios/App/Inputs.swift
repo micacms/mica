@@ -18,7 +18,7 @@ struct Field<Control: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let label { Text(verbatim: label).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(isTyped) }
+            if let label { Text(verbatim: label).font(.footnote).foregroundStyle(Color.inkSubtle).accessibilityHidden(isTyped) }
             control
             if let issue { Issue(text: issue) }
             if let help { Help(verbatim: help) }

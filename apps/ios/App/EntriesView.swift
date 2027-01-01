@@ -252,7 +252,7 @@ struct EntriesView: View {
         Beside {
             RowLabel(workspace: workspace, title: entry.title, summary: entry.summary, thumbnail: entry.thumbnail)
         } second: {
-            if let way = search.way(to: entry) { Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(.secondary).fixedSize() }
+            if let way = search.way(to: entry) { Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
             if let isNew = states[entry.id] { DraftMark(text: isNew ? Text("New") : Text("Changed")) }
         }
     }
@@ -316,7 +316,7 @@ struct RowLabel: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(Color.ink)
                 if !summary.characters.isEmpty {
-                    Text(summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(size.isAccessibilitySize ? 4 : 2)
+                    Text(summary).font(.subheadline).foregroundStyle(Color.inkSubtle).lineLimit(size.isAccessibilitySize ? 4 : 2)
                 }
             }
         }
