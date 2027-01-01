@@ -63,7 +63,7 @@ extension View {
 }
 
 extension DynamicViewContent {
-    /// People hold a row and move it. `to` is its place after the move: it counts without the row itself.
+    /// People hold a row and move it. Such a row has no context menu: it would come with the same touch. `to` is its place after the move: it counts without the row itself.
     func moves(when isOn: Bool = true, _ move: @escaping (_ from: Int, _ to: Int) -> Void) -> some DynamicViewContent {
         onMove(
             perform: isOn

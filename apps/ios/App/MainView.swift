@@ -132,15 +132,14 @@ struct WebsiteView: View {
                     row(part)
                 }
                 .movable(index, of: favourites.count, move)
-                .swipeActions { remove(part, "Remove") }
-                .contextMenu { remove(part, "Remove from favourites") }
+                .swipeActions { remove(part) }
             }
             .moves(move)
         }
     }
 
-    private func remove(_ part: Part, _ title: LocalizedStringKey) -> some View {
-        Button(title, systemImage: "star.slash") { withAnimation { app.setFavourites(app.favourites.filter { $0 != part }) } }.tint(.inkSubtle)
+    private func remove(_ part: Part) -> some View {
+        Button("Remove", systemImage: "star.slash") { withAnimation { app.setFavourites(app.favourites.filter { $0 != part }) } }.tint(.inkSubtle)
     }
 
     private func move(_ from: Int, _ to: Int) {

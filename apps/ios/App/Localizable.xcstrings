@@ -3362,16 +3362,6 @@
         }
       }
     },
-    "Remove from favourites": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus den Favoriten entfernen"
-          }
-        }
-      }
-    },
     "Remove the block": {
       "localizations": {
         "de": {

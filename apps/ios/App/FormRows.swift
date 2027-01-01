@@ -113,10 +113,9 @@ struct Rows: View {
             }
         }
         // A button with the role of a deletion takes the row away before the undo knows it.
-        .swipeActions { if canRemove { Button("Delete", systemImage: "trash") { remove(row, index) }.tint(.danger) } }
-        .contextMenu {
-            if canAdd { Button("Duplicate", systemImage: "plus.square.on.square") { withAnimation { editor.copyRow(node, index) } } }
-            if canRemove { Button("Delete", systemImage: "trash", role: .destructive) { remove(row, index) } }
+        .swipeActions {
+            if canRemove { Button("Delete", systemImage: "trash") { remove(row, index) }.tint(.danger) }
+            if canAdd { Button("Duplicate", systemImage: "plus.square.on.square") { withAnimation { editor.copyRow(node, index) } }.tint(.inkSubtle) }
         }
     }
 

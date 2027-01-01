@@ -40,12 +40,18 @@ final class DemoTests: XCTestCase {
         let first = row("Bird atlas")
         XCTAssert(first.waitForExistence(timeout: 5))
         let place = first.frame.minY
-        first.press(forDuration: 0.6, thenDragTo: row("The herb book"), withVelocity: .slow, thenHoldForDuration: 0.5)
+        // A person holds the row for a while: no menu may come in between.
+        first.press(forDuration: 2, thenDragTo: row("The herb book"), withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssert(app.staticTexts["“Bird atlas” moved"].waitForExistence(timeout: 5))
         XCTAssertGreaterThan(first.frame.minY, place + 50)
         app.buttons["Undo"].tap()
         XCTAssert(app.staticTexts["“Bird atlas” moved"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(first.frame.minY, place, accuracy: 2)
+        first.press(forDuration: 2)
+        XCTAssertFalse(app.buttons["Duplicate"].exists)
+        first.swipeLeft()
+        XCTAssert(app.buttons["Duplicate"].waitForExistence(timeout: 5))
+        XCTAssert(app.buttons["Delete"].exists)
     }
 
     /// The last field is far below the first, so the list must make its row first.

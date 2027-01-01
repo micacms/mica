@@ -229,10 +229,15 @@ struct EntriesView: View {
             label(entry, states)
         }
         .movable(place?.index ?? 0, of: place?.all.count ?? 0) { from, to in if let place { move(place.all.map(\.id), from, to) } }
-        .swipeActions { if part.locked == nil { delete(entry).tint(.danger) } }
-        .contextMenu {
+        .swipeActions {
             if part.locked == nil {
-                Button("Duplicate", systemImage: "plus.square.on.square") { adds = .copy(entry.id) }.disabled(workspace.isBusy)
+                delete(entry).tint(.danger)
+                duplicate(entry).tint(.inkSubtle)
+            }
+        }
+        .contextMenu {
+            if part.locked == nil, place == nil {
+                duplicate(entry)
                 delete(entry, role: .destructive)
             }
         }
@@ -248,6 +253,10 @@ struct EntriesView: View {
             if let way = search.way(to: entry) { Text(verbatim: way).font(.subheadline).monospacedDigit().foregroundStyle(Color.inkSubtle).fixedSize() }
             if let isNew = states[entry.id] { DraftMark(text: isNew ? Text("New") : Text("Changed")) }
         }
+    }
+
+    private func duplicate(_ entry: Entry) -> some View {
+        Button("Duplicate", systemImage: "plus.square.on.square") { adds = .copy(entry.id) }.disabled(workspace.isBusy)
     }
 
     /// The list animates a button with the role of a deletion before it knows whether the row goes.

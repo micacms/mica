@@ -142,7 +142,6 @@ struct TableScreen: View {
         }
         .movable(index, of: count, move)
         .swipeActions { if canDelete { Button("Delete", systemImage: "trash", action: delete).tint(.danger) } }
-        .contextMenu { if canDelete { Button("Delete", systemImage: "trash", role: .destructive, action: delete) } }
     }
 
     // MARK: Changes. The way back is for the last one, and only while this screen shows
