@@ -219,6 +219,7 @@ final class AppModel {
         if websites.isEmpty, connecting.isEmpty { load() }
         if author.isEmpty { author = Self.settings.string(forKey: "author") ?? "" }
         if login == nil { login = Self.settings.string(forKey: "login") }
+        if login == nil { forgetOldAccess() }
         readChoices()
         renew()
         for workspace in workspaces.values { Task { await workspace.refresh() } }
@@ -258,6 +259,9 @@ final class AppModel {
         let places = Self.settings.dictionary(forKey: "places") ?? [:]
         Self.settings.set(places.merging(shells.compactMapValues(\.saved)) { $1 }.filter { id, _ in websites.contains { $0.id == id } }, forKey: "places")
     }
+
+    /// A website is on its way to the phone.
+    var isConnecting: Bool { !connecting.isEmpty }
 
     /// A person published something that is not on the Git host yet, or that the website does not show yet.
     var hasWork: Bool { workspaces.values.contains { $0.isPublishing || $0.canSend || $0.isExpected } }
@@ -536,6 +540,7 @@ final class AppModel {
         workspaces[website.id] = nil
         problems[website.id] = nil
         try? Self.files.removeItem(at: Self.folder(of: website.id))
+        PreviewSource.forgetPictures()
         SiteIcons.shared.forget(website)
         shells[website.id] = nil
         setAddress("", of: website)

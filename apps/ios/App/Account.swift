@@ -23,7 +23,10 @@ extension AppModel {
         let attempt = github.attempt()
         guard let answer = try await Self.visit(attempt.page, session), let token = try await github.token(for: answer, attempt) else { return false }
         let person = try await github.person(token)
+        let old = try? KeyStore.token()
         try KeyStore.setToken(token)
+        // GitHub keeps each access until somebody ends it.
+        if let old, old != token { Task { try? await github.signOut(old) } }
         setLogin(person.login)
         if author.isEmpty { setAuthor(person.name ?? person.login) }
         openSignedIn()
@@ -40,14 +43,24 @@ extension AppModel {
         return try await github.projects(token)
     }
 
-    func signOut() async throws {
+    /// The access always leaves this phone. False when GitHub did not hear it, such as without a network.
+    func signOut() async throws -> Bool {
+        var isEnded = true
         if let github = Self.github, let token = try KeyStore.token() {
             // Somebody can have taken the access back at GitHub already.
-            do { try await github.signOut(token) } catch SiteError.signedOut {} catch SiteError.refused {}
+            do { try await github.signOut(token) } catch SiteError.signedOut {} catch SiteError.refused {} catch { isEnded = false }
         }
         try KeyStore.setToken(nil)
         setLogin(nil)
         openSignedIn()
+        return isEnded
+    }
+
+    /// The keychain keeps the access when somebody deletes the app. After a new installation nobody is signed in, so it goes.
+    func forgetOldAccess() {
+        guard !websites.contains(where: Self.isSignedIn), let token = try? KeyStore.token() else { return }
+        try? KeyStore.setToken(nil)
+        Task { try? await Self.github?.signOut(token) }
     }
 
     /// Nil when the person closed the page.
@@ -177,7 +190,7 @@ struct ProjectsView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
                 }
             }
-            if found.isEmpty { Text("Nothing found").foregroundStyle(.secondary) }
+            if found.isEmpty { Text("Nothing found").foregroundStyle(Color.inkSubtle) }
         }
         Section {
             Button("Choose more projects on GitHub") { choose() }
@@ -280,8 +293,20 @@ struct AccountSection: View {
     @State private var asks = false
     @State private var isBusy = false
     @State private var problem: String?
+    /// GitHub still has the access.
+    @State private var isLeft = false
+    private static let accesses = URL(string: "https://github.com/settings/apps/authorizations")!
 
     var body: some View {
+        if isLeft, app.login == nil {
+            Section {
+                Notice(kind: .warning, text: Text("You are signed out on this phone, but GitHub did not answer. End the access of Mica there too.")) {
+                    Link("Open the settings of GitHub", destination: Self.accesses).buttonStyle(.bordered)
+                }
+            } header: {
+                Text(verbatim: "GitHub")
+            }
+        }
         if let login = app.login {
             Section {
                 LabeledContent("Signed in as") { Text(verbatim: login) }
@@ -307,7 +332,7 @@ struct AccountSection: View {
     private func signOut() {
         (isBusy, problem) = (true, nil)
         Task {
-            do { try await app.signOut() } catch { problem = AppModel.words(error) }
+            do { isLeft = try await !app.signOut() } catch { problem = AppModel.words(error) }
             isBusy = false
         }
     }

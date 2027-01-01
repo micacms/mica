@@ -9,7 +9,7 @@ enum Background {
 
     /// The app leaves the screen. iOS gives it a short time to finish, often about half a minute.
     static func finish(_ app: AppModel) {
-        guard app.hasWork else { return }
+        guard app.hasWork || app.isConnecting else { return }
         var time = UIBackgroundTaskIdentifier.invalid
         func end() {
             plan(app)
@@ -20,6 +20,8 @@ enum Background {
         guard time != .invalid else { return plan(app) }
         Task {
             await app.send()
+            // A download cannot go on later: it starts from the beginning.
+            while app.isConnecting, time != .invalid { try? await Task.sleep(for: .milliseconds(200)) }
             if time != .invalid { end() }
         }
     }
