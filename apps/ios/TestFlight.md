@@ -17,7 +17,7 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 >
 > No website with Mica yet? Choose "Try the demo" on the first screen. The demo needs no account and no network, and everything stays on your iPhone.
 >
-> The app is experimental. What you publish from your own project goes to your real website.
+> The app is a public beta. What you publish from your own project goes to your real website.
 
 ### German
 
@@ -25,17 +25,26 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 >
 > Noch keine Website mit Mica? Wähle auf dem ersten Bildschirm «Demo ausprobieren». Die Demo braucht kein Konto und kein Netz, und alles bleibt auf deinem iPhone.
 >
-> Die App ist experimentell. Was du aus deinem eigenen Projekt veröffentlichst, kommt auf deine echte Website.
+> Die App ist eine öffentliche Beta. Was du aus deinem eigenen Projekt veröffentlichst, kommt auf deine echte Website.
 
 ## What to test
 
 ### English
 
-> Start with the demo, or connect your own website.
+> New in this version:
+>
+> - Hold a row to move it. Swipe it to the left to duplicate or delete it.
+> - The arrows above the keyboard also reach the fields far down in a form.
+> - The preview asks you before a page opens another address by itself.
+> - You can sign out of GitHub without a network too.
+> - Your own website needs Mica 0.18 or newer. You can look at an older one, but not change it.
+>
+> What to try: start with the demo, or connect your own website.
 >
 > - Change a text and a photo, and publish them.
 > - Add a new entry, also from a photo in the share menu.
 > - Open the preview of a page, tap a text, and change it. The demo has a preview. Your own website needs Mica 0.19 and a job in its CI for it: https://mica.build/docs/iphone/
+> - Move a few entries, such as the projects of the demo. Does it work on the first try?
 > - Turn on airplane mode, change something, and publish it later.
 > - Do you find everything? Which step takes too many taps?
 >
@@ -43,11 +52,20 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 
 ### German
 
-> Beginne mit der Demo, oder verbinde deine eigene Website.
+> Neu in dieser Version:
+>
+> - Halte eine Zeile gedrückt, um sie zu verschieben. Wische sie nach links, um sie zu duplizieren oder zu löschen.
+> - Die Pfeile über der Tastatur erreichen auch Felder weit unten im Formular.
+> - Die Vorschau fragt dich, bevor eine Seite von sich aus eine andere Adresse öffnet.
+> - Du kannst dich auch ohne Netz von GitHub abmelden.
+> - Deine eigene Website braucht Mica 0.18 oder neuer. Eine ältere kannst du anschauen, aber nicht ändern.
+>
+> Was du ausprobieren kannst: Beginne mit der Demo, oder verbinde deine eigene Website.
 >
 > - Ändere einen Text und ein Foto, und veröffentliche beides.
 > - Erstelle einen neuen Eintrag, auch aus einem Foto über das Teilen-Menü.
 > - Öffne die Vorschau einer Seite, tippe auf einen Text, und ändere ihn. Die Demo hat eine Vorschau. Deine eigene Website braucht dafür Mica 0.19 und einen Job in ihrer CI: https://mica.build/docs/iphone/
+> - Verschiebe ein paar Einträge, zum Beispiel die Projekte der Demo. Klappt es beim ersten Versuch?
 > - Schalte den Flugmodus ein, ändere etwas, und veröffentliche es später.
 > - Findest du alles? Wo brauchst du zu viele Schritte?
 >
