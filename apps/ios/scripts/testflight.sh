@@ -3,12 +3,16 @@
 #
 # It uses the Apple account of Xcode, or an App Store Connect key when these variables are set:
 #   ASC_KEY_PATH (the .p8 file), ASC_KEY_ID, ASC_ISSUER_ID
-# The sign-in with GitHub needs MICA_GITHUB_SECRET. Without it, the app has only the way with a key.
+# The sign-in with GitHub needs MICA_GITHUB_SECRET. An upload stops without it: the websites of everybody who signed in would not open any more.
 set -eu
 cd "$(dirname "$0")/.."
 
 destination=upload
 [ "${1:-}" = "--local" ] && destination=export
+if [ "$destination" = upload ] && [ -z "${MICA_GITHUB_SECRET:-}" ]; then
+  echo "Set MICA_GITHUB_SECRET first. Without it, the app has no sign-in with GitHub. Nothing was built or sent." >&2
+  exit 1
+fi
 
 out="$PWD/.build/testflight"
 mkdir -p "$out" .build/tmp

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Makes Sources/MicaContent/Resources/mica.js from Bridge/bridge.ts and Mica's core.
 # It also writes the models of Fixture and Demo, and copies the licences of all that is in the app. Run `rush build` first.
-set -e
+set -e; setopt extendedglob
 here=${0:A:h:h}; mica=${here:h:h}
 # esbuild writes the paths of the modules into the bundle, from the folder where it runs.
 cd $mica
@@ -46,5 +46,8 @@ cp $mica/LICENSE $licences/Mica-LICENSE.txt
 cp $mica/packages/core/node_modules/zod/LICENSE $licences/Zod-LICENSE.txt
 cp $mica/packages/editor-ui/node_modules/@lucide/vue/LICENSE $licences/Lucide-LICENSE.txt
 cp $mica/packages/editor-ui/node_modules/@markdoc/markdoc/LICENSE $licences/Markdoc-LICENSE.txt
-# The preview of the demo contains a part of Astro.
+# The preview of the demo contains a part of Astro, and of the packages that it needs in each page. piccolore is a fork of picocolors, without a licence text.
 cp $mica/packages/astro/node_modules/astro/LICENSE $licences/Astro-LICENSE.txt
+for one in @oslojs/encoding clsx cookie devalue html-escaper picocolors; do
+  echo "\n---- $one ----\n"; cat $mica/common/temp/node_modules/.pnpm/${one/\//+}@*/node_modules/$one/(#i)license*([1])
+done >> $licences/Astro-LICENSE.txt
