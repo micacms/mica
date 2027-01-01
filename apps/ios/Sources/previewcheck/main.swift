@@ -41,6 +41,19 @@ extension PreviewPage {
     try await Task.sleep(for: .milliseconds(500))
 }
 
+/// The state of a process and the time that it worked, twice: a process that still works has more the second time.
+func life(_ process: Int32) -> String {
+    (0..<2).map { _ in
+        let ps = Process()
+        let pipe = Pipe()
+        (ps.executableURL, ps.arguments, ps.standardOutput) = (URL(filePath: "/bin/ps"), ["-o", "pid=,stat=,time=,etime=", "-p", "\(process)"], pipe)
+        try? ps.run()
+        ps.waitUntilExit()
+        sleep(1)
+        return String(decoding: pipe.fileHandleForReading.availableData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }.joined(separator: " then ")
+}
+
 /// Pictures that take long, each with the width of its page.
 final class SlowPictures: LocalServer {
     override func answer(_ path: String, _ query: [String: String]) async -> Answer {
@@ -226,9 +239,9 @@ final class Ear: NSObject, WKScriptMessageHandler {
     let widths = try await pictures.evaluateJavaScript("[...new Set([...document.images].map((one) => one.naturalWidth))].join(' ')") as? String
     expect("each picture is the one of its page", widths == "16", widths ?? "-")
 
-    // WebKit gives a process ten seconds to end
-    try await wait(20) { loops.allSatisfy { kill($0, 0) != 0 } }
-    expect("nothing of the templates that never end stays", loops.count == 2 && loops.allSatisfy { kill($0, 0) != 0 }, "\(loops.map { kill($0, 0) })")
+    // WebKit ends such a process soon, and an older WebKit needs longer
+    try await wait(90) { loops.allSatisfy { kill($0, 0) != 0 } }
+    expect("nothing of the templates that never end stays", loops.count == 2 && loops.allSatisfy { kill($0, 0) != 0 }, loops.map(life).joined(separator: ", "))
 
     // Templates of another version
     for manifest in [#"{"format":1}"#, #"{"format":99,"entry":{}}"#] {
