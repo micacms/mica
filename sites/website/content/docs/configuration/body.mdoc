@@ -67,15 +67,6 @@ The preview image `ghcr.io/micacms/preview` reads these variables. They are not 
 
 The pages in the preview do not get the other variables of the container.
 
-## Self-hosted image: plugins
-
-Plugins are experimental. See [Plugins](/docs/plugins/).
-
-- `MICA_PLUGINS`: the plugin packages that Mica may load, separated by commas, such as `@micacms/plugin-spellcheck,@acme/mica-media`. The content model must also name each one. Default: none.
-- `MICA_PLUGIN_DIR`: the plugin folder of the image. The packages are in its `node_modules`. Default: `/opt/mica/plugins`.
-
-A plugin also reads the variables that it declares. The System page lists them.
-
 ## Self-hosted image: agents
 
 See [Edit with an agent](/docs/agents/).
@@ -94,8 +85,6 @@ The options of `npx mica start` win over these variables. See [Command line](/do
 - `MICA_LOCAL_PUBLISH`: `false` shows the pending changes, but Publish does not commit or push. Default: `true`.
 - `MICA_MCP_PUBLISH`: `true` gives agents the `publish` tool, at `/mcp` and in `npx mica mcp`. Default: `false`. `npx mica mcp --allow-publish` does the same.
 - `MICA_SITE_URL`, `MICA_MAX_UPLOAD_BYTES` and `MICA_LOG_LEVEL`, as for the image.
-
-The local editor does not read `MICA_PLUGINS`: it loads the [plugins](/docs/plugins/) that the model names from the packages of the project.
 
 ## Website: live preview
 

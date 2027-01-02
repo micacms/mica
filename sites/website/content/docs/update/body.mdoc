@@ -4,7 +4,8 @@ All packages and the image have one version number. You can go to the newest ver
 
 | Your version | What to do |
 | --- | --- |
-| 0.17 or newer | No change of the model or the content: [update the packages](#update-the-packages). |
+| 0.17 to 0.21, with `plugins` in the model | Mica has no plugins from 0.22. Remove `plugins` from `defineSite()` and uninstall `@micacms/plugin-spellcheck` and its dictionaries. For a self-hosted Mica, use the normal image again, and remove `MICA_PLUGINS`. A collection with the words of the spell check can stay. Then [update the packages](#update-the-packages). |
+| Another 0.17 or newer | No change of the model or the content: [update the packages](#update-the-packages). |
 | 0.16 | Follow the guide [Update from 0.16](https://mica.build/setup/upgrade-0.17.md). It has a script for the content, and is also for a coding agent. |
 | Older than 0.16 | First do what "Breaking" says for each version up to 0.16 in the [changelog](https://github.com/micacms/mica/blob/main/CHANGELOG.md). Then follow the guide. |
 

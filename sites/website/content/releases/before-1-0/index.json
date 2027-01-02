@@ -2,7 +2,7 @@
   "title": "Before 1.0",
   "id": "before-1-0",
   "version": "0.x",
-  "publishDate": "2027-01-01",
-  "summary": "Mica is a public beta. This page says what Mica does today, at 0.21, now with an easier move for an existing Astro website. The notes of each 0.x release are on GitHub.",
+  "publishDate": "2027-01-02",
+  "summary": "Mica is a public beta. This page says what Mica does today, at 0.22. The notes of each 0.x release are on GitHub.",
   "latest": true
 }

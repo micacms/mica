@@ -97,7 +97,6 @@ export const site = defineSite({
 | `groups` | The headings of the menu: a list of `{ label, items }`. See [Content model](/docs/content-model/). |
 | `references` | The reference sets, by name. See [Reference sets](#reference-sets). |
 | `blocks` | The blocks, by name. See [Blocks](#blocks). |
-| `plugins` | The plugins. See [Plugins](#plugins). |
 | `locales`, `defaultLocale` | The languages of the content, and the main one. Default: the first locale. |
 | `fallback` | The locale that gives a missing value before the default locale does, such as `{ "de-ch": "de" }`. |
 | `prefixDefaultLocale` | `true`: the addresses of the default locale also start with the locale. Default: `false`, as in Astro. Needs `locales`. |
@@ -165,16 +164,3 @@ export const site = defineSite({
 ## Icons
 
 A collection, a singleton and a block can have an `icon`: `audio`, `award`, `bed`, `book`, `building`, `button`, `calendar`, `camera`, `car`, `chart`, `clock`, `code`, `columns`, `file`, `food`, `form`, `gallery`, `globe`, `heart`, `home`, `image`, `info`, `link`, `list`, `mail`, `map`, `message`, `mountain`, `music`, `news`, `people`, `person`, `phone`, `product`, `question`, `quote`, `route`, `search`, `settings`, `shop`, `star`, `table`, `tag`, `text`, `ticket`, `tool`, `video` or `work`. Without one, the editor shows the same icon for each collection, for each singleton and for each block.
-
-## Plugins
-
-`plugins` of `defineSite()` is a list of items, which the packages of the plugins return, such as `spellcheck({ dictionary: "glossary" })`. An item has these keys:
-
-| Key | What it is |
-| --- | --- |
-| `name` | Lower-case letters, digits and `-`, starting with a letter. Unique in the model. Required. |
-| `package` | The npm package. Required. |
-| `options` | JSON data for the plugin. It goes into the manifest, so never put a secret in it. |
-| `collections` | The collections whose entries the plugin reads. |
-
-Plugins are experimental. To install and permit one, see [Plugins](/docs/plugins/).
