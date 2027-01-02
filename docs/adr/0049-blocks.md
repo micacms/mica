@@ -1,6 +1,6 @@
 # 49. Blocks: one definition for the blocks field and for rich text
 
-**Status:** Accepted. Replaces the blocks item of [35](0035-scope-of-1-0.md), and the decisions of [20](0020-rich-text-is-markdoc.md) for an image and for a tag that the model defines.
+**Status:** Accepted. Replaces the blocks item of [35](0035-scope-of-1-0.md), and the decision of [20](0020-rich-text-is-markdoc.md) for a tag that the model defines. Its decision for an image in rich text is replaced by [66](0066-an-image-in-rich-text-is-a-markdown-image.md).
 
 ## Context
 
