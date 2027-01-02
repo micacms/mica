@@ -183,7 +183,13 @@ private struct OverviewScreen: View {
         } label: {
             if let icon {
                 Label {
-                    Text(verbatim: node.label).foregroundStyle(Color.ink)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: node.label).foregroundStyle(Color.ink)
+                        // Before somebody opens it: an optional field can matter too, such as a text that gives the entry a page.
+                        if let help = Shown(node, nil).help, !help.isEmpty {
+                            Text(verbatim: help).font(.footnote).foregroundStyle(Color.inkSubtle).lineLimit(2).multilineTextAlignment(.leading)
+                        }
+                    }
                 } icon: {
                     Image(systemName: icon).foregroundStyle(color)
                 }

@@ -48,6 +48,27 @@ final class DemoTests: XCTestCase {
         XCTAssertEqual(app.textFields["ID"].value as? String, whole)
     }
 
+    /// The overview after the questions says what each field is for.
+    func testOverviewOfNewEntry() {
+        start()
+        open("Projects", "Add Project")
+        let title = focused("Title")
+        XCTAssert(title.waitForExistence(timeout: patience))
+        // Not the button: the keyboard of a new iPhone has a tip with one of the same name.
+        title.typeText("A test\n")
+        for _ in 0..<4 {
+            let skip = app.buttons["Skip"]
+            if skip.waitForExistence(timeout: 3) { skip.tap() }
+        }
+        XCTAssert(app.staticTexts["Add more"].waitForExistence(timeout: patience), app.debugDescription)
+        let summary = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Summary' AND label CONTAINS 'One or two sentences'")).firstMatch
+        for _ in 0..<5 where !summary.exists { app.swipeUp() }
+        XCTAssert(summary.exists, app.debugDescription)
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
     func testIncorrectNumber() {
         start()
         open("Projects", "River town", "General")
