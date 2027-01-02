@@ -41,7 +41,7 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "node --test --import tsx test/*.test.ts"
+    "test": "node --test --import tsx --import ../../../scripts/test-folder.mjs test/*.test.ts"
   },
   "dependencies": {
     "@cspell/dict-en-common-misspellings": "^2.2.10",

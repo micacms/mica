@@ -36,7 +36,7 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "node --test --import tsx test/*.test.ts"
+    "test": "node --test --import tsx --import ../../scripts/test-folder.mjs test/*.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.3",

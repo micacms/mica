@@ -16,7 +16,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "node --test --import tsx test/*.test.ts"
+    "test": "node --test --import tsx --import ../../scripts/test-folder.mjs test/*.test.ts"
   },
   "dependencies": {
     "@micacms/astro": "workspace:*",

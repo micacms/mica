@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "The tests remove their temporary folders.",
+      "type": "none",
+      "packageName": "@micacms/editor"
+    }
+  ],
+  "packageName": "@micacms/editor",
+  "email": "alexander@muedespacher.ch"
+}
