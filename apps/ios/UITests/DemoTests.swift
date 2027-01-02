@@ -186,6 +186,11 @@ final class DemoTests: XCTestCase {
 
     private func scroll(to element: XCUIElement) {
         for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+        // At the edge, iOS can take the tap for its own gesture.
+        if element.frame.maxY > app.frame.maxY - 60 {
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -150)))
+        }
         XCTAssert(element.isHittable, app.debugDescription)
     }
 }
