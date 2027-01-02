@@ -22,7 +22,12 @@ public struct GitHub: Sendable {
         return copy
     }
 
-    public struct Person: Decodable, Sendable { public let login: String, name: String? }
+    public struct Person: Decodable, Sendable {
+        public let id: Int, login: String, name: String?
+        /// The private address that GitHub gives each account: docs.github.com/account-and-profile/reference/email-addresses-reference.
+        /// It connects a commit with the person. Some hosts, such as Vercel, refuse to build a commit of an author that GitHub does not know.
+        public var mail: String { "\(id)+\(login)@users.noreply.github.com" }
+    }
 
     /// A project that the person can change, and that the person or an organisation opened for Mica.
     public struct Project: Identifiable, Equatable, Sendable {

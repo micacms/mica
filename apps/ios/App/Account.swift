@@ -27,7 +27,7 @@ extension AppModel {
         try KeyStore.setToken(token)
         // GitHub keeps each access until somebody ends it.
         if let old, old != token { Task { try? await github.signOut(old) } }
-        setLogin(person.login)
+        setPerson(person)
         if author.isEmpty { setAuthor(person.name ?? person.login) }
         openSignedIn()
         return true
@@ -51,7 +51,7 @@ extension AppModel {
             do { try await github.signOut(token) } catch SiteError.signedOut {} catch SiteError.refused {} catch { isEnded = false }
         }
         try KeyStore.setToken(nil)
-        setLogin(nil)
+        setPerson(nil)
         openSignedIn()
         return isEnded
     }

@@ -87,7 +87,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         part = lambda all: all[(page - 1) * size : page * size]
         project = lambda name, day, push=True: {"full_name": name, "pushed_at": f"2026-12-{day:02}T10:00:00Z", "archived": False, "permissions": {"push": push}}
         if path == "/user":
-            return self.answer(200, {"login": "alex", "name": "Alex Example"})
+            return self.answer(200, {"id": 7, "login": "alex", "name": "Alex Example"})
         if path == "/user/installations":
             ids = [1, 2] if self.has("installed") else []
             return self.answer(200, {"total_count": len(ids), "installations": part([{"id": one, "app_slug": "check"} for one in ids])})

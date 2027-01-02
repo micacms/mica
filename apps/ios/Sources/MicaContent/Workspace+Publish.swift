@@ -102,7 +102,8 @@ extension Workspace {
                         ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)"
                 }.joined(separator: ", ")
                 try await repository.commit(
-                    Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+                    Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author,
+                    mail: mail)
                 added.subtract(photos.map { "/" + inContent($0.path) })
             }
             try await send(decisions)

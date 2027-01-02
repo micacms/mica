@@ -28,6 +28,8 @@ final class AppModel {
     private(set) var author = ""
     /// The name of the person who signed in to GitHub.
     private(set) var login: String?
+    /// The private address of this person at GitHub, for the history of the websites.
+    private var mail: String?
     /// The phone has a network, but the Git host can still be out of reach.
     var hasNetwork = true
     /// Mobile data, or a network where the phone saves data.
@@ -102,6 +104,7 @@ final class AppModel {
             .sorted { (order.firstIndex(of: $0.id) ?? .max, $0.id) < (order.firstIndex(of: $1.id) ?? .max, $1.id) }
         author = Self.settings.string(forKey: "author") ?? ""
         login = Self.settings.string(forKey: "login")
+        mail = Self.settings.string(forKey: "mail")
         readChoices()
         current = Self.settings.string(forKey: "current")
         if website == nil { current = websites.first?.id }
@@ -118,12 +121,32 @@ final class AppModel {
     func setAuthor(_ name: String) {
         author = name
         Self.settings.set(name, forKey: "author")
-        for workspace in workspaces.values { workspace.author = signature }
+        sign()
     }
 
-    func setLogin(_ name: String?) {
-        login = name
-        Self.settings.set(name, forKey: "login")
+    func setPerson(_ person: GitHub.Person?) {
+        (login, mail) = (person?.login, person?.mail)
+        Self.settings.set(login, forKey: "login")
+        Self.settings.set(mail, forKey: "mail")
+        sign()
+    }
+
+    /// The open websites get the name and the address for their next changes.
+    private func sign() {
+        for website in websites {
+            workspaces[website.id]?.author = signature
+            workspaces[website.id]?.mail = mail(for: website)
+        }
+    }
+
+    /// Only GitHub gives an address.
+    private func mail(for website: Website) -> String? { Self.isSignedIn(website) ? mail : nil }
+
+    /// Somebody can be signed in without an address on this phone: then GitHub says it.
+    private func learnMail() async {
+        guard login != nil, mail == nil, let token = try? KeyStore.token(), let person = try? await Self.github?.person(token) else { return }
+        // Somebody can have signed out while the answer was on its way.
+        if login == person.login { setPerson(person) }
     }
 
     /// The demo starts before the app knows the person.
@@ -156,6 +179,7 @@ final class AppModel {
             let workspace = try Workspace(
                 folder: Self.folder(of: website.id), remote: remote(of: website), author: signature,
                 language: Speech.shared.language)
+            workspace.mail = mail(for: website)
             workspace.page = Self.webAddress(typedAddress(of: website))
             if website.address == nil { workspace.ownPreview = Bundle.main.url(forResource: "preview", withExtension: nil) }
             workspaces[website.id] = workspace
@@ -194,7 +218,10 @@ final class AppModel {
         if websites.isEmpty, connecting.isEmpty { load() }
         if author.isEmpty { author = Self.settings.string(forKey: "author") ?? "" }
         if login == nil { login = Self.settings.string(forKey: "login") }
+        if mail == nil { mail = Self.settings.string(forKey: "mail") }
+        sign()
         if login == nil { forgetOldAccess() }
+        Task { await learnMail() }
         readChoices()
         renew()
         for workspace in workspaces.values { Task { await workspace.refresh() } }
