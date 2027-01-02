@@ -69,7 +69,7 @@
     "build": "tsc -p tsconfig.json && node ../../scripts/api-report.mjs",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "node --test --import tsx test/*.test.ts"
+    "test": "node --test --import tsx --import ../../scripts/test-folder.mjs test/*.test.ts"
   },
   "dependencies": {
     "@markdoc/markdoc": "^0.5.9"

@@ -32,7 +32,7 @@
     "dev": "tsx watch --env-file=dev.env --clear-screen=false --include ../../examples/portfolio/content/.mica/schema.json src/index.ts",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "node --test --import tsx test/*.test.ts"
+    "test": "node --test --import tsx --import ../../scripts/test-folder.mjs test/*.test.ts"
   },
   "dependencies": {
     "@micacms/core": "workspace:*",

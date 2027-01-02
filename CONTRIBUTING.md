@@ -43,6 +43,9 @@ The tests run on the source of their package, so a test run builds nothing.
 The tests and the typecheck read the other packages from their build output:
 after a change to a package that others use, run `rush build` first.
 
+Each test file gets a temporary folder of its own from `scripts/test-folder.mjs`.
+A test can make files in `os.tmpdir()`, and they go away when the file ends.
+
 The browser tests of the self-hosted editor need Docker. The browser test of
 the local editor needs only `rush build`. See
 [tests/browser/README.md](tests/browser/README.md).
