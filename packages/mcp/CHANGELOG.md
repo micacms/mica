@@ -1,6 +1,13 @@
 # Change Log - @micacms/mcp
 
-This log was last generated on Fri, 01 Jan 2027 22:51:35 GMT and should not be manually modified.
+This log was last generated on Sat, 02 Jan 2027 16:51:36 GMT and should not be manually modified.
+
+## 0.22.0
+Sat, 02 Jan 2027 16:51:36 GMT
+
+### Updates
+
+- The tests remove their temporary folders.
 
 ## 0.21.1
 Fri, 01 Jan 2027 22:51:35 GMT

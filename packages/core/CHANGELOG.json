@@ -2,6 +2,23 @@
   "name": "@micacms/core",
   "entries": [
     {
+      "version": "0.22.0",
+      "tag": "@micacms/core_v0.22.0",
+      "date": "Sat, 02 Jan 2027 16:51:36 GMT",
+      "comments": {
+        "none": [
+          {
+            "comment": "The tests remove their temporary folders."
+          }
+        ],
+        "minor": [
+          {
+            "comment": "Plugins are removed: `defineSite` has no `plugins`, and the plugin types are gone. A media value is always a file in the media library: the type `ExternalMediaValue` is removed, and `MediaValue` is now `MediaFileValue`."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.21.1",
       "tag": "@micacms/core_v0.21.1",
       "date": "Fri, 01 Jan 2027 22:51:35 GMT",

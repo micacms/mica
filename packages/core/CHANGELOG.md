@@ -1,6 +1,17 @@
 # Change Log - @micacms/core
 
-This log was last generated on Fri, 01 Jan 2027 22:51:35 GMT and should not be manually modified.
+This log was last generated on Sat, 02 Jan 2027 16:51:36 GMT and should not be manually modified.
+
+## 0.22.0
+Sat, 02 Jan 2027 16:51:36 GMT
+
+### Minor changes
+
+- Plugins are removed: `defineSite` has no `plugins`, and the plugin types are gone. A media value is always a file in the media library: the type `ExternalMediaValue` is removed, and `MediaValue` is now `MediaFileValue`.
+
+### Updates
+
+- The tests remove their temporary folders.
 
 ## 0.21.1
 Fri, 01 Jan 2027 22:51:35 GMT

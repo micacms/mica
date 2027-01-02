@@ -1,6 +1,18 @@
 # Change Log - @micacms/astro
 
-This log was last generated on Fri, 01 Jan 2027 22:51:35 GMT and should not be manually modified.
+This log was last generated on Sat, 02 Jan 2027 16:51:36 GMT and should not be manually modified.
+
+## 0.22.0
+Sat, 02 Jan 2027 16:51:36 GMT
+
+### Patches
+
+- `mica preview push` no longer waits without an end when the Git host stops answering: after 2 minutes it looks if the templates arrived, tries once more, and then says what is wrong.
+
+### Updates
+
+- The tests remove their temporary folders.
+- The upgrade guide does not name plugins.
 
 ## 0.21.1
 Fri, 01 Jan 2027 22:51:35 GMT

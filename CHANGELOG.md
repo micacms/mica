@@ -10,6 +10,39 @@ published packages and the CMS image.
 While the major version is `0`, a minor bump may break something. Read the
 release note before upgrading.
 
+## [0.22.0] — 2027-01-02
+
+Mica has no plugins. Only one existed, the spell check, and the contract was not
+ready for 1.0. A feature that many websites need becomes a part of Mica:
+[decision record 67](https://github.com/micacms/mica/blob/main/docs/adr/0067-mica-has-no-plugins.md)
+has the reasons.
+
+An existing site without `plugins` in its model needs no change. Update all
+`@micacms/*` packages and both images together.
+
+### Breaking
+
+- **Plugins are gone.** If your model has `plugins`, remove the key from
+  `defineSite()`, and uninstall `@micacms/plugin-spellcheck` and its
+  dictionaries. The entries of a collection with your own words can stay
+  (`@micacms/core`).
+- **`MICA_PLUGINS` and `MICA_PLUGIN_DIR` have no effect.** If you built an image
+  of your own with plugins, use the normal image again (`@micacms/runtime`).
+- **A media value is always a file of the media library.** The types
+  `ExternalMediaValue` and `MediaValue` are gone: use `MediaFileValue`. Mica
+  never wrote another value, so the content stays as it is (`@micacms/core`).
+
+### Changed
+
+- The editor does not check the spelling itself. The browser does, while you type
+  (`@micacms/editor`).
+
+### Fixed
+
+- `mica preview push` no longer waits without an end when the Git host stops
+  answering. After 2 minutes it looks if the templates arrived, tries once more,
+  and then says what is wrong (`@micacms/astro`).
+
 ## [0.21.1] — 2027-01-01
 
 Small fixes: images in the text editor, and messages that say what to do. The

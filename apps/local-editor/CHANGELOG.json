@@ -2,6 +2,23 @@
   "name": "@micacms/editor",
   "entries": [
     {
+      "version": "0.22.0",
+      "tag": "@micacms/editor_v0.22.0",
+      "date": "Sat, 02 Jan 2027 16:51:36 GMT",
+      "comments": {
+        "none": [
+          {
+            "comment": "The tests remove their temporary folders."
+          }
+        ],
+        "minor": [
+          {
+            "comment": "Plugins are removed. The editor does not check the spelling itself: the browser does. The System page and `mica check` do not list plugins."
+          }
+        ]
+      }
+    },
+    {
       "version": "0.21.1",
       "tag": "@micacms/editor_v0.21.1",
       "date": "Fri, 01 Jan 2027 22:51:35 GMT",
