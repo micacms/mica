@@ -1,6 +1,6 @@
 # 48. A media value is one object, and Git is the built-in media provider
 
-**Status:** Accepted. Replaces the value of a media field in [21](0021-field-rules.md) and in [23](0023-astro-integration.md).
+**Status:** Accepted. Replaces the value of a media field in [21](0021-field-rules.md) and in [23](0023-astro-integration.md). Its decisions for an external file and its provider are replaced by [67](0067-mica-has-no-plugins.md).
 
 ## Context
 

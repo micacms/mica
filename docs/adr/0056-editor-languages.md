@@ -4,7 +4,7 @@
 
 ## Context
 
-Many editors of a Mica website do not work in English. Mica keeps no accounts ([4](0004-sealed-sessions-and-no-state-about-people.md)), so the server cannot know the language of a person. The core, the runtime and the plugins write messages in English, and their readers are also agents, the CLI and the log.
+Many editors of a Mica website do not work in English. Mica keeps no accounts ([4](0004-sealed-sessions-and-no-state-about-people.md)), so the server cannot know the language of a person. The core and the runtime write messages in English, and their readers are also agents, the CLI and the log.
 
 ## Decision
 

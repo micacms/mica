@@ -8,7 +8,6 @@ import type { AnyField, Icon } from "@micacms/core/internal";
 
 import type { OperationalFact } from "../context.js";
 import type { ProblemLine } from "../lib/logger.js";
-import type { PluginStatus } from "../plugins.js";
 import type { CollectionStats, SchemaStats } from "../lib/schema-stats.js";
 import type { Comparison, RepositoryInfo, StagingStatus } from "../services/changes.js";
 
@@ -92,8 +91,6 @@ export interface Schema {
   /** The groups of the menu, by the names of collections and singletons; the last one has no label when it holds the rest. Null without `groups` in the model. */
   groups: Array<{ label: string | null; items: string[] }> | null;
   references: SchemaReferenceSet[];
-  /** Whether a plugin gives advice about a saved document: without one, the editor does not ask for it. */
-  advice: boolean;
   /** The model's revision; the pending changes name the one the server uses now. */
   revision: string | null;
 }
@@ -219,6 +216,4 @@ export interface SystemInfo {
   problems: ProblemLine[];
   /** The live preview, with its last lines where Mica can read them (ADR 40). */
   preview: PreviewStatus;
-  /** The plugins that the model names, and the packages that the operator permits: null when the project's own packages are permitted. */
-  plugins: { permitted: string[] | null; items: PluginStatus[] };
 }

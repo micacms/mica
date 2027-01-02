@@ -1,6 +1,6 @@
 # 47. Plugins: packages that the model names and the operator permits
 
-**Status:** Accepted. The plugin contract is experimental: it is outside the semver surface of [30](0030-semver-covers-the-public-surface.md).
+**Status:** Replaced by [67](0067-mica-has-no-plugins.md)
 
 ## Context
 

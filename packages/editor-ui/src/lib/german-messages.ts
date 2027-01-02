@@ -1,5 +1,5 @@
 /**
- * The messages of the core, the server and the spell check in German. They come in English; a message that is not here
+ * The messages of the core and the server in German. They come in English; a message that is not here
  * stays as it is. Only what an editor can cause or wait for is here, not what a damaged file or a wrong setup causes.
  * Nothing here needs a browser.
  */
@@ -28,7 +28,6 @@ const LABELS: Array<[string, string]> = [
   ["^GeoJSON files$", "GeoJSON-Dateien"],
   ["^ZIP archives$", "ZIP-Archive"],
   ["^CSV tables$", "CSV-Tabellen"],
-  ["^Add to the dictionary$", "Ins Wörterbuch aufnehmen"],
 ];
 
 const MESSAGES: Array<[string, German]> = [
@@ -131,9 +130,6 @@ const MESSAGES: Array<[string, German]> = [
   ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],
   ["^The preview does not answer\\. Tell the person who runs Mica\\.$", "Die Vorschau antwortet nicht. Sag es der Person, die Mica betreibt."],
   ["^This Mica has no preview\\. The person who runs Mica can add it\\.$", "Dieses Mica hat keine Vorschau. Die Person, die Mica betreibt, kann sie einrichten."],
-
-  // The spell check
-  ["^This word is not in the dictionary\\.$", "Dieses Wort steht nicht im Wörterbuch."],
 ];
 
 const german = [...LABELS, ...MESSAGES].map(([pattern, text]) => [new RegExp(pattern), text] as const);

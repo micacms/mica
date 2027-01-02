@@ -121,7 +121,6 @@ export async function createHarness(
     readOnly?: ReadonlyMap<string, string>;
     logger?: Logger;
     preview?: Pick<CreateRuntimeContextOptions, "preview" | "previewFrames" | "previewHandover" | "previewDirectory">;
-    plugins?: CreateRuntimeContextOptions["plugins"];
   } = {},
 ): Promise<TestHarness> {
   const contentRoot = mkdtempSync(join(tmpdir(), "mica-runtime-test-"));
@@ -136,7 +135,6 @@ export async function createHarness(
     operational: () => ({ auth: "none — test harness" }),
     policy: commitOnlyPolicy(),
     ...options.preview,
-    ...(options.plugins ? { plugins: options.plugins } : {}),
   });
 
   const app = createApp(ctx);

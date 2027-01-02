@@ -30,18 +30,6 @@ export {
 export { createAppServer, startServer, type BesideTheApp, type StartServerOptions } from "./server.js";
 export { AGENT_SCOPES, clientIp, type AgentGrant, type Env } from "./http.js";
 export {
-  createPluginLoader,
-  describePlugin,
-  pluginsOff,
-  type LoadedPlugins,
-  type PluginLoader,
-  type PluginLoaderOptions,
-  type PluginServer,
-  type PluginSource,
-  type PluginState,
-  type PluginStatus,
-} from "./plugins.js";
-export {
   loadSchema,
   SchemaError,
   schemaFingerprint,
@@ -94,7 +82,6 @@ export {
   type WorkingTreeStagingDeps,
 } from "./services/staging.js";
 export { formatBytes, type MediaFile, type MediaService, type UploadedFile } from "./services/media.js";
-export type { Advice, DocumentAdvice } from "./services/advice.js";
 export { publishChanges } from "./services/publish.js";
 export { MODEL_UNREADABLE, refuseWhileModelUnreadable } from "./services/model-guard.js";
 export { storeUpload, type UploadInput } from "./services/upload.js";

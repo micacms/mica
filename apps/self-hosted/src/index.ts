@@ -15,7 +15,6 @@ import {
   contentFiles,
   createApp,
   createLogger,
-  createPluginLoader,
   createRuntimeContext,
   createWorkspaceLocks,
   GitError,
@@ -268,7 +267,6 @@ async function serve(): Promise<void> {
 
   const auth = createOidcAuth({ config, logger });
   const workspace = managed;
-  const loadPlugins = createPluginLoader({ source: config.plugins, logger });
 
   ctx = createRuntimeContext({
     config,
@@ -280,7 +278,6 @@ async function serve(): Promise<void> {
     policy: workspace.policy,
     locks: workspaceLocks,
     tree,
-    plugins: { loaded: await loadPlugins(model.plugins ?? []), load: loadPlugins },
     onModel: (next, nextReadOnly) => {
       groups.of = contentGroups(next);
       revalidate.run = revalidator(next, nextReadOnly, files, tree);

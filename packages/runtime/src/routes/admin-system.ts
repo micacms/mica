@@ -24,7 +24,6 @@ import { schemaStats } from "../lib/schema-stats.js";
 import { schemaOrigin } from "../schema.js";
 import { recentProblems } from "../lib/logger.js";
 import { VERSION } from "../lib/version.js";
-import { givesAdvice } from "../services/advice.js";
 import { formatBytes } from "../services/media.js";
 import type { ContentStore } from "../services/content-store.js";
 import type { Overview, Schema, SystemInfo } from "./responses.js";
@@ -95,7 +94,6 @@ export function adminSystemRoutes(): Hono<Env> {
       groups: menuGroups(site.model),
       /** Data that relations point to and Mica never edits; its items come from `/references/:name`. */
       references: Object.values(site.model.references ?? {}).map((def) => ({ name: def.name, label: def.label })),
-      advice: givesAdvice(site.plugins),
       /** Which model this is, so that a page can tell that a newer one is in use. */
       revision: site.schemaRevision,
     } satisfies Schema);
@@ -194,10 +192,6 @@ export function adminSystemRoutes(): Hono<Env> {
       },
       problems: recentProblems(),
       preview: await ctx.preview(),
-      plugins: {
-        permitted: ctx.site.plugins.permitted ? [...ctx.site.plugins.permitted] : null,
-        items: ctx.site.plugins.statuses,
-      },
     } satisfies SystemInfo);
   });
 

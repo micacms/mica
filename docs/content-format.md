@@ -520,7 +520,7 @@ They built our house in **ten months**.
   have at most 1,000 files.
 - A writer SHOULD NOT store a file whose bytes the library already has.
 - A media value is a JSON object. A plain path is not a media value.
-- A file in the content repository has these keys, in this order:
+- It has these keys, in this order:
   - `"path"` (required);
   - `"alt"`: text or `null`. A field with the `alt` option always writes it.
     Another field writes it only when the value has an alt text;
@@ -528,24 +528,6 @@ They built our house in **ten months**.
     leaves the key out when the object is empty.
 - A `"path"` starts with `/media/` and follows section 1.2:
   `"/media/projects/house.jpg"`. A reader MUST refuse any other form.
-- A file at a media provider has no `"path"`. It has these keys, in this order:
-  `"provider"` and `"id"` (required), `"alt"`, `"url"` and `"type"` (required:
-  the address of the file and its MIME type), `"width"`, `"height"` and
-  `"properties"`. The key `"provider"` tells the two shapes apart. A reader
-  MUST refuse a provider that it does not know.
-
-  ```json
-  {
-    "provider": "acme-dam",
-    "id": "a1b2",
-    "alt": "The harbour at night",
-    "url": "https://cdn.example/a1b2.jpg",
-    "type": "image/jpeg",
-    "width": 2400,
-    "height": 1600
-  }
-  ```
-
 - A writer writes only the keys of this section. It drops any other key of a
   media value.
 - The value has the same form for every file type. Which types a field takes
@@ -633,12 +615,6 @@ JSON object with:
   The last three name fields of the block. A `blocks()` field (section 5.2)
   and a `richText()` field (section 3.3) name their permitted blocks in the
   list `blocks`.
-- `plugins`: only when the model names a plugin. A list of items, each with
-  `name` (lower-case letters, digits and `-`, starting with a letter, unique
-  in the list), `package` (an npm package name) and optionally `options` (a
-  JSON object) and `collections` (the names of collections of the model that
-  the plugin reads), and no other key. This key is experimental: it can change in a
-  minor version.
 
 A definition keeps every field option as the model gives it, also an option
 that changes only the editor, for example `"map": "liberty"` on a
@@ -657,11 +633,7 @@ singleton that uses the block read-only. A reader MUST leave out a part of a blo
 use, such as an icon that it does not know, and still read the model.
 
 A reader MUST ignore a top-level key that it does not know. A reader MUST
-leave out `label` or `groups` that it cannot use, and still read the model. A reader MUST
-leave out a plugin item that it cannot read, such as an item with another key,
-and the second item with the same `name`, and still read the model. A plugin
-that the reader has not loaded makes only the parts that need it read-only: a
-field kind that the reader does not know.
+leave out `label` or `groups` that it cannot use, and still read the model.
 
 ### 9.1 The index of a reference set
 

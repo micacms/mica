@@ -35,4 +35,4 @@ Astro permits images beside an entry, but does not need them there: `image()` an
 - The same bytes under a second name are not possible through Mica. A file that Git LFS did not download is not compared.
 - Each commit writes a new tree for each folder in the path of a file. A folder of 5,000 files is a tree of about 310 kB for each change. That is why `mica check` warns, and why a large site needs folders.
 - Mica cannot move or delete media while a part of the model is read-only, because a field that it does not know can use the file.
-- Change this decision when: sites need rights for each folder, or more files than a Git repository can hold (then a media provider, [48](0048-media-values-and-providers.md)).
+- Change this decision when: sites need rights for each folder, or more files than a Git repository can hold.

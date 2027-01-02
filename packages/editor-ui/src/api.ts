@@ -9,14 +9,12 @@ import { reactive } from "vue";
 
 import type { FieldIssue, PublishResult, UnreadableEntry } from "@micacms/core/internal";
 import type {
-  Advice,
   AnnotatedChange,
   ChangeOwner,
   ChangesResponse,
   CompareManyResponse,
   CompareTarget,
   Comparison,
-  DocumentAdvice,
   EntryDetail,
   EntrySummary,
   MediaFile,
@@ -42,8 +40,6 @@ import { t } from "@/lib/language";
 import { inLanguage } from "@/lib/messages";
 
 export type {
-  Advice,
-  DocumentAdvice,
   UnreadableEntry,
   ChangeOwner,
   CompareTarget,
@@ -342,8 +338,6 @@ export const api = {
       request<{ references: Referrer[] }>(
         `/admin/collections/${collection}/entries/${id}/references`,
       ),
-    /** What the plugins say about the saved entry. It never stops a save or Publish. */
-    advice: (collection: string, id: string) => request<DocumentAdvice>(`/admin/collections/${collection}/entries/${id}/advice`),
   },
 
   singletons: {
@@ -353,7 +347,6 @@ export const api = {
         method: "PUT",
         body: { data, revision, ...(keepMine ? { keepMine } : {}) },
       }),
-    advice: (name: string) => request<DocumentAdvice>(`/admin/singletons/${name}/advice`),
   },
 
   staging: {

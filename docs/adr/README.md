@@ -57,6 +57,7 @@ Each record states a decision that is still true: its context, the decision and 
 ## Plugins
 
 - [47. Plugins: packages that the model names and the operator permits](0047-plugins.md)
+- [67. Mica has no plugins](0067-mica-has-no-plugins.md)
 
 ## Websites and setup
 

@@ -5,8 +5,7 @@
  * Each value is `{ path, alt }`, with a path into the content repository. The
  * path *is* the reference: the preview URL follows from it and the filename is
  * its last segment, so there is nothing to resolve and no registry to keep in
- * step. With the `alt` option, an alt-text input sits under the preview. A file
- * at a provider, `{ provider, id, … }`, shows by its name and keeps its keys.
+ * step. With the `alt` option, an alt-text input sits under the preview.
  * Several files change their order as every list does (`useReorder`), in
  * reading order: a handle, and arrows for earlier and later.
  */
@@ -33,7 +32,6 @@ import { shownIssue } from "@/lib/messages";
 import { addPaths, roomFor } from "@/lib/uploads";
 
 interface Value {
-  /** Empty for a file at a provider. */
   path: string;
   alt: string | null;
   /** The stored value, whose other keys a change keeps. */
@@ -41,9 +39,7 @@ interface Value {
 }
 
 const fresh = (path: string): Value => ({ path, alt: null, stored: { path } });
-/** What tells one value from another: the path, or the provider and the ID. */
-const keyOf = (value: Value): string => value.path || `${String(value.stored.provider)}:${String(value.stored.id)}`;
-const nameOf = (value: Value): string => (value.path ? (value.path.split("/").pop() ?? value.path) : keyOf(value));
+const nameOf = (value: Value): string => value.path.split("/").pop() ?? value.path;
 
 const props = defineProps<FieldProps & { modelValue: unknown }>();
 const emit = defineEmits<{ "update:modelValue": [unknown] }>();
@@ -68,15 +64,15 @@ const values = computed<Value[]>(() => {
   const raw = field.value.multiple
     ? Array.isArray(props.modelValue) ? props.modelValue : []
     : props.modelValue == null ? [] : [props.modelValue];
-  return raw.map(toValue).filter((value) => value.path !== "" || typeof value.stored.provider === "string");
+  return raw.map(toValue).filter((value) => value.path !== "");
 });
 
-const paths = computed(() => values.value.map((value) => value.path).filter((path) => path !== ""));
+const paths = computed(() => values.value.map((value) => value.path));
 
 const items = computed(() =>
   values.value.map((value, index) => ({
     ...value,
-    key: keyOf(value),
+    key: value.path,
     filename: nameOf(value),
     url: api.media.url(value.path, "small"),
     // From the extension: the picker knows the real type, but a field rendering
@@ -150,8 +146,8 @@ function addUploaded(uploaded: MediaItem[], notSent: number): void {
   if (!field.value.multiple) {
     if (uploaded[0]) update([fresh(uploaded[0].path)]);
   } else if (uploaded.length > 0) {
-    const { next, skipped } = addPaths(values.value.map(keyOf), uploaded.map((item) => item.path), field.value.max);
-    const byKey = new Map(values.value.map((value) => [keyOf(value), value]));
+    const { next, skipped } = addPaths(paths.value, uploaded.map((item) => item.path), field.value.max);
+    const byKey = new Map(values.value.map((value) => [value.path, value]));
     update(next.map((key) => byKey.get(key) ?? fresh(key)));
     notSent += skipped;
   }
@@ -172,7 +168,7 @@ const reorder = useReorder<Value>({
   show: update,
   // The form keeps the order: the next save writes it.
   commit: () => {},
-  id: keyOf,
+  id: (value) => value.path,
   label: nameOf,
   disabled: () => locked.value,
   layout: "grid",

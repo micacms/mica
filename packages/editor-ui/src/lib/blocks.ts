@@ -79,6 +79,5 @@ function thumbnailPath(value: unknown): string | null {
   if (!isRecord(value)) return null;
   // From the extension, as the media field does.
   if (typeof value["path"] === "string") return /\.(jpe?g|png|webp|avif|gif)$/i.test(value["path"]) ? value["path"] : null;
-  if ("provider" in value) return null;
   return thumbnailPath(Object.values(value));
 }

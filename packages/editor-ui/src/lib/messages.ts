@@ -1,4 +1,4 @@
-/** The messages of the core, the server and the spell check, in the editor's language. */
+/** The messages of the core and the server, in the editor's language. */
 
 import type { FieldIssue } from "@micacms/core/internal";
 

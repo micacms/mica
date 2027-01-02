@@ -28,7 +28,6 @@ import { groupsProblem } from "./menu.js";
 import { isMediaFileType, MEDIA_FILE_TYPE_NAMES } from "./media-types.js";
 import { iconProblem } from "./icons.js";
 import { pageUrlProblem } from "./page-url.js";
-import { pluginsProblem } from "./plugin.js";
 import { nestedRepeat, textPattern } from "./pattern.js";
 import { RICH_TEXT_TOOLBARS } from "./rich-text.js";
 import { compareDates, validateFields } from "./validation.js";
@@ -67,8 +66,6 @@ export function defineSite<
     throw new ModelError("`prefixDefaultLocale` must be true or false.");
   }
   if (options.prefixDefaultLocale && !locales) throw new ModelError("`prefixDefaultLocale` needs `locales`.");
-  const pluginProblem = options.plugins === undefined ? null : pluginsProblem(options.plugins, Object.keys(options.collections));
-  if (pluginProblem) throw new ModelError(`The site's plugins are not valid: ${pluginProblem}.`);
 
   const blocks = Object.fromEntries(
     Object.entries(options.blocks ?? {}).map(([name, def]): [string, Block] => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }]),
@@ -112,8 +109,6 @@ export function defineSite<
   }
 
   if (Object.keys(blocks).length > 0) site.blocks = blocks as B;
-
-  if (options.plugins && options.plugins.length > 0) site.plugins = options.plugins.map((plugin) => ({ ...plugin }));
 
   assertValidSite(site);
   return site;

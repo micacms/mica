@@ -12,7 +12,6 @@ import { uploadFolder, type FieldMap } from "@micacms/core/internal";
 
 import { api, ApiError, messageOf, type SchemaCollection } from "@/api";
 import FieldList from "@/components/fields/FieldList.vue";
-import { provideAdvice } from "@/composables/useAdvice";
 import { useDialogFocus } from "@/composables/useDialogFocus";
 import { fieldPathOf, useFormIssues } from "@/composables/useFormIssues";
 import { provideFieldTranslations, provideMainLocale, provideTextLanguage } from "@/composables/useFormLocale";
@@ -41,7 +40,6 @@ const saving = ref(false);
 // The fields here belong to the new entry, not to the form below.
 provide(IN_NEW_ENTRY, true);
 provide(MEDIA_FOLDER, computed(() => uploadFolder(props.collection.name, undefined)));
-provideAdvice(() => null, ref(null));
 provideMainLocale();
 provideFieldTranslations(computed(() => null));
 provideTextLanguage(computed(() => undefined));

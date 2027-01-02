@@ -17,9 +17,7 @@ import PageHeader from "@/components/PageHeader.vue";
 import StatusNotice from "@/components/StatusNotice.vue";
 import SyncConflicts from "@/components/SyncConflicts.vue";
 import Words from "@/components/Words.vue";
-import { useAdviceCounts } from "@/composables/useAdvice";
 import { usePublishReview } from "@/composables/usePublishReview";
-import { toCheck } from "@/lib/advice";
 import type { Edit } from "@/lib/edits";
 import { absoluteTime, relativeTime } from "@/lib/format";
 import { plural, t, type Text } from "@/lib/language";
@@ -63,9 +61,6 @@ const {
   discard,
   syncNow,
 } = usePublishReview();
-
-/** Advice of plugins about each change. It never blocks one. */
-const adviceCounts = useAdviceCounts(edits);
 
 /** Work that did not reach the website is named in a notice above the list, so the empty list must not say that the website has everything. */
 const waitsElsewhere = computed(() => waitingToSend.value || otherWork.value > 0 || !!sync.value?.pendingPush);
@@ -319,7 +314,6 @@ function short(revision: string): string {
                 >
                   {{ t("· not in any field yet") }}
                 </span>
-                <span v-if="adviceCounts[edit.key]" class="text-xs text-muted">· {{ toCheck(adviceCounts[edit.key]!) }}</span>
               </div>
 
               <p v-if="problems.has(edit.key)" class="mt-1 text-xs text-danger">
