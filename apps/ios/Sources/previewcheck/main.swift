@@ -101,6 +101,10 @@ final class Ear: NSObject, WKScriptMessageHandler {
     await expectPage("they make a page", engine, path, has: title)
     let documents = await engine.documents(at: path)
     expect("and know its document", documents.first?.id == "bird-atlas", "\(documents)")
+    let nearest = [path, "/projects/no-page/", "/de/projects/no-page", "/no-page/", "/"]
+    var found: [String] = []
+    for one in nearest { found.append(await engine.nearestPage(to: one)) }
+    expect("an entry without a page has the one above it", found == [path, "/projects/", "/de/projects", "/", "/"], "\(found)")
     try write("First change")
     let isNew = await engine.refresh()
     await expectPage("a change shows on the page", engine, path, has: "First change", also: isNew)

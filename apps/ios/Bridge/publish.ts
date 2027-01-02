@@ -19,19 +19,20 @@ import { list, nameOf, plainText, preview, type Titles } from "./words";
  * The files to write for a draft, by the rules of a draft: a required value can be missing. A wrong value gives no
  * files; the form then shows the problem. A document that says the same as before gives no files either, and one that
  * says the same as `published` gets those texts back: a file that a person wrote can have another order of the keys.
+ * `waits`: a person still writes the new entry, so it gets no ID yet. `isNamed`: it can get one.
  */
-export async function save(number: number, published: Record<string, string> = {}) {
+export async function save(number: number, published: Record<string, string> = {}, waits = false) {
   const draft = drafts.get(number)!;
   const def = definition(draft.name);
   if (lockOf(draft.name)) throw new Error("This part is read-only.");
   const result = validateFields<Data>(draft.fields, draft.data, { enforceRequired: false });
   draft.issues = result.ok ? [] : result.issues;
-  if (!result.ok) return { ok: false, id: draft.id, files: {}, remove: [] };
+  if (!result.ok) return { ok: false, id: draft.id, isNamed: draft.id !== null, files: {}, remove: [] };
 
   if (def.type === "collection" && draft.id === null) {
     const wanted = wantedId(def, result.data);
     // Without a title there is nothing to save yet.
-    if (!wanted) return { ok: true, id: null, files: {}, remove: [] };
+    if (!wanted || waits) return { ok: true, id: null, isNamed: Boolean(wanted), files: {}, remove: [] };
     // As the Mica server: a folder without a document, such as one that Git left behind, does not take the ID.
     const taken = new Set((await collectionIds(source, draft.name)).filter((one) => native.exists(entryDataPath(draft.name, one)))), key = resolveIdField(def);
     const id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
@@ -47,7 +48,7 @@ export async function save(number: number, published: Record<string, string> = {
   // As the Mica server: the text of an empty field goes, and a text that the model does not know stays.
   const stored = JSON.parse(written[entryDataPath(draft.name, draft.id ?? undefined)]!) as Data;
   const remove = native.list(folder).filter(({ name }) => name.endsWith(".mdoc") && !(`${folder}/${name}` in written) && declaresDocument(draft.fields, documentPath(name), stored)).map(({ name }) => `${folder}/${name}`);
-  return { ok: true, id: draft.id, files, remove };
+  return { ok: true, id: draft.id, isNamed: true, files, remove };
 }
 
 const publishedSource = (texts: Record<string, string>): ContentSource => ({

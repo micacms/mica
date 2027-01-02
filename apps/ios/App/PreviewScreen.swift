@@ -66,7 +66,7 @@ private struct PreviewBody: View {
             if !pages.isShown { waiting }
         }
         .ignoresSafeArea(.keyboard)
-        .overlay(alignment: .top) { if pages.isShown { PreviewBusy(step: pages.engine.step, isBehind: pages.engine.trouble != nil) } }
+        .overlay(alignment: .top) { if pages.isShown { PreviewBusy(step: pages.engine.step, isBehind: pages.engine.trouble != nil, isAbove: pages.isAbove) } }
         .overlay(alignment: .bottom) {
             if let selection = pages.selection, selection.isSmall {
                 PreviewLine(workspace: workspace, selection: selection) { pages.close() }.id(selection.id)
@@ -199,7 +199,10 @@ private struct PreviewBusy: View {
     let step: PreviewEngine.Step?
     /// The page cannot show the last change.
     let isBehind: Bool
+    /// The entry has no page of its own.
+    let isAbove: Bool
     @State private var shown: PreviewEngine.Step?
+    @State private var knows = false
 
     var body: some View {
         ZStack {
@@ -214,14 +217,17 @@ private struct PreviewBusy: View {
                 .transition(.opacity)
                 .accessibilityElement(children: .combine).accessibilityAddTraits(.updatesFrequently)
             } else if isBehind {
-                Label("Your last change does not show here", systemImage: "exclamationmark.triangle")
-                    .font(.subheadline.weight(.medium)).foregroundStyle(Color.ink)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .glassEffect(.regular.tint(Color.ground.opacity(0.85)), in: .capsule)
-                    .padding(.top, 8)
-                    .transition(.opacity)
+                sign("Your last change does not show here", "exclamationmark.triangle")
+            } else if isAbove, !knows {
+                sign("This entry has no page of its own", "info.circle")
+                    .task {
+                        AccessibilityNotification.Announcement(String(localized: "This entry has no page of its own")).post()
+                        try? await Task.sleep(for: .seconds(6))
+                        if !Task.isCancelled { knows = true }
+                    }
             }
         }
+        .animation(.easeOut(duration: 0.2), value: knows)
         .animation(.easeOut(duration: 0.2), value: shown)
         .animation(.easeOut(duration: 0.2), value: isBehind)
         .allowsHitTesting(false)
@@ -229,6 +235,15 @@ private struct PreviewBusy: View {
             if shown == nil || step == nil { try? await Task.sleep(for: .milliseconds(step == nil ? 150 : 300)) }
             if !Task.isCancelled { shown = step }
         }
+    }
+
+    private func sign(_ text: LocalizedStringKey, _ icon: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.subheadline.weight(.medium)).foregroundStyle(Color.ink)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .glassEffect(.regular.tint(Color.ground.opacity(0.85)), in: .capsule)
+            .padding(.top, 8)
+            .transition(.opacity)
     }
 }
 
@@ -370,6 +385,8 @@ final class PreviewPages: NSObject {
     /// What the page showed, while it loads again and goes back to its place.
     private(set) var cover: UIView?
     private(set) var problem: PreviewProblem?
+    /// The entry has no page of its own, so the page above it is on the screen.
+    private(set) var isAbove = false
     /// The templates are on their way from the host.
     private(set) var work: Work?
     var selection: Selection?
@@ -460,7 +477,11 @@ final class PreviewPages: NSObject {
                 do { guard try await update() else { throw first } } catch { throw first == .missing ? error : first }
                 try await begin()
             }
-            let path = start.part.flatMap { workspace.previewPath(of: $0, start.entry, language: start.language) } ?? "/"
+            var path = start.part.flatMap { workspace.previewPath(of: $0, start.entry, language: start.language) } ?? "/"
+            if start.entry != nil {
+                let page = await engine.nearestPage(to: path)
+                (isAbove, path) = (page != path, page)
+            }
             web.load(URLRequest(url: PreviewAddress.url(path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path)))
             await lookForTemplates()
         } catch { problem = PreviewProblem(error) }
@@ -603,6 +624,9 @@ final class PreviewPages: NSObject {
             focus(selection.mark, smooth: false)
         } else if let place = start.place, let part = start.part {
             focus(["document": part.name, "id": start.entry ?? part.name, "path": place])
+        } else if isAbove, let part = start.part, let entry = start.entry {
+            // To the entry on this page, when it is there.
+            focus(["document": part.name, "id": entry, "path": ""])
         }
         start.place = nil
     }
@@ -702,7 +726,10 @@ extension PreviewPages: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         isLeaving = false
         // Another page has other fields.
-        if let path, path != webView.url?.path() { close() }
+        if let path, path != webView.url?.path() {
+            close()
+            isAbove = false
+        }
         path = webView.url?.path()
         server.keepOnly(webView.url?.path(percentEncoded: false) ?? "")
         server.forgetFiles()

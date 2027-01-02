@@ -51,6 +51,7 @@ import MicaGit
         "the folder says that a person signed in, and not who",
         Site.isWeb(folder) && !(try! String(contentsOf: folder.appending(path: ".git/config"), encoding: .utf8)).contains(token))
     let site = try Workspace(folder: folder, remote: remote, author: "Alex Example")
+    site.mail = person.mail
     // More websites at once than there are threads for tasks. When they all wait, no task goes on, also not this one.
     let many = ProcessInfo.processInfo.activeProcessorCount + 4
     let limit = DispatchWorkItem {
@@ -79,6 +80,11 @@ import MicaGit
     let done = await site.publish()
     expect(
         "a new photo goes to the host", done == .published && FileManager.default.fileExists(atPath: server.appending(path: "lfs/\(sent.id)").path), "\(done)")
+
+    expect(
+        "the host knows who made the change",
+        git(["log", "-1", "--format=%an <%ae> %cn <%ce>", "main"], in: server.appending(path: "site.git"))
+            == "Alex Example <7+alex@users.noreply.github.com> Alex Example <7+alex@users.noreply.github.com>")
 
     // Without the right, and without the access
     await editor.setPhoto(photo(), 0, phonePhoto(0.9))

@@ -1,7 +1,7 @@
 import MicaContent
 import SwiftUI
 
-/// A new entry in a sheet: a few questions, or the whole form. It saves by itself from its title on, and Cancel takes it away again.
+/// A new entry in a sheet: a few questions, or the whole form. Done makes it a draft, and Cancel takes it away. Until then the app keeps what is in it.
 struct NewEntryView: View {
     let workspace: Workspace
     let part: Part
@@ -79,6 +79,8 @@ struct NewEntryView: View {
                 Button("OK") {}
                 if editor?.hasProblem != true { Button("Finish it later") { postpone() } }
             }
+            // Something else closed the sheet. A view of its own: the one above is a new one for the whole form.
+            .background { Color.clear.onDisappear { if let editor, editor.isBeingWritten { postpone(editor) } } }
             .task {
                 guard editor == nil else { return }
                 await workspace.prepare()
@@ -88,6 +90,7 @@ struct NewEntryView: View {
                     case .unfinished(let open): editor = open
                     case .empty, .here, .named, .photo: editor = try workspace.editor(part, "")
                     }
+                    editor?.isBeingWritten = true
                     // A copy has its values already.
                     if case .copy = start {
                     } else if let editor {
@@ -152,6 +155,7 @@ struct NewEntryView: View {
         hideKeyboard()
         Task {
             await workspace.settle()
+            editor?.isBeingWritten = false
             editor?.save()
             if isEmpty || editor?.id != nil && editor?.hasProblem == false {
                 if let id = editor?.id { made(id) }
@@ -159,6 +163,7 @@ struct NewEntryView: View {
             } else if waits, editor?.hasProblem == false {
                 postpone()
             } else {
+                editor?.isBeingWritten = true
                 needsTitle = true
             }
         }
@@ -170,8 +175,13 @@ struct NewEntryView: View {
 
     private func postpone() {
         hideKeyboard()
-        if let editor { workspace.postpone(editor) }
+        if let editor { postpone(editor) }
         dismiss()
+    }
+
+    private func postpone(_ editor: Editor) {
+        editor.isBeingWritten = false
+        workspace.postpone(editor)
     }
 }
 

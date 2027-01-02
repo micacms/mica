@@ -102,7 +102,8 @@ extension Workspace {
                         ? "\($0.label): \($0.review.title) (\(removed))" : $0.review.title == $0.label ? $0.label : "\($0.label): \($0.review.title)"
                 }.joined(separator: ", ")
                 try await repository.commit(
-                    Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author)
+                    Set((ready.flatMap(\.files) + photos).map(\.path)).sorted(), message: "\(title.prefix(120))\n\nPublished-with: Mica\n", author: author,
+                    mail: mail)
                 added.subtract(photos.map { "/" + inContent($0.path) })
             }
             try await send(decisions)
@@ -147,6 +148,30 @@ extension Workspace {
         guard waiting > 0, age == nil, !isLocked, !isUpdating else { return }
         begin()
         defer { end() }
+        await sendWaiting()
+    }
+
+    /// The website can show less than what is on the host, and everything is sent: its build can have failed.
+    public var canPublishAgain: Bool {
+        sent != nil && sent?.state != .shown && drafts.isEmpty && waiting == 0 && !isOutdated && age == nil
+    }
+
+    /// Sends a commit without a change, so that the host builds the website again. It is a normal push, so each host understands it.
+    /// When somebody else published in the meantime, the host builds that, and nothing more has to go out.
+    public func publishAgain() async {
+        guard !isPublishing, canPublishAgain else { return }
+        begin()
+        defer { end() }
+        while isBusy || isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
+        // The news that came in the meantime can change the answer.
+        guard canPublishAgain else { return }
+        let end = await exclusively {
+            try await repository.commit([], message: "\(String(localized: "Publish again"))\n\nPublished-with: Mica\n", author: author, mail: mail)
+        }
+        if end == .published { await sendWaiting() } else { outcome = end }
+    }
+
+    private func sendWaiting() async {
         await prepare()
         saveAll()
         if !unsaved.isEmpty {

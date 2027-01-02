@@ -212,6 +212,19 @@ public final class PreviewEngine {
         }
     }
 
+    /// The path itself, or the nearest one above it that is a page: a template can give an entry no page of its own, such as one without a text.
+    public func nearestPage(to path: String) async -> String {
+        var one = path
+        while one != "/" {
+            // A page with an error is a page: its message must show.
+            guard let status = try? await page(one).status else { return path }
+            if status != 404 { return one }
+            let above = one.split(separator: "/").dropLast().joined(separator: "/")
+            one = above.isEmpty ? "/" : "/\(above)" + (path.hasSuffix("/") ? "/" : "")
+        }
+        return one
+    }
+
     private func make(_ path: String) async throws -> PreviewPage {
         let first = try await renderer()
         do { return try await first.page(path) } catch PreviewProblem.slow {

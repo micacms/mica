@@ -71,6 +71,13 @@ struct StatusView: View {
                     detail: problem.text
                 ).bare()
             }
+            if app.website?.address != nil, workspace.canPublishAgain {
+                Section {
+                    PublishAgainButton(workspace: workspace)
+                } footer: {
+                    Text("When the last update of the website failed, this starts it again. The content stays the same.")
+                }
+            }
             if let status {
                 Section("Connection") {
                     Fact("Project", app.current ?? "", isCode: true)

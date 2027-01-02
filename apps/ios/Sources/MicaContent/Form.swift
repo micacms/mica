@@ -184,6 +184,7 @@ struct NewFileAnswer: Decodable { let path: String?, type: String?, problem: Str
 struct Saved: Decodable {
     let ok: Bool
     let id: String?
+    let isNamed: Bool
     let files: [String: String]
     let remove: [String]
 }

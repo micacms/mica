@@ -61,6 +61,19 @@ import MicaContent
     expect("only a new entry can start with a title", named.id == "hut-on-the-hill" && named.start(named: "Another one") == nil, named.id ?? "-")
     _ = await site.abandon(named)
 
+    // The app saves after a short pause, also in the middle of the title
+    let slow = try site.editor(part("projects"), "")
+    slow.isBeingWritten = true
+    slow.set(slow.node("title")!.nodes![0], "Sp")
+    site.saveAll()
+    await site.readDrafts()
+    expect("an entry that a person still writes is no file", slow.id == nil && slow.isNamed && !slow.isUntouched && site.drafts.isEmpty, "\(slow.id ?? "-")")
+    slow.set(slow.node("title")!.nodes![0], "Spielabend")
+    slow.isBeingWritten = false
+    slow.save()
+    expect("and its ID comes from the whole title", slow.id == "spielabend", slow.id ?? "-")
+    _ = await site.abandon(slow)
+
     let person = try site.editor(part("people"), "")
     expect("a small model has one question", person.missing() == ["name"], "\(person.missing())")
     let settings = try site.editor(part("settings"), nil)

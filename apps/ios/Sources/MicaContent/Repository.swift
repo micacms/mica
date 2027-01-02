@@ -26,8 +26,8 @@ actor Repository {
         try paths.reduce(into: [:]) { $0[$1] = try site.committed($1) }
     }
     func discard(_ changes: [FileChange]) throws { try site.discard(changes) }
-    func commit(_ paths: [String], message: String, author: String) throws {
-        try site.commit(paths, message: message, author: (author, "phone@example.invalid"))
+    func commit(_ paths: [String], message: String, author: String, mail: String?) throws {
+        try site.commit(paths, message: message, author: (author, mail ?? "phone@example.invalid"))
     }
     func publish(_ decisions: Decisions?, _ work: Work?, check: @escaping @Sendable ([FileChange]) async throws -> Void) async throws {
         try await site.publish(decisions, report: work?.report, check: check)

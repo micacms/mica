@@ -10,7 +10,7 @@ Publish is a push ([1](0001-git-is-the-source-of-truth.md)), and the host then b
 
 - `micaPreview()` of `@micacms/astro` writes `mica.json` to the root of each build, with one key: `{ "commit": "<hash>" }`. It is the commit of the checkout that the content root is in. With the content in a submodule ([12](0012-content-in-a-git-submodule.md)), it is the commit of the submodule.
 - An editor reads this file from the website after a Publish. The change is on the website when its commit is in the history of the commit in the file. So a later build also counts, when somebody else published in the meantime.
-- The iPhone app ([57](0057-an-experimental-iphone-app.md)) does this when a person gave the address of the website. It says that the website is being updated, that the change is there, or, after 20 minutes, that the update can have failed.
+- The iPhone app ([57](0057-an-experimental-iphone-app.md)) does this when a person gave the address of the website. It says that the website is being updated, that the change is there, or, after 20 minutes, that the update can have failed. A person can then publish again: the app pushes a commit without a change, and the host builds the website again. This needs no access to the host of the website and no build webhook.
 - Without the file, the app says what it knows: the change is published.
 - It is a file of the static build, not a content API. It holds no content, and no build reads it.
 

@@ -62,7 +62,7 @@ private struct QuestionScreen: View {
                     }.mainButton().disabled(isMissing && !hasStart)
                     if isMissing, !isExtra {
                         // Without a title there is no entry yet, so there is nothing to go on with.
-                        if editor.id != nil || missing.first != field {
+                        if editor.isNamed || missing.first != field {
                             Button("Skip") { next = assistant.next(after: asked) }.frame(minHeight: 44)
                         } else if !editor.isUntouched || editor.isLoading {
                             Button("Finish it later", action: assistant.postpone).frame(minHeight: 44)
@@ -183,7 +183,13 @@ private struct OverviewScreen: View {
         } label: {
             if let icon {
                 Label {
-                    Text(verbatim: node.label).foregroundStyle(Color.ink)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: node.label).foregroundStyle(Color.ink)
+                        // Before somebody opens it: an optional field can matter too, such as a text that gives the entry a page.
+                        if let help = Shown(node, nil).help, !help.isEmpty {
+                            Text(verbatim: help).font(.footnote).foregroundStyle(Color.inkSubtle).lineLimit(2).multilineTextAlignment(.leading)
+                        }
+                    }
                 } icon: {
                     Image(systemName: icon).foregroundStyle(color)
                 }

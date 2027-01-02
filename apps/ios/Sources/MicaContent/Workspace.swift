@@ -99,6 +99,8 @@ public final class Workspace {
     /// Counts the moments when an image that did not arrive can get another try.
     public internal(set) var tries = 0
     public var author: String
+    /// The address of the author in the history. Nil when the app knows none, as with a key.
+    public var mail: String?
 
     @ObservationIgnored let engine: Engine
     /// The language of the app, for the messages.
@@ -312,7 +314,7 @@ public final class Workspace {
         let path = inProject(".mica/schema.json")
         await exclusively {
             try data.write(to: folder.appending(path: path), options: .atomic)
-            try await repository.commit([path], message: message, author: author)
+            try await repository.commit([path], message: message, author: author, mail: mail)
         }
     }
 
