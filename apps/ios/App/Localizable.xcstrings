@@ -4642,6 +4642,16 @@
         }
       }
     },
+    "This entry has no page of its own": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Eintrag hat keine eigene Seite"
+          }
+        }
+      }
+    },
     "This field does not take this type of file.": {
       "localizations": {
         "de": {

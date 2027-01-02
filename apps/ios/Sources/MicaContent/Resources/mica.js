@@ -24384,21 +24384,21 @@ ${lead}`);
   }
 
   // apps/ios/Bridge/publish.ts
-  async function save(number4, published = {}) {
+  async function save(number4, published = {}, waits = !1) {
     let draft = drafts.get(number4), def = definition(draft.name);
     if (lockOf(draft.name)) throw new Error("This part is read-only.");
     let result = validateFields(draft.fields, draft.data, { enforceRequired: !1 });
-    if (draft.issues = result.ok ? [] : result.issues, !result.ok) return { ok: !1, id: draft.id, files: {}, remove: [] };
+    if (draft.issues = result.ok ? [] : result.issues, !result.ok) return { ok: !1, id: draft.id, isNamed: draft.id !== null, files: {}, remove: [] };
     if (def.type === "collection" && draft.id === null) {
       let wanted = wantedId(def, result.data);
-      if (!wanted) return { ok: !0, id: null, files: {}, remove: [] };
+      if (!wanted || waits) return { ok: !0, id: null, isNamed: !!wanted, files: {}, remove: [] };
       let taken = new Set((await collectionIds(source, draft.name)).filter((one) => native.exists(entryDataPath(draft.name, one)))), key = resolveIdField(def), id = await firstFree((suffix) => `${wanted}${suffix}`, (one) => taken.has(one));
       draft.id = id, draft.followsTitle = !1, key && (result.data[key] = draft.data[key] = id);
     }
     let folder = entryFolder(draft.name, draft.id ?? void 0), now = native.read(entryDataPath(draft.name, draft.id ?? void 0)), written = entryFiles(folder, serializeEntry(draft.fields, result.data, now === null ? {} : JSON.parse(now)));
     isSame2(written, await asWritten(def, draft.id, publishedSource(published))) && (written = published);
     let files = Object.fromEntries(Object.entries(written).filter(([path, text3]) => native.read(path) !== text3)), stored = JSON.parse(written[entryDataPath(draft.name, draft.id ?? void 0)]), remove = native.list(folder).filter(({ name }) => name.endsWith(".mdoc") && !(`${folder}/${name}` in written) && declaresDocument(draft.fields, documentPath(name), stored)).map(({ name }) => `${folder}/${name}`);
-    return { ok: !0, id: draft.id, files, remove };
+    return { ok: !0, id: draft.id, isNamed: !0, files, remove };
   }
   var publishedSource = (texts2) => ({
     origin: "the website",

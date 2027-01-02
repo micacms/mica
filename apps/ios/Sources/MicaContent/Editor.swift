@@ -13,6 +13,10 @@ public final class Editor {
     /// Counts how often the files were read again, for a text view: it holds the text itself.
     public private(set) var reloads = 0
     public private(set) var id: String?
+    /// A person still writes this new entry. It is no file before that ends, because its ID comes from the whole title.
+    public var isBeingWritten = false
+    /// It has an ID, or a title for one.
+    public private(set) var isNamed = false
     /// The places in the form that wait for a file: see `place`.
     public private(set) var loading: Set<String> = []
     /// The fields and the files (see `place`) with a text that this device suggested, until somebody changes it.
@@ -442,14 +446,15 @@ public final class Editor {
         // The files change under the document at this moment.
         if workspace?.isBusy == true { return saveSoon() }
         do {
-            let saved: Saved = try engine.call("save", [draft, workspace?.publishedTexts(part, id) ?? [:]])
+            let saved: Saved = try engine.call("save", [draft, workspace?.publishedTexts(part, id) ?? [:], isBeingWritten])
             hasProblem = !saved.ok
+            isNamed = saved.isNamed
             workspace?.problemChanged(self)
             form = try engine.call("form", [draft])
             guard saved.ok else { return keep() }
             try workspace?.write(saved.files.mapValues { Data($0.utf8) }, remove: saved.remove)
             id = saved.id
-            // A new entry without a title is not a file yet.
+            // A new entry without a title is not a file yet, and neither is one that a person still writes.
             isDirty = part.collection && saved.id == nil
             problem = nil
             if isDirty { return keep() }

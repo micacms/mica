@@ -62,7 +62,7 @@ private struct QuestionScreen: View {
                     }.mainButton().disabled(isMissing && !hasStart)
                     if isMissing, !isExtra {
                         // Without a title there is no entry yet, so there is nothing to go on with.
-                        if editor.id != nil || missing.first != field {
+                        if editor.isNamed || missing.first != field {
                             Button("Skip") { next = assistant.next(after: asked) }.frame(minHeight: 44)
                         } else if !editor.isUntouched || editor.isLoading {
                             Button("Finish it later", action: assistant.postpone).frame(minHeight: 44)

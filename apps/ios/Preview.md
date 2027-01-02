@@ -12,6 +12,8 @@ The app shows a page of the website with the drafts on the phone, with no server
 | 4 | The phone | A web view that nobody sees, without a network, takes the content with the drafts and runs the templates. |
 | 5 | The phone | A second web view shows the page. The app answers each of its requests: pages, styles, images. Only the `hosts` of the bundle are open. |
 
+An entry can have no page of its own, when the template leaves it out. Then the app shows the nearest page above its address, goes to the entry there, and says so.
+
 A tap on a text opens its field. The marks are the ones of the live preview (`packages/astro/src/preview`). After a change, the app makes the page again and changes only the parts of the shown page that are different (`update.ts`). The page stays at its place. When a script of the page would need the change too, the page loads again behind a picture of itself, and goes back to its place.
 
 Code can import a JSON file of the content directly, such as the words of the interface. The bundle leaves these imports open, and the app answers them with the content on the phone (`imported.ts`). So these texts have marks and drafts too.
