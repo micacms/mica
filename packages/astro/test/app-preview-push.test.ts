@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -51,4 +51,42 @@ test("the bundle has a place for each branch, a clone does not get it, and the s
 
   manifest(FORMAT - 1);
   assert.throws(() => pushBundle(bundle, site, "main"), /Build it again/);
+});
+
+test("a host that stops in the middle of a push gets one more try, and then a message", { timeout: 60_000 }, (context) => {
+  const place = mkdtempSync(join(tmpdir(), "mica-push-test-"));
+  context.after(() => rmSync(place, { recursive: true, force: true }));
+  const [host, bundle, site] = [join(place, "host.git"), join(place, "bundle"), join(place, "site")];
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  git("init", "--quiet", "--bare", "--initial-branch=main", host);
+  git("init", "--quiet", "--initial-branch=main", site);
+  git("-C", site, "remote", "add", "origin", "ssh://host.example/site.git");
+  mkdirSync(bundle);
+  writeFileSync(join(bundle, "manifest.json"), JSON.stringify({ format: FORMAT }));
+
+  // In place of SSH: it runs Git on the folder of the host. For each `stop` file, one push gets no answer.
+  const script = join(place, "ssh.sh").replaceAll("\\", "/");
+  writeFileSync(
+    script,
+    `cd "$(dirname "$0")"
+case "$2" in
+  *receive-pack*) for stop in stop1 stop2; do if [ -e $stop ]; then rm $stop; exec sleep 30; fi; done; exec git receive-pack host.git ;;
+  *) exec git upload-pack host.git ;;
+esac
+`,
+  );
+  git("-C", site, "config", "core.sshCommand", `sh '${script}'`);
+  git("-C", site, "config", "ssh.variant", "simple");
+  const stops = ["stop1", "stop2"].map((name) => join(place, name));
+  const limit = 3000;
+
+  writeFileSync(stops[0]!, "");
+  const pushed = pushBundle(bundle, site, "main", limit);
+  assert.equal(pushed.isNew, true);
+  assert.equal(existsSync(stops[0]!), false);
+  assert.equal(git("-C", host, "rev-parse", pushed.ref), pushed.commit);
+
+  for (const stop of stops) writeFileSync(stop, "");
+  assert.throws(() => pushBundle(bundle, site, "staging", limit), /did not finish the push, also not at the second try/);
+  assert.equal(pushBundle(bundle, site, "staging", limit).isNew, true);
 });
