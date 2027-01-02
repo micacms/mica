@@ -51,7 +51,7 @@ npx mica check [content dir]
 
 Compares all content with the model, and prints each problem:
 
-- **Errors:** a value that is not valid, a missing media file, a relation to an entry or an item that does not exist, a reference set without its index, a part of the model that this version of Mica does not know, and a plugin that does not load.
+- **Errors:** a value that is not valid, a missing media file, a relation to an entry or an item that does not exist, a reference set without its index, and a part of the model that this version of Mica does not know.
 - **Warnings:** files, keys and Markdoc tags that Mica does not read, raw HTML and lines of MDX in a text, texts that the editor shows read-only, with the line of the cause, and media folders with more than 1,000 files.
 - **Information:** the number of missing translations.
 
@@ -143,7 +143,6 @@ Tests the configuration. The editor can run at the same time. It prints one line
 - the token can push. The test cannot see branch protection or the hooks of the server;
 - the content root, and its model in `.mica/schema.json`;
 - Git LFS, if the content uses it. The test cannot see if the token can write large files;
-- each plugin that the model names;
 - the data volume: Mica can write to it and knows its layout. The line also shows the number of drafts, and a commit that is not pushed.
 
 It exits with 0 when all checks pass, 1 when a check fails, and 78 when the configuration is not valid.

@@ -18,7 +18,6 @@ Do not open a public issue. Open the **Security** tab of the [repository](https:
 - **The identity provider.** It says who a person is. If it sends a false identity or a false group, that person gets in.
 - **Each editor.** There are no roles. Each admitted person can save, publish, discard and delete everything.
 - **Each person who can push to the repository.** Content, media and the content model come from there. Give write access only to people whom you would also admit as editors. Such a person can also run code in your website's build. That is so without Mica too.
-- **Each plugin.** Plugins are experimental. A plugin runs with the rights of Mica: it can read the repository token and the session secret. Mica shows which hosts and variables a plugin declares, but does not enforce this. The self-hosted Mica loads a plugin only when the content model names it and `MICA_PLUGINS` permits it. See [Plugins](/docs/plugins/).
 - **The reverse proxy.** It ends TLS, and with `MICA_TRUST_PROXY=true` Mica believes the client address that it sends.
 - **Your own computer.** The local editor has no sign-in. It listens only on this computer, but each program there can use it. Such a program can already change your files.
 
@@ -71,9 +70,8 @@ To limit the damage:
 4. Make `MICA_SESSION_SECRET` with `openssl rand -base64 48`, and keep `.env` out of Git.
 5. Admit as few people as you need. Prefer a group at your provider to a whole domain.
 6. Limit the token: see [above](#what-the-repository-token-can-reach).
-7. Permit only the plugins that you need, each with a fixed version. Watch their security reports yourself.
-8. Pin the version of the image, and update it soon after each release. You can [verify the image](/docs/operations/#verify-the-image) first.
-9. [Back up the drafts](/docs/operations/#back-up-and-restore).
+7. Pin the version of the image, and update it soon after each release. You can [verify the image](/docs/operations/#verify-the-image) first.
+8. [Back up the drafts](/docs/operations/#back-up-and-restore).
 
 Keep the limits of the compose file: a read-only file system except `/data` and `/tmp`, no Linux capabilities, `no-new-privileges`, and a memory limit.
 
@@ -87,7 +85,7 @@ Keep the limits of the compose file: a read-only file system except `/data` and 
 - **Uploads:** Mica checks the type from the bytes. It accepts images, PDF, GPX, KML, GeoJSON, ZIP and CSV. It refuses SVG, because an SVG file can contain a script.
 - **Size limits:** `MICA_MAX_UPLOAD_BYTES` for an upload, and 2 MB for another request of the editor.
 - **Git:** hooks are off, Git LFS is the only filter, and a `.lfsconfig` file cannot send files to another server.
-- **The supply chain:** the images have a signature, an SBOM and build provenance, and the npm packages have provenance. CI audits the dependencies on every change and every week. This does not include plugins of other authors.
+- **The supply chain:** the images have a signature, an SBOM and build provenance, and the npm packages have provenance. CI audits the dependencies on every change and every week.
 
 ## When Mica is down
 

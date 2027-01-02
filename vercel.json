@@ -24,7 +24,8 @@
       "has": [{ "type": "host", "value": "www.micacms.com" }],
       "destination": "https://mica.build/$1",
       "permanent": true
-    }
+    },
+    { "source": "/docs/plugins/", "destination": "/docs/update/", "permanent": false }
   ],
   "headers": [
     {
