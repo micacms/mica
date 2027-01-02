@@ -18,7 +18,7 @@ export interface BuiltBundle {
 }
 
 // @public
-export function pushBundle(folder: string, content: string, branch: string): PushedBundle;
+export function pushBundle(folder: string, content: string, branch: string, timeout?: number): PushedBundle;
 
 // @public
 export interface PushedBundle {

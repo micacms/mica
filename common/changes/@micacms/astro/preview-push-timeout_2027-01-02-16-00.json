@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "`mica preview push` no longer waits without an end when the Git host stops answering: after 2 minutes it looks if the templates arrived, tries once more, and then says what is wrong.",
+      "type": "patch",
+      "packageName": "@micacms/astro"
+    }
+  ],
+  "packageName": "@micacms/astro",
+  "email": "alexander@muedespacher.ch"
+}
