@@ -17,7 +17,6 @@ import { defaultValues, isValidId, pagePlaceholders, singleValue, uploadFolder }
 
 import { api, messageOf, type EntryDetail, type Referrer, type SavedEntry } from "@/api";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
-import AdviceSummary from "@/components/AdviceSummary.vue";
 import DocumentStatus from "@/components/DocumentStatus.vue";
 import FieldList from "@/components/fields/FieldList.vue";
 import IssueSummary from "@/components/IssueSummary.vue";
@@ -30,7 +29,6 @@ import PreviewLink from "@/components/PreviewLink.vue";
 import ReadOnlyNotice from "@/components/ReadOnlyNotice.vue";
 import SaveConflict from "@/components/SaveConflict.vue";
 import { useDocumentEditor } from "@/composables/useDocumentEditor";
-import { provideAdvice } from "@/composables/useAdvice";
 import { provideFormLocale } from "@/composables/useFormLocale";
 import { addressOf, hasLocalizedFields } from "@/lib/locales";
 import { usePreview } from "@/composables/usePreview";
@@ -104,7 +102,6 @@ const doc = useDocumentEditor<EntryDetail, SavedEntry>({
 });
 const { values, revision, loading, saving, busy, isNew, issues, failed, kept, pending, state } = doc;
 const { state: conflict, theirs } = doc.conflict;
-const advice = provideAdvice(() => props.id ? { kind: "entry", collection: props.collection, id: props.id } : null, doc.revision);
 
 /** This entry was changed on the website while it has a draft here: Mica's own clone only. */
 const websiteConflict = computed(() =>
@@ -342,7 +339,6 @@ defineExpose({ atRisk: doc.atRisk });
 
         <KeptChangesNotice v-if="kept.offered.value" :at="kept.offered.value.at" @restore="kept.restore()" @forget="kept.forget()" />
         <IssueSummary :issues="issues" />
-        <AdviceSummary v-if="!definition.readOnly" :advice="advice" :fields="definition.fields" :values="values" />
 
         <div v-if="idChanging" role="status" class="mb-5 rounded-md border border-line bg-subtle p-4">
           <p v-if="newId" class="text-sm font-medium">{{ t("The ID changes from “{from}” to “{to}” when you choose Change ID", { from: id!, to: newId }) }}</p>

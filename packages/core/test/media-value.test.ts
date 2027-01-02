@@ -1,4 +1,4 @@
-/** A media value is one object: `{ path, alt }` for a file in the content repository, `{ provider, id, … }` for a file at a provider. */
+/** A media value is one object: `{ path, alt }`. */
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -37,16 +37,6 @@ type _Required = Expect<Equal<Inferred["cover"], (MediaFileValue & { alt: string
 type _Optional = Expect<Equal<Inferred["gallery"], MediaFileValue[]>>;
 type _Plain = Expect<Equal<Inferred["file"], MediaFileValue | null>>;
 /* eslint-enable @typescript-eslint/no-unused-vars */
-
-const external = {
-  provider: "acme-dam",
-  id: "a1b2",
-  alt: "The harbour",
-  url: "https://cdn.example/a1b2.jpg",
-  type: "image/jpeg",
-  width: 2400,
-  height: 1600,
-};
 
 describe("a media value", () => {
   it("accepts a path with alt text, and refuses a required one without it", () => {
@@ -87,18 +77,9 @@ describe("a media value", () => {
     assert.deepEqual(result.ok && result.data["file"], { path: "/media/a.pdf", alt: null, properties: { pages: 4 } });
   });
 
-  it("refuses a file at a provider that Mica does not know, and names what it lacks", () => {
-    const unknown = { path: "cover.provider", message: 'cover: Mica does not know the media provider "acme-dam".' };
-    const result = validateFields(fields, { cover: external });
-    assert.deepEqual(!result.ok && result.issues, [unknown]);
-
-    const address = { path: "cover.url", message: "cover needs a web address that starts with http:// or https://." };
-    const { url: _url, ...withoutAddress } = external;
-    const missing = validateFields(fields, { cover: withoutAddress });
-    assert.deepEqual(!missing.ok && missing.issues, [unknown, address]);
-
-    const script = validateFields(fields, { cover: { ...external, url: "javascript:alert(1)" } });
-    assert.deepEqual(!script.ok && script.issues, [unknown, address]);
+  it("refuses a value without a path", () => {
+    const result = validateFields(fields, { file: { provider: "acme-dam", id: "a1b2" } }, { enforceRequired: false });
+    assert.deepEqual(!result.ok && result.issues.map(({ path }) => path), ["file.path"]);
   });
 
   it("writes the keys in a fixed order, and the alt text only where it is asked for or present", () => {
@@ -113,23 +94,15 @@ describe("a media value", () => {
     assert.equal(JSON.stringify(stored["file"]), '{"path":"/media/plan.pdf"}');
   });
 
-  it("writes a file at a provider in a fixed order", () => {
-    const { data } = serializeEntry(fields, { cover: { height: 1600, width: 2400, type: "image/jpeg", url: external.url, alt: null, id: "a1b2", provider: "acme-dam" } });
-    assert.equal(
-      JSON.stringify((JSON.parse(data) as Record<string, unknown>)["cover"]),
-      '{"provider":"acme-dam","id":"a1b2","alt":null,"url":"https://cdn.example/a1b2.jpg","type":"image/jpeg","width":2400,"height":1600}',
-    );
-  });
-
   it("comes from a read as the file has it", async () => {
     const site = defineSite({ collections: { projects: collection({ label: "Projects", fields }) } });
-    const stored = { title: "Haus", id: "haus", cover: { path: "/media/projects/haus/a.jpg", alt: "A house" }, gallery: [external], file: null };
+    const stored = { title: "Haus", id: "haus", cover: { path: "/media/projects/haus/a.jpg", alt: "A house" }, gallery: [{ path: "/media/b.jpg", alt: null }], file: null };
     const [entry] = await readCollection(memorySource({ "projects/haus/index.json": JSON.stringify(stored) }), site.collections["projects"]!, "projects");
     assert.deepEqual(entry!.data, stored);
   });
 
-  it("counts a file in the content repository as a link, and a file at a provider as none", () => {
-    const links = documentLinks(fields, { cover: external, gallery: [{ path: "/media/b.jpg", alt: null }], file: { path: "/media/x/plan.pdf" } });
+  it("counts as a link", () => {
+    const links = documentLinks(fields, { gallery: [{ path: "/media/b.jpg", alt: null }], file: { path: "/media/x/plan.pdf" } });
     assert.deepEqual(links, [
       { kind: "media", field: "gallery.0", path: "media/b.jpg" },
       { kind: "media", field: "file", path: "media/x/plan.pdf" },

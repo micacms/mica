@@ -15,7 +15,6 @@ import {
   createManifest,
   defineSite,
   documentLinks,
-  documentTexts,
   id,
   mapTextBlocks,
   otherTags,
@@ -238,15 +237,6 @@ describe("the values in a rich text", () => {
   it("follow a new ID, and the rest of the text stays as it is", () => {
     assert.deepEqual(relinkReferences({ body }, { body: linked }, "pages", "anna", "anna-vogt"), { body: linked.replace('"anna"', '"anna-vogt"') });
     assert.equal(relinkReferences({ body }, { body: linked }, "pages", "bea", "b"), null);
-  });
-
-  it("are texts of their own for a plugin, in the language of the rich text", () => {
-    const value = 'Hello\n\n{% quote text="Bonjour" name="Anna" /%}\n\nBye';
-    const texts = documentTexts({ intro: fields["intro"]! }, { intro: { en: null, de: value } });
-    assert.deepEqual(texts.map(({ path, locale }) => [path, locale]), [["intro.de", "de"], ["intro.de.0.text", "de"], ["intro.de.0.name", "de"]]);
-    assert.equal(texts[0]!.text.length, value.length);
-    assert.equal(texts[0]!.text.indexOf("Bye"), value.indexOf("Bye"));
-    assert.ok(!texts[0]!.text.includes("Bonjour"));
   });
 });
 

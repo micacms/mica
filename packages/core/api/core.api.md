@@ -291,23 +291,6 @@ export function entryFiles(folder: string, serialized: {
 // @public
 export function entryFolder(name: string, id?: string): string;
 
-// @public
-export interface ExternalMediaValue {
-    // (undocumented)
-    alt: string | null;
-    // (undocumented)
-    height?: number;
-    id: string;
-    properties?: Record<string, unknown>;
-    // (undocumented)
-    provider: string;
-    type: string;
-    // (undocumented)
-    url: string;
-    // (undocumented)
-    width?: number;
-}
-
 // @public (undocumented)
 export interface FieldIssue {
     // (undocumented)
@@ -494,9 +477,6 @@ export interface MediaFileValue {
 export type MediaOptions = Omit<MediaField, "kind">;
 
 // @public
-export type MediaValue = MediaFileValue | ExternalMediaValue;
-
-// @public
 export function memorySource(files: Record<string, string>, origin?: string): ContentSource;
 
 // @public
@@ -554,73 +534,6 @@ export function parseEntry(fields: FieldMap, files: EntryFiles): Record<string, 
 // @public
 export type PathSegment = string | number;
 
-// @beta
-export interface Plugin {
-    collections?: string[];
-    name: string;
-    options?: Record<string, unknown>;
-    package: string;
-}
-
-// @beta
-export type PluginCapability = "issues" | "suggestions" | "mediaProvider" | "field";
-
-// @beta
-export interface PluginDeclaration {
-    env: string[];
-    hosts: string[];
-    name: string;
-    provides: PluginCapability[];
-}
-
-// @beta
-export interface PluginIssue {
-    add?: {
-        label: string;
-        collection: string;
-        data: Record<string, unknown>;
-    };
-    message: string;
-    path: string;
-    range?: {
-        start: number;
-        end: number;
-    };
-    suggestions?: string[];
-}
-
-// @beta
-export type PluginIssuesHook = (request: PluginIssuesRequest) => PluginIssue[] | Promise<PluginIssue[]>;
-
-// @beta
-export interface PluginIssuesRequest {
-    collections: Record<string, Array<{
-        id: string;
-        data: Record<string, unknown>;
-    }>>;
-    data: Record<string, unknown>;
-    // (undocumented)
-    document: {
-        kind: "entry";
-        collection: string;
-        id: string;
-    } | {
-        kind: "singleton";
-        name: string;
-    };
-    options: Record<string, unknown>;
-    // (undocumented)
-    texts: PluginText[];
-}
-
-// @beta
-export interface PluginText {
-    locale?: string;
-    path: string;
-    // (undocumented)
-    text: string;
-}
-
 // @public
 export const PROTOCOL_VERSION = 1;
 
@@ -636,8 +549,6 @@ export interface ProtocolManifest {
     groups?: MenuGroup[];
     label?: string;
     locales?: string[];
-    // @beta
-    plugins?: Plugin[];
     prefixDefaultLocale?: boolean;
     // (undocumented)
     protocolVersion: number;
@@ -819,8 +730,6 @@ export interface Site<C extends Record<string, Collection> = Record<string, Coll
     groups?: MenuGroup[];
     label?: string;
     locales?: string[];
-    // @beta
-    plugins?: Plugin[];
     prefixDefaultLocale?: boolean;
     references?: Record<string, ReferenceSet>;
     root?: string;
@@ -841,8 +750,6 @@ export interface SiteOptions {
     groups?: MenuGroup[];
     label?: string;
     locales?: string[];
-    // @beta
-    plugins?: Plugin[];
     prefixDefaultLocale?: boolean;
     // (undocumented)
     references?: Record<string, ReferenceSet>;

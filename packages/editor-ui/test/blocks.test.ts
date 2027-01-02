@@ -10,7 +10,7 @@ import { block, blocks, collection, defineSite, id, media, readManifest, relatio
 import { withRowKeys } from "../src/composables/useDocumentEditor.js";
 import { blockCard, blockLabel, cardRelations } from "../src/lib/blocks.js";
 import { compareRows } from "../src/lib/compare.js";
-import { fieldLabel, fieldPaths, placeLabel } from "../src/lib/field-labels.js";
+import { fieldLabel, fieldPaths } from "../src/lib/field-labels.js";
 import { pathLocale } from "../src/lib/locales.js";
 
 const FIXTURE = join(import.meta.dirname, "../../core/test/fixtures/format/blocks");
@@ -23,7 +23,6 @@ const home = () => JSON.parse(readFileSync(join(FIXTURE, "content/pages/home/ind
 describe("a path into a block", () => {
   it("has the label and the language of the field", () => {
     assert.equal(fieldLabel(fields, "parts.1.name"), "Name");
-    assert.equal(placeLabel(fields, "parts.0.heading.en"), "Heading (EN)");
     assert.equal(pathLocale(fields, "parts.0.heading.en"), "en");
     assert.equal(pathLocale(fields, "parts.1.name"), null);
     assert.equal(fieldLabel(fields, "parts.1.other"), null);

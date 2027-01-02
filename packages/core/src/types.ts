@@ -276,7 +276,7 @@ export type MediaFileType = "image" | "pdf" | "gpx" | "kml" | "geojson" | "zip" 
 /** What a `media()` field accepts: a group, or a list of types. */
 export type MediaAccept = "image" | "document" | "any" | MediaFileType[];
 
-/** A file in the content repository, as validation gives it. A stored value can leave out `alt`: it is then `null`. */
+/** What a `media()` field stores for one file, as validation gives it. A stored value can leave out `alt`: it is then `null`. */
 export interface MediaFileValue {
   /** The path of the file in the media library, such as `/media/tours/ridge/top.jpg`. */
   path: string;
@@ -284,24 +284,6 @@ export interface MediaFileValue {
   /** Data of the site. Mica keeps it and does not read it. */
   properties?: Record<string, unknown>;
 }
-
-/** A file at a media provider, with a copy of what the website needs to show it. */
-export interface ExternalMediaValue {
-  provider: string;
-  /** The file's ID at the provider. */
-  id: string;
-  alt: string | null;
-  url: string;
-  /** The MIME type, such as `image/jpeg`. */
-  type: string;
-  width?: number;
-  height?: number;
-  /** Data of the provider or of the site. Mica keeps it and does not read it. */
-  properties?: Record<string, unknown>;
-}
-
-/** What a `media()` field stores for one file. */
-export type MediaValue = MediaFileValue | ExternalMediaValue;
 
 export interface ColorField extends BaseField {
   kind: "color";
@@ -560,11 +542,6 @@ export interface SiteOptions {
   references?: Record<string, ReferenceSet>;
   /** The blocks of the site, by name. A field names a block by its key here. */
   blocks?: Record<string, Block>;
-  /**
-   * The plugins of the site, each from its package's model entry point.
-   * @beta Experimental: outside the semver surface (decision record 47).
-   */
-  plugins?: Plugin[];
 }
 
 export interface Site<
@@ -596,108 +573,7 @@ export interface Site<
   references?: Record<string, ReferenceSet>;
   /** The blocks, when the model has any. */
   blocks?: B;
-  /**
-   * See `SiteOptions.plugins`. Only when the model names a plugin.
-   * @beta
-   */
-  plugins?: Plugin[];
 }
-
-/* ------------------------------------------------------------------ *
- * Plugins
- * ------------------------------------------------------------------ */
-
-/**
- * A plugin that the model names. It is plain data: the model entry point of
- * the plugin's package returns it, and the manifest carries it.
- * @beta Experimental: outside the semver surface (decision record 47).
- */
-export interface Plugin {
-  /** The plugin's name, such as `spellcheck`: lower-case letters, digits and `-`, starting with a letter. Unique in the model. */
-  name: string;
-  /** The npm package, such as `@micacms/plugin-spellcheck`. Its `./server` entry point has the hooks. */
-  package: string;
-  /** The content options, as JSON data. The plugin checks them. Never a secret: that is an environment variable. */
-  options?: Record<string, unknown>;
-  /** The collections whose entries each hook gets, such as a glossary, and to which the plugin can propose an entry. */
-  collections?: string[];
-}
-
-/**
- * What a plugin can provide.
- * @beta
- */
-export type PluginCapability = "issues" | "suggestions" | "mediaProvider" | "field";
-
-/**
- * What a plugin does, as static data: the `declaration` export of its server entry point.
- * Mica checks it at start and shows it to the operator.
- * @beta Experimental: outside the semver surface (decision record 47).
- */
-export interface PluginDeclaration {
-  /** The same name as in the plugin's `Plugin` item. */
-  name: string;
-  /** Each host that the plugin calls, such as `api.example.com`. */
-  hosts: string[];
-  /** Each environment variable that the plugin reads. */
-  env: string[];
-  /** The hook types that its server entry point has. */
-  provides: PluginCapability[];
-}
-
-/**
- * One text of a document, as the `issues` hook gets it. In rich text, spaces replace the marks, the links' addresses,
- * the images, the tags and the code, so that a position in it is the same position in the stored value.
- * @beta
- */
-export interface PluginText {
-  /** The dotted path of the field, such as `title` or `facts.2.label`; with the locale at the end for a localized field. */
-  path: string;
-  text: string;
-  /** The language of the text: only in a localized field. */
-  locale?: string;
-}
-
-/**
- * What the `issues` hook gets: one saved document, as plain data.
- * @beta
- */
-export interface PluginIssuesRequest {
-  document: { kind: "entry"; collection: string; id: string } | { kind: "singleton"; name: string };
-  /** The stored values of the document. */
-  data: Record<string, unknown>;
-  texts: PluginText[];
-  /** The options of the plugin in the model; empty without options. */
-  options: Record<string, unknown>;
-  /** The entries of each collection in the plugin's `collections`, drafts included. */
-  collections: Record<string, Array<{ id: string; data: Record<string, unknown> }>>;
-}
-
-/**
- * Advice about one text. It never stops a save or Publish.
- * @beta
- */
-export interface PluginIssue {
-  /** The `path` of one of the request's texts. */
-  path: string;
-  /** The place in the text: from `start` to before `end`. Without it, the advice is about the whole text. */
-  range?: { start: number; end: number };
-  /** One short sentence for an editor. */
-  message: string;
-  /** Texts that can replace the range, the best one first. Only with a range. */
-  suggestions?: string[];
-  /**
-   * An entry that settles it, such as a word for a glossary. The editor's person adds it with a button that has this
-   * label, and Mica saves it as a draft. The collection is one of the plugin's `collections`.
-   */
-  add?: { label: string; collection: string; data: Record<string, unknown> };
-}
-
-/**
- * The `issues` export of a plugin's server entry point.
- * @beta Experimental: outside the semver surface (decision record 47).
- */
-export type PluginIssuesHook = (request: PluginIssuesRequest) => PluginIssue[] | Promise<PluginIssue[]>;
 
 /* ------------------------------------------------------------------ *
  * Values that are not scalars

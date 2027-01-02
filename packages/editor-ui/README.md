@@ -26,7 +26,7 @@ under **Language** in the menu, which the browser keeps in `localStorage`
 - Its German is in `src/lib/german.ts`, with the English text as the key. The
   typecheck fails for a text that has none, and `test/language.test.ts` finds a
   text outside `t()` and a German text that nothing uses.
-- The core, the server and the spell check send English messages. The editor
+- The core and the server send English messages. The editor
   translates those that an editor can cause, in `src/lib/messages.ts`; the others
   stay English.
 - A constant that is made once, such as a table of words, holds the English

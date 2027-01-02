@@ -125,10 +125,9 @@ function projectValue(
   if (field.kind === "media") {
     const one = (item: unknown): unknown => {
       const record = asRecord(item);
-      const keys = "provider" in record ? PROVIDER_MEDIA_KEYS : typeof record["path"] === "string" ? FILE_MEDIA_KEYS : null;
-      if (!keys) return item;
+      if (typeof record["path"] !== "string") return item;
       const out: Record<string, unknown> = {};
-      for (const key of keys) {
+      for (const key of MEDIA_KEYS) {
         const part = record[key];
         // A field that asks for alt text always writes the key; another field keeps an alt text that it has.
         if (key === "alt") {
@@ -149,8 +148,7 @@ function projectValue(
 }
 
 /** The keys of a media value in the order of the file, so that the same value always gives the same bytes. */
-const FILE_MEDIA_KEYS = ["path", "alt", "properties"];
-const PROVIDER_MEDIA_KEYS = ["provider", "id", "alt", "url", "type", "width", "height", "properties"];
+const MEDIA_KEYS = ["path", "alt", "properties"];
 
 /** The values of a field map in model order, as `index.json` has them, for a tag in rich text. Rich text goes to `documents`. */
 export const projectFields = (fields: FieldMap, values: Record<string, unknown>, documents: Record<string, string>, stored: Record<string, unknown>): Record<string, unknown> =>

@@ -26,9 +26,6 @@ if [ -d /seed-site ]; then
   cp -R /seed-site/. /tmp/site/
 else
   cp -R /seed /tmp/site/content
-  # The model names the sample plugin, which the compose file mounts into the image's plugin folder.
-  sed -i '1s/^{$/{"plugins":[{"name":"sample","package":"mica-plugin-sample"}],/' /tmp/site/content/.mica/schema.json
-  grep -q '"plugins"' /tmp/site/content/.mica/schema.json
 fi
 # The example content has no PNG files, so this gives only new ones to Git LFS.
 printf '*.png filter=lfs diff=lfs merge=lfs -text\n' > /tmp/site/content/.gitattributes

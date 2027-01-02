@@ -541,58 +541,6 @@
     return empty ? null : page2;
   }
 
-  // packages/core/dist/plugin.js
-  var NAME = /^[a-z][a-z0-9-]*$/, PACKAGE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/, ITEM_KEYS = /* @__PURE__ */ new Set(["name", "package", "options", "collections"]);
-  function pluginProblem(value) {
-    if (!isPlainObject(value))
-      return "must be an object: { name, package, options, collections }";
-    let unknown2 = Object.keys(value).filter((key) => !ITEM_KEYS.has(key));
-    if (unknown2.length > 0)
-      return `has keys that a plugin item does not have: ${unknown2.join(", ")}`;
-    if (typeof value.name != "string" || !NAME.test(value.name))
-      return "needs a `name` of lower-case letters, digits and -, that starts with a letter";
-    if (typeof value.package != "string" || value.package.length > 214 || !PACKAGE.test(value.package))
-      return "needs a `package` that is an npm package name";
-    if (value.options !== void 0 && !(isPlainObject(value.options) && isJsonData(value.options)))
-      return "has `options` that are not a JSON object";
-    let { collections } = value;
-    return collections !== void 0 && !(Array.isArray(collections) && collections.every((name) => typeof name == "string" && name !== "")) ? "has `collections` that are not a list of collection names" : null;
-  }
-  function pluginsProblem(plugins, collections) {
-    if (!Array.isArray(plugins))
-      return "`plugins` must be a list";
-    let names = /* @__PURE__ */ new Set();
-    for (let [index, item2] of plugins.entries()) {
-      let problem = pluginProblem(item2);
-      if (problem)
-        return `the plugin at position ${index + 1} ${problem}`;
-      let { name } = item2, missing2 = item2.collections?.find((collection) => !collections.includes(collection));
-      if (missing2 !== void 0)
-        return `the plugin "${name}" reads the collection "${missing2}", which the site does not have`;
-      if (names.has(name))
-        return `two plugins have the name "${name}"`;
-      names.add(name);
-    }
-    return null;
-  }
-  function isPlainObject(value) {
-    if (value === null || typeof value != "object" || Array.isArray(value))
-      return !1;
-    let prototype = Object.getPrototypeOf(value);
-    return prototype === Object.prototype || prototype === null;
-  }
-  function isJsonData(value, open3 = /* @__PURE__ */ new Set()) {
-    if (value === null || typeof value == "string" || typeof value == "boolean")
-      return !0;
-    if (typeof value == "number")
-      return Number.isFinite(value);
-    if (!Array.isArray(value) && !isPlainObject(value) || open3.has(value))
-      return !1;
-    open3.add(value);
-    let valid = Object.values(value).every((item2) => isJsonData(item2, open3));
-    return open3.delete(value), valid;
-  }
-
   // packages/core/dist/pattern.js
   function textPattern(pattern) {
     return new RegExp(`^(?:${pattern})$`, "u");
@@ -1281,7 +1229,7 @@
     hide: () => hide,
     installLazyProp: () => installLazyProp,
     isObject: () => isObject,
-    isPlainObject: () => isPlainObject2,
+    isPlainObject: () => isPlainObject,
     issue: () => issue,
     joinValues: () => joinValues,
     jsonStringifyReplacer: () => jsonStringifyReplacer,
@@ -1479,7 +1427,7 @@
       return !1;
     }
   });
-  function isPlainObject2(o) {
+  function isPlainObject(o) {
     if (isObject(o) === !1)
       return !1;
     let ctor = o.constructor;
@@ -1489,7 +1437,7 @@
     return !(isObject(prot) === !1 || Object.prototype.hasOwnProperty.call(prot, "isPrototypeOf") === !1);
   }
   function shallowClone(o) {
-    return isPlainObject2(o) ? { ...o } : Array.isArray(o) ? [...o] : o instanceof Map ? new Map(o) : o instanceof Set ? new Set(o) : o;
+    return isPlainObject(o) ? { ...o } : Array.isArray(o) ? [...o] : o instanceof Map ? new Map(o) : o instanceof Set ? new Set(o) : o;
   }
   function numKeys(data) {
     let keyCount = 0;
@@ -1613,7 +1561,7 @@
     return mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema)).filter((key) => !omitted.has(key))), clone(schema, mergeDefs(currDef, { shape: newShape, checks: [] }));
   }
   function extend(schema, shape) {
-    if (!isPlainObject2(shape))
+    if (!isPlainObject(shape))
       throw new Error("Invalid input to extend: expected a plain object");
     let checks = schema._zod.def.checks;
     if (checks && checks.length > 0) {
@@ -1629,7 +1577,7 @@
     return mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema))), mirrorProps(newShape, shape), newShape;
   }
   function safeExtend(schema, shape) {
-    if (!isPlainObject2(shape))
+    if (!isPlainObject(shape))
       throw new Error("Invalid input to safeExtend: expected a plain object");
     return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
   }
@@ -3630,7 +3578,7 @@ ${content.join(`
       return { valid: !0, data: a };
     if (a instanceof Date && b instanceof Date && +a == +b)
       return { valid: !0, data: a };
-    if (isPlainObject2(a) && isPlainObject2(b)) {
+    if (isPlainObject(a) && isPlainObject(b)) {
       let bKeys = Object.keys(b), sharedKeys = Object.keys(a).filter((key) => bKeys.indexOf(key) !== -1), newObj = { ...a, ...b };
       Object.prototype.hasOwnProperty.call(newObj, "__proto__") && delete newObj.__proto__;
       for (let key of sharedKeys) {
@@ -3786,7 +3734,7 @@ ${content.join(`
     let memo2 = globalConfig.memoizer;
     memo2?.attach(inst), inst._zod.parse = (payload, ctx) => {
       let input2 = payload.value;
-      if (!isPlainObject2(input2))
+      if (!isPlainObject(input2))
         return payload.issues.push({
           expected: "record",
           code: "invalid_type",
@@ -11602,7 +11550,7 @@ ${code3}
     return doc.write(`const ${mergedVar} = ${mergeConst}(${leftOutput}, ${rightOutput});`), doc.write(`if (!${mergedVar}.valid) return INVALID;`), `${mergedVar}.data`;
   }
   function generateRecordCheck(doc, ctx, schema, accessor) {
-    let def = schema._zod.def, isPlainObjectConst = addConstant(ctx, isPlainObject2);
+    let def = schema._zod.def, isPlainObjectConst = addConstant(ctx, isPlainObject);
     doc.write(`if (!${isPlainObjectConst}(${accessor})) return INVALID;`);
     let outputVar = newVar(ctx), kVar = newVar(ctx), valVar = newVar(ctx);
     doc.write(`const ${outputVar} = {};`);
@@ -15535,7 +15483,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           if (schema.additionalProperties === !1) {
             let propertyKeys = Object.keys(shape), patterns = patternKeys.map((p) => new RegExp(p)), basePatternSchema = zodSchema;
             zodSchema = zodSchema.check((payload) => {
-              if (!isPlainObject2(payload.value))
+              if (!isPlainObject(payload.value))
                 return;
               let unrecognized = [];
               for (let key of Object.keys(payload.value))
@@ -21904,11 +21852,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     if (field.kind === "media") {
       let one = (item2) => {
-        let record2 = asRecord(item2), keys = "provider" in record2 ? PROVIDER_MEDIA_KEYS : typeof record2.path == "string" ? FILE_MEDIA_KEYS : null;
-        if (!keys)
+        let record2 = asRecord(item2);
+        if (typeof record2.path != "string")
           return item2;
         let out = {};
-        for (let key of keys) {
+        for (let key of MEDIA_KEYS) {
           let part = record2[key];
           key === "alt" ? (field.alt || typeof part == "string" && part !== "") && (out[key] = part ?? null) : key === "properties" ? isRecord(part) && Object.keys(part).length > 0 && (out[key] = part) : part !== void 0 && (out[key] = part);
         }
@@ -21918,7 +21866,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return value ?? null;
   }
-  var FILE_MEDIA_KEYS = ["path", "alt", "properties"], PROVIDER_MEDIA_KEYS = ["provider", "id", "alt", "url", "type", "width", "height", "properties"], projectFields = (fields, values, documents, stored) => project(fields, values, [], documents, stored);
+  var MEDIA_KEYS = ["path", "alt", "properties"], projectFields = (fields, values, documents, stored) => project(fields, values, [], documents, stored);
   function asDocument(value) {
     if (typeof value != "string")
       return null;
@@ -22039,21 +21987,8 @@ ${body}
     return `${name} ${limit === "least" ? "needs at least" : "allows at most"} ${count2} ${noun}${count2 === 1 ? "" : "s"}.`;
   }
   function mediaValue(alt, name, options, path, resolved) {
-    let text3 = external_exports.preprocess((value) => value === void 0 || typeof value == "string" && value.trim() === "" ? null : value, external_exports.string({ error: `${name}: the alt text must be text.` }).trim().nullable()), properties = external_exports.record(external_exports.string(), external_exports.unknown(), { error: `${name}: the properties must be an object.` }).optional(), word = (key) => external_exports.string({ error: `${name} needs ${key}.` }).min(1, { error: `${name} needs ${key}.` }), size = (key) => external_exports.number({ error: `${name}: the ${key} must be a whole number above 0.` }).int().positive().optional(), file2 = external_exports.object({ source: external_exports.literal("file"), path, alt: text3, properties }), external = external_exports.object({
-      source: external_exports.literal("provider"),
-      // A plugin gives a provider. Without one, Mica knows none.
-      provider: word("a provider").refine(() => !1, {
-        error: (issue2) => `${name}: Mica does not know the media provider "${String(issue2.input)}".`
-      }),
-      id: word("an ID"),
-      alt: text3,
-      url: external_exports.url({ protocol: /^https?$/, error: `${name} needs a web address that starts with http:// or https://.` }),
-      type: word("a type"),
-      width: size("width"),
-      height: size("height"),
-      properties
-    }), one = external_exports.preprocess((value) => isRecord(value) ? { ...value, source: "provider" in value ? "provider" : "file" } : value, external_exports.discriminatedUnion("source", [file2, external], { error: `${name} must be a file: { "path": "…" }.` })).transform(({ source: _source, ...value }) => value), checked = alt !== "required" || options.enforceRequired === !1 ? one : one.refine((value) => value.alt !== null, { message: `${name} needs alt text.`, path: ["alt"] });
-    return resolved ? checked.transform((value) => "path" in value ? { src: value.path, alt: value.alt ?? "" } : value) : checked;
+    let text3 = external_exports.preprocess((value) => value === void 0 || typeof value == "string" && value.trim() === "" ? null : value, external_exports.string({ error: `${name}: the alt text must be text.` }).trim().nullable()), properties = external_exports.record(external_exports.string(), external_exports.unknown(), { error: `${name}: the properties must be an object.` }).optional(), one = external_exports.object({ path, alt: text3, properties }, { error: `${name} must be a file: { "path": "…" }.` }), checked = alt !== "required" || options.enforceRequired === !1 ? one : one.refine((value) => value.alt !== null, { message: `${name} needs alt text.`, path: ["alt"] });
+    return resolved ? checked.transform((value) => ({ src: value.path, alt: value.alt ?? "" })) : checked;
   }
   function isPointFeature(value) {
     if (!isRecord(value) || value.type !== "Feature" || !isRecord(value.properties))
@@ -22230,9 +22165,6 @@ ${body}
       throw new ModelError("`prefixDefaultLocale` must be true or false.");
     if (options.prefixDefaultLocale && !locales)
       throw new ModelError("`prefixDefaultLocale` needs `locales`.");
-    let pluginProblem2 = options.plugins === void 0 ? null : pluginsProblem(options.plugins, Object.keys(options.collections));
-    if (pluginProblem2)
-      throw new ModelError(`The site's plugins are not valid: ${pluginProblem2}.`);
     let blocks2 = Object.fromEntries(Object.entries(options.blocks ?? {}).map(([name, def]) => [name, { ...def, type: "block", name, fields: localizedFields(def.fields, locales, `blocks.${name}`) }])), siteFields = (fields, at) => withDefinitions(localizedFields(fields, locales, at), blocks2), collections = {};
     for (let [name, def] of Object.entries(options.collections)) {
       let idKey = resolveIdField(def);
@@ -22250,7 +22182,7 @@ ${body}
         throw new ModelError(`The site's groups ${problem2}.`);
       options.groups.length > 0 && (site2.groups = options.groups.map(({ label: label2, items }) => ({ label: label2, items: [...items] })));
     }
-    return options.references && Object.keys(options.references).length > 0 && (site2.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]))), Object.keys(blocks2).length > 0 && (site2.blocks = blocks2), options.plugins && options.plugins.length > 0 && (site2.plugins = options.plugins.map((plugin5) => ({ ...plugin5 }))), assertValidSite(site2), site2;
+    return options.references && Object.keys(options.references).length > 0 && (site2.references = Object.fromEntries(Object.entries(options.references).map(([name, def]) => [name, { ...def, type: "reference", name }]))), Object.keys(blocks2).length > 0 && (site2.blocks = blocks2), assertValidSite(site2), site2;
   }
   function localizedFields(fields, locales, at) {
     try {
@@ -22863,12 +22795,6 @@ ${body}
       let problem = groupsProblem(raw.groups, [...Object.keys(collections), ...Object.keys(singletons)]);
       problem ? warnings.push(`The site's groups ${problem}. The editor shows its menu without groups.`) : groups = raw.groups;
     }
-    let plugins = [];
-    raw.plugins !== void 0 && !Array.isArray(raw.plugins) && warnings.push("The model's plugins are not a list. Mica loads no plugin.");
-    for (let [index, item2] of (Array.isArray(raw.plugins) ? raw.plugins : []).entries()) {
-      let problem = pluginProblem(item2), name = item2?.name;
-      !problem && plugins.some((plugin5) => plugin5.name === name) ? warnings.push(`Two plugins have the name "${name}". Mica uses the first.`) : problem ? warnings.push(`The plugin at position ${index + 1} ${problem}. Mica leaves it out.`) : plugins.push(item2);
-    }
     let site2;
     try {
       let references = raw.references !== null && typeof raw.references == "object" ? raw.references : void 0, locales = raw.locales === void 0 ? {} : {
@@ -22884,8 +22810,7 @@ ${body}
         singletons,
         ...groups ? { groups } : {},
         ...references ? { references } : {},
-        blocks: blocks2,
-        ...plugins.length > 0 ? { plugins } : {}
+        blocks: blocks2
       });
     } catch (error63) {
       throw new ManifestError(`${origin} is not a valid content model.
@@ -23464,8 +23389,7 @@ ${body}
     ["^KML files$", "KML-Dateien"],
     ["^GeoJSON files$", "GeoJSON-Dateien"],
     ["^ZIP archives$", "ZIP-Archive"],
-    ["^CSV tables$", "CSV-Tabellen"],
-    ["^Add to the dictionary$", "Ins Wörterbuch aufnehmen"]
+    ["^CSV tables$", "CSV-Tabellen"]
   ], MESSAGES = [
     // The rules of the fields
     [`^${FIELD} is required\\.$`, "«$1» fehlt noch."],
@@ -23560,9 +23484,7 @@ ${body}
     ["^The preview is starting\\. It shows in a moment\\.$", "Die Vorschau startet. Sie ist gleich da."],
     ["^The preview failed\\. Tell the person who runs Mica\\.$", "Die Vorschau ist ausgefallen. Sag es der Person, die Mica betreibt."],
     ["^The preview does not answer\\. Tell the person who runs Mica\\.$", "Die Vorschau antwortet nicht. Sag es der Person, die Mica betreibt."],
-    ["^This Mica has no preview\\. The person who runs Mica can add it\\.$", "Dieses Mica hat keine Vorschau. Die Person, die Mica betreibt, kann sie einrichten."],
-    // The spell check
-    ["^This word is not in the dictionary\\.$", "Dieses Wort steht nicht im Wörterbuch."]
+    ["^This Mica has no preview\\. The person who runs Mica can add it\\.$", "Dieses Mica hat keine Vorschau. Die Person, die Mica betreibt, kann sie einrichten."]
   ], german = [...LABELS, ...MESSAGES].map(([pattern, text3]) => [new RegExp(pattern), text3]), typesOf = (list4) => list4.split(/, | or /).map(messageInGerman).join(", ");
   function messageInGerman(message) {
     for (let [pattern, text3] of german) {

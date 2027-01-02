@@ -15,5 +15,5 @@
 
 - People can bring their Markdown texts, and other Markdown tools show the images.
 - An image in a field and an image in rich text have two shapes.
-- Rich text cannot hold an image of an external provider. The work on providers decides its form. That form is an addition, and existing texts stay as they are.
+- Rich text cannot hold an image of an external provider, as a media field cannot ([67](0067-mica-has-no-plugins.md)). A form for it would be an addition, and existing texts would stay as they are.
 - Change this decision when: each image in a text needs more than a path, an alternative text and a title.

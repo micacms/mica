@@ -16,7 +16,7 @@ Version 0.17 changes four things that a project must follow:
 | A place | `coordinates()`, stored as `{ lat, lng }` | `location()`, stored as a GeoJSON Feature |
 
 A script changes the content. You change the model, the code and the settings.
-Version 0.17 also has new features, such as blocks and plugins. The site needs
+Version 0.17 also has new features, such as blocks. The site needs
 none of them for the update: step 8 shows them.
 
 The commands use `content` as the content root, and npm. Use the project's own
@@ -235,22 +235,3 @@ the iPhone app" in `node_modules/@micacms/astro/setup/finish.md`. Tell the user
 before they decide that the app can change the whole repository, and that Publish
 goes to the real website. [Mica on the iPhone](https://mica.build/docs/iphone/)
 has the details.
-
-### Plugins (experimental)
-
-A plugin is an npm package that adds a feature to Mica. The first one is a spell
-check, `@micacms/plugin-spellcheck`: the editor underlines the words that no
-dictionary has, and proposes others. It never stops a save or Publish.
-
-Tell the user this before they decide:
-
-- The plugin contract can change in a minor version. Pin the exact version.
-- A plugin runs with the rights of Mica, which include its tokens and secrets.
-  Install only a plugin that the user trusts.
-- The local editor needs only the package in the project and its name in
-  `plugins` of `defineSite()`. A self-hosted Mica also needs an image of its own
-  with the plugin in it, and `MICA_PLUGINS`.
-- The spell check needs about 150 MB of memory for each language. Raise
-  `mem_limit` for it, for example to `1200m` for two languages.
-
-[Plugins](https://mica.build/docs/plugins/) has the steps and the options.

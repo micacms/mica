@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Plugins are removed: Mica does not load packages from a plugin folder, and ignores `MICA_PLUGINS` and `MICA_PLUGIN_DIR`.",
+      "type": "minor",
+      "packageName": "@micacms/runtime"
+    }
+  ],
+  "packageName": "@micacms/runtime",
+  "email": "alexander@muedespacher.ch"
+}

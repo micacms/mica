@@ -86,10 +86,7 @@ function countLimit(name: string, limit: "least" | "most", count: number, noun: 
   return `${name} ${limit === "least" ? "needs at least" : "allows at most"} ${count} ${noun}${count === 1 ? "" : "s"}.`;
 }
 
-/**
- * One media value: a file in the content repository, `{ path, alt }`, or a file
- * at a provider, `{ provider, id, … }`. A stored value can leave out `alt`.
- */
+/** One media value: `{ path, alt }`. A stored value can leave out `alt`. */
 function mediaValue(
   alt: "required" | "optional" | undefined,
   name: string,
@@ -102,40 +99,15 @@ function mediaValue(
     z.string({ error: `${name}: the alt text must be text.` }).trim().nullable(),
   );
   const properties = z.record(z.string(), z.unknown(), { error: `${name}: the properties must be an object.` }).optional();
-  const word = (key: string) => z.string({ error: `${name} needs ${key}.` }).min(1, { error: `${name} needs ${key}.` });
-  const size = (key: string) =>
-    z.number({ error: `${name}: the ${key} must be a whole number above 0.` }).int().positive().optional();
-
-  const file = z.object({ source: z.literal("file"), path, alt: text, properties });
-  const external = z.object({
-    source: z.literal("provider"),
-    // A plugin gives a provider. Without one, Mica knows none.
-    provider: word("a provider").refine(() => false, {
-      error: (issue) => `${name}: Mica does not know the media provider "${String(issue.input)}".`,
-    }),
-    id: word("an ID"),
-    alt: text,
-    url: z.url({ protocol: /^https?$/, error: `${name} needs a web address that starts with http:// or https://.` }),
-    type: word("a type"),
-    width: size("width"),
-    height: size("height"),
-    properties,
-  });
-  // The key `provider` tells the two shapes apart, so that each one gives its own messages.
-  const one = z
-    .preprocess(
-      (value) => (isRecord(value) ? { ...value, source: "provider" in value ? "provider" : "file" } : value),
-      z.discriminatedUnion("source", [file, external], { error: `${name} must be a file: { "path": "…" }.` }),
-    )
-    .transform(({ source: _source, ...value }) => value as Record<string, unknown>);
+  const one = z.object({ path, alt: text, properties }, { error: `${name} must be a file: { "path": "…" }.` });
 
   const checked =
     alt !== "required" || options.enforceRequired === false
       ? one
-      : one.refine((value) => value["alt"] !== null, { message: `${name} needs alt text.`, path: ["alt"] });
+      : one.refine((value) => value.alt !== null, { message: `${name} needs alt text.`, path: ["alt"] });
   // A resolved image goes to an image component: `{ src, alt }`, and "" for no alt text.
   return resolved
-    ? checked.transform((value) => ("path" in value ? { src: value["path"], alt: value["alt"] ?? "" } : value))
+    ? checked.transform((value) => ({ src: value.path, alt: value.alt ?? "" }))
     : checked;
 }
 

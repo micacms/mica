@@ -90,9 +90,8 @@ export function displayValue(field: AnyField, value: unknown): string {
     if (values.length === 0) return t("Empty");
     return values
       .map((entry) => {
-        // A media value is `{ path, alt }`, or `{ provider, id, … }` for a file at a provider.
-        const { path, alt, id } = isRecord(entry) ? entry : {};
-        const name = typeof path === "string" ? (path.split("/").at(-1) ?? path) : String(id ?? "");
+        const { path, alt } = isRecord(entry) ? entry : {};
+        const name = typeof path === "string" ? (path.split("/").at(-1) ?? path) : "";
         return typeof alt === "string" && alt ? `${name} ("${alt}")` : name;
       })
       .join(", ");

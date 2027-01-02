@@ -23,7 +23,6 @@ export function imagePathsFromEntry(
     // Astro's `image()` reads any path it is given: a `..` must not reach it.
     return posix.relative(from, contentPath(path));
   };
-  // A file at a provider has no path.
   const one = (value: unknown): unknown =>
     isRecord(value) && "path" in value ? { ...value, path: relative(value["path"]) } : value;
 

@@ -14,7 +14,7 @@ Mica needs people who use it on their own websites, to learn what is missing bef
 - A minor version can contain a breaking change. The changelog names it, and says who must do what before the update.
 - Content that a beta version wrote can always move to the next version. When its files must change, a guide in `packages/astro/setup/` tells a person or a coding agent how, with a script where one helps.
 - Mica has no command and no reader for an old shape.
-- What is experimental is outside these rules and says so where people use it: the plugin contract ([47](0047-plugins.md)) and the iPhone app.
+- What is experimental is outside these rules and says so where people use it: the iPhone app.
 - Support is best effort, as in [34](0034-a-hobby-project-without-audits.md). Fixes go into the next release only.
 
 ## Consequences

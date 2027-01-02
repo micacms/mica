@@ -258,8 +258,8 @@ nothing more. Release-level staging is a branch: point a second Mica at a
 `staging` branch and editors have a staging site, reviewed and merged like any
 other change — strictly more capable than a status column, and free.
 
-No GraphQL, no plugin code in the editor page, no page builder, no approval
-workflows, no mandatory cloud services.
+No GraphQL, no plugins, no page builder, no approval workflows, no mandatory
+cloud services.
 
 ---
 
@@ -310,9 +310,8 @@ git push --atomic origin main v0.2.0  # the commit and the tag, or neither
 The tag is the trigger and the only one — a merge to `main` publishes nothing.
 [`.github/workflows/release.yml`](./.github/workflows/release.yml) checks the
 tag against the manifests, runs the build, the typecheck and the tests again,
-pushes the image, publishes the six packages to npm (`@micacms/core`,
-`@micacms/astro`, `@micacms/editor`, `@micacms/runtime`, `@micacms/mcp` and
-`@micacms/plugin-spellcheck`) — with provenance
+pushes the image, publishes the five packages to npm (`@micacms/core`,
+`@micacms/astro`, `@micacms/editor`, `@micacms/runtime` and `@micacms/mcp`) — with provenance
 once this repository is public, which is the only condition npm will verify one
 under — and opens a GitHub release
 whose notes are the `CHANGELOG.md` section for that version. Write that section

@@ -182,8 +182,7 @@ jobs:
       # The example website with the packed packages, as a user's repository has it.
       - name: Prepare the website of the live preview
         run: |
-          # Rush packs every published package, so the plugin is installed too.
-          node common/scripts/install-run-rush.js install --to @micacms/editor --to @micacms/astro --to @micacms/plugin-spellcheck --to @micacms/browser-test
+          node common/scripts/install-run-rush.js install --to @micacms/editor --to @micacms/astro --to @micacms/browser-test
           node tests/preview/prepare-site.mjs
           # The test runs `mica preview push`.
           node common/scripts/install-run-rush.js build --to @micacms/editor
