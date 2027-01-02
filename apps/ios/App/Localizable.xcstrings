@@ -3282,16 +3282,6 @@
         }
       }
     },
-    "Published, but the website does not show it yet. Its update can have failed. Ask the person who looks after the website.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veröffentlicht, aber die Website zeigt es noch nicht. Vielleicht ist ihre Aktualisierung fehlgeschlagen. Frag die Person, die die Website betreut."
-          }
-        }
-      }
-    },
     "Published. The website is being updated now. That often takes a few minutes.": {
       "localizations": {
         "de": {
@@ -5558,6 +5548,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» verschoben"
+          }
+        }
+      }
+    },
+    "Published, but the website does not show it yet. Its update can have failed. Publish it again. If that does not help, ask the person who looks after the website.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veröffentlicht, aber die Website zeigt es noch nicht. Vielleicht ist ihre Aktualisierung fehlgeschlagen. Veröffentliche es nochmals. Wenn das nicht hilft, frag die Person, die die Website betreut."
+          }
+        }
+      }
+    },
+    "Publish again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmals veröffentlichen"
+          }
+        }
+      }
+    },
+    "When the last update of the website failed, this starts it again. The content stays the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn die letzte Aktualisierung der Website fehlgeschlagen ist, startet sie damit nochmals. Der Inhalt bleibt gleich."
           }
         }
       }

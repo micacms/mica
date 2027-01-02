@@ -74,6 +74,30 @@ private final class Page: URLProtocol, @unchecked Sendable {
     late.page = site.page
     await late.look()
     expect("after a long wait it says so", late.live == .late && !late.isExpected, "\(String(describing: late.live))")
+
+    // Publish again: the host gets a commit with the same content, and the wait starts again.
+    func content(_ commit: String) -> String { git(["rev-parse", "\(commit)^{tree}"], in: bare) }
+    let failed = newest()
+    expect("a build that failed can start again", late.canPublishAgain)
+    await late.publishAgain()
+    expect(
+        "publish again sends a commit without a change",
+        late.outcome == .published && newest() != failed && git(["rev-parse", "main^"], in: bare) == failed && content(newest()) == content(failed),
+        "\(String(describing: late.outcome))")
+    await late.look()
+    expect("and the app waits for the website again", late.live == .building && late.waiting == 0, "\(String(describing: late.live))")
+    // Somebody else publishes before the next try: the host builds that, so nothing more goes out.
+    try somebodyElse("home/index.json", #""tagline": "[^"]*""#, #""tagline": "Another change""#)
+    let theirs = newest()
+    await late.publishAgain()
+    expect("a newer change of somebody else is enough", newest() == theirs && late.waiting == 0 && late.outcome == .published)
+    build(newest())
+    await late.look()
+    if case .shown = late.live {
+        expect("the website shows it, and there is nothing to publish again", !late.canPublishAgain)
+    } else {
+        expect("the website shows it, and there is nothing to publish again", false, "\(String(describing: late.live))")
+    }
     site.page = nil
     expect("without an address the app does not know", site.live == nil)
 }

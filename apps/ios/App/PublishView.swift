@@ -240,7 +240,10 @@ struct PublishView: View {
         case .late:
             Notice(
                 kind: .warning,
-                text: Text("Published, but the website does not show it yet. Its update can have failed. Ask the person who looks after the website."))
+                text: Text(
+                    "Published, but the website does not show it yet. Its update can have failed. Publish it again. If that does not help, ask the person who looks after the website."
+                )
+            ) { if workspace.canPublishAgain { PublishAgainButton(workspace: workspace).buttonStyle(.bordered) } }
         case .shown where outcome == .published:
             Notice(kind: .success, text: Text("Your change is on the website now.")) {
                 if let link = app?.link() { Link("Open the website", destination: link).buttonStyle(.bordered) }
@@ -297,5 +300,19 @@ struct PublishView: View {
             }
         case .failed(let detail): Notice(kind: .error, text: Text("The change is not published. It is safe on this phone."), detail: detail) { takesBack }
         }
+    }
+}
+
+/// Lets the host build the website again, without a change of the content.
+struct PublishAgainButton: View {
+    let workspace: Workspace
+
+    var body: some View {
+        Button {
+            Task { await workspace.publishAgain() }
+        } label: {
+            if workspace.isPublishing { Working("Publishing…", tint: .ink) } else { Text("Publish again") }
+        }
+        .disabled(workspace.isLocked && !workspace.isPublishing).allowsHitTesting(!workspace.isPublishing)
     }
 }
