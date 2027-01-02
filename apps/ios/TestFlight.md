@@ -33,13 +33,13 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 
 > New in this version:
 >
-> - Hold a row to move it. Swipe it to the left to duplicate or delete it.
-> - The arrows above the keyboard also reach the fields far down in a form.
-> - The preview asks you before a page opens another address by itself.
-> - You can sign out of GitHub without a network too.
-> - Your own website needs Mica 0.18 or newer. You can look at an older one, but not change it.
+> - Your website does not show a change? "Publish again" on the status page starts its update again.
+> - With the GitHub sign-in, your changes now carry the address of your GitHub account. Before, hosts such as Vercel could block them.
+> - The ID of a new entry comes from its whole title.
+> - Before you finish a new entry, you see what each open field is for.
+> - The preview of an entry without a page of its own shows the nearest page, and says so.
 >
-> What to try: start with the demo, or connect your own website.
+> What to try: start with the demo, or connect your own website. It needs Mica 0.18 or newer. You can look at an older one, but not change it.
 >
 > - Change a text and a photo, and publish them.
 > - Add a new entry, also from a photo in the share menu.
@@ -54,13 +54,13 @@ App Store Connect needs these texts before Apple checks a version for testers ou
 
 > Neu in dieser Version:
 >
-> - Halte eine Zeile gedrückt, um sie zu verschieben. Wische sie nach links, um sie zu duplizieren oder zu löschen.
-> - Die Pfeile über der Tastatur erreichen auch Felder weit unten im Formular.
-> - Die Vorschau fragt dich, bevor eine Seite von sich aus eine andere Adresse öffnet.
-> - Du kannst dich auch ohne Netz von GitHub abmelden.
-> - Deine eigene Website braucht Mica 0.18 oder neuer. Eine ältere kannst du anschauen, aber nicht ändern.
+> - Deine Website zeigt eine Änderung nicht? «Nochmals veröffentlichen» auf der Statusseite startet ihre Aktualisierung neu.
+> - Mit der GitHub-Anmeldung tragen deine Änderungen jetzt die Adresse deines GitHub-Kontos. Vorher konnten Dienste wie Vercel sie blockieren.
+> - Die ID eines neuen Eintrags kommt aus dem ganzen Titel.
+> - Bevor du einen neuen Eintrag abschliesst, siehst du, wofür jedes offene Feld da ist.
+> - Hat ein Eintrag keine eigene Seite, zeigt die Vorschau die nächste passende Seite und sagt es dir.
 >
-> Was du ausprobieren kannst: Beginne mit der Demo, oder verbinde deine eigene Website.
+> Was du ausprobieren kannst: Beginne mit der Demo, oder verbinde deine eigene Website. Sie braucht Mica 0.18 oder neuer. Eine ältere kannst du anschauen, aber nicht ändern.
 >
 > - Ändere einen Text und ein Foto, und veröffentliche beides.
 > - Erstelle einen neuen Eintrag, auch aus einem Foto über das Teilen-Menü.
